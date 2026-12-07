@@ -13,7 +13,7 @@ const COLOR_SETTINGS = [
   { token: '--color-presenter-background', against: '--color-text', min: 4.5 },
 ];
 const kit = load(['clamp', 'isHexColor', 'hexToRgb', 'rgbToHex', 'hexToHsv', 'hsvToHex', 'wcagContrast', 'hexContrast', 'readableOn', 'readableHex', 'readableFixes', 'paletteFrom', 'HARMONIES', 'isDarkColor',
-  'brandColours', 'brandOfColours', 'brandThemes', 'officeThemeOf', 'brandOfOffice', 'brandFontFallback', 'brandFontStack', 'zipEntriesOf', 'zipEntryBytes', 'zipEntryText', 'officeThemePath'],
+  'brandColours', 'brandLookOf', 'brandNameOf', 'BRAND_NAME_SKIP', 'brandOfColours', 'brandThemes', 'officeThemeOf', 'brandOfOffice', 'brandFontFallback', 'brandFontStack', 'zipEntriesOf', 'zipEntryBytes', 'zipEntryText', 'officeThemePath'],
 { COLOR_SETTINGS, TextDecoder, TextEncoder, DataView, Uint8Array, Blob, Response, DecompressionStream });
 
 /** RGBA pixels: `parts` [[r, g, b, a], count]. */
@@ -63,6 +63,53 @@ test('brandThemes: light, dark and bold pass every contrast rule, for bright, da
       ['light', 'dark', 'bold'].forEach(kind => assertReadable(themes[kind], brand.accent + ' ' + kind));
       assert.ok(!kit.isDarkColor(themes.light['--color-background']) && kit.isDarkColor(themes.dark['--color-background']) && kit.isDarkColor(themes.bold['--color-background']));
     });
+});
+
+/** The eleven awkward logos of the round 191 review, and logos with a see-through background. */
+const AWKWARD = {
+  veryLight: [[[250, 250, 248, 255], 400], [[240, 244, 255, 255], 100]],
+  veryDark: [[[5, 5, 8, 255], 400], [[20, 10, 30, 255], 100]],
+  oneColour: [[[255, 221, 0, 255], 500]],
+  oneWhite: [[[255, 255, 255, 255], 500]],
+  oneBlack: [[[0, 0, 0, 255], 500]],
+  transparentOnly: [[[0, 0, 0, 0], 500]],
+  halfAlpha: [[[200, 0, 0, 100], 500], [[0, 0, 0, 0], 10]],
+  grays: [[[128, 128, 128, 255], 300], [[200, 200, 200, 255], 200]],
+  neonGreen: [[[57, 255, 20, 255], 300], [[255, 255, 255, 255], 300]],
+  cyanMagenta: [[[0, 255, 255, 255], 200], [[255, 0, 255, 255], 200], [[255, 255, 0, 255], 200]],
+  pastel: [[[255, 200, 220, 255], 300], [[200, 230, 255, 255], 300]],
+  whiteOnClear: [[[255, 255, 255, 255], 120], [[255, 255, 255, 60], 40], [[0, 0, 0, 0], 340]],
+  blackOnClear: [[[0, 0, 0, 255], 120], [[0, 0, 0, 0], 380]],
+  yellowOnClear: [[[255, 221, 0, 255], 150], [[0, 0, 0, 0], 350]],
+};
+const AWKWARD_PICKS = { veryLight: 'light', veryDark: 'dark', oneColour: 'light', oneWhite: 'light', oneBlack: 'dark', transparentOnly: 'light', halfAlpha: 'light', grays: 'light', neonGreen: 'light', cyanMagenta: 'light', pastel: 'light',
+  whiteOnClear: 'dark', blackOnClear: 'light', yellowOnClear: 'dark' };
+
+test('awkward logos: the first theme, readable themes, and a neutral bold page for a grey, black or white logo', () => {
+  Object.entries(AWKWARD).forEach(([label, parts]) => {
+    const data = pixels(parts), colours = plain(kit.brandColours(data, 4));
+    assert.equal(kit.brandLookOf(data, colours), AWKWARD_PICKS[label], label + ' first theme');
+    const themes = plain(kit.brandThemes(kit.brandOfColours(colours)));
+    ['light', 'dark', 'bold'].forEach(kind => assertReadable(themes[kind], label + ' ' + kind));
+    const [, accentSaturation] = kit.hexToHsv(kit.brandOfColours(colours).accent), [, pageSaturation] = kit.hexToHsv(themes.bold['--color-background']);
+    if (accentSaturation < .08) {
+      assert.ok(pageSaturation < .08, label + ': a neutral bold page, not ' + themes.bold['--color-background']);
+      assert.ok(kit.hexToHsv(themes.bold['--color-accent'])[1] >= .25, label + ': a colourful bold accent');
+    }
+  });
+  assert.deepEqual(plain(kit.brandColours(pixels(AWKWARD.halfAlpha), 4)).map(colour => colour.hex), ['#c80000']);   // (a see-through logo still has its colour)
+  assert.equal(kit.brandLookOf(new Uint8Array(0), []), 'light');
+  const office = plain(kit.brandThemes({ accent: '#ffffff', others: ['#e97132'] }));
+  assert.ok(kit.hexToHsv(office.bold['--color-background'])[1] < .08);
+  assert.equal(kit.hexToHsv(office.bold['--color-accent'])[0] > 10 && kit.hexToHsv(office.bold['--color-accent'])[0] < 40, true);   // (the orange brand colour leads)
+});
+
+test('brandNameOf: words that describe the picture are no part of the name', () => {
+  assert.equal(kit.brandNameOf('Text On'), '');
+  assert.equal(kit.brandNameOf('Acme Text On Bg'), 'Acme');
+  assert.equal(kit.brandNameOf('Datanova Horizontal Colour'), 'Datanova');
+  assert.equal(kit.brandNameOf('Bank Of America'), 'Bank Of America');
+  assert.equal(kit.brandNameOf(''), '');
 });
 
 const THEME_XML = `<?xml version="1.0"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Contoso">

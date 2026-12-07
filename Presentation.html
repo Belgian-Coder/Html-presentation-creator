@@ -15539,6 +15539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "brand.noTheme": "{file} has no theme colours.",
   "brand.noFonts": "no fonts",
   "brand.foundColours": "Found {count} main colours in {file}.",
+  "brand.foundColoursOne": "Found 1 main colour in {file}.",
   "brand.foundTheme": "Read the theme of {file}: {count} colours; fonts: {fonts}.",
   "brand.fontFallback": "{font} is not on this computer, so {fallback} takes its place.",
   "brand.defaultName": "My brand",
@@ -16043,7 +16044,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "pictures.tooBig": "The zip file would be larger than 4 GB: save fewer slides, or a smaller size.",
   "cmd.exportPptx": "PowerPoint (.pptx)…",
   "officeImport.title": "Slides from {file}",
-  "officeImport.intro": "Read in this browser: nothing is sent anywhere. Titles, points (with their level), pictures and speaker notes come in; Word headings become chapters and slides, lists become points and long paragraphs go to the notes. Animations, charts, shapes and the look of the file do not come along. Untick what you do not want, then Import.",
+  "officeImport.intro": "Read in this browser: nothing is sent anywhere. Titles, points (with their level), pictures and speaker notes come in; Word headings become chapters and slides (a file without headings is cut into short parts), lists become points, long paragraphs go to the notes and tables become tables (one of numbers also a data table for charts). Animations, charts, shapes and the look of the file do not come along. Untick what you do not want, then Import.",
   "officeImport.summary": "{count} of {total} slides chosen, about {minutes} min",
   "officeImport.summaryOne": "1 of {total} slides chosen, about {minutes} min",
   "officeImport.go": "Import {count} slides after this one",
@@ -16052,6 +16053,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "officeImport.pictures": "Include the pictures",
   "officeImport.kind.title": "Title slide",
   "officeImport.kind.picture": "Picture and text",
+  "officeImport.kind.table": "Table",
+  "officeImport.rows": "{count} rows",
+  "officeImport.rowsOne": "1 row",
+  "officeImport.emptyLeft": "{count} empty slides are left out.",
+  "officeImport.emptyLeftOne": "1 empty slide is left out.",
+  "officeImport.splitOne": "“{title}” is split over {count} slides: it holds too much for one.",
+  "officeImport.split": "{count} slides that hold too much for one are each split over more slides (the title gets (2), (3) …).",
   "officeImport.picture": "picture",
   "officeImport.hidden": "hidden in the file",
   "officeImport.hiddenNote": "Slides hidden in PowerPoint start unticked; ticked, they come in as slides the talk skips.",
@@ -58953,6 +58961,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const officeOutline = {
     MAX_POINTS: 8,   // a slide gets at most this many points; the rest go on a next slide with the same title
     LONG: 160,       // a Word paragraph (not a list item) longer than this is prose: it goes to the speaker notes
+    TABLE_ROWS: 10,  // a table slide gets at most this many rows under its header row; the rest go on a next slide with the same header
+    CHUNK: 6,        // a Word file without headings: at most this many paragraphs a slide (the first one gives the title)
     PICTURES: /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i,   // pictures a browser shows (EMF, WMF and TIFF are left out)
 
     /** The path of a relationship's target, from the part `from` ("ppt/slides/slide1.xml" + "../media/a.png" -> "ppt/media/a.png"). */
@@ -58986,8 +58996,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return text.replace(/\s+/g, ' ').trim();
     },
     /** A table's rows as points: the words of its cells joined with " · " (empty rows left out). */
-    tableRows(table) {
-      return xmlTree.all(table, 'tr').map(row => xmlTree.all(row, 'tc').map(cell => xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' ')).filter(Boolean).join(' · ')).filter(Boolean);
+    tableRows(table) { return this.tableCells(table).map(cells => cells.filter(Boolean).join(' · ')).filter(Boolean); },
+    /** A table's cells as lines of texts, all as wide as the widest row (a merged cell, w:gridSpan or a:gridSpan, leaves empty cells after it; empty rows left out). */
+    tableCells(table) {
+      const lines = xmlTree.all(table, 'tr').map(row => {
+        const cells = [];
+        xmlTree.all(row, 'tc').forEach(cell => {
+          if (xmlTree.attr(cell, 'hMerge') === '1') return;   // (PowerPoint: the place a merged cell covers)
+          cells.push(xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' '));
+          const span = xmlTree.first(xmlTree.first(cell, 'tcPr'), 'gridSpan'), wide = parseInt(xmlTree.attr(cell, 'gridSpan') || (span && xmlTree.attr(span, 'w:val')), 10) || 1;
+          for (let n = 1; n < Math.min(wide, 20); n++) cells.push('');
+        });
+        return cells;
+      }).filter(cells => cells.some(Boolean));
+      const width = Math.max(0, ...lines.map(cells => cells.length));
+      return lines.map(cells => cells.concat(new Array(width - cells.length).fill('')));
+    },
+    /** A table as a record's table ({ rows }: the first row is the header) when it has two rows and two columns or more; null for a list-like one. */
+    tableOf(table) {
+      const rows = this.tableCells(table);
+      return rows.length >= 2 && rows[0].length >= 2 ? { rows } : null;
     },
     /** A picture's record { path, alt } from its blip's relationship (a missing, linked or EMF/WMF picture: null); `alt` from its description. */
     picture(rels, id, alt) {
@@ -58996,7 +59024,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { path: rel.target, alt: String(alt || '').replace(/\s+/g, ' ').trim() };
     },
 
-    /** The slides of a PowerPoint package, read through read(path): { kind: 'pptx', slides, skipped } in the order of presentation.xml. */
+    /** The slides of a PowerPoint package, read through read(path): { kind: 'pptx', slides, skipped } in the order of presentation.xml; a slide's table is { rows }. */
     async pptx(read) {
       const main = await read('ppt/presentation.xml');
       if (!main) throw new Error('office-empty');
@@ -59020,7 +59048,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One slide's XML (with its relationships) as { title, subtitle, points, pictures, hidden, dropped } (dropped: pictures a browser cannot show). */
     pptxSlide(xml, rels) {
       const root = xmlTree.parse(xml), sld = xmlTree.first(root, 'sld');
-      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0 };
+      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0, table: null };
       const tree = xmlTree.first(root, 'spTree');
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
@@ -59032,7 +59060,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (found) slide.pictures.push(found); else if (blip) slide.dropped++;
         } else if (name === 'graphicFrame') {
           const table = xmlTree.first(node, 'tbl');
-          if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
+          const found = table && !slide.table && this.tableOf(table);   // (the first real table is the slide's table; others are points)
+          if (found) slide.table = found; else if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
         }
       });
       walk(tree);
@@ -59080,13 +59109,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return styles;
     },
-    /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows }]. */
+    /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows (as points), table ({ rows } or null) }]. */
     docxBlocks(xml, styles, rels) {
       const blocks = [];
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
         if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'smartTag') walk(node);
-        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node) });
+        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
           const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
@@ -59113,16 +59142,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rels = this.rels(await read('word/_rels/document.xml.rels') || '', 'word/document.xml');
       return { kind: 'docx', slides: this.docxSlides(this.docxBlocks(main, this.docxStyles(await read('word/styles.xml')), rels)), skipped: 0 };
     },
-    /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes. */
+    /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes;
+        a table is a slide's table (a slide of its own when the slide holds more). A file without headings is cut at empty lines and every CHUNK paragraphs (docxChunks). */
     docxSlides(blocks) {
       const levels = Array.from(new Set(blocks.filter(block => block.type === 'para' && block.level >= 0 && block.text).map(block => block.level))).sort((a, b) => a - b);
       const chapterLevel = levels.length > 1 ? levels[0] : -1, slideLevel = levels.length > 1 ? levels[1] : levels.length ? levels[0] : -1;
+      if (slideLevel < 0) return this.docxChunks(blocks);
       const slides = [];
       let open = null;
-      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0 }, extra); slides.push(open); return open; };
+      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0, table: null }, extra); slides.push(open); return open; };
       const here = () => open || start('');
       blocks.forEach(block => {
-        if (block.type === 'table') { block.rows.forEach(text => here().points.push({ text, level: 0 })); return; }
+        if (block.type === 'table') { this.addTable(block, here(), start); return; }
         const text = block.text;
         if (block.title && text) { start(text, { layout: 'title' }); }
         else if (block.subtitle && text) { if (open && open.layout === 'title' && !open.subtitle) open.subtitle = text; else here().points.push({ text, level: 0 }); }
@@ -59137,18 +59168,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           open.pictures.push(picture);
         });
       });
-      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length);
+      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
+    },
+    /** A Word table into the open record `open`: its table when it holds no points, pictures or table yet (else a new record with the same title); a list-like table as points. */
+    addTable(block, open, start) {
+      if (!block.table) { block.rows.forEach(text => open.points.push({ text, level: 0 })); return; }
+      const free = !open.points.length && !open.pictures.length && !open.table && open.layout !== 'title' && open.layout !== 'secHead';
+      (free ? open : start(open.layout === 'title' || open.layout === 'secHead' ? '' : open.title, { layout: open.layout === 'chunk' ? 'chunk' : '' })).table = block.table;
+    },
+    /** The first sentence of a text, at most 90 letters (cut at a word, with …): the title of a part of a Word file without headings. */
+    firstSentence(text) {
+      const found = /^(.{8,}?[.!?…])(?=\s|$)/u.exec(String(text || '').trim()), sentence = (found ? found[1] : String(text || '').trim()).replace(/[.]$/, '');
+      return sentence.length > 90 ? sentence.slice(0, 90).replace(/\s+\S*$/, '') + '…' : sentence;
+    },
+    /** A Word file without headings as records: a part ends at an empty paragraph, a table or after CHUNK paragraphs; its title is the first sentence of its
+        first paragraph (the rest of that paragraph stays). A Title paragraph still makes the title slide; long paragraphs go to the notes with their first sentence as a point. */
+    docxChunks(blocks) {
+      const slides = [];
+      let open = null, count = 0;
+      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: 'chunk', dropped: 0, table: null }, extra); slides.push(open); count = 0; return open; };
+      const close = () => { open = null; count = 0; };
+      const add = (text, list) => {
+        if (!open || open.layout === 'title' || open.table || count >= this.CHUNK) {
+          const title = this.firstSentence(text), rest = text.trim().slice(title.length).replace(/^[.!?…]?\s*/u, '');
+          start(title);
+          count = 1;
+          if (!rest || title.endsWith('…')) { if (title.endsWith('…')) open.notes.push(text); return; }
+          text = rest;
+        }
+        count++;
+        if (list < 0 && text.length > this.LONG) { open.notes.push(text); open.points.push({ text: this.firstSentence(text), level: 0 }); }
+        else open.points.push({ text, level: Math.max(0, Math.min(list, 8)) });
+      };
+      blocks.forEach(block => {
+        if (block.type === 'table') { this.addTable(block, open || start(''), start); close(); return; }
+        const text = block.text;
+        if (block.title && text) { start(text, { layout: 'title' }); }
+        else if (block.subtitle && text && open && open.layout === 'title' && !open.subtitle) open.subtitle = text;
+        else if (text) add(text, block.list);
+        else if (!block.pictures.length && open && open.layout !== 'title') close();   // (an empty line ends the part)
+        block.pictures.forEach(picture => {
+          if (!open || open.pictures.length || open.layout === 'title') start(open && open.layout !== 'title' ? open.title : (picture.alt || ''));
+          open.pictures.push(picture);
+        });
+      });
+      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
     },
 
-    /** Records as the outline's slides ({ kind, title, chapter, points, levels, numbers, notes, number, subtitle, picture, hidden, source }):
-        a title slide, a chapter divider, a picture with its points, else what outlineSlides.decide picks; a slide of many points goes on over more slides. */
-    plan(records, decide) {
-      const slides = [];
+    /** Records as the outline's slides ({ kind, title, chapter, points, levels, numbers, notes, number, subtitle, picture, hidden, source, table }):
+        a title slide, a chapter divider, a picture with its points, a table (kind 'table', table { header, rows, numbers }), else what outlineSlides.decide picks;
+        a slide of many points or table rows goes on over more slides. `info` (optional) gets { empty: slides left out as empty, split: [{ title, parts }] }. */
+    plan(records, decide, info) {
+      const slides = [], report = info || {};
+      report.empty = 0;
+      report.split = [];
       let chapter = '', chapters = 0;
       records.forEach((record, index) => {
         const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
-        const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index };
-        const bare = !points.length && !record.pictures.length;
+        const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index, table: null };
+        const bare = !points.length && !record.pictures.length && !record.table;
         if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
         if (bare && record.title && record.layout === 'secHead') {
           chapter = record.title;
@@ -59156,7 +59234,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           return;
         }
         if (bare && record.subtitle) { points.push(record.subtitle); levels.push(0); }
-        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); return; }
+        if (record.table) {   // (points first, on a slide of their own; then the table with the same title)
+          const before = {};
+          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '' })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
+          report.split.push(...(before.split || []));
+          this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
+          return;
+        }
+        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); else report.empty++; return; }
+        if (points.length > this.MAX_POINTS) report.split.push({ title: record.title || points[0], parts: Math.ceil(points.length / this.MAX_POINTS) });
         for (let from = 0; from === 0 || from < points.length; from += this.MAX_POINTS) {
           const part = Object.assign({}, base, { points: points.slice(from, from + this.MAX_POINTS), levels: levels.slice(from, from + this.MAX_POINTS), notes: from ? [] : base.notes, picture: from ? null : base.picture });
           if (from) part.title = (record.title || points[0] || '') + ' (' + (from / this.MAX_POINTS + 1) + ')';
@@ -59170,6 +59256,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return slides;
     },
+    /** True when every cell after the first of each row (the header row left out) is a number ("1,284", "-7", "12%", "€ 3.5", "4k"), or empty; at least one is. */
+    numericTable(rows) {
+      const cells = rows.flatMap(row => row.slice(1)).filter(Boolean);
+      return cells.length > 0 && cells.every(cell => /^[-+\u2212]?[$€£¥]?\s?\d[\d.,\s\u00a0\u202f']*\s?(%|[kKmMbB]|[$€£¥])?$/.test(cell.trim()));
+    },
+    /** The table slides of a record's table ({ rows }, the first row its header): TABLE_ROWS rows a slide, the header on each; a cut table is told in `report.split`. */
+    tableSlides(table, base, report) {
+      const header = table.rows[0], body = table.rows.slice(1), numbers = this.numericTable(body), parts = Math.max(1, Math.ceil(body.length / this.TABLE_ROWS)), slides = [];
+      if (parts > 1) report.split.push({ title: base.title || header.filter(Boolean).join(' · '), parts });
+      for (let part = 0; part < parts; part++) {
+        const slide = Object.assign({}, base, { kind: 'table', notes: part ? [] : base.notes, table: { header, rows: body.slice(part * this.TABLE_ROWS, (part + 1) * this.TABLE_ROWS), numbers } });
+        if (part) slide.title = (base.title || header[0] || '') + ' (' + (part + 1) + ')';
+        slides.push(slide);
+      }
+      return slides;
+    },
   };
   /* ---- File › Import › Slides from a PowerPoint or Word file… ----
      The file is read here, in this browser (zipReader, officeOutline: nothing is sent anywhere). A window lists the slides it
@@ -59180,7 +59282,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const officeImport = {
     MAX: 150,   // at most this many slides from one file
     MIME: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif' },
-    SECONDS: { title: 30, picture: 45 },
+    SECONDS: { title: 30, picture: 45, table: 50 },
 
     /** Asks for the file (File › Import › Slides from a PowerPoint or Word file…). */
     pick() { editorCanvas.pickFile('.pptx,.docx,.ppsx,.potx,.dotx,.pptm,.docm,.ppt,.doc,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document', file => this.read(file)); },
@@ -59200,9 +59302,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const type = read.has('ppt/presentation.xml') ? 'pptx' : read.has('word/document.xml') ? 'docx' : '';
         if (!type) { say('officeImport.notOffice'); return; }
         const result = await officeOutline[type](read);
-        const slides = officeOutline.plan(result.slides, slide => outlineSlides.decide(slide));
+        const info = {}, slides = officeOutline.plan(result.slides, slide => outlineSlides.decide(slide), info);
         if (!slides.length) { say('officeImport.empty'); return; }
-        this.open(file.name, slides, read, result);
+        this.open(file.name, slides, read, Object.assign(result, info));
       } catch (error) {
         const code = error && error.message;
         say(code === 'zip-encrypted' ? 'officeImport.password' : code === 'zip-too-big' ? 'officeImport.tooBig' : 'officeImport.unreadable');
@@ -59230,6 +59332,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (capped) warnings.push(ui('officeImport.capped', { max: this.MAX, count: slides.length }));
       if (dropped) warnings.push(countText(dropped, 'officeImport.droppedOne', 'officeImport.dropped'));
       if (list.some(slide => slide.hidden)) warnings.push(ui('officeImport.hiddenNote'));
+      if (result.empty) warnings.push(countText(result.empty, 'officeImport.emptyLeftOne', 'officeImport.emptyLeft'));
+      const split = result.split || [];
+      if (split.length === 1) warnings.push(ui('officeImport.splitOne', { title: split[0].title.length > 60 ? split[0].title.slice(0, 60).replace(/\s+\S*$/, '') + '…' : split[0].title, count: split[0].parts }));
+      else if (split.length) warnings.push(ui('officeImport.split', { count: split.length }));
       const warn = box.querySelector('.office-import-warn');
       warn.textContent = warnings.join(' ');
       warn.hidden = !warnings.length;
@@ -59260,13 +59366,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.checked = !slide.hidden;
       box.dataset.index = String(index);
       const kind = document.createElement('b'), title = document.createElement('bdi');
-      kind.textContent = ui(slide.kind === 'title' || slide.kind === 'picture' ? 'officeImport.kind.' + slide.kind : 'editor.outlineKind.' + slide.kind);
+      kind.textContent = ui(slide.kind === 'title' || slide.kind === 'picture' || slide.kind === 'table' ? 'officeImport.kind.' + slide.kind : 'editor.outlineKind.' + slide.kind);
       title.textContent = slide.title || (slide.picture && slide.picture.alt) || ui('editor.outlineUntitled');
-      const extras = [slide.points.length ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : '', slide.picture ? ui('officeImport.picture') : '', slide.notes.length ? ui('editor.outlineNotes') : '', slide.hidden ? ui('officeImport.hidden') : ''].filter(Boolean);
+      const extras = [slide.table ? countText(slide.table.rows.length, 'officeImport.rowsOne', 'officeImport.rows') : '', slide.points.length ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : '', slide.picture ? ui('officeImport.picture') : '', slide.notes.length ? ui('editor.outlineNotes') : '', slide.hidden ? ui('officeImport.hidden') : ''].filter(Boolean);
       line.append(kind, ' ', title, extras.length ? ' · ' + extras.join(' · ') : '');
       label.append(box, line);
       item.appendChild(label);
-      const words = slide.kind === 'title' ? slide.subtitle : outlineSlides.contentOf(slide);
+      const words = slide.kind === 'title' ? slide.subtitle : slide.table ? slide.table.header.filter(Boolean).join(' · ') : outlineSlides.contentOf(slide);
       if (words) { const small = document.createElement('small'); small.className = 'outline-content'; small.textContent = words; item.appendChild(small); }
       return item;
     },
@@ -59304,6 +59410,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             inserted.push(after);
           }));
           writeAssetsOf(editor.model, assets);
+          this.keepTables(slides, fileName);
         }, { render: false });
       } finally { editor.nextLabel = null; }
       if (inserted.length) editor.select(inserted[0]); else editor.renderAll();
@@ -59321,7 +59428,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!slide.title) slide.title = (slide.picture && slide.picture.alt) || '';
         if (slide.levels.some(level => level > 0)) slide.kind = 'points'; else outlineSlides.decide(slide);
       }
-      const scene = slide.kind === 'title' ? this.buildTitle(slide) : slide.kind === 'picture' ? this.buildPicture(slide, assets, dataUrl, fileName) : outlineSlides.build(slide);
+      const scene = slide.kind === 'title' ? this.buildTitle(slide) : slide.kind === 'picture' ? this.buildPicture(slide, assets, dataUrl, fileName) : slide.kind === 'table' ? this.buildTable(slide) : outlineSlides.build(slide);
       if (slide.kind === 'points' || slide.kind === 'picture') {
         const items = scene.querySelectorAll('.big-list > li');
         if (items.length === slide.levels.length) items.forEach((item, index) => { if (slide.levels[index] > 0) item.setAttribute('data-level', '2'); });
@@ -59329,6 +59436,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.SECONDS[slide.kind]) scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
       if (slide.hidden) scene.setAttribute('data-skip', '');
       return scene;
+    },
+    /** The tables of numbers among the slides become data tables (All slides › Data tables…: ready for a chart); a table cut over slides is one data table. Inside the import's undo step. */
+    keepTables(slides, fileName) {
+      const tables = editorTables.tables(), seen = new Set();
+      slides.forEach(slide => {
+        const table = slide.table;
+        if (!table || !table.numbers || seen.has(table.header)) return;
+        seen.add(table.header);
+        const rows = slides.filter(other => other.table && other.table.header === table.header).flatMap(other => other.table.rows);
+        const made = editorTables.fromLines([table.header].concat(rows));
+        if (!made) return;
+        made.name = editorTables.freshName(String(slide.title || fileName.replace(/\.[^.]+$/, '')).replace(/ \(\d+\)$/, ''), tables.map(other => other.name));
+        tables.push(made);
+      });
+      if (seen.size) editorTables.save(tables);
     },
     /** A copy of a layout (by its name), or of an empty slide when this file has no such layout. */
     layout(name) {
@@ -59342,6 +59464,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (heading) heading.textContent = slide.title;
       if (subtitle && slide.subtitle) subtitle.textContent = slide.subtitle; else if (subtitle) subtitle.remove();
       outlineSlides.finishBuilt(scene, Object.assign({}, slide, { kind: 'chapter' }));
+      return scene;
+    },
+    /** A table (the Table layout): its header row, its rows; columns of numbers to the right in even figures. */
+    buildTable(slide) {
+      const scene = this.layout('template-table'), doc = scene.ownerDocument;
+      const label = scene.querySelector('.eyebrow'), heading = scene.querySelector('h1, h2');
+      let table = scene.querySelector('table');
+      if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove();
+      if (heading && slide.title) heading.textContent = slide.title; else if (heading) heading.remove();
+      if (!table) {
+        table = doc.createElement('table');
+        table.className = 'data-table reveal';
+        (scene.querySelector('.content') || scene).appendChild(table);
+      }
+      const line = (cells, tag) => { const row = doc.createElement('tr'); cells.forEach(text => { const cell = doc.createElement(tag); cell.textContent = text; row.appendChild(cell); }); return row; };
+      const head = doc.createElement('thead'), body = doc.createElement('tbody');
+      head.appendChild(line(slide.table.header, 'th'));
+      slide.table.rows.forEach(cells => { body.append(doc.createTextNode('\n            '), line(cells, 'td')); });
+      body.appendChild(doc.createTextNode('\n          '));
+      table.replaceChildren(doc.createTextNode('\n          '), head, doc.createTextNode('\n          '), body, doc.createTextNode('\n        '));
+      table.setAttribute('data-table-header', '');
+      table.toggleAttribute('data-table-numbers', !!slide.table.numbers);
+      outlineSlides.finishBuilt(scene, Object.assign({}, slide, { kind: 'points', title: slide.title || slide.table.header.filter(Boolean).join(' · ') }));
       return scene;
     },
     /** A picture with its points (the image and text layout): the picture fills the layout's picture place, its description as alt text. */
@@ -86825,10 +86970,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The main colours of a picture: `pixels` RGBA bytes (a small copy of it), at most `count` colours as [{ hex, share }],
       biggest first. Median cut: the box of colours with the most spread is cut in two at its middle, until there are 12;
-      near colours are joined; (half) transparent pixels do not count. */
+      near colours are joined; (half) transparent pixels do not count, unless the whole logo is see-through (then every pixel that shows a little does). */
   function brandColours(pixels, count) {
-    const points = [];
-    for (let at = 0; at + 3 < pixels.length; at += 4) if (pixels[at + 3] >= 128) points.push([pixels[at], pixels[at + 1], pixels[at + 2]]);
+    let points = [];
+    const collect = least => { points = []; for (let at = 0; at + 3 < pixels.length; at += 4) if (pixels[at + 3] >= least) points.push([pixels[at], pixels[at + 1], pixels[at + 2]]); };
+    collect(128);
+    if (!points.length) collect(17);
     if (!points.length) return [];
     const boxes = [points];
     const spreadOf = box => [0, 1, 2].map(channel => { let low = 255, high = 0; box.forEach(point => { low = Math.min(low, point[channel]); high = Math.max(high, point[channel]); }); return high - low; });
@@ -86868,6 +87015,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ink: hexToHsv(darkest)[2] <= .3 && darkest !== (colourful[0] || {}).hex ? darkest : '', paper: hexToHsv(lightest)[2] >= .93 && hexToHsv(lightest)[1] <= .12 ? lightest : '' };
   }
 
+  /** The theme a logo is shown in first ('dark' or 'light'), from its pixels (RGBA bytes) and its main colours (brandColours): a logo with a see-through
+      background (a tenth of its pixels or more) is drawn for the page behind it: light marks (nine tenths and more of what shows) ask for a dark page, others for a light one;
+      a logo without one that is mostly a dark colour is a logo on a dark plate: dark too. */
+  function brandLookOf(pixels, colours) {
+    if (!colours || !colours.length) return 'light';
+    let clear = 0, total = 0;
+    for (let at = 3; at < pixels.length; at += 4) { total++; if (pixels[at] < 17) clear++; }
+    const lightShare = colours.filter(colour => !isDarkColor(colour.hex)).reduce((sum, colour) => sum + colour.share, 0);
+    if (total && clear / total >= .1) return lightShare >= .9 ? 'dark' : 'light';
+    return hexToHsv(colours[0].hex)[2] <= .35 && colours[0].share >= .4 ? 'dark' : 'light';
+  }
+  /** Words in a logo's file name that say what kind of picture it is, not whose ("logo-white-text-on-bg.png"): never part of a brand's name. */
+  const BRAND_NAME_SKIP = /^(on|for|text|txt|bg|background|backgrounds|with|without|icon|mark|wordmark|horizontal|vertical|horiz|vert|stacked|color|colour|colors|colours|mono|monochrome|inverse|inverted|reversed|negative|positive|full|small|large|hd|hires|lores|web|print|primary|secondary|version|alt)$/i;
+  /** A brand's name from the name a logo's file gives (editorCanvas.logoNameOf): its words without the ones that describe the picture; '' when none are left. */
+  function brandNameOf(logoName) {
+    return String(logoName || '').split(/\s+/).filter(word => word && !BRAND_NAME_SKIP.test(word)).join(' ');
+  }
+
   /** Three themes from a brand ({ accent, others: [hex], ink, paper, night }: ink a dark text colour, paper a light page, night a dark page; all optional but accent):
       { light, dark, bold }, each the ten colours and --color-accent-text, every pair readable (readableFixes). */
   function brandThemes(brand) {
@@ -86897,18 +87062,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dark['--color-text-muted'] = readableOn([dark['--color-background'], dark['--color-surface']], 4.5, hue, .2, .72);
     }
     dark['--color-accent'] = readableOn([dark['--color-background']], 3, ...hexToHsv(accent));
-    // bold: the brand colour is the page, deep enough for light text at 11.5:1 (tints and mock screens on it stay readable); a second brand colour (or the opposite hue) is the accent
-    const [hue, saturation] = hexToHsv(accent);
-    const page = readableOn(['#ffffff'], 11.5, hue, Math.min(Math.max(saturation, .35), .9), hexToHsv(accent)[2]);
+    // bold: the brand colour is the page, deep enough for light text at 11.5:1 (tints and mock screens on it stay readable); a second brand colour (or the opposite hue) is the accent.
+    // A grey, black or white brand keeps a neutral page (never a made-up hue); its accent is a colourful brand colour, else blue.
+    const [hue, saturation] = hexToHsv(accent), neutral = saturation < .08;
+    const page = readableOn(['#ffffff'], 11.5, hue, neutral ? saturation : Math.min(Math.max(saturation, .35), .9), hexToHsv(accent)[2]);
     const [, pageSaturation, pageValue] = hexToHsv(page);
     const backs = () => [bold['--color-background'], bold['--color-surface']];
     const bold = { '--color-background': page, '--color-surface': hsvToHex(hue, pageSaturation * .92, Math.min(1, pageValue + .04)), '--color-line': hsvToHex(hue, pageSaturation * .75, Math.min(1, pageValue + .2)),
       '--color-presenter-background': hsvToHex(hue, pageSaturation, pageValue * .55) };
     bold['--color-text'] = readableOn(backs(), 7, hue, .04, 1);
     bold['--color-text-muted'] = readableOn(backs(), 6, hue, .18, .88);
-    const second = others.find(hex => Math.abs(((hexToHsv(hex)[0] - hue + 540) % 360) - 180) > 30);
+    const colourful = hex => hexToHsv(hex)[1] >= .25 && hexToHsv(hex)[2] >= .25;
+    const second = neutral ? others.find(colourful) || '#3b6fd8' : others.find(hex => Math.abs(((hexToHsv(hex)[0] - hue + 540) % 360) - 180) > 30);
     bold['--color-accent'] = second ? readableOn([page], 3, ...hexToHsv(second)) : readableOn([page], 3, (hue + 180) % 360, .7, 1);
-    ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { bold[token] = readableOn(backs(), 4.5, (hue + steps[at] + 360) % 360, .45, .95); });
+    const tintHue = neutral ? hexToHsv(second)[0] : hue;   // (a neutral page: the other colours turn from the accent's hue)
+    ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { bold[token] = readableOn(backs(), 4.5, (tintHue + steps[at] + 360) % 360, .45, .95); });
     return { light: finish(light), dark: finish(dark), bold: finish(bold) };
   }
 
@@ -87074,13 +87242,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             canvas.height = Math.max(1, Math.round(height * scale));
             const context = canvas.getContext('2d', { willReadFrequently: true });
             context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-            const colours = brandColours(context.getImageData(0, 0, canvas.width, canvas.height).data, 4);
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data, colours = brandColours(pixels, 4);
             if (!colours.length) { this.say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
-            const brand = brandOfColours(colours), themes = brandThemes(brand);
-            // a logo on a dark page (mostly a dark colour), or made for one (light colours on nothing): the dark theme first
-            const picked = (hexToHsv(colours[0].hex)[2] <= .35 && colours[0].share >= .4) || (!brand.paper && colours.every(colour => !isDarkColor(colour.hex))) ? 'dark' : 'light';
-            resolve({ name: editorCanvas.logoNameOf(file.name) || ui('brand.defaultName'), themes, picked, logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
-              summary: ui('brand.foundColours', { file: file.name, count: colours.length }) });
+            const themes = brandThemes(brandOfColours(colours));
+            resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
+              summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) });
           };
           picture.onerror = () => { this.say(ui('editor.pictureCannotShow')); resolve(null); };
           picture.src = reader.result;
@@ -87124,10 +87290,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return Math.abs(context.measureText(sample).width - plain) > .5;
       });
     },
-    /** The name a theme of this brand gets: "Acme light"; never a built-in theme's name. */
+    /** The name a theme of this brand gets: "Acme light"; never the name of a theme there is already (built in, in the file or kept in this browser): then "Acme light 2". */
     themeName(kind) {
+      const taken = themeLibrary.names().map(name => name.toLowerCase());
       let name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind), ui('brand.defaultName'));
-      for (let n = 2; themeLibrary.isBuiltIn(name); n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
+      for (let n = 2; taken.includes(name.toLowerCase()) && n < 100; n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
       return name;
     },
     /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */

@@ -1,4 +1,4 @@
-//@ Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText).
+//@ Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText).
 //@ uses: hexToRgb, rgbToHex, hexToHsv, hsvToHex, hexContrast, readableOn, readableHex, readableFixes, isDarkColor, isHexColor, HARMONIES, paletteFrom, clamp (from 13-themes, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
@@ -10,10 +10,12 @@
 
   /** The main colours of a picture: `pixels` RGBA bytes (a small copy of it), at most `count` colours as [{ hex, share }],
       biggest first. Median cut: the box of colours with the most spread is cut in two at its middle, until there are 12;
-      near colours are joined; (half) transparent pixels do not count. */
+      near colours are joined; (half) transparent pixels do not count, unless the whole logo is see-through (then every pixel that shows a little does). */
   function brandColours(pixels, count) {
-    const points = [];
-    for (let at = 0; at + 3 < pixels.length; at += 4) if (pixels[at + 3] >= 128) points.push([pixels[at], pixels[at + 1], pixels[at + 2]]);
+    let points = [];
+    const collect = least => { points = []; for (let at = 0; at + 3 < pixels.length; at += 4) if (pixels[at + 3] >= least) points.push([pixels[at], pixels[at + 1], pixels[at + 2]]); };
+    collect(128);
+    if (!points.length) collect(17);
     if (!points.length) return [];
     const boxes = [points];
     const spreadOf = box => [0, 1, 2].map(channel => { let low = 255, high = 0; box.forEach(point => { low = Math.min(low, point[channel]); high = Math.max(high, point[channel]); }); return high - low; });
@@ -53,6 +55,24 @@
       ink: hexToHsv(darkest)[2] <= .3 && darkest !== (colourful[0] || {}).hex ? darkest : '', paper: hexToHsv(lightest)[2] >= .93 && hexToHsv(lightest)[1] <= .12 ? lightest : '' };
   }
 
+  /** The theme a logo is shown in first ('dark' or 'light'), from its pixels (RGBA bytes) and its main colours (brandColours): a logo with a see-through
+      background (a tenth of its pixels or more) is drawn for the page behind it: light marks (nine tenths and more of what shows) ask for a dark page, others for a light one;
+      a logo without one that is mostly a dark colour is a logo on a dark plate: dark too. */
+  function brandLookOf(pixels, colours) {
+    if (!colours || !colours.length) return 'light';
+    let clear = 0, total = 0;
+    for (let at = 3; at < pixels.length; at += 4) { total++; if (pixels[at] < 17) clear++; }
+    const lightShare = colours.filter(colour => !isDarkColor(colour.hex)).reduce((sum, colour) => sum + colour.share, 0);
+    if (total && clear / total >= .1) return lightShare >= .9 ? 'dark' : 'light';
+    return hexToHsv(colours[0].hex)[2] <= .35 && colours[0].share >= .4 ? 'dark' : 'light';
+  }
+  /** Words in a logo's file name that say what kind of picture it is, not whose ("logo-white-text-on-bg.png"): never part of a brand's name. */
+  const BRAND_NAME_SKIP = /^(on|for|text|txt|bg|background|backgrounds|with|without|icon|mark|wordmark|horizontal|vertical|horiz|vert|stacked|color|colour|colors|colours|mono|monochrome|inverse|inverted|reversed|negative|positive|full|small|large|hd|hires|lores|web|print|primary|secondary|version|alt)$/i;
+  /** A brand's name from the name a logo's file gives (editorCanvas.logoNameOf): its words without the ones that describe the picture; '' when none are left. */
+  function brandNameOf(logoName) {
+    return String(logoName || '').split(/\s+/).filter(word => word && !BRAND_NAME_SKIP.test(word)).join(' ');
+  }
+
   /** Three themes from a brand ({ accent, others: [hex], ink, paper, night }: ink a dark text colour, paper a light page, night a dark page; all optional but accent):
       { light, dark, bold }, each the ten colours and --color-accent-text, every pair readable (readableFixes). */
   function brandThemes(brand) {
@@ -82,18 +102,21 @@
       dark['--color-text-muted'] = readableOn([dark['--color-background'], dark['--color-surface']], 4.5, hue, .2, .72);
     }
     dark['--color-accent'] = readableOn([dark['--color-background']], 3, ...hexToHsv(accent));
-    // bold: the brand colour is the page, deep enough for light text at 11.5:1 (tints and mock screens on it stay readable); a second brand colour (or the opposite hue) is the accent
-    const [hue, saturation] = hexToHsv(accent);
-    const page = readableOn(['#ffffff'], 11.5, hue, Math.min(Math.max(saturation, .35), .9), hexToHsv(accent)[2]);
+    // bold: the brand colour is the page, deep enough for light text at 11.5:1 (tints and mock screens on it stay readable); a second brand colour (or the opposite hue) is the accent.
+    // A grey, black or white brand keeps a neutral page (never a made-up hue); its accent is a colourful brand colour, else blue.
+    const [hue, saturation] = hexToHsv(accent), neutral = saturation < .08;
+    const page = readableOn(['#ffffff'], 11.5, hue, neutral ? saturation : Math.min(Math.max(saturation, .35), .9), hexToHsv(accent)[2]);
     const [, pageSaturation, pageValue] = hexToHsv(page);
     const backs = () => [bold['--color-background'], bold['--color-surface']];
     const bold = { '--color-background': page, '--color-surface': hsvToHex(hue, pageSaturation * .92, Math.min(1, pageValue + .04)), '--color-line': hsvToHex(hue, pageSaturation * .75, Math.min(1, pageValue + .2)),
       '--color-presenter-background': hsvToHex(hue, pageSaturation, pageValue * .55) };
     bold['--color-text'] = readableOn(backs(), 7, hue, .04, 1);
     bold['--color-text-muted'] = readableOn(backs(), 6, hue, .18, .88);
-    const second = others.find(hex => Math.abs(((hexToHsv(hex)[0] - hue + 540) % 360) - 180) > 30);
+    const colourful = hex => hexToHsv(hex)[1] >= .25 && hexToHsv(hex)[2] >= .25;
+    const second = neutral ? others.find(colourful) || '#3b6fd8' : others.find(hex => Math.abs(((hexToHsv(hex)[0] - hue + 540) % 360) - 180) > 30);
     bold['--color-accent'] = second ? readableOn([page], 3, ...hexToHsv(second)) : readableOn([page], 3, (hue + 180) % 360, .7, 1);
-    ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { bold[token] = readableOn(backs(), 4.5, (hue + steps[at] + 360) % 360, .45, .95); });
+    const tintHue = neutral ? hexToHsv(second)[0] : hue;   // (a neutral page: the other colours turn from the accent's hue)
+    ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { bold[token] = readableOn(backs(), 4.5, (tintHue + steps[at] + 360) % 360, .45, .95); });
     return { light: finish(light), dark: finish(dark), bold: finish(bold) };
   }
 

@@ -143,6 +143,8 @@
   const officeOutline = {
     MAX_POINTS: 8,   // a slide gets at most this many points; the rest go on a next slide with the same title
     LONG: 160,       // a Word paragraph (not a list item) longer than this is prose: it goes to the speaker notes
+    TABLE_ROWS: 10,  // a table slide gets at most this many rows under its header row; the rest go on a next slide with the same header
+    CHUNK: 6,        // a Word file without headings: at most this many paragraphs a slide (the first one gives the title)
     PICTURES: /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i,   // pictures a browser shows (EMF, WMF and TIFF are left out)
 
     /** The path of a relationship's target, from the part `from` ("ppt/slides/slide1.xml" + "../media/a.png" -> "ppt/media/a.png"). */
@@ -176,8 +178,26 @@
       return text.replace(/\s+/g, ' ').trim();
     },
     /** A table's rows as points: the words of its cells joined with " · " (empty rows left out). */
-    tableRows(table) {
-      return xmlTree.all(table, 'tr').map(row => xmlTree.all(row, 'tc').map(cell => xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' ')).filter(Boolean).join(' · ')).filter(Boolean);
+    tableRows(table) { return this.tableCells(table).map(cells => cells.filter(Boolean).join(' · ')).filter(Boolean); },
+    /** A table's cells as lines of texts, all as wide as the widest row (a merged cell, w:gridSpan or a:gridSpan, leaves empty cells after it; empty rows left out). */
+    tableCells(table) {
+      const lines = xmlTree.all(table, 'tr').map(row => {
+        const cells = [];
+        xmlTree.all(row, 'tc').forEach(cell => {
+          if (xmlTree.attr(cell, 'hMerge') === '1') return;   // (PowerPoint: the place a merged cell covers)
+          cells.push(xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' '));
+          const span = xmlTree.first(xmlTree.first(cell, 'tcPr'), 'gridSpan'), wide = parseInt(xmlTree.attr(cell, 'gridSpan') || (span && xmlTree.attr(span, 'w:val')), 10) || 1;
+          for (let n = 1; n < Math.min(wide, 20); n++) cells.push('');
+        });
+        return cells;
+      }).filter(cells => cells.some(Boolean));
+      const width = Math.max(0, ...lines.map(cells => cells.length));
+      return lines.map(cells => cells.concat(new Array(width - cells.length).fill('')));
+    },
+    /** A table as a record's table ({ rows }: the first row is the header) when it has two rows and two columns or more; null for a list-like one. */
+    tableOf(table) {
+      const rows = this.tableCells(table);
+      return rows.length >= 2 && rows[0].length >= 2 ? { rows } : null;
     },
     /** A picture's record { path, alt } from its blip's relationship (a missing, linked or EMF/WMF picture: null); `alt` from its description. */
     picture(rels, id, alt) {
@@ -186,7 +206,7 @@
       return { path: rel.target, alt: String(alt || '').replace(/\s+/g, ' ').trim() };
     },
 
-    /** The slides of a PowerPoint package, read through read(path): { kind: 'pptx', slides, skipped } in the order of presentation.xml. */
+    /** The slides of a PowerPoint package, read through read(path): { kind: 'pptx', slides, skipped } in the order of presentation.xml; a slide's table is { rows }. */
     async pptx(read) {
       const main = await read('ppt/presentation.xml');
       if (!main) throw new Error('office-empty');
@@ -210,7 +230,7 @@
     /** One slide's XML (with its relationships) as { title, subtitle, points, pictures, hidden, dropped } (dropped: pictures a browser cannot show). */
     pptxSlide(xml, rels) {
       const root = xmlTree.parse(xml), sld = xmlTree.first(root, 'sld');
-      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0 };
+      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0, table: null };
       const tree = xmlTree.first(root, 'spTree');
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
@@ -222,7 +242,8 @@
           if (found) slide.pictures.push(found); else if (blip) slide.dropped++;
         } else if (name === 'graphicFrame') {
           const table = xmlTree.first(node, 'tbl');
-          if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
+          const found = table && !slide.table && this.tableOf(table);   // (the first real table is the slide's table; others are points)
+          if (found) slide.table = found; else if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
         }
       });
       walk(tree);
@@ -270,13 +291,13 @@
       });
       return styles;
     },
-    /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows }]. */
+    /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows (as points), table ({ rows } or null) }]. */
     docxBlocks(xml, styles, rels) {
       const blocks = [];
       const walk = parent => xmlTree.kids(parent).forEach(node => {
         const name = xmlTree.local(node);
         if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'smartTag') walk(node);
-        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node) });
+        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node), table: this.tableOf(node) });
         else if (name === 'p') {
           const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
           const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
@@ -303,16 +324,18 @@
       const rels = this.rels(await read('word/_rels/document.xml.rels') || '', 'word/document.xml');
       return { kind: 'docx', slides: this.docxSlides(this.docxBlocks(main, this.docxStyles(await read('word/styles.xml')), rels)), skipped: 0 };
     },
-    /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes. */
+    /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes;
+        a table is a slide's table (a slide of its own when the slide holds more). A file without headings is cut at empty lines and every CHUNK paragraphs (docxChunks). */
     docxSlides(blocks) {
       const levels = Array.from(new Set(blocks.filter(block => block.type === 'para' && block.level >= 0 && block.text).map(block => block.level))).sort((a, b) => a - b);
       const chapterLevel = levels.length > 1 ? levels[0] : -1, slideLevel = levels.length > 1 ? levels[1] : levels.length ? levels[0] : -1;
+      if (slideLevel < 0) return this.docxChunks(blocks);
       const slides = [];
       let open = null;
-      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0 }, extra); slides.push(open); return open; };
+      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0, table: null }, extra); slides.push(open); return open; };
       const here = () => open || start('');
       blocks.forEach(block => {
-        if (block.type === 'table') { block.rows.forEach(text => here().points.push({ text, level: 0 })); return; }
+        if (block.type === 'table') { this.addTable(block, here(), start); return; }
         const text = block.text;
         if (block.title && text) { start(text, { layout: 'title' }); }
         else if (block.subtitle && text) { if (open && open.layout === 'title' && !open.subtitle) open.subtitle = text; else here().points.push({ text, level: 0 }); }
@@ -327,18 +350,65 @@
           open.pictures.push(picture);
         });
       });
-      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length);
+      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
+    },
+    /** A Word table into the open record `open`: its table when it holds no points, pictures or table yet (else a new record with the same title); a list-like table as points. */
+    addTable(block, open, start) {
+      if (!block.table) { block.rows.forEach(text => open.points.push({ text, level: 0 })); return; }
+      const free = !open.points.length && !open.pictures.length && !open.table && open.layout !== 'title' && open.layout !== 'secHead';
+      (free ? open : start(open.layout === 'title' || open.layout === 'secHead' ? '' : open.title, { layout: open.layout === 'chunk' ? 'chunk' : '' })).table = block.table;
+    },
+    /** The first sentence of a text, at most 90 letters (cut at a word, with …): the title of a part of a Word file without headings. */
+    firstSentence(text) {
+      const found = /^(.{8,}?[.!?…])(?=\s|$)/u.exec(String(text || '').trim()), sentence = (found ? found[1] : String(text || '').trim()).replace(/[.]$/, '');
+      return sentence.length > 90 ? sentence.slice(0, 90).replace(/\s+\S*$/, '') + '…' : sentence;
+    },
+    /** A Word file without headings as records: a part ends at an empty paragraph, a table or after CHUNK paragraphs; its title is the first sentence of its
+        first paragraph (the rest of that paragraph stays). A Title paragraph still makes the title slide; long paragraphs go to the notes with their first sentence as a point. */
+    docxChunks(blocks) {
+      const slides = [];
+      let open = null, count = 0;
+      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: 'chunk', dropped: 0, table: null }, extra); slides.push(open); count = 0; return open; };
+      const close = () => { open = null; count = 0; };
+      const add = (text, list) => {
+        if (!open || open.layout === 'title' || open.table || count >= this.CHUNK) {
+          const title = this.firstSentence(text), rest = text.trim().slice(title.length).replace(/^[.!?…]?\s*/u, '');
+          start(title);
+          count = 1;
+          if (!rest || title.endsWith('…')) { if (title.endsWith('…')) open.notes.push(text); return; }
+          text = rest;
+        }
+        count++;
+        if (list < 0 && text.length > this.LONG) { open.notes.push(text); open.points.push({ text: this.firstSentence(text), level: 0 }); }
+        else open.points.push({ text, level: Math.max(0, Math.min(list, 8)) });
+      };
+      blocks.forEach(block => {
+        if (block.type === 'table') { this.addTable(block, open || start(''), start); close(); return; }
+        const text = block.text;
+        if (block.title && text) { start(text, { layout: 'title' }); }
+        else if (block.subtitle && text && open && open.layout === 'title' && !open.subtitle) open.subtitle = text;
+        else if (text) add(text, block.list);
+        else if (!block.pictures.length && open && open.layout !== 'title') close();   // (an empty line ends the part)
+        block.pictures.forEach(picture => {
+          if (!open || open.pictures.length || open.layout === 'title') start(open && open.layout !== 'title' ? open.title : (picture.alt || ''));
+          open.pictures.push(picture);
+        });
+      });
+      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length || slide.table);
     },
 
-    /** Records as the outline's slides ({ kind, title, chapter, points, levels, numbers, notes, number, subtitle, picture, hidden, source }):
-        a title slide, a chapter divider, a picture with its points, else what outlineSlides.decide picks; a slide of many points goes on over more slides. */
-    plan(records, decide) {
-      const slides = [];
+    /** Records as the outline's slides ({ kind, title, chapter, points, levels, numbers, notes, number, subtitle, picture, hidden, source, table }):
+        a title slide, a chapter divider, a picture with its points, a table (kind 'table', table { header, rows, numbers }), else what outlineSlides.decide picks;
+        a slide of many points or table rows goes on over more slides. `info` (optional) gets { empty: slides left out as empty, split: [{ title, parts }] }. */
+    plan(records, decide, info) {
+      const slides = [], report = info || {};
+      report.empty = 0;
+      report.split = [];
       let chapter = '', chapters = 0;
       records.forEach((record, index) => {
         const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
-        const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index };
-        const bare = !points.length && !record.pictures.length;
+        const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index, table: null };
+        const bare = !points.length && !record.pictures.length && !record.table;
         if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
         if (bare && record.title && record.layout === 'secHead') {
           chapter = record.title;
@@ -346,7 +416,15 @@
           return;
         }
         if (bare && record.subtitle) { points.push(record.subtitle); levels.push(0); }
-        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); return; }
+        if (record.table) {   // (points first, on a slide of their own; then the table with the same title)
+          const before = {};
+          if (points.length || record.pictures.length) this.plan([Object.assign({}, record, { table: null, layout: '' })], decide, before).forEach(slide => slides.push(Object.assign(slide, { chapter, source: index })));
+          report.split.push(...(before.split || []));
+          this.tableSlides(record.table, Object.assign({}, base, { notes: points.length || record.pictures.length ? [] : base.notes, picture: null }), report).forEach(slide => slides.push(slide));
+          return;
+        }
+        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); else report.empty++; return; }
+        if (points.length > this.MAX_POINTS) report.split.push({ title: record.title || points[0], parts: Math.ceil(points.length / this.MAX_POINTS) });
         for (let from = 0; from === 0 || from < points.length; from += this.MAX_POINTS) {
           const part = Object.assign({}, base, { points: points.slice(from, from + this.MAX_POINTS), levels: levels.slice(from, from + this.MAX_POINTS), notes: from ? [] : base.notes, picture: from ? null : base.picture });
           if (from) part.title = (record.title || points[0] || '') + ' (' + (from / this.MAX_POINTS + 1) + ')';
@@ -358,6 +436,22 @@
           slides.push(part);
         }
       });
+      return slides;
+    },
+    /** True when every cell after the first of each row (the header row left out) is a number ("1,284", "-7", "12%", "€ 3.5", "4k"), or empty; at least one is. */
+    numericTable(rows) {
+      const cells = rows.flatMap(row => row.slice(1)).filter(Boolean);
+      return cells.length > 0 && cells.every(cell => /^[-+\u2212]?[$€£¥]?\s?\d[\d.,\s\u00a0\u202f']*\s?(%|[kKmMbB]|[$€£¥])?$/.test(cell.trim()));
+    },
+    /** The table slides of a record's table ({ rows }, the first row its header): TABLE_ROWS rows a slide, the header on each; a cut table is told in `report.split`. */
+    tableSlides(table, base, report) {
+      const header = table.rows[0], body = table.rows.slice(1), numbers = this.numericTable(body), parts = Math.max(1, Math.ceil(body.length / this.TABLE_ROWS)), slides = [];
+      if (parts > 1) report.split.push({ title: base.title || header.filter(Boolean).join(' · '), parts });
+      for (let part = 0; part < parts; part++) {
+        const slide = Object.assign({}, base, { kind: 'table', notes: part ? [] : base.notes, table: { header, rows: body.slice(part * this.TABLE_ROWS, (part + 1) * this.TABLE_ROWS), numbers } });
+        if (part) slide.title = (base.title || header[0] || '') + ' (' + (part + 1) + ')';
+        slides.push(slide);
+      }
       return slides;
     },
   };
