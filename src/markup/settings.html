@@ -275,6 +275,11 @@
           <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
         </div>
+        <div class="settings-actions transcript-row">
+          <label class="check-field"><input type="checkbox" id="captionsShow"><span><b data-ui="settings.captionsShow"></b><small data-ui="settings.captionsShowHint"></small></span></label>
+          <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
+          <button type="button" id="btnTranscripts" data-ui="subs.open"></button>
+        </div>
         <details class="settings-fold">
           <summary data-ui="settings.captionsMore"></summary>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>

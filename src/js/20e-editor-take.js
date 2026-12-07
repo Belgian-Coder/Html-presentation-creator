@@ -219,13 +219,14 @@
       } catch (error) { this.phase = 'idle'; this.showStart('take.failed', error && error.message); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
       const current = this.current = { segment, recorder, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
-      recorder.addEventListener('start', () => { current.started = performance.now(); });
+      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); });   // (the video's first moment: a kept transcript is timed from it)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       goToSlide(index);
       deck.classList.add('is-take-recording');
       recorder.start(1000);
       this.phase = 'recording';
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen while the take records)
       this.mark();
       this.showBar();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
@@ -301,6 +302,7 @@
       if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
       const name = exportFileName('take', extension, exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
+      transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
       await this.forget(this.segments.map(segment => segment.id));
       this.segments = [];
       this.release();

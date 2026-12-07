@@ -43,6 +43,7 @@
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
       if (clock.pace) paceTracker.restore(clock.pace);   // (the plan keeps its start slide, so the time left does not jump)
+      if (!clock.paused && !clock.waiting) transcriptKeeper.talkStarted();   // (a reload mid-talk: the transcript goes on)
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
@@ -57,6 +58,7 @@
         this.paused = true;
       }
       logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
+      if (!this.paused) transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
     /** Sets the timer back to zero and starts a new run. */
@@ -76,6 +78,7 @@
       this.startedAt = Date.now();
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
       logPresenterEvent('timer', 'resume');   // (the presenter view's log)
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
     /** Pause button text and timer colour. */

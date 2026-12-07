@@ -253,6 +253,7 @@
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
+      transcriptKeeper.renderSettings();   // (Show captions on the slide, Keep a transcript)
     },
     /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {
