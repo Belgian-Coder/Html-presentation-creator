@@ -223,6 +223,7 @@
         video.setAttribute('data-asset', name);
         video.setAttribute('src', dataUrl);
         this.selected = block;
+        if (kind === 'video') runSafely('block size', () => this.fitNewPicture(block));   // (a full slide would squeeze it to a line)
       }, { rerender: true });
     },
     /** Inserts a block; `at` (slide pixels) places a text box or shape there; `words` is its text (in the same undo step).

@@ -65311,15 +65311,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         picture placed freely, a third wide, lifted onto the slide (it can be dragged where it should go). */
     fitNewPicture(frame) {
       if (!this.scene || !frame.isConnected) return;
-      if (this.isFree(frame)) { if (frame.matches('.image-frame')) this.liftFreePicture(frame); return; }
-      if (!frame.matches('.image-frame, .video-frame, .qr-block, .progress-ring, .chart, svg, :has(> svg)')) return;   // (a text block only grows taller when narrower)
+      const lifts = frame.matches('.image-frame, .video-frame, .fx-webcam');   // (a picture, video or camera: free and on the slide when the layout has no room)
+      if (this.isFree(frame)) { if (lifts) this.liftFreePicture(frame); return; }
+      if (!frame.matches('.image-frame, .video-frame, .fx-webcam, .qr-block, .progress-ring, .chart, svg, :has(> svg)')) return;   // (a text block only grows taller when narrower)
       const before = frame.style.width;
-      for (let width = parseFloat(frame.style.width) || 50; width > 20 && this.contentOverflows(); width -= 5) frame.style.width = (width - 5) + '%';
-      if (!frame.matches('.image-frame')) { if (this.contentOverflows()) frame.style.width = before; return; }
-      if (!this.contentOverflows()) return;
+      // a full flex column or grid squeezes a frame (overflow: hidden) down to a line instead of overflowing: that counts as no room too
+      const noRoom = () => this.contentOverflows() || this.squeezed(frame);
+      for (let width = parseFloat(frame.style.width) || 50; width > 20 && noRoom(); width -= 5) frame.style.width = (width - 5) + '%';
+      if (!noRoom()) return;
+      if (!lifts) { frame.style.width = before; return; }
       frame.style.width = '30%';
       this.setFree(frame, true);
       this.liftFreePicture(frame);
+    },
+    /** True when the layout gives the element less height than it needs at its width (measured once out of the flow). */
+    squeezed(element) {
+      const style = element.getAttribute('style'), width = element.offsetWidth, height = element.offsetHeight;
+      element.style.position = 'absolute';
+      element.style.width = width + 'px';
+      const own = element.offsetHeight;
+      if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
+      return height < own * 0.9 - 2;
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide; over the slide's text,
         a message says how to get it out of the way. */
@@ -68402,6 +68414,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         video.setAttribute('data-asset', name);
         video.setAttribute('src', dataUrl);
         this.selected = block;
+        if (kind === 'video') runSafely('block size', () => this.fitNewPicture(block));   // (a full slide would squeeze it to a line)
       }, { rerender: true });
     },
     /** Inserts a block; `at` (slide pixels) places a text box or shape there; `words` is its text (in the same undo step).

@@ -1,8 +1,10 @@
-// ui_flows.mjs: three flows of the real page in a browser, end to end.
+// ui_flows.mjs: four flows of the real page in a browser, end to end.
 //   1. Export subtitles…: a kept transcript (a stand-in speech recognizer) is saved as a zip that really downloads; Python's zipfile reads it
 //      and its .vtt and .srt hold the words said.
 //   2. The grid window (Edit as a grid…): Esc closes it; Esc in a cell just typed in first takes the typing back, a second Esc closes.
 //   3. The Animations tab: dragging a row by its grip with the mouse reorders the rows; the ▲ button (the keyboard's way) does too.
+//   4. Insert › Picture and Insert › Camera on full slides: the new element keeps a visible size on the slide (a full flex column or grid
+//      once squeezed it to 1 px), is selected, and one Undo takes it away.
 //
 //   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -44,6 +46,7 @@ const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > sec
 
 try {
   await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
+  await call('Page.setInterceptFileChooserDialog', { enabled: true });   // (Insert › Picture opens the file chooser: none shows)
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
   else {
@@ -117,12 +120,27 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const moved = texts(await rows());
       check(moved[0] === before[0] && moved[1] === before[1], 'animations: ▲ on the second row did not move it up: ' + JSON.stringify(moved.slice(0, 2)));
     }
+    // ---- 4. A new picture or camera on a full slide keeps a visible size
+    for (const name of ['numbers', 'cockpit', 'process', 'title']) {
+      await goSlide(name);
+      for (const kind of ['image', 'camera']) {
+        await evaluate(`document.querySelector('.editor-canvas section.scene .content > *:last-child')?.click(); 1`); await sleep(300);
+        const count = `document.querySelectorAll('.editor-canvas section.scene :is(.image-frame, .fx-webcam)').length`;
+        const was = await evaluate(count);
+        await evaluate(`(b => { b.dataset.action = 'insert-kind'; b.dataset.kind = '${kind}'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); return 1; })(document.createElement('button'))`); await sleep(900);
+        const got = await evaluate(`(() => { const scene = document.querySelector('.editor-canvas section.scene'), frame = [...scene.querySelectorAll(':is(.image-frame, .fx-webcam)')].pop(); if (!frame) return null;
+          const r = frame.getBoundingClientRect(), s = scene.getBoundingClientRect(); return { height: r.height / s.height, width: r.width / s.width, on: r.top >= s.top - 1 && r.bottom <= s.bottom + 1, selected: frame.classList.contains('is-editor-selected') }; })()`);
+        check(got && got.height > 0.08 && got.width > 0.08 && got.on && got.selected, `insert: a new ${kind} on the ${name} slide is not a visible, selected element on the slide: ` + JSON.stringify(got));
+        await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(600);
+        check(await evaluate(count) === was, `insert: one Undo did not take the new ${kind} off the ${name} slide`);
+      }
+    }
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 3 flows, ${problems.length} problems`);
+console.log(`ui_flows: 4 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;
