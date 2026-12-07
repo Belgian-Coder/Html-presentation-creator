@@ -140,7 +140,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
 ## Rules
 
 - **One file, offline.** No CDN, no network requests, no libraries. The one exception: the editor's online icon search (Insert › Icon from the library › More icons online) asks api.iconify.design, only when the person clicks it (opt-in).
-- **Valid JSON** in every JSON block (double quotes, no trailing comma).
+- **Valid JSON** in every JSON block (double quotes, no trailing comma). A block that cannot be read is ONE rule, `dataBlocks` (`src/js/01b-data-blocks.js`): one toast at start-up, safe defaults, and every save writes its text back byte for byte; read a block through `dataBlocks.read`, never your own `JSON.parse`. Test: `tests/data-blocks.test.mjs`.
 - **Interface texts** live in `INTERFACE TEXTS`; the code uses `ui('key')`. Keys are unique.
 - **Editor and presenter view are optional parts**, between `EDITOR-ONLY-START/END` and `PRESENTER-ONLY-START/END`
   comments. Code outside the marks never names something inside them; it asks `hasEditor()` / `hasPresenterView()`.

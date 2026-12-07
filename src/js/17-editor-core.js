@@ -1,5 +1,5 @@
 //@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, undo and redo, drafts.
-//@ uses: readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk (from 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink)
+//@ uses: dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk (from 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink)
 //@ where: editor-only
   /** The editor-only JSON blocks build.py packs (gzip in base64): unpacked when the editor opens. */
   const EDITOR_PACKED_BLOCKS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary'];
@@ -151,6 +151,15 @@
     ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
     ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
   ];
+  /** The part of a list that changed from `before` to `after` (two lists of texts): { start, endBefore, endAfter }, the same items before
+      `start` and from `endBefore` / `endAfter` to the end (Undo replaces only the slides between them). */
+  function changedRange(before, after) {
+    let start = 0, endBefore = before.length, endAfter = after.length;
+    while (start < endBefore && start < endAfter && before[start] === after[start]) start++;
+    while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) { endBefore--; endAfter--; }
+    return { start, endBefore, endAfter };
+  }
+
   const editor = {
     element: null,
     model: null,              // the document being edited
@@ -218,6 +227,8 @@
     async open(sceneName) {
       if (sync.isAudience) return;
       if (deck.hasAttribute('data-preview-copy')) { showToast(ui('editor.previewCopy')); return; }   // "Play from here" tab
+      const audience = !boothMode.on && !narratedPlay.on && peerWindow();   // (an audience window left open after the presenter view closed: one press closes it and opens the editor)
+      if (audience) { showToast(ui('editor.notWhilePresenting'), null, { label: ui('editor.closeAudienceWindow'), run: () => { try { audience.close(); } catch (error) { /* gone already */ } setTimeout(() => { if (!peerWindow()) this.open(sceneName); }, 150); } }); return; }
       if (peerWindow() || boothMode.on || narratedPlay.on) { showToast(ui('editor.notWhilePresenting')); return; }
       if (window.top !== window) showToast(ui('editor.embeddedNote'));
       closePresenterView();
@@ -226,6 +237,7 @@
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
+      dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
@@ -410,9 +422,23 @@
         themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
       };
     },
+    /** Makes the stage's children the snapshot's `children` (HTML texts) by replacing only the run that differs: the slides that did not change
+        stay the same elements, so their slide-list pictures and kept HTML stay too (Undo on a big file redraws one slide, not all). */
+    restoreStage(children) {
+      const stage = this.modelStage(), nodes = Array.from(stage.childNodes);
+      const now = nodes.map(node => node.nodeType === Node.ELEMENT_NODE ? node.outerHTML : this.htmlOf(node));   // (read as they are, never from the cache: a change that was not marked is taken back too)
+      const { start, endBefore, endAfter } = changedRange(now, children);
+      nodes.forEach((node, at) => { if (node.nodeType === Node.ELEMENT_NODE && (at < start || at >= endBefore)) this.htmlCache.set(node, now[at]); });
+      nodes.slice(start, endBefore).forEach(node => node.remove());
+      if (endAfter > start) {
+        const range = this.model.createRange();
+        range.selectNodeContents(stage);
+        stage.insertBefore(range.createContextualFragment(children.slice(start, endAfter).join('')), nodes[endBefore] || null);
+      }
+    },
     /** Puts a snapshot back: slides, title, deck attributes, data blocks, theme; then draws everything again. */
     restore(snapshot) {
-      this.modelStage().innerHTML = snapshot.children.join('');
+      this.restoreStage(snapshot.children);
       this.model.title = snapshot.title;
       const title = this.model.querySelector('title');   // (made by the line above when the file had none)
       title.getAttributeNames().forEach(name => title.removeAttribute(name));

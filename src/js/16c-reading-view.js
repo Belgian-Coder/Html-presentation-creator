@@ -1,5 +1,5 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
-//@ uses: CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
+//@ uses: slideFiles, CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
   /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
   const readingView = {
@@ -197,6 +197,7 @@
       if (!this.box || !scene) return;
       const live = this.onLive(index);
       let source = scene;
+      slideFiles.put(scene);   // (a slide not shown yet: its pictures first)
       if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
       const reading = readingText.read(source, live);
       const page = this.box.querySelector('.rv-page');

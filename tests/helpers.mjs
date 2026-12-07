@@ -44,6 +44,9 @@ export function load(pieces, stubs = {}) {
   return context;
 }
 
+/** The one rule of the JSON data blocks (src/js/01b-data-blocks.js): load these with parseJsonOr; dataBlocks reads the page through `document`. */
+export const DATA_BLOCK_PIECES = ['DATA_BLOCK_IDS', 'DATA_BLOCK_NAMES', 'DATA_BLOCK_LINES', 'salvageJsonLines', 'dataBlocks'];
+
 /** A slide stub for the talk tests: its name, and the `attributes` that getAttribute and hasAttribute read. */
 export function slideStub(name, attributes = {}) {
   return { dataset: { name }, getAttribute: key => (key in attributes ? attributes[key] : null), hasAttribute: key => key in attributes };

@@ -1,5 +1,5 @@
 //@ Section 15: swap an image without code; assetRefsOf, the one walk over file references.
-//@ uses: root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
+//@ uses: dataBlocks, assetUrl, root, escapeHtml, stage, presenter, deckAssets, parseJsonOr, hasOwn, showToast, fileSlug, djb2, narrationLanguagesOf (from 01b-data-blocks, 02-state, 03-helpers, 10-timer, 03c-interface, 04b-languages)
 //@ where: shared
   /* ===========================================================================
      15. IMAGES: SWAP AN IMAGE WITHOUT CODE
@@ -16,14 +16,9 @@
 
   /* ---- The ASSETS block of a saved file: { "img/logo.png": "data:image/png;base64,..." } ----
      Used by "Save a copy" and the editor (section 17) to put new images in the copy. */
-  const assetsParsed = { text: null, assets: null };   // the block's text last read and what it holds: megabytes are parsed once, not on every redraw
-  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none). */
+  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none; dataBlocks parses megabytes once, not on every redraw). */
   function readAssetsOf(documentNode) {
-    const block = documentNode.getElementById('deckAssets');
-    const text = block && block.textContent;
-    if (!text) return {};
-    if (assetsParsed.text !== text) { assetsParsed.assets = parseJsonOr(text, {}) || {}; assetsParsed.text = text; }
-    return Object.assign({}, assetsParsed.assets);   // (a copy: callers add and drop files)
+    return Object.assign({}, dataBlocks.read('deckAssets', {}, documentNode));   // (a copy: callers add and drop files)
   }
 
   /** The block's text for these files: one file per line, so the rest of the file stays easy to read. A file that did not
@@ -96,6 +91,7 @@
 
   /** Drops files from the block that nothing in the document refers to any more. */
   function pruneAssetsOf(documentNode, assets) {
+    if (!dataBlocks.readable('deckBlocks', documentNode)) return assets;   // (the masters cannot be read: what they use is not known, so nothing goes)
     const used = new Set(assetRefsOf(documentNode).map(ref => ref.name));
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
@@ -108,10 +104,15 @@
     return element.getAttribute('src') || '';
   }
 
+  /** The file a picture shows: its src, or (a slide not shown yet: slideFiles puts it in place later) the file its data-asset names. */
+  function pictureFileOf(element) {
+    return element.hasAttribute('data-asset') && !element.hasAttribute('src') ? String(assetUrl(element.getAttribute('data-asset'))) : element.getAttribute('src') || '';
+  }
+
   /** Every swappable image of the given stage (in this page, or in the copy "Save a copy" builds). */
   function collectImageItems(stageElement, assets) {
     const items = [];
-    const add = (key, slideName, element) => items.push({ key, slideName, element, original: imageIdentityOf(element, assets), restoreSrc: element.getAttribute('src') || '' });
+    const add = (key, slideName, element) => items.push({ key, slideName, element, original: imageIdentityOf(element, assets), restoreSrc: pictureFileOf(element) });
     const logo = stageElement.querySelector(':scope > .logo img');
     if (logo) add('logo#image', null, logo);
     stageElement.querySelectorAll('section.scene').forEach(scene => {
@@ -282,7 +283,7 @@
         const description = (item.element.getAttribute('alt') || '') + (record ? ' · ' + record.fileName : '');
         if (search && !(where + ' ' + description).toLowerCase().includes(search)) return '';
         return '<div class="image-row' + (record ? ' is-changed' : '') + '" data-image="' + index + '">' +
-          '<img src="' + escapeHtml(item.element.getAttribute('src')) + '" alt="">' +
+          '<img src="' + escapeHtml(pictureFileOf(item.element)) + '" alt="" decoding="async">' +
           '<div><div class="text-row-where">' + escapeHtml(where) + '</div><div class="image-row-description">' + escapeHtml(description) + '</div></div>' +
           '<div class="image-row-actions"><button class="image-row-replace">' + escapeHtml(ui('images.replace')) + '</button>' +
           '<button class="text-row-reset image-row-reset" title="' + escapeHtml(ui('images.reset')) + '" aria-label="' + escapeHtml(ui('images.reset')) + '">↺</button></div></div>';

@@ -3,12 +3,12 @@
 // that only a removed thing used leave with it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain } from './helpers.mjs';
+import { load, plain, DATA_BLOCK_PIECES } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'keptNamesOf', 'namesOf']);
 const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeakers } = load(
-  ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
+  [...DATA_BLOCK_PIECES, 'COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf', 'keepSpeakers'],
   { parseJsonOr: base.parseJsonOr, rehearsalAudio: { keptNamesOf: base.keptNamesOf } });
 
 const FIXTURE = `

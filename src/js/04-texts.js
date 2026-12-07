@@ -1,5 +1,5 @@
 //@ Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block.
-//@ uses: hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, scenes, markInterface, setInternetBadge (from 03-helpers, 01-config, 02-state, 03c-interface)
+//@ uses: dataBlocks, hasOwn, storage, CONFIG, byId, parseJsonOr, stage, root, scenes, markInterface, setInternetBadge (from 01b-data-blocks, 03-helpers, 01-config, 02-state, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      4. INTERFACE TEXTS
@@ -28,10 +28,9 @@
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
       if (this.fromFile) return this.fromFile;
-      const block = byId('deckUiTexts');
-      this.fromFile = parseJsonOr(block && block.textContent, null);
-      if (!this.fromFile || typeof this.fromFile !== 'object') {
-        console.warn('The interface texts block (deckUiTexts) is missing or not valid JSON: keys are shown instead of texts.');
+      this.fromFile = dataBlocks.read('deckUiTexts', null);   // (a block that cannot be read: the lines that can; dataBlocks.warn says so)
+      if (!this.fromFile) {
+        console.warn('The interface texts block (deckUiTexts) is missing: keys are shown instead of texts.');
         this.fromFile = {};
       }
       return this.fromFile;
@@ -40,8 +39,7 @@
     translated() {
       if (this.english) return null;
       if (!this.fromLanguages) {
-        const block = byId('deckUiTextsLang'), all = parseJsonOr(block && block.textContent, null);
-        this.fromLanguages = all && typeof all === 'object' ? all : {};
+        this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
       }
       const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
       return table && typeof table === 'object' ? table : null;

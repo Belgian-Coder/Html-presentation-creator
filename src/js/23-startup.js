@@ -1,5 +1,5 @@
 //@ Section 23: init() and start-up.
-//@ uses: deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts (from 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction)
+//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction)
 //@ where: shared
   /* ===========================================================================
      23. START-UP
@@ -73,6 +73,7 @@
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
+    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */

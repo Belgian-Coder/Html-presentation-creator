@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml (from 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar)
+//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -18,6 +18,7 @@
   }
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
+    slideFiles.put(scenes[index]);   // (its pictures in place first: a slide not shown yet has none)
     slideComponents.settle(scenes[index]);   // (measured for the fonts first)
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
@@ -90,14 +91,16 @@
     }
     const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
-    setTimeout(() => {   // a moment for the copies to lay out
+    const pictures = Array.from(document.querySelectorAll('.print-pages img[src]')).map(picture => picture.decode ? picture.decode().catch(() => {}) : null);   // (a slide's pictures were put in place just now: printed once they are ready)
+    const ready = Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]);
+    ready.then(() => setTimeout(() => {   // a moment for the copies to lay out
       try {
         window.print();
       } catch (e) {
         cleanUp();
         showToast(ui('toast.printNotAllowed'));
       }
-    }, 150);
+    }, 150));
   }
   /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
