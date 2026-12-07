@@ -105,6 +105,7 @@ def words(text):
 # ---------------------------------------------------------------- interface texts
 
 def ui_keys():
+    """The keys of the interface texts (deckUiTexts), in file order."""
     block = re.search(r'id="deckUiTexts">\s*(\{.*?\n\})\s*</script>', read(os.path.join(SRC, UI_FILE)), re.S)
     return list(json.loads(block.group(1)))
 
@@ -180,6 +181,7 @@ def check_ui(_unused=False):
 # ---------------------------------------------------------------- docs pictures
 
 def check_images(_unused=False):
+    """Lists the pictures in docs/ that no text file of the repository names (Presentation.html left out)."""
     names = [name for name in os.listdir(os.path.join(ROOT, 'docs')) if name.lower().endswith(('.png', '.jpg', '.gif', '.webp'))]
     texts = []
     for folder, _, files in os.walk(ROOT):
@@ -279,6 +281,7 @@ def rule_head(text, start):
 
 
 def check_css(fix=False):
+    """Lists CSS selectors whose class, id or attribute nothing else names (fix: removes the dead ones); unsure ones apart."""
     pool = everything_but_css()
     known, lowered = words(pool), pool.lower()
     prefixes, suffixes = dynamic_prefixes(pool)
@@ -326,6 +329,7 @@ TOP_DESTRUCTURE = re.compile(r'(?:const|let|var)\s+[\[{]([^\]}=\n]+)[\]}]\s*=')
 
 
 def count_words(text):
+    """{word: how often} of the names and words in `text`."""
     counts = {}
     for word in re.findall(r'[\w$]+', text):
         counts[word] = counts.get(word, 0) + 1
@@ -442,6 +446,7 @@ def config_used(corpus):
 
 
 def check_config(_unused=False):
+    """Lists CONFIG entries that no script, test or tool reads."""
     corpus = script_text() + '\n' + '\n'.join(other_files('.mjs', '.py'))
     used = config_used(corpus)
     return [leaf for leaf in config_leaves() if not any(leaf == u or leaf.startswith(u + '.') or u.startswith(leaf + '.') for u in used)], []

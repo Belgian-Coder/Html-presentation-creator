@@ -41,6 +41,7 @@
         this.element.removeAttribute('style');
       });
     },
+    /** Opens the panel (authorWindow: from the editor its texts are English until it closes). */
     open() { authorWindow.open(this, () => this.show()); },
     /** Shows the panel (open: in English when the editor opened it). */
     show() {

@@ -217,6 +217,7 @@
       this.swapped.clear();
       await this.useStore('readwrite', store => store.clear());
     },
+    /** Puts back the original of every swapped picture. */
     async resetAll() {
       const keys = Array.from(this.swapped.keys());
       for (const key of keys) {

@@ -19,6 +19,7 @@
     draft: '',           // the comment being typed (kept when the window is drawn again)
     bar: null, panel: null, pins: null,
 
+    /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
     storageKey(part) { return DECK_ID + '-review.' + part; },
     /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
@@ -95,6 +96,7 @@
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
     },
+    /** The slide on show, its comments, the comment window. */
     slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
     isOpen() { return !!this.panel && !this.panel.hidden; },
@@ -149,6 +151,7 @@
       this.refresh();
       deck.focus();
     },
+    /** Another slide: stops picking a place and draws its pins. */
     slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
     /* ---- Keyboard placement: an element picker. The elements of the slide that a place can name become tab stops;
        Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
@@ -265,6 +268,7 @@
     },
     /** An id no other comment has (it tells a comment apart when the same file is imported twice). */
     newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
+    /** Keeps the comments in this browser. */
     save() { storage.write(this.storageKey('comments'), this.comments); },
     /** Draws the count, the pins of this slide and (when open) the window. */
     refresh() {

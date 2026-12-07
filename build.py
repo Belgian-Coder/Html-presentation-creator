@@ -191,6 +191,7 @@ def extract(saved_path, prefixes):
     wanted = lambda path: not prefixes or any(path.startswith(prefix) for prefix in prefixes)
 
     def keep(path, new_text):
+        """Writes `new_text` into part `path` (its header kept), unless only the editor's own way of writing differs."""
         old_path = os.path.join(SRC, path)
         header, old_body = split_header(read(old_path)) if os.path.exists(old_path) else (b'', None)
         old_text = old_body.decode('utf-8') if old_body is not None else None
