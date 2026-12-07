@@ -43,6 +43,7 @@
           if (text && !editorLayers.refuses([element])) editorCanvas.change(() => text.remove(), { rerender: true });
         },
         'replace-icon-art': () => { if (element && element.matches('.icon-art')) editorIcons.open('replace'); },
+        'edit-formula': () => { if (element && element.matches('.formula')) editorFormula.open(element); },   // the Formula window (section 19e)
         'set-icon': () => { if (element && element.matches('.icon-badge') && ICONS.includes(button.dataset.icon) && !editorLayers.refuses([element])) editorCanvas.change(() => { element.textContent = button.dataset.icon; }); },
         'copy-to-open': () => { this.copyToOpen = true; this.copyToKey = this.copyToKeyNow(); this.copyToTicked = new Set(); editor.renderPanel(); },
         'copy-to-cancel': () => { this.copyToOpen = false; this.copyToTicked = new Set(); editor.renderPanel(); },
@@ -228,6 +229,7 @@
       const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
       if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : spot ? place(560, 160, spot.x, spot.y) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
       if (kind === 'icon-art') return editorIcons.blockHtml(centred(editorIcons.size, editorIcons.size));   // an icon of the library (section 19b)
+      if (kind === 'formula') return editorFormula.blockHtml(centred(720, 160).replace(/; --h:\d+px/, ''));   // a formula of the Formula window (section 19e): as high as it is
       if (kind === 'icon') return '<div class="icon-badge is-free" style="' + centred(140, 140) + '">' + ICONS[0] + '</div>';   // a symbol in a round badge (css/05)
       if (kind === 'note') return '<p class="text-box note-box is-free" style="' + centred(320, 230) + '; rotate: -2deg">' + escapeHtml(ui('editor.newNote')) + '</p>';   // a sticky note: a tilted square in the accent colour (css/05)
       if (kind === 'label') return '<p class="text-box label-box is-free" style="' + (at ? place(90, 0, at.x, at.y - 24) : centred(90, 0)).replace(/; --w:\d+px/, '') + '">' + escapeHtml(ui('editor.newLabel')) + '</p>';   // a text in a badge (css/05)

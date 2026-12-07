@@ -161,6 +161,7 @@
         });
         return true;
       }
+      if (field === 'formulaSize') { editorCanvas.change(() => targets.filter(item => item.matches('.formula')).forEach(item => editorFormula.setSize(item, Number(input.value)))); return true; }   // a formula's size (section 19e)
       if (field === 'iconStroke') { editorIcons.setStroke(targets.filter(item => item.matches('.icon-art')), input.value); return true; }   // an icon's line thickness (section 19b)
       if (field === 'shapeDraw') {   // it draws itself in (css/05)
         editorCanvas.change(() => targets.filter(item => item.matches('.shape, .icon-art')).forEach(item => {

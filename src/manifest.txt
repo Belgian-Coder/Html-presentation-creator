@@ -251,6 +251,8 @@ js/19c-blocks.js
 js/19d-picture-tools.js
 js/19b-icon-library.js
 js/19b-web-pictures.js
+js/19e-formula-latex.js
+js/19e-formula.js
 js/19-tools-animations.js
 js/19-tools-animations-2.js
 js/19-tools-style.js

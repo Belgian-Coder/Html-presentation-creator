@@ -215,6 +215,12 @@
 /* Icon from the library (editor, Insert > Icon from the library): inline line drawing in the text colour; its size follows the box (--w, --h) */
 .icon-art { color: var(--color-accent); pointer-events: auto; }
 .icon-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Formula (editor, Insert > Formula, js 19e): MathML the browser draws, in the text colour. Numbers, words and letters in the theme's font
+   (what it lacks, such as italic maths letters, comes from a maths font); roots, fraction bars, growing brackets and big sums from a maths font */
+.formula { --formula-size: 64px; font-size: var(--formula-size); line-height: 1.25; color: var(--color-text); max-width: 100%; }
+.formula math { font-family: "Cambria Math", "STIX Two Math", math, var(--font-body), serif; color: inherit; }
+.formula :is(mi, mn, mtext) { font-family: var(--font-body), "Cambria Math", "STIX Two Math", math, serif; }
+.formula merror { color: var(--color-rose); border: 1px dashed currentColor; background: none; }
 /* Text columns (editor, Style): a gap between them, and a point of a list never split over two columns */
 :where(.scene) [style*="column-count"] { column-gap: 2em; }
 :where(.scene) [style*="column-count"] > li { break-inside: avoid; }

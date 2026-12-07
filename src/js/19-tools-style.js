@@ -13,7 +13,7 @@
       // a picture, a video or a QR code has no words: no text size, font, colour, alignment … for it (only what it can use)
       const textual = !members.every(item => item.matches('img, video, .image-frame, .video-frame, .qr-code'));
       // a shape without words: its colour (it draws in it) but no text size, alignment or text options
-      const wordless = members.every(item => item.matches('.icon-art') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
+      const wordless = members.every(item => item.matches('.icon-art, .formula') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
       const shadow = common(item => item.style.getPropertyValue('--element-shadow').trim());
       const opacity = common(item => item.style.getPropertyValue('--element-opacity').trim());
       return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
@@ -33,6 +33,7 @@
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
+        (members.length === 1 && element.matches('.formula') ? editorFormula.panelHtml(element) : '') +   // a formula: change it, its size (section 19e)
         editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
     },
     /** The helpers the Style section's fields share: the common value of the selected `members` (or MIXED), options, a choice field of STYLE_CHOICES, a grid and a folded group. */

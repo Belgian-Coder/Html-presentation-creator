@@ -71,6 +71,7 @@
     },
     /** Its text with a space between the texts of different elements ("49 stories delivered", not "49stories delivered"). */
     textOf(element) {
+      if (element.closest('.formula')) return '';   // (a formula has no words to type or style: its window changes it, section 19e)
       let text = '', lastParent = null;
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {

@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 94 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 95 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -497,7 +497,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ## 8. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 94 templates.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 95 templates.
 - **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
 - **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press **▶ Preview**: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
@@ -534,13 +534,13 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected poll](editor-effect-settings.png)
 
-### The 94 layouts
+### The 95 layouts
 
 **Basics** (9, plus Empty slide). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (29). Numbers. One big number. Chart. Table. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Numbers and charts** (30). Numbers. One big number. Formula. Chart. Table. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -594,6 +594,8 @@ Tips for single layouts:
 ![+ Insert](editor-insert.png)
 
 **Icons.** *Insert › More media › Icon from the library…* opens 2,100+ line icons to search by name or word. Choose a colour and size first; recently used icons come first. A click puts one on the slide. There you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing.
+
+**Formulas.** *Insert › Formula…* opens a window: type the formula as in LaTeX (`\frac{a}{b}`, `x^2`, `x_i`, `\sqrt[3]{x}`, `\alpha`, `\sum_{i=1}^{n}`, `\int_a^b`, `\left( \right)`, `\begin{pmatrix} a & b \\ c & d \end{pmatrix}`, `\text{…}`, `\sin`, `\leq`, `\infty`), or press a button to add a piece. A preview shows it as you type, and a part it cannot read is marked in red with a line that says why. The formula goes on the slide as MathML that Chrome and Edge draw themselves, in the theme's text colour and font, with no picture and no internet. Double-click it (or *Change the formula…* in the Element tab) to change it; the Element tab also sets its size. A screen reader and the reading view say it in words ("a over b"). The *Formula* layout of *+ Slide* (Numbers) has one ready.
 - **More icons online.** This tab searches more icon sets on the internet, only on your click, only sets free for commercial use. A required credit is kept with the icon.
 
 **Pictures from the web.** *Insert › More media › Picture from the web…* searches free photos on Openverse or Wikimedia Commons, only on your click. Only your search words are sent. Only free licences are shown: CC0, public domain, CC BY and CC BY-SA. Openverse uses safe search; Wikimedia Commons has none. The search starts with the slide's heading. A click (or the arrow keys and Enter) downloads the picture once, makes it smaller and stores it in the file, so the file stays offline. The picture gets its title as description and keeps its credit (title, author, licence, source). Tick **Show the credit under the picture** for a visible line. *Pictures and media* lists the credits; the reading version and the printed handout end with them.

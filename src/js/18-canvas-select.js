@@ -7,7 +7,7 @@
     blockOf(target) {
       const host = target.closest && target.closest('[contenteditable="true"]');
       if (host && this.scene.contains(host)) return host.matches('[data-editor-wrap]') ? host.parentElement : host;   // the text you type in, not its container
-      let element = target.closest('svg') ? target.closest('svg').parentElement : target;
+      let element = target.closest('svg, math') ? target.closest('svg, math').parentElement : target;   // (a drawing or a formula: its element)
       while (element && element !== this.scene && INLINE_TAGS.has(element.tagName) && !element.matches('.count-up, img')) element = element.parentElement;
       return element && element !== this.scene && this.scene.contains(element) ? element : null;
     },
@@ -296,6 +296,8 @@
     onDoubleClick(event) {
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
+      const formula = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.formula');
+      if (formula && !editorLayers.isLocked(formula)) { event.preventDefault(); if (formula !== this.selected) this.selectElement(formula); editorFormula.open(formula); return; }   // a formula: the Formula window (section 19e)
       const emptyVideo = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.video-frame');
       if (emptyVideo && !(emptyVideo.querySelector('video').getAttribute('data-asset') || '').trim()) {   // an empty video asks for a file
         event.preventDefault(); if (emptyVideo !== this.selected) this.selectElement(emptyVideo); this.runAction('replace-video'); return;
