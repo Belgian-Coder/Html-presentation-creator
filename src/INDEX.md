@@ -44,16 +44,16 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-sankey-whatif.css, 171 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 327 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 112 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
-- css/controls.css, 195 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
+- css/controls.css, 196 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 153 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
-- css/presenter.css [presenter], 277 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 280 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-phone-qa.css [presenter], 116 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-2.css [presenter], 178 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-cues.css [presenter], 186 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 115 lines: Reading view and audience notebook styles
 - css/phone-view.css, 48 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
-- css/settings.css, 204 lines: Sections 9b-10: still copies, settings panel, clicker
+- css/settings.css, 206 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 159 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
@@ -100,7 +100,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/02-state.js, 133 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 389 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 133 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
-- js/03c-interface.js, 310 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark)
+- js/03c-interface.js, 319 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/04-texts.js, 140 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
 - js/04b-languages.js, 180 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 439 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
@@ -148,11 +148,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 157 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 57 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
-- js/10b-presenter-view.js [presenter], 469 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
-- js/10b-presenter-view-2.js [presenter], 362 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
-- js/10b-presenter-more.js [presenter], 357 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
+- js/10b-presenter-view.js [presenter], 474 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
+- js/10b-presenter-view-2.js [presenter], 363 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
+- js/10b-presenter-more.js [presenter], 358 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView
 - js/10b-presenter-live.js [presenter], 76 lines: Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView)
-- js/11-presenter-drawers.js [presenter], 151 lines: Section 11: the four drawers of the presenter view
+- js/11-presenter-drawers.js [presenter], 190 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 540 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
 - js/12b-hold-log.js [presenter], 248 lines: Section 12b: hold screen and event log
@@ -207,7 +207,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-keys.js [editor], 168 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
 - js/17-editor-layouts.js [editor], 240 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + Slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
 - js/17-editor-layout-finder.js [editor], 342 lines: Section 17: layoutFinder, the + Slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles)
-- js/17-editor-design-ideas.js [editor], 295 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
+- js/17-editor-design-ideas.js [editor], 305 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
 - js/17-editor-outline-pictures.js [editor], 424 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
 - js/17-editor-outline-pictures-2.js [editor], 318 lines: Section 17: slidePictures (File › Save slides as pictures: PNG files, zip)
 - js/17-editor-outline-view.js [editor], 719 lines: Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure)
@@ -264,7 +264,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/19-tools-panel.js [editor], 309 lines: Section 19: editorTools methods for Crop (on the slide), adding a comment, used colours
 - js/19-tools-panel-2.js [editor], 343 lines: Section 19: editorTools methods for changes from the panel (deck settings, text, shape, picture, box) and slide backgrounds
 - js/19-tools-buttons.js [editor], 239 lines: Section 19: editorTools methods for the panel's buttons, layer order, Save as layout and inserted free blocks
-- js/19-tools-clipboard.js [editor], 380 lines: Section 19: editorTools methods for clipboard and keys
+- js/19-tools-clipboard.js [editor], 381 lines: Section 19: editorTools methods for clipboard and keys
 - js/19-tools-clipboard-2.js [editor], 390 lines: Section 19: editorTools methods for select all, the group box and several elements (align, spread, move), second half of 19-tools-clipboard
 - js/19-tools-groups.js [editor], 406 lines: Section 19: editorTools methods for groups, stagger, zoom, the colour picker, timeline drag and dragging list rows
 - js/19-tools-menu.js [editor], 144 lines: Section 19: editorTools methods for the right-click menu on the slide and the Find and replace button
@@ -282,7 +282,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20c-editor-commands.js [editor], 296 lines: Section 20c: COMMANDS table, MENUS, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js [editor], 323 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
 - js/20c-commands-menus.js [editor], 218 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
-- js/20c-commands-menubar.js [editor], 388 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar
+- js/20c-commands-menubar.js [editor], 389 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 319 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
 - js/20c-commands-bar.js [editor], 350 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 36 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS

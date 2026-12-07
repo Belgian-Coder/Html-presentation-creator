@@ -144,7 +144,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 ![The check row](presenter-checks.png)
 
-**Four drawers** hide at the edges. Point at a tab to open it, or press its key to keep it open.
+**Four drawers** hide at the edges. Point at a tab to open it, or press its key to keep it open. With the keyboard, Tab to a tab and press Enter.
 
 | Key | Drawer | What it does |
 |---|---|---|

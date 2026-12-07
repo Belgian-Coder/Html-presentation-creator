@@ -456,6 +456,11 @@
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();
+    const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
+    if (!active || active === document.body || !active.getClientRects().length) {
+      const next = Array.from(presenter.panel.querySelectorAll('.presenter-nav-next, .presenter-phone-next')).find(button => button.getClientRects().length);
+      if (next) next.focus({ preventScroll: true });
+    }
   }
 
   /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B).

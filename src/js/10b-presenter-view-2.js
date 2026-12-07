@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview)
+//@ uses: deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -24,6 +24,7 @@
     checkRow.setUp(panel);
     imageSwaps.setUpDropping(panel);
     slidesDrawer.setUp(panel);
+    drawerAccess.setUp(panel);
     askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
     rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
@@ -78,8 +79,8 @@
         '<button class="presenter-pen" data-ui="presenter.penButton" data-ui-title="presenter.penTooltip" aria-pressed="false"></button>' +
         '<button class="presenter-spotlight" data-ui="presenter.spotlightButton" data-ui-title="presenter.spotlightTooltip" aria-pressed="false"></button>' +
         '<button class="presenter-zoom" data-ui="presenter.zoomButton" data-ui-title="presenter.zoomTooltip" aria-pressed="false"></button>' +
-        '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true"></button>' +
-        '<div class="presenter-more-panel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+        '<button class="presenter-more" data-ui="presenter.moreButton" data-ui-title="presenter.moreTooltip" aria-expanded="false" aria-haspopup="true" aria-controls="presenterMorePanel"></button>' +
+        '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
           '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
         '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
@@ -155,11 +156,11 @@
       '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>');
   }
 
-  /** One drawer: its close button (a phone), its edge tab and `inner`. */
+  /** One drawer: its close button (a phone), its edge tab (a button for the keyboard) and `inner`. */
   function presenterDrawerHtml(tag, kind, key, inner) {
     return '<' + tag + ' class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
       '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
-      '<div class="presenter-drawer-tab" aria-hidden="true" data-ui="' + key + '"></div>' + inner + '</' + tag + '>';
+      '<button type="button" class="presenter-drawer-tab" aria-expanded="false" data-ui="' + key + '"></button>' + inner + '</' + tag + '>';
   }
 
   /** The four drawers: Chapters and Keys on the right edge, Slides and Texts on the left. */

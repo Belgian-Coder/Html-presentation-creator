@@ -52,6 +52,7 @@
 @media (max-width: 600px) {
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
   .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; min-width: 0; gap: 1px; }
+  .controls .chapter-bar.is-dense { pointer-events: none; }   /* (segments of a few px are no target to aim at, WCAG 2.5.8: the counter's slide list, Back, Next and swipes go there) */
   .controls .slide-counter { order: -1; min-width: 0; }
   .controls > button { width: 44px; height: 44px; flex: none; }
   .controls #btnPen { margin-left: auto; }

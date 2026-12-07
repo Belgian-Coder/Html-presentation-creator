@@ -1,4 +1,4 @@
-//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, trapTab, the tab keys, the Needs internet mark).
+//@ Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark).
 //@ uses: escapeHtml, runSafely, glide, deck, CONFIG, ui, interfaceTexts, uiIcon, root (from 03-helpers, 02-state, 01-config, 04-texts, 03b-icons)
 //@ where: shared
   /* ---- Shortcuts for this computer: "Ctrl+Shift+S" shown as keycaps, and as ⌘ ⇧ S on a Mac ---- */
@@ -245,11 +245,20 @@
     },
   };
 
+  /** Whether a person can Tab to the element: enabled, tabindex 0 or more, shown (not hidden, inert, display none or visibility hidden) and not inside a closed <details> (its own summary is). */
+  function isTabStop(element, styleOf = getComputedStyle) {
+    if (element.disabled || element.tabIndex < 0 || element.closest('[hidden], [inert]')) return false;
+    for (let fold = element.closest('details:not([open])'); fold; fold = fold.parentElement && fold.parentElement.closest('details:not([open])'))
+      if (!(element.parentElement === fold && element.matches('summary'))) return false;   // (only the summary of a closed fold, and only when no outer fold is closed)
+    if (typeof element.checkVisibility === 'function' && !element.checkVisibility({ visibilityProperty: true })) return false;
+    return element.getClientRects().length > 0 && styleOf(element).visibility !== 'hidden';
+  }
+
   /** Keeps Tab and Shift+Tab inside a window: from its last control on to its first, and back; a keyboard left on the page comes in. */
   function trapTab(container, event) {
     const radioOf = element => element.type === 'radio' && element.name && !element.checked && container.querySelector('input[type="radio"][name="' + CSS.escape(element.name) + '"]:checked');   // (a group is one stop: its chosen one)
     const stops = Array.from(container.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')).filter(element =>
-      !element.disabled && element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !radioOf(element));
+      isTabStop(element) && !radioOf(element));
     if (!stops.length) { event.preventDefault(); return; }
     const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
     if (!stops.includes(active) || (event.shiftKey && active === first) || (!event.shiftKey && active === last)) {   // (a keyboard on the page, on the window itself or on a stop-less part like a tabindex -1 card comes back in)

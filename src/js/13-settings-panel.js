@@ -296,7 +296,7 @@
       const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
       const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
       const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
-      buttons.forEach(button => { button.classList.toggle('is-current', button === current); button.toggleAttribute('aria-current', button === current); });
+      buttons.forEach(button => { button.classList.toggle('is-current', button === current); if (button === current) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current'); });
       if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
     },
 

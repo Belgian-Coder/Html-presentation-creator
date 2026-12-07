@@ -336,7 +336,8 @@
         event.preventDefault();
         if (canvasText) active.blur();
         if (next) editorCanvas.selectElement(next);
-        else editor.focusRegion(event.shiftKey ? 1 : 2);   // past the last element: on to the panel (before the first: the slide list), not into the slide's texts
+        if (next && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the keyboard stays on the slide, so a screen reader is not left on the page; the choice is said: selectElement)
+        else if (!next) editor.focusRegion(event.shiftKey ? 1 : 2);   // past the last element: on to the panel (before the first: the slide list), not into the slide's texts
         return true;
       }
       if (event.key === '?' && !withModifier) { event.preventDefault(); editorHelp.shortcuts(); return true; }

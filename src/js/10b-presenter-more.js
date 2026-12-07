@@ -122,11 +122,12 @@
       if (!panel) return;
       panel.querySelector('.presenter-more').classList.toggle('is-on', !!panel.querySelector('.presenter-more-panel .is-on, .presenter-more-panel [aria-expanded="true"]'));
     },
-    /** Wires the button, the items and the click elsewhere (once per presenter view). */
+    /** Wires the button, the items and the click elsewhere (once per presenter view); a keyboard press moves into the list. */
     setUp(panel) {
       panel.querySelector('.presenter-more').addEventListener('click', event => {
         focusReturn.note(event.currentTarget);
         this.set(!this.isOpen());
+        if (event.detail === 0 && this.isOpen() && this.items().length) this.items()[0].focus({ preventScroll: true });   // (Enter or Space: the keyboard goes into the list; Esc brings it back to More)
       });
       this.list().addEventListener('click', () => this.set(false));   // (after the item's own action)
       if (this.outsideWired) return;   // (the click elsewhere is wired once: the presenter view opens and closes many times)

@@ -1,4 +1,4 @@
-//@ Section 11: the four drawers of the presenter view.
+//@ Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access).
 //@ uses: presenter, scrollChapterListTo, state, editor, motion, mediaCaptions, KEYS, hasEditor, keyRowHtml, escapeHtml (from 10-timer, 10b-presenter-view, 02-state, 17-editor-core, 05-sync, 07-components-media, 09-controls-input, 03-helpers)
 //@ where: presenter-only
   /* ===========================================================================
@@ -37,6 +37,45 @@
     if (open) open.classList.remove('is-open');
     return !!open;
   }
+
+  /* ---- Keyboard access: a closed drawer is one Tab stop, its tab (Enter or Space opens it); what is inside is inert until it shows
+     (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by hovering, as before. ---- */
+  const drawerAccess = {
+    wasOpen: new WeakMap(),   // drawer -> kept open at the last sync
+    /** A new presenter view: every drawer follows its state from now on. */
+    setUp(panel) {
+      const drawers = Array.from(panel.querySelectorAll('.presenter-drawer'));
+      const syncAll = () => drawers.forEach(drawer => this.sync(drawer));
+      const watcher = new MutationObserver(syncAll);
+      drawers.forEach(drawer => {
+        watcher.observe(drawer, { attributes: true, attributeFilter: ['class'] });
+        drawer.addEventListener('pointerenter', () => this.sync(drawer));
+        drawer.addEventListener('pointerleave', () => requestAnimationFrame(() => this.sync(drawer)));
+        drawer.addEventListener('focusin', () => this.sync(drawer));
+        drawer.addEventListener('focusout', () => setTimeout(() => this.sync(drawer)));
+        drawer.querySelector('.presenter-drawer-tab').addEventListener('click', event => { if (event.detail === 0) this.toggle(drawer); });   // (a keyboard press: a mouse opens it by hovering)
+      });
+      panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
+      syncAll();
+    },
+    /** Enter on a drawer's tab: keep it open (the keyboard goes on into it with Tab), or close it. */
+    toggle(drawer) {
+      const drawers = { 'chapters-drawer': chapterDrawer, 'keys-drawer': keysDrawer, 'slides-drawer': slidesDrawer, 'texts-drawer': textsDrawer };
+      const kind = Object.keys(drawers).find(name => drawer.classList.contains(name));
+      if (kind) drawers[kind].toggle();
+    },
+    /** Inert contents while the drawer is closed, aria-expanded on its tab; a drawer the keyboard closes (Esc, its key) gives the keyboard to its tab. */
+    sync(drawer) {
+      const tab = drawer.querySelector('.presenter-drawer-tab'), open = drawer.classList.contains('is-open');
+      const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
+      if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover') && tab && tab.getClientRects().length) tab.focus({ preventScroll: true });
+      this.wasOpen.set(drawer, open);
+      const focused = inside(), shown = open || focused || drawer.matches(':hover');
+      drawer.classList.toggle('is-focused', focused);
+      if (tab) tab.setAttribute('aria-expanded', String(open));
+      Array.from(drawer.children).forEach(child => { if (child !== tab) child.inert = !shown; });
+    },
+  };
 
   /* ---- Chapters (right, upper half): the list is built in buildPresenterPanel ---- */
   const chapterDrawer = makeDrawer('.chapters-drawer', () => scrollChapterListTo(state.currentIndex));

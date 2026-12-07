@@ -418,7 +418,7 @@
       const saved = presenterView.cueOptions();
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
         '<label class="editor-field"><span class="cue-version-label"></span><select class="cue-version"></select></label>' +
-        '<label class="editor-field"><span class="cue-start-label"></span><input type="time" class="cue-start"></label>' +
+        '<div class="editor-field" role="group" aria-labelledby="cueStartEditorLabel"><span class="cue-start-label" id="cueStartEditorLabel"></span><input type="time" class="cue-start"></div>' +   // (a group, not a label: Chrome names a labelled time field's parts "Hours Hours")
         '<label class="editor-check"><input type="checkbox" class="cue-thumbs"><span></span></label>' +
         '<div class="editor-buttons"><button type="button" class="is-primary cue-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), version = box.querySelector('.cue-version'), start = box.querySelector('.cue-start'), thumbs = box.querySelector('.cue-thumbs');

@@ -40,7 +40,7 @@
 
 /* speaker notes of the current slide; lines with data-note-step light up at that click */
 .presenter-notes-label { display: flex; align-items: baseline; gap: 8px; }
-.presenter-notes-label button { all: unset; cursor: pointer; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
+.presenter-notes-label button { all: unset; cursor: pointer; box-sizing: border-box; min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; letter-spacing: 0; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
 .presenter-notes-label button:first-of-type { margin-left: auto; }
 .presenter-notes { position: relative; flex: 1 1 min(max(180px, 4em), 30vh); min-height: min(max(110px, 2.5em), 30vh); overflow: auto;   /* the notes get all the room that is left, about five lines when the column is full (the speaker and recovery boxes and the next-slide preview, down to 120 px, give way first), then down to two and a half */ padding: 14px 18px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface);
@@ -153,28 +153,31 @@
   transform: translateX(calc(100% - 18px)); transition: transform var(--duration-fast) var(--ease-out); }
 .presenter-drawer { pointer-events: none; }
 .presenter-drawer-tab { pointer-events: auto; }
-.presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 9; }
+.presenter-drawer:hover, .presenter-drawer.is-focused, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 9; }
+/* the tab is a button: a keyboard opens its drawer with Enter (a closed drawer's contents are inert: drawerAccess) */
+.presenter-drawer-tab { appearance: none; margin: 0; padding: 0; border: 0; background: none; }
+.presenter-drawer-tab:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -4px; }   /* (inside the tab: the screen edge and a closed drawer's clip would hide a ring outside it) */
 .presenter-drawer-tab { position: absolute; left: 0; width: 18px; display: grid; place-items: center; writing-mode: vertical-rl; cursor: default;
   font-family: var(--font-mono); font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--color-teal); border-right: 1px solid var(--color-line); }
 .chapters-drawer .presenter-drawer-tab { top: 0; bottom: 50%; }
 .keys-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
 /* a closed drawer only paints its own half of the edge, so the two tabs never cover each other */
-.chapters-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
-.keys-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+.chapters-drawer:not(:hover, .is-focused, .is-open) { clip-path: inset(0 0 50% 0); }
+.keys-drawer:not(:hover, .is-focused, .is-open) { clip-path: inset(50% 0 0 0); }
 /* the left edge: the same drawers, mirrored */
 .presenter-drawer.is-left { right: auto; left: 0; padding: 14px 30px 14px 20px; border-right: 1px solid var(--color-line); border-left: 0;
   border-radius: 0 12px 12px 0; box-shadow: 14px 0 30px rgba(0, 0, 0, .35); transform: translateX(calc(-100% + 18px)); }
-.presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
+.presenter-drawer.is-left:hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; }
 .presenter-drawer.is-left .presenter-drawer-tab { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--color-line); }
 .slides-drawer .presenter-drawer-tab { top: 0; bottom: 50%; }
 .texts-drawer .presenter-drawer-tab { top: 50%; bottom: 0; border-top: 1px solid var(--color-line); }
-.slides-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(0 0 50% 0); }
-.texts-drawer:not(:hover, :focus-within, .is-open) { clip-path: inset(50% 0 0 0); }
+.slides-drawer:not(:hover, .is-focused, .is-open) { clip-path: inset(0 0 50% 0); }
+.texts-drawer:not(:hover, .is-focused, .is-open) { clip-path: inset(50% 0 0 0); }
 /* a finger: 44 px tabs, a little in from the screen edge (where the system's own swipes start) */
 @media (pointer: coarse) {
   .presenter-drawer { transform: translateX(calc(100% - 56px)); padding-left: 68px; }
   .presenter-drawer.is-left { transform: translateX(calc(-100% + 56px)); padding-left: 20px; padding-right: 68px; }
-  .presenter-drawer:hover, .presenter-drawer:focus-within, .presenter-drawer.is-open, .presenter-drawer.is-left:hover, .presenter-drawer.is-left:focus-within, .presenter-drawer.is-left.is-open { transform: none; }
+  .presenter-drawer:hover, .presenter-drawer.is-focused, .presenter-drawer.is-open, .presenter-drawer.is-left:hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; }
   .presenter-drawer-tab { width: 44px; }
   .presenter-main { left: 64px; right: calc(var(--presenter-side-width) + 84px); }   /* (the slide and the side column start past the wider tabs) */
   .presenter-side { right: 64px; }

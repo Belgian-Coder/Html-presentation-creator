@@ -1,5 +1,5 @@
 //@ Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas).
-//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyEditorTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, fitHeroTitles, heroTitleTooBig (from 17-editor-core, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
+//@ uses: editor, editorCanvas, editorTools, motion, ui, uiIcon, escapeHtml, applyEditorTexts, runSafely, announce, playAgain, showToast, scaleThumbnails, gridNeighbour, isTabStop, fitHeroTitles, heroTitleTooBig (from 17-editor-core, 18-editor-canvas, 19-tools-check-fit, 05-sync, 04-texts, 03b-icons, 03-helpers, 03c-interface, 17-editor-layouts, 17-editor-layout-finder, 07-cover-title)
 //@ where: editor-only
   /* ===========================================================================
      DESIGN IDEAS (designIdeas; css "Design ideas panel")
@@ -107,6 +107,7 @@
     buildTimer: 0,    // the next picture of a running build
     room: new WeakMap(),   // layout -> { slots, extendable }
     MAX: 6,
+    opener: null,     // what had the keyboard before the panel opened (it gets it back on close)
 
     /** True while the panel shows. */
     isOpen() { return !!this.element && this.element.isConnected && !this.element.hidden; },
@@ -117,12 +118,13 @@
       if (!editor.isOpen()) return;
       if (!this.element || !this.element.isConnected) this.build();
       const wasOpen = this.isOpen();
+      if (!wasOpen) this.opener = document.activeElement !== document.body && !this.element.contains(document.activeElement) ? document.activeElement : null;
       this.element.hidden = false;
       if (!wasOpen && !motion.reduced) playAgain(this.element, 'is-entering');
       this.refresh(true);
       this.element.focus({ preventScroll: true });
     },
-    /** Hides the panel; a build still running stops; the keyboard goes back to the slide. */
+    /** Hides the panel; a build still running stops; the keyboard goes back to what had it before (the slide when that is gone). */
     close() {
       if (!this.isOpen()) return;
       this.element.hidden = true;
@@ -131,7 +133,10 @@
       clearTimeout(this.buildTimer);
       this.element.querySelector('.design-ideas-grid').replaceChildren();
       this.key = '';
-      editor.focusRegion(0, true);
+      const opener = this.opener;
+      this.opener = null;
+      if (opener && opener.isConnected && isTabStop(opener)) opener.focus({ preventScroll: true });
+      else editor.focusRegion(0, true);
     },
     /** Once: the panel's box and what it listens to. */
     build() {
@@ -155,6 +160,11 @@
     /** Esc closes; arrows, Home and End move between the ideas. */
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
+      if (event.key === 'Tab' && !event.shiftKey) {   // (the panel is last on the page: Tab past its last control goes to the slide, not off the page)
+        const stops = Array.from(this.element.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')).filter(element => isTabStop(element));
+        if (!stops.length || document.activeElement === stops[stops.length - 1]) { event.preventDefault(); editor.focusRegion(0, true); }
+        return;
+      }
       const tiles = Array.from(this.element.querySelectorAll('.design-idea[data-template]')), at = tiles.indexOf(document.activeElement);
       if (at < 0 || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
       const next = gridNeighbour(tiles, at, event.key);

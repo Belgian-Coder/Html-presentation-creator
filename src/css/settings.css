@@ -201,4 +201,6 @@
 .clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .clicker-row small { color: var(--color-text-muted); }
+.clicker-row { min-width: 0; }
+@media (max-width: 480px) { .clicker-row { grid-template-columns: minmax(0, 1fr) auto; } .clicker-row > span:first-child { grid-column: 1 / -1; } }   /* (a phone: the action on its own line, so the row fits 320 px, WCAG 1.4.10) */
 .clicker-status { color: var(--color-text); font-weight: 600; }

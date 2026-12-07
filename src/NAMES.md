@@ -58,7 +58,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, deck, stage, chapterBar, +11 more
 - js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +42 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +15 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +16 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
 - js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +15 more
@@ -110,7 +110,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterTopHtml, presenterToolsHtml, presenterRowsHtml, presenterNotesHtml, presenterPhoneNavHtml, presenterDrawerHtml, presenterDrawersHtml, fillChapterList, wirePresenterTools, askToRecordRuns, translatePresenterView, reorderChapterList, +2 more
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-live.js: breakControl, audienceView
-- js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer
+- js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview
 - js/12-checks.js: audienceConnection, reloadAudienceWindow, resyncAudienceWindow, checkRow, toneContext, playTone, TECH_CHECK_ICONS, techCheck. Methods: audienceConnection.onOpened, audienceConnection.onHello, audienceConnection.ping, audienceConnection.onAnswer, audienceConnection.resync, audienceConnection.status, checkRow.setUp, checkRow.items, checkRow.render, techCheck.isOpen, techCheck.open, techCheck.resetStartButton, techCheck.close, techCheck.stop, techCheck.reset, techCheck.build, techCheck.onKey, techCheck.setResult, techCheck.draw, techCheck.ask, techCheck.start, techCheck.clickerStep, techCheck.waitForPress, techCheck.audienceStep, techCheck.cueStep, techCheck.receiveAck, techCheck.audienceReceives, techCheck.testTone, techCheck.soundStep, techCheck.microphoneStep, +4 more
 - js/12b-hold-log.js: audienceHold, presenterLog

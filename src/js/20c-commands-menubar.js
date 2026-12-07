@@ -10,7 +10,7 @@
       const shown = MENUS.filter(menu => !menu[3] || menu[3]());
       if (bar.dataset.menus === shown.map(menu => menu[0]).join()) return;
       bar.dataset.menus = shown.map(menu => menu[0]).join();
-      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
       bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
@@ -67,6 +67,7 @@
       const box = document.createElement('div');
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
+      box.setAttribute('aria-labelledby', button.id);   // (the menu is named after its button: File, Edit, …)
       box.innerHTML = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
