@@ -167,17 +167,23 @@
   align-content: stretch; grid-template-rows: 1fr; padding-top: 80px; padding-bottom: 60px; }
 .scene.scene:has(> .content:not(.hero, .closing, .statement) > h2:first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) { padding-top: 155px; }   /* (no eyebrow: the heading still at its place) */
 /* the column fills that room as a stack. What follows the heading sits a balanced distance under it: two empty items
-   share the free room, one between the heading and the rest (at most 120 px, its negative margin cancels its own gap)
+   share the free room, one between the heading and the rest (at most 160 px, its negative margin cancels its own gap)
    and one after the rest (it takes the larger share and all that is left), so a short list or a row of cards stands a
-   little above the middle, never far from its title. A lead line (.subtitle) right under the heading stays with it.
+   little above the middle, never far from its title. Rows of cards and figures grow into part of that room (their
+   flex-grow below), so a slide of cards is not a band at the top with an empty half under it (round 181). A lead line (.subtitle) right under the heading stays with it.
    (order only moves the first empty item to its place after the heading; the elements keep their own order.)
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
    children made the browser style the whole page again after every change) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 120px; margin-top: -40px; }
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.6 1 0; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 160px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.25 1 0; }
+/* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
+   flex-grow only hands out room that is free, so nothing ever runs past the slide */
+.scene.scene.scene > .content > :is(.cards, .stats) { flex-grow: .7; }
+.scene > .content > .stats > .stat { display: grid; align-content: center; }
+.scene.scene.scene > .content > .cards.quiz-answers { flex-grow: 1.2; }   /* (a quiz sits close under its question: its answers take more of the room) */
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + :is(.big-list, .data-table, .two-columns, .qr-block))::before,

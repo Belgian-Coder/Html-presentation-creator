@@ -242,7 +242,7 @@
     /** Shows the notes of slide `index` (called when the slide changes). */
     show(index) {
       const box = presenter.panel.querySelector('.presenter-notes');
-      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(ui('notes.none')) + '</p>';
+      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
       box.scrollTop = 0;
       box.dataset.step = '';
     },

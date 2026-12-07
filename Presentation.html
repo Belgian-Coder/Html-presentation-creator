@@ -328,17 +328,23 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
   align-content: stretch; grid-template-rows: 1fr; padding-top: 80px; padding-bottom: 60px; }
 .scene.scene:has(> .content:not(.hero, .closing, .statement) > h2:first-child):not(:has(> .content > :is(h1, .section-number, .quote, .break-timer))) { padding-top: 155px; }   /* (no eyebrow: the heading still at its place) */
 /* the column fills that room as a stack. What follows the heading sits a balanced distance under it: two empty items
-   share the free room, one between the heading and the rest (at most 120 px, its negative margin cancels its own gap)
+   share the free room, one between the heading and the rest (at most 160 px, its negative margin cancels its own gap)
    and one after the rest (it takes the larger share and all that is left), so a short list or a row of cards stands a
-   little above the middle, never far from its title. A lead line (.subtitle) right under the heading stays with it.
+   little above the middle, never far from its title. Rows of cards and figures grow into part of that room (their
+   flex-grow below), so a slide of cards is not a band at the top with an empty half under it (round 181). A lead line (.subtitle) right under the heading stays with it.
    (order only moves the first empty item to its place after the heading; the elements keep their own order.)
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
    children made the browser style the whole page again after every change) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 120px; margin-top: -40px; }
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.6 1 0; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 160px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.25 1 0; }
+/* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
+   flex-grow only hands out room that is free, so nothing ever runs past the slide */
+.scene.scene.scene > .content > :is(.cards, .stats) { flex-grow: .7; }
+.scene > .content > .stats > .stat { display: grid; align-content: center; }
+.scene.scene.scene > .content > .cards.quiz-answers { flex-grow: 1.2; }   /* (a quiz sits close under its question: its answers take more of the room) */
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + :is(.big-list, .data-table, .two-columns, .qr-block))::before,
@@ -3327,22 +3333,29 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    SLIDE 12-spectrum · a scale of options
    Four option cards: each click adds the next one and dims the others; the last click shows the choice.
    --------------------------------------------------------------------------- */
-.spectrum-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
+.spectrum-ends { display: flex; align-items: center; gap: 24px; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
+.spectrum-ends::before { content: ""; order: 1; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--color-line), var(--color-accent)); }   /* (a thin line from one end to the other) */
+.spectrum-ends > :last-child { order: 2; }
+/* the option chosen (.spectrum-chosen) is marked on the last click: an accent edge and tint laid over its card (.spectrum-pick, a click item) */
+.spectrum-chosen { position: relative; }
+.spectrum-pick { position: absolute; inset: -1px; border: 3px solid var(--color-accent); border-radius: inherit; background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
+.scene.has-focus .spectrum-pick.is-focus-now.is-focus-now { outline: none; box-shadow: none; }   /* (it is its own mark: no second ring around it; the other options dim) */
 .mode-description { margin-top: 36px; min-height: 3.6em; font-family: var(--font-display); font-weight: 700; font-size: 2.8rem; line-height: 1.2; text-wrap: balance; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 15-swimlanes · swimlanes: who does what
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
-   the arrows are a fixed drawing that fades in after the step they lead to.
+   the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
+   are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
    --------------------------------------------------------------------------- */
-.swimlanes { margin-inline: -80px; position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
+.swimlanes { margin-inline: 0 -80px; position: relative; display: grid; grid-template-columns: 160px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
 .lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
 .lane-developer { --lane-color: var(--color-violet); grid-row: 2; }
 .lane-harness { --lane-color: var(--color-teal); grid-row: 3; }
 .lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
 .lane-name { grid-column: 1; align-self: center; padding-left: 18px; font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .04em; text-transform: uppercase; color: var(--lane-color); z-index: 1; }
-.flow-step { z-index: 2; align-self: center; background: var(--color-surface); border: 2px solid var(--lane-color); border-radius: calc(14px * var(--radius-scale)); padding: 12px 2px; min-height: 92px; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; line-height: 1.12; position: relative; }
+.flow-step { z-index: 2; align-self: center; background: var(--color-surface); border: 2px solid var(--lane-color); border-radius: calc(14px * var(--radius-scale)); padding: 12px 4px; min-height: 100px; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.12; position: relative; }
 .flow-step .check-badge { position: absolute; top: -16px; right: -12px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--color-teal); color: var(--color-background); font-size: 1.4rem; font-weight: 800; }
 .flow-links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .flow-links path { fill: none; stroke: var(--color-text); stroke-opacity: .55; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -3521,6 +3534,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :root[data-theme="Swiss"] { --card-shadow: none; }   /* (Swiss: flat cards, the edge alone sets them apart) */
 :root[data-theme="Swiss"] { --chip-shadow: none; --card-sheen: none; }   /* (and flat chips, no sheen) */
 :root[data-theme="Swiss"] :is(.qr-code, .agenda-item:hover) { box-shadow: none; }
+:root[data-theme="High contrast"] { --card-shadow: none; --chip-shadow: none; --card-sheen: none; }   /* (High contrast: flat cards and chips, the light edge alone sets them apart) */
+:root[data-theme="High contrast"] .stat.key-figure { background-image: none; }
+:root:is([data-theme="High contrast"], [data-theme="Swiss"]) .glow { display: none; }   /* (a flat page: no coloured glow behind the slides; Swiss's red made it pink) */
+:root[data-theme="High contrast"] :is(.deck, .split-pane.is-host)::before { content: none; }   /* (and no faint grid: pure black behind the words) */
 .card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
 /* a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
@@ -3540,7 +3557,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
-.stat .stat-label { font-size: 1.6rem; line-height: 1.3; }
+.stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room, round 181) */
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
@@ -4258,6 +4275,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
     background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
   .presenter-phone-nav button:active { filter: brightness(1.2); }
+  @media (max-width: 400px) { .presenter-phone-nav button { padding-inline: 8px; font-size: 1.05rem; text-align: center; } .presenter-phone-nav.has-output button:not(.presenter-phone-hold) { font-size: .95rem; } }   /* (a narrow phone: a long word (Précédente) keeps a margin inside its button) */
   .presenter-phone-nav button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
   .presenter-phone-count { font-family: var(--font-mono); font-size: .95rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
   /* an audience output is connected (round 32A): Hold / Release and its state sit in the middle of the thumb bar */
@@ -4953,6 +4971,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
+  .settings-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 4px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
+  .settings-nav::-webkit-scrollbar { display: none; }
+  .settings-card .settings-nav button { white-space: nowrap; min-height: 40px; }
 }
 /* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {
@@ -8307,12 +8328,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="cards cols-4 reveal" style="--order:3">
         <div class="card"><b>Option 1</b><span>What option 1 means, in one line.</span></div>
         <div class="card" data-reveal-step="1" data-focus><b>Option 2</b><span>What option 2 means, in one line.</span></div>
-        <div class="card" data-reveal-step="2" data-focus><b>Option 3</b><span>What option 3 means, in one line.</span></div>
+        <div class="card spectrum-chosen" data-reveal-step="2" data-focus><b>Option 3</b><span>What option 3 means, in one line.</span><i class="spectrum-pick" data-reveal-step="4" data-focus aria-hidden="true"></i></div>
         <div class="card" data-reveal-step="3" data-focus><b>Option 4</b><span>What option 4 means, in one line.</span></div>
       </div>
       <p class="mode-description" data-reveal-step="4">Where we land, and why.</p>
     </div>
-    <aside class="speaker-notes"><p>Each Next adds the next option and dims the others; the last click shows where we land.</p><p data-note-step="1">Second option: what it means.</p><p data-note-step="2">Third option: what it means.</p><p data-note-step="3">Fourth option: what it means.</p><p data-note-step="4">Where we stand, and why.</p></aside>
+    <aside class="speaker-notes"><p>Each Next adds the next option and dims the others; the last click marks the option we chose and says where we land.</p><p data-note-step="1">Second option: what it means.</p><p data-note-step="2">Third option: what it means.</p><p data-note-step="3">Fourth option: what it means.</p><p data-note-step="4">Where we stand, and why.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 13 · quiz ==================== -->
   <section class="scene" data-name="quiz" data-title="Quiz" data-estimate="45">
@@ -10988,7 +11009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     "High contrast": {
       "--color-background": "#000000",
       "--color-surface": "#111111",
-      "--color-line": "#5a5a5a",
+      "--color-line": "#8a8a8a",
       "--color-text": "#ffffff",
       "--color-text-muted": "#d0d0d0",
       "--color-accent": "#ffd000",
@@ -11184,7 +11205,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.notesBigger": "Bigger notes text",
   "presenter.blankScreen": "Audience screen is black · press B to show it",
   "presenter.blankScreenTouch": "Audience screen is black · press B or Next to show it",
-  "notes.none": "No notes for this slide. Add them in the editor: Slide tab › Speaker notes.",
+  "notes.none": "No notes for this slide. Add them in the editor: {tab} tab › {field}.",
+  "notes.noneHere": "No notes for this slide.",
   "cue.shows": "shows {what}",
   "cue.goesTo": "goes to {number}. {title}",
   "cue.goesOn": "goes on",
@@ -11449,7 +11471,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "dialog.close": "Close (Esc)",
   "settings.themeHeading": "Theme and colours",
   "settings.themeNote": "Pick a theme, or change single colours. Changes apply at once and are saved in this browser (also for the audience window).",
-  "settings.themeLabel": "Theme",
+  "settings.themeCurrent": "Theme: {name}",
   "settings.coloursHeading": "Single colours",
   "settings.navLabel": "Settings sections",
   "settings.navLook": "Look",
@@ -16722,7 +16744,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.themeHeading": "Thema en kleuren",
 "settings.themeNote": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen en worden bewaard in deze browser (ook voor het publieksvenster).",
 "settings.themeNoteEditor": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen; Save schrijft ze in het bestand.",
-"settings.themeLabel": "Thema",
+"settings.themeCurrent": "Thema: {name}",
 "settings.coloursHeading": "Losse kleuren",
 "settings.navLabel": "Onderdelen van de instellingen",
 "settings.navLook": "Weergave",
@@ -17462,7 +17484,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.tooltip": "Wat er gebeurde tijdens het presenteren",
 "log.viewClose": "Gesloten",
 "log.viewOpen": "Geopend op dia {number}",
-"notes.none": "Geen notities bij deze dia. Voeg ze toe in de editor, op het tabblad ‘Slide’ bij ‘Speaker notes’.",
+"notes.none": "Geen notities bij deze dia. Voeg ze toe in de editor, op het tabblad ‘{tab}’ bij ‘{field}’.",
+"notes.noneHere": "Geen notities bij deze dia.",
 "operator.beep": "Piep",
 "operator.button": "Operatorvenster…",
 "operator.copied": "Het logboek is gekopieerd.",
@@ -18253,7 +18276,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.printNotAllowed": "L’impression n’est pas autorisée ici. Ouvrez le fichier HTML téléchargé dans Chrome ou Edge.",
 "toast.importNotRecognized": "Échec de l’import : {file} n’est ni un plan de temps, ni un fichier de temps réels, ni un thème, ni un fichier de textes de cette présentation.",
 "toast.imported": "Importé : {what}.",
-"toast.importFailed": "Échec de l’import : {file} n’a pas pu être lu. Choisissez un fichier exporté depuis une présentation (un plan de temps, un rapport de passage, un thème ou des textes).",
+"toast.importFailed": "Échec de l’import : {file} n’a pas pu être lu. Choisissez un fichier exporté depuis une présentation (un plan de temps, un rapport de passage, un thème ou des textes).",
 "toast.themeDeleted": "Thème « {name} » supprimé.",
 "toast.themeNameNeeded": "Saisissez d’abord un nom pour le thème.",
 "toast.themeNameBuiltIn": "« {name} » est un thème intégré. Choisissez un autre nom.",
@@ -18265,8 +18288,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.title": "Réglages",
 "settings.themeHeading": "Thème et couleurs",
 "settings.themeNote": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt et sont enregistrés dans ce navigateur (aussi pour la fenêtre du public).",
-"settings.themeNoteEditor": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt ; Save les écrit dans le fichier.",
-"settings.themeLabel": "Thème",
+"settings.themeNoteEditor": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt ; Save les écrit dans le fichier.",
+"settings.themeCurrent": "Thème : {name}",
 "settings.coloursHeading": "Couleurs une à une",
 "settings.navLabel": "Sections des réglages",
 "settings.navLook": "Apparence",
@@ -18569,7 +18592,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "speech.test": "Tester la voix",
 "speech.voiceAuto": "Automatique ({name})",
 "speech.onDevice": "sur cet appareil",
-"speech.voicesCount": "{language} : {local} voix sur cet appareil, {online} en ligne. Une voix sur cet appareil fonctionne aussi hors ligne.",
+"speech.voicesCount": "{language} : {local} voix sur cet appareil, {online} en ligne. Une voix sur cet appareil fonctionne aussi hors ligne.",
 "speech.noVoice": "Ce navigateur n’a pas de voix pour {language}. Ajoutez-en une dans les réglages vocaux de votre système.",
 "speech.testSentence": "Voici comment sonne la voix.",
 "speech.unsupported": "Ce navigateur ne peut pas lire à voix haute.",
@@ -19006,7 +19029,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.tooltip": "Ce qui s’est passé pendant la présentation",
 "log.viewClose": "Fermé",
 "log.viewOpen": "Ouvert sur la diapositive {number}",
-"notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « Slide », champ « Speaker notes ».",
+"notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « {tab} », champ « {field} ».",
+"notes.noneHere": "Pas de notes pour cette diapositive.",
 "operator.beep": "Bip",
 "operator.button": "Fenêtre régie…",
 "operator.copied": "Le journal est copié.",
@@ -19397,7 +19421,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.note": "Choisissez où va chaque fenêtre. Ce navigateur retient le choix pour chaque écran, par son nom.",
 "screens.askNote": "Le navigateur demande une fois si cette page peut voir vos écrans. Ensuite il met les diapositives sur le projecteur tout seul.",
 "screens.unsupported": "Ce navigateur ne sait pas placer les fenêtres sur les écrans (Chrome ou Edge sur un ordinateur le peuvent). Faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
-"screens.denied": "Le navigateur ne peut pas voir vos écrans. Autorisez « Gestion des fenêtres » dans les paramètres du site (l’icône à gauche de l’adresse), ou faites glisser la fenêtre vers le projecteur et appuyez sur F11.",
+"screens.denied": "Le navigateur ne peut pas voir vos écrans. Autorisez « Gestion des fenêtres » dans les paramètres du site (l’icône à gauche de l’adresse), ou faites glisser la fenêtre vers le projecteur et appuyez sur F11.",
 "screens.allow": "Voir mes écrans",
 "screens.fallbackName": "Écran {number}",
 "screens.size": "{width} × {height}",
@@ -19408,18 +19432,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.audienceWindow": "Diapositives (fenêtre du public)",
 "screens.whereLabel": "Écran",
 "screens.keepHere": "Laisser où elle est",
-"screens.offer": "Un deuxième écran est branché. Y montrer les diapositives ?",
+"screens.offer": "Un deuxième écran est branché. Y montrer les diapositives ?",
 "screens.offerButton": "Y montrer les diapositives",
-"screens.placedOffer": "{name} est branché. Y montrer les diapositives ?",
+"screens.placedOffer": "{name} est branché. Y montrer les diapositives ?",
 "screens.placed": "Diapositives sur {name}.",
 "screens.fullscreenButton": "Plein écran",
-"screens.gone": "{name} a disparu. La fenêtre des diapositives reste ouverte ; rebranchez l’écran et elles y retournent.",
-"screens.back": "{name} est revenu : les diapositives y sont de nouveau.",
-"screens.hint": "Astuce : faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
+"screens.gone": "{name} a disparu. La fenêtre des diapositives reste ouverte ; rebranchez l’écran et elles y retournent.",
+"screens.back": "{name} est revenu : les diapositives y sont de nouveau.",
+"screens.hint": "Astuce : faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
 "share.button": "Fenêtre à partager…",
 "share.tooltip": "Une fenêtre avec seulement la diapositive, à partager dans Teams ou Zoom",
 "share.heading": "Fenêtre à partager",
-"share.note": "Pour Teams ou Zoom : une fenêtre sur cet écran avec seulement la diapositive, exactement en 16:9. Partagez cette fenêtre, pas tout l’écran.",
+"share.note": "Pour Teams ou Zoom : une fenêtre sur cet écran avec seulement la diapositive, exactement en 16:9. Partagez cette fenêtre, pas tout l’écran.",
 "share.region": "Place sur cet écran",
 "share.quarter": "Quart en haut à gauche",
 "share.left": "Moitié gauche",
@@ -19432,7 +19456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "share.small": "Moins de 720p : les petits textes risquent d’être difficiles à lire pour les autres. Choisissez une place plus grande.",
 "share.open": "Ouvrir la fenêtre",
 "share.windowTitle": "Diapositives – partagez cette fenêtre",
-"share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
+"share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
 "toast.noRealizedTimes": "Pas encore de diapositive terminée d’au moins {seconds} s.",
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
@@ -21850,19 +21874,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
   function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
 
-  /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced motion or the end state. */
+  /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced or calm motion or the end state. */
   function animateCountUps(scene, showEndState, onClick) {
     const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
     // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
     // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
-    const counting = items.length && !motion.reduced && !showEndState;
+    const still = motion.reduced || isCalmMotion();   // (reduced motion, and calm motion too (Settings): the final number at once, no count-up)
+    const counting = items.length && !still && !showEndState;
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
       if (!element.closest('.editor-canvas')) adoptCountUpUnit(element);   // ("95<small>%</small>": "95 %" in French)
       fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
-      if (motion.reduced || showEndState || target === from) {
+      if (still || showEndState || target === from) {
         stopCountUp(element);
         holdCountUpRoom(element, '');
         element.textContent = countUpText(element, target);
@@ -34427,6 +34452,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);
@@ -36714,7 +36740,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the notes of slide `index` (called when the slide changes). */
     show(index) {
       const box = presenter.panel.querySelector('.presenter-notes');
-      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(ui('notes.none')) + '</p>';
+      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
       box.scrollTop = 0;
       box.dataset.step = '';
     },
@@ -43879,7 +43905,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
-      byId('themeCurrent').textContent = ui('settings.themeLabel') + ': ' + (custom ? ui('theme.customNotSaved') : themeLibrary.labelOf(active));
+      byId('themeCurrent').textContent = ui('settings.themeCurrent', { name: custom ? ui('theme.customNotSaved') : themeLibrary.labelOf(active) });
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
     },

@@ -1060,7 +1060,7 @@ Choose the whole talk or one version, and one zip or separate downloads.
 
 **Reduced motion.** With reduced motion every effect shows its finished state at once, delayed parts included. Only short fades stay: a slide fades in 0.2 s (every transition becomes this fade), a window or menu in 0.12 s. Nothing moves, turns, grows or blurs. Is the Windows setting off? Press **M** to turn animations on.
 
-**Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. Parts rise from half as far, and Cube, Flip and Push become the usual short transition. The choice stays in this browser and the audience window follows.
+**Calm motion.** *Settings › Calm motion* stops the endless floating and glowing in the whole presentation. Slides still appear one after the other. Parts rise from half as far, and Cube, Flip and Push become the usual short transition. Numbers show their final value at once instead of counting up. The choice stays in this browser and the audience window follows.
 
 ## 17. On-device AI (Chrome and Edge)
 

@@ -1,5 +1,5 @@
 //@ Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure).
-//@ uses: motion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark, numberText, numberGroupMark, writtenLanguage (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
+//@ uses: motion, isCalmMotion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark, numberText, numberGroupMark, writtenLanguage (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
 //@ where: shared
   /* ---- Count-ups --------------------------------------------------------------
      <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
@@ -72,19 +72,20 @@
   /** Starts a new run of a count-up, which stops a count that may still run; returns the run's number. */
   function stopCountUp(element) { return (element.countUpRun = (element.countUpRun || 0) + 1); }
 
-  /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced motion or the end state. */
+  /** Starts the count-ups of a slide (or of one click item); at once at their end with reduced or calm motion or the end state. */
   function animateCountUps(scene, showEndState, onClick) {
     const items = scene.matches && scene.matches('.count-up') ? [scene] : Array.from(scene.querySelectorAll('.count-up'));   // (a click item that is a number itself too)
     // the pace its cards rise in with: the slide's own (or the presentation's) time between items and wait before the first;
     // read once, before any number is written (a read after each write makes the browser work out the styles again: a stutter)
-    const counting = items.length && !motion.reduced && !showEndState;
+    const still = motion.reduced || isCalmMotion();   // (reduced motion, and calm motion too (Settings): the final number at once, no count-up)
+    const counting = items.length && !still && !showEndState;
     const stagger = counting ? cssTimeMs(items[0], '--reveal-stagger') : NaN, enter = counting ? cssTimeMs(items[0], '--scene-enter-delay') : NaN;
     items.forEach(element => {
       const { from, target } = countUpRange(element);
       if (!element.closest('.editor-canvas')) adoptCountUpUnit(element);   // ("95<small>%</small>": "95 %" in French)
       fitCountUp(element, countUpText(element, target));   // (a big end number in a card: smaller, never past the card's edge)
       const waiting = !showEndState && !onClick && cueAccess.hidden(element);   // it counts on its click (not an item on screen before it)
-      if (motion.reduced || showEndState || target === from) {
+      if (still || showEndState || target === from) {
         stopCountUp(element);
         holdCountUpRoom(element, '');
         element.textContent = countUpText(element, target);

@@ -41,3 +41,8 @@ test('no key is written twice in one language (JSON would keep only the last)', 
     assert.deepEqual(twice, []);
   }
 });
+
+test('French puts a narrow no-break space (U+202F) before : ; ? ! and a no-break space inside « »', () => {
+  const plain = Object.entries(languages.fr).filter(([, text]) => / [:;?!»]|« /.test(text)).map(([key]) => key);
+  assert.deepEqual(plain, []);
+});
