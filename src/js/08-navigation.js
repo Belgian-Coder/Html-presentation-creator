@@ -173,14 +173,7 @@
     state.step = 0;
     ink.render();   // the lines drawn on this slide earlier in the talk (section 9; its click shows them again: showRevealSteps)
     const scene = currentScene();
-    cancelPendingReset(scene);
-    wakeHiddenSlide(scene);   // (its endless animations go on)
-    scene.classList.remove(...SCENE_STATE_CLASSES);
-    scene.style.contentVisibility = 'visible';   // (a waiting slide skips its contents' styles: shown for the reflow, so the cleared state classes really end its animations)
-    forceReflow(scene);                         // so its entrance animations play again
-    scene.style.removeProperty('content-visibility');
-    scene.classList.add('is-active', 'is-visible');
-    scene.classList.toggle('is-whole', GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens));   // (it glides in with its parts in place, css/04; an agenda a chapter closes into is there at once)
+    activateScene(scene, GLIDING_TRANSITIONS.includes(transition) || (!!opening && !opening.opens));
     stage.dataset.slide = scene.dataset.name;    // used by the CSS (logo size)
     deck.dataset.slide = scene.dataset.name;     // used by the CSS (glow colour)
     updateChapterBar();
@@ -201,6 +194,19 @@
     updatePresenterView();
     screenReader.slide(scene, index);   // (title and place, said once)
     slideWarmUp.after(index);   // the next slide is drawn ahead, unseen (below)
+  }
+
+  /** Puts a slide on as the active one, its state classes cleared so its entrance animations play again. whole: it glides in
+      with its parts in place (a gliding transition, css/04; an agenda a chapter closes into is there at once). */
+  function activateScene(scene, whole) {
+    cancelPendingReset(scene);
+    wakeHiddenSlide(scene);   // (its endless animations go on)
+    scene.classList.remove(...SCENE_STATE_CLASSES);
+    scene.style.contentVisibility = 'visible';   // (a waiting slide skips its contents' styles: shown for the reflow, so the cleared state classes really end its animations)
+    forceReflow(scene);                         // so its entrance animations play again
+    scene.style.removeProperty('content-visibility');
+    scene.classList.add('is-active', 'is-visible');
+    scene.classList.toggle('is-whole', whole);
   }
 
   /** What each hidden slide paused when it was reset (see quietHiddenSlide). */

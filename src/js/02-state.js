@@ -77,7 +77,7 @@
     backgrounds.forEach(element => element.style.setProperty('--asset-background', 'url("' + String(assetUrl(element.getAttribute('data-asset-background'), assets)).replace(/["\\\n]/g, '') + '")'));
   }
 
-  /* The files of the slides are put in place when they are needed (round 183): the slide on show, the one before it and the next two
+  /* The files of the slides are put in place when they are needed: the slide on show, the one before it and the next two
      (goToSlide), and any slide a still copy is made of (makeStillCopy: thumbnails, the presenter view's next slide, the closing grid,
      print). A file of 52 MB with 4K pictures no longer decodes every picture at start-up. Pictures decode off the main thread
      (decoding="async"); the warm-up decodes the next slide's ahead (slideWarmUp). Everything else of the page has its files at once. */

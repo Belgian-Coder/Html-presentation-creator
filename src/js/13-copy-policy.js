@@ -54,7 +54,7 @@
     interfaceTextsBlock.textContent = '\n' + JSON.stringify(interfaceTexts.merged(), null, 2).replace(/</g, '\\u003c') + '\n';
   }
 
-  /* ---- What stays private (round 37A): ONE table of the private things and the copies they must not reach ----
+  /* ---- What stays private: ONE table of the private things and the copies they must not reach ----
      A copy is made for a named destination; serialize and New presentation both run applyCopyPolicy on the copy BEFORE the unused
      files are dropped, so a recording, a table or a block that leaves the copy takes its files with it. Destinations:
        view (no editor: also review and narrated copies), share (view without review: no review ids), review, narrated, noPresenter, slidesOnly (no speaker

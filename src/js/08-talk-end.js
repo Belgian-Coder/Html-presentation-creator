@@ -1,7 +1,7 @@
 //@ Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit.
 //@ uses: state, scenes, stage, deck, root, motion, mainSlideCount, nextSlideIndex, firstSlideOfTalk, makeStillCopy, sendToPeer, editorIsOpen, boothMode, narratedPlay, presenterTimer, rehearsals, goToSlide, announce, updatePresenterView, ui, CONFIG (from 02-state, 05-sync, 10-rehearsals, 10-talk-routes, 10-stills-print, 03-helpers, 16-booth-captions, 10-timer, 08-navigation, 03c-interface, 10-presenter-bridges, 04-texts, 01-config)
 //@ where: shared
-  /* ---- The end of the talk (167) ----
+  /* ---- The end of the talk ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
      lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc (and Left
      while the lit tile has the keyboard; Up moves into the grid) zooms back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.

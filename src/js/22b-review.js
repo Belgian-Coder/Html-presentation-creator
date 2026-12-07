@@ -2,7 +2,7 @@
 //@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
-     22b. REVIEW COPY (round 23B)
+     22b. REVIEW COPY
      File › Save a copy for review makes a copy that presents as usual (no editor, no presenter view, no speaker notes,
      no data tables) and carries data-review on #deck (data-review-of: the id of the presentation it came from). It adds a
      small bar: Comments (a window to write a short comment on the slide, with a click on the slide to pin it to a spot)
@@ -150,7 +150,7 @@
       deck.focus();
     },
     slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
-    /* ---- Keyboard placement (round 26B): an element picker. The elements of the slide that a place can name become tab stops;
+    /* ---- Keyboard placement: an element picker. The elements of the slide that a place can name become tab stops;
        Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
     picking: null,       // while picking: [[element, its tabindex before]]
     /** The elements of this slide a place can name, as the slide shows them now: the innermost ones with words, and pictures. */

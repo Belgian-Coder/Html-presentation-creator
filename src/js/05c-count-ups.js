@@ -16,7 +16,7 @@
     return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
   }
   /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is
-      the own of `written` (the language the slides are written in; typing stored it so before round 175) is no choice, so that number follows the language it is shown in too. */
+      the own of `written` (the language the slides are written in; older files stored it so) is no choice, so that number follows the language it is shown in too. */
   function countUpMarks(element, written = writtenLanguage()) {
     const { separator, decimal } = element.dataset;
     const chosen = (separator !== undefined && separator !== numberGroupMark(written).replace('\u202f', ' ')) || (!!decimal && decimal !== documentDecimalMark(written));
