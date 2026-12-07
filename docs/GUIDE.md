@@ -562,7 +562,7 @@ Tips for single layouts:
 - **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
 - **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
 - **Poll results.** The percentages count up while the bars grow; the winning row glows once.
-- **Sankey flow.** The words of a middle stage sit in a small pill beside its node, so no band runs under them.
+- **Sankey flow.** The words of a middle stage sit in a small pill just above its node, so no band runs under them. A traced source writes what it adds in words: "+13 from Partners".
 - **Editorial theme.** Big numbers use lining figures (a theme can set `--font-numbers`).
 - **Closing slide.** Its QR code is centred on the text and keeps its quiet zone. A short link shows under *Scan for the slides*. Change the address in the Element tab and the link follows until you type your own. *Check my slides* and `deck.py validate` name a QR code that still holds *Your link* or other words instead of a link.
 - **Walk-through.** With *Dim the rest on this click* the other points stay legible (4.5:1). The one in the spotlight gets an outline and a faint tint.
@@ -715,11 +715,13 @@ Tips for single layouts:
 
 **Waterfall chart.** A start, signed changes in green and rose, and a total. One bar and a short explanation per click. The printed total is always the sum of the bars. A written total that differs is shown as the sum, and the Element tab and Check my slides say so.
 
-**Radar chart.** 2 to 3 items on 3 to 8 qualities. Each shape grows from the centre and the highlighted one is accent. Choose in the Element tab whether a click adds the next item.
+**Radar chart.** 2 to 3 items on 3 to 8 qualities. Each shape grows from the centre and the highlighted one is accent. Choose in the Element tab whether a click adds the next item. A panel beside the radar holds the legend and the takeaway: on how many qualities the highlighted item is ahead of all others ("Ahead on 4 of 6"), and which.
 
 **Slope chart.** A line per item from its before value to its after value. Rising lines are teal, falling rose, the highlighted one accent. Lines draw in one by one.
 
 **Dumbbell chart.** Two dots per row joined by a bar that stretches from one to the other, sorted by the gap, with the gap written at the end.
+
+**2x2 matrix** (`fx-matrix`). One chip per click flies into its box. In the Element tab write each chip as `text | quadrant`, and add `| 30, 70` to place it by its score in the box (x and y in %).
 
 **Bubble chart** (`fx-bubble-chart`). Items with x, y and size on round axes. The names keep clear of each other, bubbles pop in biggest first, and an optional quadrant line splits the chart. Write each row as `Name: x, y, size`.
 

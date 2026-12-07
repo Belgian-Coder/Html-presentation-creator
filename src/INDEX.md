@@ -26,19 +26,19 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 ## The parts
 
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
-- css/base.css, 154 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
+- css/base.css, 155 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 198 lines: Section 4: slide transitions
 - css/components.css, 228 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 119 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/components-2.css, 265 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
 - css/components-3.css, 28 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 363 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
-- css/effects-diagrams.css, 286 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
-- css/effects-boards.css, 246 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
+- css/effects-diagrams.css, 296 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
+- css/effects-boards.css, 253 lines: Section 5b: matrix, kanban, orbit, constellation (boards and rings that fill by click)
 - css/effects-text-compare.css, 310 lines: Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css)
 - css/effects-text-compare-2.css, 293 lines: Section 5b: second half of effects-text-compare: plans, ranking, device, browser, chat, notifications, code diff, photo pile
-- css/effects-audience-analysis.css, 280 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
-- css/effects-compare-charts.css, 85 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
+- css/effects-audience-analysis.css, 281 lines: Section 5b: timer, wheel, scratch, poll, emoji rain, checklist, particles, parallax, cube. First half of the last EFFECTS CSS part (then effects-audience-analysis-2.css; the END mark is in effects-sankey-whatif.css)
+- css/effects-compare-charts.css, 89 lines: Section 5b: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a list). Inside the EFFECTS CSS block
 - css/effects-live-screen.css, 53 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 153 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 171 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
@@ -88,8 +88,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 319 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5443 lines, 328 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3110 lines, 198 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5448 lines, 328 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3118 lines, 198 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -126,11 +126,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-fx-audience-poll.js, 420 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
 - js/07-fx-special.js, 593 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 261 lines: Effects: waterfall and small multiples
-- js/07-fx-sankey-decision.js, 414 lines: Effects: sankey and decision tree
-- js/07-fx-charts-3.js, 270 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
+- js/07-fx-sankey-decision.js, 424 lines: Effects: sankey and decision tree
+- js/07-fx-charts-3.js, 311 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-live-screen.js, 453 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
 - js/07-fx-what-if.js, 591 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
-- js/07-effect-settings.js [editor], 405 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
+- js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 415 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 157 lines: Section 7: the cover title (.hero h1) shrinks to fit its room

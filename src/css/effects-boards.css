@@ -19,27 +19,34 @@
   --tone: var(--color-accent);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 54px 20px 16px;
   position: relative; min-width: 0; border: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--tone) 7%, transparent);
+  background: radial-gradient(circle at var(--corner, 0 0), color-mix(in srgb, var(--tone) 16%, transparent), transparent 62%), color-mix(in srgb, var(--tone) 5%, transparent);
 }
 .fx-matrix .fx-quad[data-quadrant="1"] { --tone: var(--color-teal); border-top-left-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="2"] { --tone: var(--color-accent); border-top-right-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="3"] { --tone: var(--color-violet); border-bottom-left-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="4"] { --tone: var(--color-rose); border-bottom-right-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad-name {
-  position: absolute; left: 20px; top: 16px; font-family: var(--font-mono); font-size: 1.3rem;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--tone);
+  position: absolute; left: 22px; top: 14px; font-family: var(--font-display); font-size: 2.2rem; font-weight: 800;
+  letter-spacing: -.01em; line-height: 1.1; color: var(--tone);
 }
+/* each box is named in its outer corner, over a faint glow of its tone: the four read at a glance like a watermark */
+.fx-matrix .fx-quad[data-quadrant="2"] { --corner: 100% 0; }
+.fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { left: auto; right: 22px; }
+.fx-matrix .fx-quad[data-quadrant="3"] { --corner: 0 100%; padding: 16px 20px 54px; }
+.fx-matrix .fx-quad[data-quadrant="3"] .fx-quad-name { top: auto; bottom: 14px; }
+.fx-matrix .fx-quad[data-quadrant="4"] { --corner: 100% 100%; padding: 16px 20px 54px; }
+.fx-matrix .fx-quad[data-quadrant="4"] .fx-quad-name { top: auto; bottom: 14px; left: auto; right: 22px; }
 
 /* a chip: sits in its box, or goes exactly where --x and --y say */
 .fx-matrix .fx-chip {
   --tilt: -1.4deg; --from-x: -1300px; --from-y: 0px; --from-r: -40deg;
-  display: inline-flex; align-items: center; gap: 10px; padding: 9px 20px; font-size: 1.45rem; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(100% - 24px); padding: 10px 22px; font-size: 1.5rem; font-weight: 600; line-height: 1.2;
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--tone, var(--color-accent));
   border-radius: calc(999px * var(--radius-scale)); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 12%, transparent);
-  rotate: var(--tilt); white-space: nowrap;
+  rotate: var(--tilt); text-wrap: balance;
 }
-.fx-matrix .fx-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--color-accent)); }
-.fx-matrix .fx-chip[style*="--x"] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; }
+.fx-matrix .fx-chip::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--color-accent)); }
+.fx-matrix .fx-chip[style*="--x"] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: max-content; max-width: 46%; }   /* (placed by its score: --x and --y in % of its box) */
 .fx-matrix .fx-chip:nth-child(even) { --tilt: 1.2deg; }
 
 /* where each chip comes from: its quadrant's corner of the slide */

@@ -16,7 +16,7 @@
 .fx-zoom-detail .zd-side i:first-child { background: var(--color-accent); }
 .fx-zoom-detail .zd-tiles { position: absolute; top: 15%; left: 17.5%; right: 2.5%; height: 22%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5%; }
 .fx-zoom-detail .zd-tile { display: grid; align-content: center; gap: 4px; padding: 0 20px; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
-.fx-zoom-detail .zd-tile span { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-zoom-detail .zd-tile span { font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-zoom-detail .zd-tile b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; color: var(--color-text); }
 .fx-zoom-detail .zd-tile:first-child b { color: var(--color-accent); }
 .fx-zoom-detail .zd-chart { position: absolute; top: 41%; left: 17.5%; width: 52.7%; height: 54%; display: flex; align-items: flex-end; gap: 3%; padding: 20px 22px 0; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
@@ -105,13 +105,13 @@
 .fx-multiples.fx-mul-two > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (two or four panels: two columns; the script marks it, see fx-multiples in the script) */
 .fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
 .fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
-.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
+.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: var(--label-size); color: var(--color-text-muted); }
 .fx-multiples .fx-mul-plot { position: relative; height: 100px; margin: 22px 0 6px 46px; }
 .fx-multiples .fx-mul-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fx-multiples .grid { stroke: var(--color-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .fx-multiples .line { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .fx-multiples .area { fill: color-mix(in srgb, var(--color-accent) 16%, transparent); stroke: none; }
-.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: 1.05rem; line-height: 1; color: var(--color-text-muted); }
+.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: var(--label-size); line-height: 1; color: var(--color-text-muted); }
 .fx-multiples .tick.top { top: 0; transform: translateY(-50%); }
 .fx-multiples .tick.base { bottom: 0; transform: translateY(50%); }
 .fx-multiples .mbar { position: absolute; translate: -50% 0; background: var(--color-accent); border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
@@ -122,9 +122,9 @@
 /* many periods (nine or more, .fx-mul-many): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
 .fx-multiples.fx-mul-many > ul { gap: 14px 28px; }
 .fx-multiples.fx-mul-many > ul > li { padding: 10px 20px 6px; }
-.fx-multiples.fx-mul-many > ul > li span { font-size: .95rem; line-height: 1.3; }
+.fx-multiples.fx-mul-many > ul > li span { font-size: calc(var(--label-size) * .9); line-height: 1.3; }
 .fx-multiples.fx-mul-many .fx-mul-plot { height: 90px; margin-top: 18px; }
-.fx-multiples.fx-mul-many .mval { font-size: 1.05rem; }
+.fx-multiples.fx-mul-many .mval { font-size: calc(var(--label-size) * .9); }
 .fx-multiples.fx-mul-many > ol { gap: 8px; }
 .fx-multiples.fx-mul-many > ol > li { font-size: 1.2rem; padding: 4px 14px; }
 .fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }

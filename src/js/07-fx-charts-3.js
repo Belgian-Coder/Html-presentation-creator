@@ -53,6 +53,15 @@
     el.classList.add('fx-drawn');
     return svg;
   }
+  /** `text` cut at spaces into lines no wider than `width` at `size` px (a word longer than a line stays whole). */
+  function chartWrap(text, width, size, el) {
+    const lines = [];
+    String(text).split(/\s+/).filter(Boolean).forEach(word => {
+      const line = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && chartTextWidth(line, size, el) <= width) lines[lines.length - 1] = line; else lines.push(word);
+    });
+    return lines;
+  }
   /** A new SVG node with `attrs`, added to `parent` (the node is given back). */
   function chartAdd(parent, tag, attrs, text) { return parent.appendChild(chartSvg(tag, attrs, text)); }
   /** A number as the deck writes it, with a real minus sign ("−3,5" in a decimal-comma deck). */
@@ -88,13 +97,27 @@
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
   function chartColour(row, others) { return row.highlight ? 'c0' : 'c' + (1 + (others % 3)); }
 
+  /** Where the radar sits left of its side panel (x 0 to 780): { cx, radius }, as big as the names of the qualities allow (radius 150 to 230). */
+  function radarFit(axes, el) {
+    const widths = axes.map(name => chartTextWidth(name, 26, el) * 1.08), count = axes.length;
+    for (let radius = 230; ; radius -= 10) {
+      let left = 0, right = 0;
+      axes.forEach((name, index) => {
+        const cos = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count), x = cos * (radius + 30);
+        const from = cos > 0.3 ? x : cos < -0.3 ? x - widths[index] : x - widths[index] / 2;
+        left = Math.max(left, radius, -from); right = Math.max(right, radius, from + widths[index]);
+      });
+      if (left + right <= 770 || radius <= 150) return { cx: Math.round(Math.max(left, Math.min(780 - right, 430))), radius };
+    }
+  }
+
   /* ---- fx-radar: 2 to 3 items on 3 to 8 qualities; each item's polygon grows from the centre ---- */
   effects.push(Object.assign({
     name: 'radar',
     selector: '.fx-radar',
     canvasDrawing: true,
     canvasFlags: ['fx-drawn'],
-    /** Draws the rings, the axes with their names, one polygon per item and a legend. */
+    /** Draws the rings, the axes with their names, one polygon per item, and a side panel with the legend and the takeaway ("Ahead on 4 of 6"). */
     build(el) {
       const axes = Array.from(el.querySelectorAll(':scope > ol > li')).map(chartText), count = axes.length;
       el.classList.remove('fx-drawn');
@@ -102,12 +125,11 @@
       if (count < 3 || !good.length) return;
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
-      const ticks = chartTicks(0, top), high = ticks.high, cx = 430, cy = 280, radius = 230;
+      const ticks = chartTicks(0, top), high = ticks.high, cy = 280, { cx, radius } = radarFit(axes, el);
       const svg = chartPlot(el, 1280, 560, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
-      ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'text', { class: 'tick ring-num', x: cx + 8, y: (cy - value / high * radius + 18).toFixed(1) }, chartSigned(value)));   // (the scale on the first axis, small, under the shapes)
       axes.forEach((name, index) => {
         const [x, y] = at(index, radius), [lx, ly] = at(index, radius + 30), side = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count);
         chartAdd(svg, 'line', { class: 'axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
@@ -124,12 +146,29 @@
         chartAdd(group, 'polygon', { class: 'area', points: points.map(point => point.map(number => number.toFixed(1)).join(',')).join(' ') });
         if (layer === 'lines') points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
       }));
+      const side = chartAdd(svg, 'g', { class: 'side' }), panel = chartAdd(side, 'rect', { class: 'panel', x: 800, y: 30, width: 480, height: good.length * 60 + 72, rx: 20 });   // (the side panel: legend, then the takeaway; as tall as what it holds)
       good.forEach((row, place) => {
-        const index = rows.indexOf(row), key = chartGroup(svg, 'key ' + colours[index], index, delays[index] + 0.2);
-        const y = cy - (good.length - 1) * 34 + place * 68;
-        chartAdd(key, 'rect', { class: 'swatch', x: 860, y: y - 13, width: 26, height: 26, rx: 6 });
-        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 904, y: y + 10 }, row.label);
+        const index = rows.indexOf(row), key = chartGroup(side, 'key ' + colours[index], index, delays[index] + 0.2);
+        const y = 96 + place * 60;
+        chartAdd(key, 'rect', { class: 'swatch', x: 840, y: y - 13, width: 26, height: 26, rx: 6 });
+        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 884, y: y + 10 }, row.label);
       });
+      if (good.length > 1) panel.setAttribute('height', this.takeaway(el, side, axes, good, rows, delays, 96 + good.length * 60) - 30 + 44);
+      side.setAttribute('transform', 'translate(0 ' + Math.max(0, Math.round(cy - 30 - Number(panel.getAttribute('height')) / 2)) + ')');   // (the panel centred on the radar)
+    },
+    /** The takeaway in the panel: on how many qualities the highlighted item beats every other, and which; it comes with the last item. Gives back where it ends. */
+    takeaway(el, svg, axes, good, rows, delays, top) {
+      const hi = good.find(row => row.highlight), others = good.filter(row => row !== hi);
+      const ahead = axes.filter((name, k) => others.every(row => hi.values[k] > row.values[k]));
+      const last = rows.indexOf(good.reduce((late, row) => (row.step > late.step ? row : late), good[0]));
+      const group = chartGroup(svg, 'key take', last, delays[last] + 0.5);
+      const words = ahead.length === axes.length ? ui('chart.radarAheadAll', { count: axes.length }) : ahead.length ? ui('chart.radarAhead', { n: ahead.length, count: axes.length }) : ui('chart.radarAheadNone', { count: axes.length });
+      chartAdd(group, 'line', { class: 'divider', x1: 840, y1: top, x2: 1240, y2: top });
+      const big = chartWrap(words, 340, 44, el).slice(0, 2);   // (measured in the body face: the heavier title face gets the spare room)
+      big.forEach((line, at) => chartAdd(group, 'text', { class: 'take-big', x: 840, y: top + 62 + at * 50 }, line));
+      const names = chartWrap(ahead.join(', '), 400, 24, el).slice(0, 5 - big.length);
+      names.forEach((line, at) => chartAdd(group, 'text', { class: 'take-names', x: 840, y: top + 58 + big.length * 50 + at * 34 }, line));
+      return top + 62 + (big.length - 1) * 50 + (names.length ? names.length * 34 + 4 : 0);
     },
   }, chartMotion));
 
@@ -171,7 +210,7 @@
     },
   }, chartMotion));
 
-  /* ---- fx-dumbbell: per row two dots joined by a bar that stretches from the first to the second, sorted by the gap, the gap written at the end ---- */
+  /* ---- fx-dumbbell: per row two dots joined by a bar that stretches from the first to the second, sorted by the gap, the gap written just after the row's last number ---- */
   effects.push(Object.assign({
     name: 'dumbbell',
     selector: '.fx-dumbbell',
@@ -186,14 +225,16 @@
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
       const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
-      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(token => chartTextWidth(chartTokenText(token), 22, el) * 1.25)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));   // (the numbers are set in a heavy face: measured wider than the body face)
-      const x0 = 330, x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 24 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
+      const numberWidth = token => chartTextWidth(chartTokenText(token), 24, el) * 1.25;   // (the numbers are set in a heavy face: measured wider than the body face)
+      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(numberWidth)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));
+      const widestLabel = Math.max(...good.map(row => chartTextWidth(row.label, 26, el) * 1.1));   // (the names: as much room on the left as the longest needs, within limits)
+      const x0 = Math.min(470, Math.max(220, Math.ceil(widestLabel) + 40)), x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 20 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
       const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
         if (!name) return;
-        const x = k ? 330 + 48 + String(names[0] || '').length * 13 : 330;   // (the second entry follows the first name)
+        const x = k ? x0 + 56 + chartTextWidth(String(names[0] || ''), 24, el) : x0;   // (the second entry follows the first name)
         chartAdd(svg, 'circle', { class: 'dot ' + (k ? 'b' : 'a'), cx: x + 11, cy: 22, r: 11 });
         chartAdd(svg, 'text', { class: 'name', x: x + 32, y: 30 }, name);
       });
@@ -213,7 +254,7 @@
         mover.setAttribute('style', '--dx:' + (xa - xb).toFixed(1) + 'px');
         chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, chartTokenText(row.tokens[0]));
         chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, chartTokenText(row.tokens[1]));
-        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, gapText(row));
+        chartAdd(group, 'text', { class: 'gap', x: (big + 26 + numberWidth(row.tokens[a1 ? 1 : 0]) + 20).toFixed(1), y: (y + 9).toFixed(1) }, gapText(row));   // (next to the row's last number, where the eye already is)
       });
     },
   }, chartMotion));

@@ -317,9 +317,19 @@
 
   /** The matrix's chips in click order. */
   const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
+  /** A chip's place in its box as the Element tab writes it (" | 30, 70": x and y in %), '' when it flows with the others. */
+  const matrixSpotText = chip => chip.style.getPropertyValue('--x') ? ' | ' + parseFloat(chip.style.getPropertyValue('--x')) + ', ' + parseFloat(chip.style.getPropertyValue('--y')) : '';
+  /** Places a chip by its score ("30, 70": x and y in % of its box) or, without two numbers, lets it flow with the others. */
+  function matrixSetSpot(chip, text) {
+    const numbers = String(text || '').match(/-?\d+(?:[.,]\d+)?/g) || [];
+    const [x, y] = numbers.map(number => Math.max(0, Math.min(100, parseFloat(number.replace(',', '.')))));
+    if (numbers.length >= 2) { chip.style.setProperty('--x', x + '%'); chip.style.setProperty('--y', y + '%'); return; }
+    chip.style.removeProperty('--x'); chip.style.removeProperty('--y');
+    if (!chip.getAttribute('style')) chip.removeAttribute('style');
+  }
   effectSettings('matrix', [{
-    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant'] },
-    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
+    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant', 'grid.spot'] },
+    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1') + matrixSpotText(chip)),
     write(el, lines) {
       const old = matrixChips(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (chip, line) => fxSetText(chip, fxParts(line)[0]));
@@ -327,6 +337,7 @@
         const wanted = parseInt(fxParts(lines[index])[1], 10);
         const quadrant = (wanted >= 1 && wanted <= 4 && el.querySelector('.fx-quad[data-quadrant="' + wanted + '"]')) || chip.closest('.fx-quad');
         if (quadrant) quadrant.appendChild(chip);
+        matrixSetSpot(chip, fxParts(lines[index])[2]);
         chip.setAttribute('data-reveal-step', first + index);
       });
     },

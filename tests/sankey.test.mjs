@@ -31,6 +31,14 @@ test('sankeyLayout: null when there is only one column', () => {
   assert.equal(layout.columns.length, 3);
 });
 
+test('sankeyLayout: above keeps room over each middle node for its label, the column still fits', () => {
+  const layout = ctx.sankeyLayout(ctx.sankeyFlows('A > B: 10; A > C: 10; B > X: 10; C > X: 10'), 1000, 500, { above: 40 });
+  const node = name => layout.nodes.find(item => item.name === name);
+  assert.ok(node('B').y >= 40);
+  assert.ok(node('C').y - (node('B').y + node('B').h) >= 40);
+  assert.ok(node('C').y + node('C').h <= 500.01);
+});
+
 test('sankeyShares: an explicit path is exact, a stage fed by two sources is estimated', () => {
   const text = 'A > B > C: 10; D > B: 20; B > X: 20';
   const layout = ctx.sankeyLayout(ctx.sankeyFlows(text), 1000, 500);

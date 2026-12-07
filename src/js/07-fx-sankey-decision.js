@@ -79,7 +79,8 @@
     return Array.from(new Set(flows.map(flow => flow.from))).filter(name => !targets.has(name));
   }
   /** Places the nodes in columns and the bands between them: { nodes, links, columns } or null (fewer than two columns).
-      `options`: left and right (the room kept for the labels outside the first and last column, 260 each), as sankeyLabelRoom works them out. */
+      `options`: left and right (the room kept for the labels outside the first and last column, 260 each), as sankeyLabelRoom works them out;
+      above (the room kept over each node of a middle column for its label, 0 by default). */
   function sankeyLayout(flows, width, height, options) {
     const nodes = [], links = [], byName = new Map();
     const nodeOf = name => {
@@ -100,11 +101,12 @@
       node.total = Math.max(node.out.reduce((sum, link) => sum + link.value, 0), node.in.reduce((sum, link) => sum + link.value, 0));
       node.row = columns[node.depth].indexOf(node);
     });
-    const settings = options || {}, marginLeft = settings.left || 260, marginRight = settings.right || 260, nodeWidth = 26;
+    const settings = options || {}, marginLeft = settings.left || 260, marginRight = settings.right || 260, nodeWidth = 26, above = settings.above || 0;
     const crowd = Math.max(...columns.map(column => column.length));
     const gap = Math.max(5, Math.min(30, 0.22 * height / Math.max(1, crowd - 1)));   // (many nodes in a column: a smaller gap, so the bands keep their room)
     const pitch = Math.min(26, height / crowd);   // (the least distance between two node labels in a column: they never print over each other)
-    const slotOf = (column, at, scale) => at === column.length - 1 ? column[at].total * scale : Math.max(column[at].total * scale + gap, pitch);
+    const labelRoom = column => column.length && column[0].depth > 0 && column[0].depth < maxDepth ? above : 0;
+    const slotOf = (column, at, scale) => labelRoom(column) + (at === column.length - 1 ? column[at].total * scale : Math.max(column[at].total * scale + gap, pitch));
     const usedBy = (column, scale) => column.reduce((sum, node, at) => sum + slotOf(column, at, scale), 0);
     const scaleOf = column => {   // the biggest scale at which the column fits the height (found by halving)
       let low = 0, high = height / Math.max(1, column.reduce((sum, node) => sum + node.total, 0));
@@ -116,7 +118,7 @@
       let y = (height - usedBy(column, scale)) / 2;
       column.forEach((node, at) => {
         node.x = marginLeft + depth * (width - marginLeft - marginRight - nodeWidth) / maxDepth;
-        node.y = y; node.h = node.total * scale; node.w = nodeWidth;
+        node.y = y + labelRoom(column); node.h = node.total * scale; node.w = nodeWidth;
         y += slotOf(column, at, scale);
         node.outAt = 0; node.inAt = 0;
       });
@@ -143,15 +145,17 @@
       A name wider than the room (at most 380 each side) is cut at spaces into up to three lines; an extra long one ends with …. */
   function sankeyLabelRoom(el, probe) {
     const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
+    const tailOf = node => node.depth === 0 || node.depth === last ? 0 : 10 + measure.name(sankeyAmountText(node.total, '', true));   // (a middle label: the short amount a click adds after the words)
+    const belowOf = node => node.depth === last ? Math.max(...probe.columns[0].map(source => measure.name(sankeyAmountText(node.total, source.name, true)))) : 0;   // (an outcome: "+13 from Partners" on its own line under the name)
     const widthOf = node => {
-      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const tail = tailOf(node);
       const value = measure.value(String(Math.round(node.total * 100) / 100));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
     let needLeft = 0, needRight = 0;
     probe.nodes.forEach(node => {
       const size = widthOf(node), all = size.name + size.extra;
-      if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all);
+      if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all, belowOf(node));
     });
     const left = Math.max(260, Math.min(380, Math.ceil(needLeft + 14))), right = Math.max(260, Math.min(380, Math.ceil(needRight + 14)));
     const columnStep = (1280 - left - right - 26) / Math.max(1, last);
@@ -159,7 +163,7 @@
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
       if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs
-        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + tailOf(node));
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
           let row = '';
@@ -204,6 +208,10 @@
     const { estimated } = sankeyShares(layout.columns[0], layout.links, sankeyPaths(el.getAttribute('data-flows')));
     return estimated.some(set => set.size) ? [ui('fx.set.sankeyEstimate')] : [];
   }
+  /** The amount a traced source adds to a node, in words ("+13 from Partners"; "≈ +9.5 from Social" when it is an estimate; "+13" without a source). */
+  function sankeyAmountText(amount, source, guess) {
+    return (guess ? '≈ ' : '') + (source ? ui('fx.sankeyFrom', { n: formatChartNumber(amount), source }) : '+' + formatChartNumber(amount));
+  }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {
     const mid = (x0 + x1) / 2, n = value => value.toFixed(1);
@@ -224,8 +232,10 @@
       const crowd = Math.max(...probe.columns.map(column => column.length));
       const height = Math.max(440, Math.min(500, 440 + (crowd - 6) * 20));   // (many nodes in a column: a little taller)
       const room = sankeyLabelRoom(el, probe);   // (the label columns: as wide as the longest names need, long names in lines)
-      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right });
-      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 17px; } .lab .v, .lab .amt { font-size: 16px; }');   // (a very crowded column: smaller labels, so they do not touch)
+      const middle = probe.nodes.filter(node => node.depth > 0 && node.out.length);
+      const above = middle.length ? Math.max(...middle.map(node => (room.lines.get(node.name) || [node.name]).length * 26 + 14)) : 0;   // (a middle label stands in a pill over its node, beside the bands instead of on them)
+      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right, above });
+      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 18px; } .lab .v, .lab .amt { font-size: 18px; }');   // (a very crowded column: smaller labels, so they do not touch)
       if (room.left !== 260 || room.right !== 260) chartScopedStyle(el, ':scope > .fx-sankey-heads { padding: 0 ' + (room.right - 26) + 'px 0 ' + room.left + 'px; }');   // (the column heads stay over their columns)
       const { nodes, links, columns, scale } = layout;
       const sources = columns[0];
@@ -258,25 +268,25 @@
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
         const rows = room.lines.get(node.name) || [node.name];
-        // a middle node: its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
-        const inPill = !isSource && !isOutcome;
-        const labelX = isSource ? node.x - 14 : node.x + node.w + (inPill ? 20 : 14);
+        // a middle node: its words sit in a pill just over the node, so no band runs under them; the other labels stand on the page
+        const inPill = !isSource && !isOutcome, pillHeight = rows.length * 26 + 6, pillY = node.y - pillHeight - 8;
+        const labelX = isSource ? node.x - 14 : inPill ? node.x + 8 : node.x + node.w + 14;
         if (inPill) {
-          const pillHeight = rows.length * 26 + 6, pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
-          const pill = chartSvg('rect', { class: 'pill', x: node.x + node.w + 8, y: node.y + node.h / 2 - pillHeight / 2, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
+          const pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
+          const pill = chartSvg('rect', { class: 'pill', x: node.x - 4, y: pillY, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
           pill.setAttribute('data-w', pillWidth);
           nodeLayer.appendChild(pill);
         }
         const label = chartSvg('text', {
           class: 'lab' + (isSource || inPill ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
-          x: labelX, y: node.y + node.h / 2,
+          x: labelX, y: inPill ? pillY + pillHeight / 2 : node.y + node.h / 2,
         });
         if (rows.length === 1) label.setAttribute('dy', '.35em');
         rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + formatChartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', Object.assign({ class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : '') }, isOutcome ? { x: labelX, dy: '1.25em' } : { dx: 10 }), sankeyAmountText(amount, isOutcome ? source.name : '', guess)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
         });
         nodeLayer.appendChild(label);
       });

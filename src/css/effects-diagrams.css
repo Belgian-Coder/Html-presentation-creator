@@ -76,19 +76,25 @@
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
 .fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
-.fx-org-tree { justify-self: center; align-self: center; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); }
+.fx-org-tree { justify-self: stretch; align-self: center; width: 100%; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); --bend: 16px; }   /* (as wide as the content: the boxes spread over the slide) */
 .fx-org-tree ul { position: relative; }
-.fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 8px 0; }
+.fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 10px 0; }
 .fx-org-tree > li { padding-top: 0; }
-.fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: 150px; padding: 14px 20px; text-align: center; font-size: 1.6rem; font-weight: 700; line-height: 1.15; color: var(--color-text);
+.fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: min(190px, 100%); max-width: 100%; padding: 16px 26px; text-align: center; font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--color-text); text-wrap: balance;
   border: 3px solid var(--color-teal); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-teal) 14%, var(--color-background)); }
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
-.fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); }
+.fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); font-size: 1.55rem; }
+/* five or more boxes side by side: smaller boxes, so the row stays on the slide (the first of at least five, and the ones after it) */
+.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 14px; font-size: 1.35rem; overflow-wrap: anywhere; }   /* (a long word may break here; the boxes below keep theirs whole) */
+.fx-org-tree li:first-child:nth-last-child(n+5), .fx-org-tree li:first-child:nth-last-child(n+5) ~ li { padding-left: 6px; padding-right: 6px; }
+.fx-org-tree .node small { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--label-size); font-weight: 500; line-height: 1.2; color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted)); }   /* (a role or name line under the box's title: quieter than the title, still readable on the box's tint) */
 /* connectors: a stem down from the parent, a bar across the children, a stem into each child */
-.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
+.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
 .fx-org-tree li::before { content: ""; position: absolute; top: 27px; left: 0; right: 0; height: 3px; background: var(--line); transform-origin: 50% 50%; transition: transform .2s var(--ease-out) .1s; }
-.fx-org-tree li:first-child::before { left: 50%; }
-.fx-org-tree li:last-child::before { right: 50%; }
+/* the outer children: the bar bends softly down into the box (one rounded corner instead of a bar and a stem) */
+.fx-org-tree li:first-child::before { left: 50%; margin-left: -1.5px; height: 29px; background: none; border-style: solid; border-color: var(--line); border-width: 3px 0 0 3px; border-top-left-radius: var(--bend); transform-origin: 0 0; }
+.fx-org-tree li:last-child::before { right: 50%; margin-right: -1.5px; height: 29px; background: none; border-style: solid; border-color: var(--line); border-width: 3px 3px 0 0; border-top-right-radius: var(--bend); transform-origin: 100% 0; }
+.fx-org-tree li:is(:first-child, :last-child):not(:only-child)::after { display: none; }
 .fx-org-tree li:only-child::before { display: none; }
 .fx-org-tree > li::before, .fx-org-tree > li::after { display: none; }
 .fx-org-tree li::after { content: ""; position: absolute; top: 28px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out) .25s; }
@@ -169,7 +175,7 @@
 .fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
 
 /* ---- fx-pyramid: layers drop in from the bottom up, each with a side note on a drawn line ---- */
-.fx-pyramid { --W: 880px; --n: 5; list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; gap: 8px; }
+.fx-pyramid { --W: 820px; --n: 5; list-style: none; margin: 0 auto; padding: 0; width: fit-content; max-width: 100%; justify-self: center; display: grid; gap: 8px; }   /* (the pyramid and its notes are centred as one group) */
 .fx-pyramid:has(> li:nth-child(6)) { --n: 6; }
 .fx-pyramid:not(:has(> li:nth-child(5))) { --n: 4; }
 .fx-pyramid:not(:has(> li:nth-child(4))) { --n: 3; }
@@ -179,14 +185,14 @@
 .fx-pyramid > li:nth-child(4) { --k: 3; --pc: var(--color-teal); }
 .fx-pyramid > li:nth-child(5) { --k: 4; --pc: color-mix(in srgb, var(--color-teal) 55%, var(--color-violet)); }
 .fx-pyramid > li:nth-child(6) { --k: 5; --pc: color-mix(in srgb, var(--color-accent) 55%, var(--color-rose)); }
-/* each row: the layer (centred in the pyramid's width), then the note; --E is where the layer's right edge is */
-.fx-pyramid > li { --E: calc(var(--W) / 2 + var(--W) * (2 * var(--k) + 3) / (4 * (var(--n) + 1))); position: relative; display: grid; grid-template-columns: var(--W) 1fr; align-items: center; height: 80px; }
+/* each row: the layer (centred in the pyramid's width), then the note just past the layer's slanted edge (--E: where that edge is, half way up) */
+.fx-pyramid > li { --E: calc(var(--W) / 2 + var(--W) * (2 * var(--k) + 3) / (4 * (var(--n) + 1))); position: relative; display: grid; grid-template-columns: var(--W) minmax(0, max-content); align-items: center; height: 80px; }
 .fx-pyramid .layer { grid-column: 1; justify-self: center; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--W) * (var(--k) + 2) / (var(--n) + 1)); height: 100%;
   clip-path: polygon(calc(50% / (var(--k) + 2)) 0, calc(100% - 50% / (var(--k) + 2)) 0, 100% 100%, 0 100%); white-space: nowrap;
   background: var(--pc); font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--color-background); }
-.fx-pyramid .note { grid-column: 2; padding-left: 46px; font-size: 1.6rem; line-height: 1.25; color: var(--color-text-muted); }
-/* the line from the layer's edge to the note, and a dot where it starts */
-.fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: calc(var(--W) + 34px - var(--E)); height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
+.fx-pyramid .note { grid-column: 2; margin-left: calc(var(--E) - var(--W) + 52px); max-width: 520px; font-size: 1.6rem; line-height: 1.2; color: var(--color-text-muted); text-wrap: balance; }
+/* a short line from the layer's edge to the note, and a dot where it starts */
+.fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: 38px; height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
 .fx-pyramid > li::after { content: ""; position: absolute; top: 50%; left: var(--E); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--pc); }
 /* before its click: the layer is up out of sight, the line undrawn (a still copy has no is-revealed and shows everything) */
 .fx-pyramid:not(.still-slide *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; }
@@ -218,7 +224,7 @@
   --fx-deep: color-mix(in srgb, var(--color-teal) 40%, var(--color-surface));
   --fx-ice: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface));
   position: relative; height: 500px; overflow: hidden;
-  background: var(--fx-sky); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
+  background: var(--fx-sky); border-radius: calc(18px * var(--radius-scale));   /* (no outer frame: the water line is the only edge that matters) */
 }
 .fx-iceberg .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-iceberg .fx-camera { position: absolute; left: 0; top: 0; width: 1280px; height: 500px; }
@@ -240,18 +246,22 @@
 }
 .fx-iceberg :is(.fx-above, .fx-below)::before {
   content: attr(data-label); flex: 0 0 100%;
-  font-family: var(--font-mono); font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.fx-iceberg .fx-above { left: 40px; top: 22px; width: 400px; }
-.fx-iceberg .fx-below { left: 370px; top: 226px; width: 540px; justify-content: center; }
+.fx-iceberg .fx-above { left: 40px; top: 20px; width: 500px; }
+/* below the water: the items in rows of two down the berg, each row a step deeper */
+.fx-iceberg .fx-below { left: 360px; top: 208px; width: 560px; justify-content: center; gap: 8px 10px; }
 .fx-iceberg .fx-below::before { text-align: center; color: var(--color-text); }
 .fx-iceberg :is(.fx-above, .fx-below) li {
-  padding: 7px 16px; font-size: 1.25rem; line-height: 1.2; color: var(--color-text);
-  background: var(--color-surface); border: 1px solid var(--color-line);
-  border-radius: calc(999px * var(--radius-scale));
+  box-sizing: border-box; max-width: 100%; padding: 8px 20px; font-size: 1.4rem; font-weight: 600; line-height: 1.2; color: var(--color-text);
+  background: var(--color-surface); border: 0; border-radius: calc(999px * var(--radius-scale));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-background) 40%, transparent);
 }
-.fx-iceberg .fx-above li { border-color: var(--color-teal); }
+.fx-iceberg .fx-above li { background: color-mix(in srgb, var(--color-teal) 24%, var(--color-surface)); }
+.fx-iceberg .fx-below li { flex: 0 1 calc(50% - 6px); text-align: center; text-wrap: balance; }
+/* seven or more below the water: smaller chips side by side, so every row stays in the picture */
+.fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
 
 /* start state: water line low, the hidden part only a dim shape */
 .fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }

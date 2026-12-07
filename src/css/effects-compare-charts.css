@@ -9,8 +9,8 @@
 .fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components-media-charts.css: on a colour slide the slide's ink at four strengths) */
 .fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
-.fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
-.fx-c3-plot .head { font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--label-size); font-weight: 500; letter-spacing: .04em; }
+.fx-c3-plot .head { font-size: var(--label-size); letter-spacing: .1em; text-transform: uppercase; }
 .fx-c3-plot .head .unit { text-transform: none; }
 .fx-c3-plot .halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .fx-c3-plot .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
@@ -24,7 +24,6 @@
 .fx-radar .ring { fill: none; stroke: var(--color-line); stroke-width: 1.5; }
 .fx-radar .axis { stroke-width: 1.5; }
 .fx-radar .lab { font-size: 26px; }
-.fx-radar .ring-num { font-size: 15px; opacity: .8; }
 .fx-radar .shape { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
 .fx-radar .shape.fills .area { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: none; }   /* (the fills are drawn first, the outlines and dots after them: the highlighted fill is the lightest, so the others keep their colour) */
 .fx-radar .shape.fills.c0 .area { fill: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -34,6 +33,10 @@
 .fx-radar .shape.lines.c0 .dot { fill: var(--c); }
 .fx-radar .swatch { fill: var(--c); }
 .fx-radar .key .name { font-size: 28px; }
+.fx-radar .panel { fill: color-mix(in srgb, var(--color-surface) 70%, transparent); stroke: var(--color-line); stroke-width: 1.5; }   /* (the side panel: legend and takeaway) */
+.fx-radar .divider { stroke: var(--color-line); stroke-width: 2; }
+.fx-radar .take-big { fill: var(--color-accent-text, var(--color-accent)); font-family: var(--font-display); font-size: 44px; font-weight: 800; letter-spacing: -.01em; }
+.fx-radar .take-names { fill: var(--color-text-muted); font-size: 24px; font-weight: 500; }
 .fx-radar.fx-live .shape:not(.is-on) { transform: scale(0); opacity: 0; }
 .fx-radar.fx-live .key:not(.is-on) { opacity: 0; transform: translateX(16px); }
 
@@ -60,9 +63,10 @@
 .fx-dumbbell .dot.b { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 5; }
 .fx-dumbbell .row.hi .dot.b { stroke: var(--chart-hi); }
 .fx-dumbbell .row.hi .lab { fill: var(--color-accent); font-weight: 800; }
-.fx-dumbbell .num { font-size: 22px; fill: var(--color-text-muted); }
+.fx-dumbbell .num { font-size: 24px; fill: var(--color-text-muted); }
 .fx-dumbbell .gap { font-size: 28px; fill: color-mix(in srgb, var(--c) var(--chart-num, 72%), var(--color-text)); }
 .fx-dumbbell .name { font-size: 24px; }
+.fx-dumbbell .lab { font-size: 26px; }
 .fx-dumbbell.fx-live .bar { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s); }
 .fx-dumbbell.fx-live .dot.b { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s), opacity .4s var(--ease-out) var(--d, 0s); }
 .fx-dumbbell.fx-live .row:not(.is-on) .bar { transform: scaleX(0); }

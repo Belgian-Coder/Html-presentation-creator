@@ -39,6 +39,7 @@
   --font-theme-display: var(--font-display);
   --font-theme-body: var(--font-body);
   --font-theme-mono: var(--font-mono);
+  --label-size: max(1.25rem, 18px);   /* the smallest text of a chart or diagram (labels, ticks, chips): 20px on the 1600 px stage, never under 18px */
 
   /* motion: one set of curves and durations everywhere */
   --ease-out: cubic-bezier(.2,.75,.2,1);       /* quick start, soft landing */

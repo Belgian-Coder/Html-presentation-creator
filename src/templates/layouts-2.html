@@ -207,27 +207,27 @@
         <div class="eyebrow reveal" style="--order:0">Structure</div>
         <h2 class="reveal" style="--order:1">Who does what</h2>
         <ul class="fx-org-tree">
-          <li><span class="node">Director</span>
+          <li><span class="node">Director<small>Anna Peeters</small></span>
             <ul>
-              <li><span class="node" data-reveal-step="1">Engineering</span>
+              <li><span class="node" data-reveal-step="1">Engineering<small>Ben, 14 people</small></span>
                 <ul>
                   <li><span class="node" data-reveal-step="2">Frontend</span></li>
                   <li><span class="node" data-reveal-step="2">Backend</span></li>
                 </ul>
               </li>
-              <li><span class="node" data-reveal-step="1">Design</span>
+              <li><span class="node" data-reveal-step="1">Design<small>Chloé, 6 people</small></span>
                 <ul>
                   <li><span class="node" data-reveal-step="2">Research</span></li>
                 </ul>
               </li>
-              <li><span class="node" data-reveal-step="1">Operations</span></li>
+              <li><span class="node" data-reveal-step="1">Operations<small>Dirk, 9 people</small></span></li>
             </ul>
           </li>
         </ul>
       </div>
       <aside class="speaker-notes">
         <p>Start with the top box, then click once to unfold each level.</p>
-        <p>To change it: type over the names; copy a list item to add a box (keep the same data-reveal-step as its level).</p>
+        <p>To change it: type over the names and the small role lines (delete a role line to leave it out); copy a list item to add a box (keep the same data-reveal-step as its level).</p>
       </aside>
     </section>
 
@@ -338,20 +338,20 @@
           <div class="fx-plot">
             <div class="fx-quad" data-quadrant="1">
               <b class="fx-quad-name" data-check-quiet>Quick wins</b>
-              <span class="fx-chip" data-reveal-step="1">Idea one</span>
+              <span class="fx-chip" data-reveal-step="1" style="--x:58%; --y:60%">Idea one</span>
             </div>
             <div class="fx-quad" data-quadrant="2">
               <b class="fx-quad-name" data-check-quiet>Big bets</b>
-              <span class="fx-chip" data-reveal-step="2">Idea two</span>
-              <span class="fx-chip" data-reveal-step="3">Idea three</span>
+              <span class="fx-chip" data-reveal-step="2" style="--x:30%; --y:50%">Idea two</span>
+              <span class="fx-chip" data-reveal-step="3" style="--x:64%; --y:74%">Idea three</span>
             </div>
             <div class="fx-quad" data-quadrant="3">
               <b class="fx-quad-name" data-check-quiet>Fill-ins</b>
-              <span class="fx-chip" data-reveal-step="4">Idea four</span>
+              <span class="fx-chip" data-reveal-step="4" style="--x:62%; --y:36%">Idea four</span>
             </div>
             <div class="fx-quad" data-quadrant="4">
               <b class="fx-quad-name" data-check-quiet>Skip</b>
-              <span class="fx-chip" data-reveal-step="5">Idea five</span>
+              <span class="fx-chip" data-reveal-step="5" style="--x:36%; --y:40%">Idea five</span>
             </div>
           </div>
           <span class="fx-axis fx-axis-x">Effort</span>
@@ -359,7 +359,7 @@
       </div>
       <aside class="speaker-notes">
         <p>Explain the two axes, then click: one idea flies in per click.</p>
-        <p>To change it: type over the chips. A chip sits in the quadrant box it is written in (1 top left, 2 top right, 3 bottom left, 4 bottom right). A chip with style="--x:30%; --y:70%" goes exactly there in the whole matrix. Number the clicks with data-reveal-step.</p>
+        <p>To change it: type over the chips. A chip sits in the quadrant box it is written in (1 top left, 2 top right, 3 bottom left, 4 bottom right). Each chip is placed by its score: style="--x:30%; --y:70%" puts it there in its box (in the Element tab: text | quadrant | 30, 70); leave it out and the chips sit side by side. Number the clicks with data-reveal-step.</p>
       </aside>
     </section>
 

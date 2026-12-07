@@ -49,6 +49,7 @@
   --font-theme-display: var(--font-display);
   --font-theme-body: var(--font-body);
   --font-theme-mono: var(--font-mono);
+  --label-size: max(1.25rem, 18px);   /* the smallest text of a chart or diagram (labels, ticks, chips): 20px on the 1600 px stage, never under 18px */
 
   /* motion: one set of curves and durations everywhere */
   --ease-out: cubic-bezier(.2,.75,.2,1);       /* quick start, soft landing */
@@ -1420,19 +1421,25 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
 .fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
-.fx-org-tree { justify-self: center; align-self: center; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); }
+.fx-org-tree { justify-self: stretch; align-self: center; width: 100%; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); --bend: 16px; }   /* (as wide as the content: the boxes spread over the slide) */
 .fx-org-tree ul { position: relative; }
-.fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 8px 0; }
+.fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 10px 0; }
 .fx-org-tree > li { padding-top: 0; }
-.fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: 150px; padding: 14px 20px; text-align: center; font-size: 1.6rem; font-weight: 700; line-height: 1.15; color: var(--color-text);
+.fx-org-tree .node { position: relative; z-index: 1; box-sizing: border-box; min-width: min(190px, 100%); max-width: 100%; padding: 16px 26px; text-align: center; font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: var(--color-text); text-wrap: balance;
   border: 3px solid var(--color-teal); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-teal) 14%, var(--color-background)); }
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
-.fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); }
+.fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); font-size: 1.55rem; }
+/* five or more boxes side by side: smaller boxes, so the row stays on the slide (the first of at least five, and the ones after it) */
+.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 14px; font-size: 1.35rem; overflow-wrap: anywhere; }   /* (a long word may break here; the boxes below keep theirs whole) */
+.fx-org-tree li:first-child:nth-last-child(n+5), .fx-org-tree li:first-child:nth-last-child(n+5) ~ li { padding-left: 6px; padding-right: 6px; }
+.fx-org-tree .node small { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--label-size); font-weight: 500; line-height: 1.2; color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted)); }   /* (a role or name line under the box's title: quieter than the title, still readable on the box's tint) */
 /* connectors: a stem down from the parent, a bar across the children, a stem into each child */
-.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
+.fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
 .fx-org-tree li::before { content: ""; position: absolute; top: 27px; left: 0; right: 0; height: 3px; background: var(--line); transform-origin: 50% 50%; transition: transform .2s var(--ease-out) .1s; }
-.fx-org-tree li:first-child::before { left: 50%; }
-.fx-org-tree li:last-child::before { right: 50%; }
+/* the outer children: the bar bends softly down into the box (one rounded corner instead of a bar and a stem) */
+.fx-org-tree li:first-child::before { left: 50%; margin-left: -1.5px; height: 29px; background: none; border-style: solid; border-color: var(--line); border-width: 3px 0 0 3px; border-top-left-radius: var(--bend); transform-origin: 0 0; }
+.fx-org-tree li:last-child::before { right: 50%; margin-right: -1.5px; height: 29px; background: none; border-style: solid; border-color: var(--line); border-width: 3px 3px 0 0; border-top-right-radius: var(--bend); transform-origin: 100% 0; }
+.fx-org-tree li:is(:first-child, :last-child):not(:only-child)::after { display: none; }
 .fx-org-tree li:only-child::before { display: none; }
 .fx-org-tree > li::before, .fx-org-tree > li::after { display: none; }
 .fx-org-tree li::after { content: ""; position: absolute; top: 28px; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out) .25s; }
@@ -1513,7 +1520,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle.fx-live.cy-instant .cy-node, .fx-cycle.fx-live.cy-instant .cy-comet, .fx-cycle.fx-live.cy-instant .cy-progress, .fx-cycle.fx-live.cy-instant .cy-arrow { transition: none !important; }
 
 /* ---- fx-pyramid: layers drop in from the bottom up, each with a side note on a drawn line ---- */
-.fx-pyramid { --W: 880px; --n: 5; list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; gap: 8px; }
+.fx-pyramid { --W: 820px; --n: 5; list-style: none; margin: 0 auto; padding: 0; width: fit-content; max-width: 100%; justify-self: center; display: grid; gap: 8px; }   /* (the pyramid and its notes are centred as one group) */
 .fx-pyramid:has(> li:nth-child(6)) { --n: 6; }
 .fx-pyramid:not(:has(> li:nth-child(5))) { --n: 4; }
 .fx-pyramid:not(:has(> li:nth-child(4))) { --n: 3; }
@@ -1523,14 +1530,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-pyramid > li:nth-child(4) { --k: 3; --pc: var(--color-teal); }
 .fx-pyramid > li:nth-child(5) { --k: 4; --pc: color-mix(in srgb, var(--color-teal) 55%, var(--color-violet)); }
 .fx-pyramid > li:nth-child(6) { --k: 5; --pc: color-mix(in srgb, var(--color-accent) 55%, var(--color-rose)); }
-/* each row: the layer (centred in the pyramid's width), then the note; --E is where the layer's right edge is */
-.fx-pyramid > li { --E: calc(var(--W) / 2 + var(--W) * (2 * var(--k) + 3) / (4 * (var(--n) + 1))); position: relative; display: grid; grid-template-columns: var(--W) 1fr; align-items: center; height: 80px; }
+/* each row: the layer (centred in the pyramid's width), then the note just past the layer's slanted edge (--E: where that edge is, half way up) */
+.fx-pyramid > li { --E: calc(var(--W) / 2 + var(--W) * (2 * var(--k) + 3) / (4 * (var(--n) + 1))); position: relative; display: grid; grid-template-columns: var(--W) minmax(0, max-content); align-items: center; height: 80px; }
 .fx-pyramid .layer { grid-column: 1; justify-self: center; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--W) * (var(--k) + 2) / (var(--n) + 1)); height: 100%;
   clip-path: polygon(calc(50% / (var(--k) + 2)) 0, calc(100% - 50% / (var(--k) + 2)) 0, 100% 100%, 0 100%); white-space: nowrap;
   background: var(--pc); font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--color-background); }
-.fx-pyramid .note { grid-column: 2; padding-left: 46px; font-size: 1.6rem; line-height: 1.25; color: var(--color-text-muted); }
-/* the line from the layer's edge to the note, and a dot where it starts */
-.fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: calc(var(--W) + 34px - var(--E)); height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
+.fx-pyramid .note { grid-column: 2; margin-left: calc(var(--E) - var(--W) + 52px); max-width: 520px; font-size: 1.6rem; line-height: 1.2; color: var(--color-text-muted); text-wrap: balance; }
+/* a short line from the layer's edge to the note, and a dot where it starts */
+.fx-pyramid > li::before { content: ""; position: absolute; top: 50%; left: var(--E); width: 38px; height: 3px; margin-top: -1.5px; background: var(--pc); transform-origin: 0 50%; }
 .fx-pyramid > li::after { content: ""; position: absolute; top: 50%; left: var(--E); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--pc); }
 /* before its click: the layer is up out of sight, the line undrawn (a still copy has no is-revealed and shows everything) */
 .fx-pyramid:not(.still-slide *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; }
@@ -1562,7 +1569,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   --fx-deep: color-mix(in srgb, var(--color-teal) 40%, var(--color-surface));
   --fx-ice: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface));
   position: relative; height: 500px; overflow: hidden;
-  background: var(--fx-sky); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale));
+  background: var(--fx-sky); border-radius: calc(18px * var(--radius-scale));   /* (no outer frame: the water line is the only edge that matters) */
 }
 .fx-iceberg .fx-step { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-iceberg .fx-camera { position: absolute; left: 0; top: 0; width: 1280px; height: 500px; }
@@ -1584,18 +1591,22 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 .fx-iceberg :is(.fx-above, .fx-below)::before {
   content: attr(data-label); flex: 0 0 100%;
-  font-family: var(--font-mono); font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.fx-iceberg .fx-above { left: 40px; top: 22px; width: 400px; }
-.fx-iceberg .fx-below { left: 370px; top: 226px; width: 540px; justify-content: center; }
+.fx-iceberg .fx-above { left: 40px; top: 20px; width: 500px; }
+/* below the water: the items in rows of two down the berg, each row a step deeper */
+.fx-iceberg .fx-below { left: 360px; top: 208px; width: 560px; justify-content: center; gap: 8px 10px; }
 .fx-iceberg .fx-below::before { text-align: center; color: var(--color-text); }
 .fx-iceberg :is(.fx-above, .fx-below) li {
-  padding: 7px 16px; font-size: 1.25rem; line-height: 1.2; color: var(--color-text);
-  background: var(--color-surface); border: 1px solid var(--color-line);
-  border-radius: calc(999px * var(--radius-scale));
+  box-sizing: border-box; max-width: 100%; padding: 8px 20px; font-size: 1.4rem; font-weight: 600; line-height: 1.2; color: var(--color-text);
+  background: var(--color-surface); border: 0; border-radius: calc(999px * var(--radius-scale));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-background) 40%, transparent);
 }
-.fx-iceberg .fx-above li { border-color: var(--color-teal); }
+.fx-iceberg .fx-above li { background: color-mix(in srgb, var(--color-teal) 24%, var(--color-surface)); }
+.fx-iceberg .fx-below li { flex: 0 1 calc(50% - 6px); text-align: center; text-wrap: balance; }
+/* seven or more below the water: smaller chips side by side, so every row stays in the picture */
+.fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
 
 /* start state: water line low, the hidden part only a dim shape */
 .fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }
@@ -1646,27 +1657,34 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   --tone: var(--color-accent);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 54px 20px 16px;
   position: relative; min-width: 0; border: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--tone) 7%, transparent);
+  background: radial-gradient(circle at var(--corner, 0 0), color-mix(in srgb, var(--tone) 16%, transparent), transparent 62%), color-mix(in srgb, var(--tone) 5%, transparent);
 }
 .fx-matrix .fx-quad[data-quadrant="1"] { --tone: var(--color-teal); border-top-left-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="2"] { --tone: var(--color-accent); border-top-right-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="3"] { --tone: var(--color-violet); border-bottom-left-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad[data-quadrant="4"] { --tone: var(--color-rose); border-bottom-right-radius: calc(18px * var(--radius-scale)); }
 .fx-matrix .fx-quad-name {
-  position: absolute; left: 20px; top: 16px; font-family: var(--font-mono); font-size: 1.3rem;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--tone);
+  position: absolute; left: 22px; top: 14px; font-family: var(--font-display); font-size: 2.2rem; font-weight: 800;
+  letter-spacing: -.01em; line-height: 1.1; color: var(--tone);
 }
+/* each box is named in its outer corner, over a faint glow of its tone: the four read at a glance like a watermark */
+.fx-matrix .fx-quad[data-quadrant="2"] { --corner: 100% 0; }
+.fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { left: auto; right: 22px; }
+.fx-matrix .fx-quad[data-quadrant="3"] { --corner: 0 100%; padding: 16px 20px 54px; }
+.fx-matrix .fx-quad[data-quadrant="3"] .fx-quad-name { top: auto; bottom: 14px; }
+.fx-matrix .fx-quad[data-quadrant="4"] { --corner: 100% 100%; padding: 16px 20px 54px; }
+.fx-matrix .fx-quad[data-quadrant="4"] .fx-quad-name { top: auto; bottom: 14px; left: auto; right: 22px; }
 
 /* a chip: sits in its box, or goes exactly where --x and --y say */
 .fx-matrix .fx-chip {
   --tilt: -1.4deg; --from-x: -1300px; --from-y: 0px; --from-r: -40deg;
-  display: inline-flex; align-items: center; gap: 10px; padding: 9px 20px; font-size: 1.45rem; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(100% - 24px); padding: 10px 22px; font-size: 1.5rem; font-weight: 600; line-height: 1.2;
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--tone, var(--color-accent));
   border-radius: calc(999px * var(--radius-scale)); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 12%, transparent);
-  rotate: var(--tilt); white-space: nowrap;
+  rotate: var(--tilt); text-wrap: balance;
 }
-.fx-matrix .fx-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--color-accent)); }
-.fx-matrix .fx-chip[style*="--x"] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; }
+.fx-matrix .fx-chip::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--color-accent)); }
+.fx-matrix .fx-chip[style*="--x"] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: max-content; max-width: 46%; }   /* (placed by its score: --x and --y in % of its box) */
 .fx-matrix .fx-chip:nth-child(even) { --tilt: 1.2deg; }
 
 /* where each chip comes from: its quadrant's corner of the slide */
@@ -2705,22 +2723,23 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 
 /* ---- fx-cube: a 3D cube with one topic on each face; each click turns it to the next face ---- */
-.fx-cube { position: relative; width: 100%; --cube: 360px; }
+.fx-cube { position: relative; width: 100%; --cube: 440px; }
 /* markers for the three clicks: take no room */
 .fx-cube > [data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-cube .fx-cube-face { --tint: var(--color-accent); display: grid; align-content: start; justify-items: center; gap: 10px; padding: 28px; min-height: 190px; text-align: center;
-  background: color-mix(in srgb, var(--tint) 22%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--tint) 60%, var(--color-surface)); border-radius: calc(18px * var(--radius-scale)); }
+  background: linear-gradient(color-mix(in srgb, var(--tint) 10%, var(--color-surface)), var(--color-surface) 60%); border: 2px solid var(--tint); border-radius: calc(18px * var(--radius-scale));
+  box-shadow: inset 0 6px 0 var(--tint); }   /* (a clean surface with its own colour as the edge and a band at the top: no murky tint) */
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }
 .fx-cube .fx-cube-face:nth-child(3) { --tint: var(--color-violet); }
 .fx-cube .fx-cube-face:nth-child(4) { --tint: var(--color-rose); }
-.fx-cube .fx-cube-face b { font-family: var(--font-display); font-size: 2.8rem; line-height: 1.05; color: var(--color-text); }
-.fx-cube .fx-cube-face span { font-size: 1.5rem; line-height: 1.3; color: var(--color-text-muted); }
+.fx-cube .fx-cube-face b { font-family: var(--font-display); font-size: 3.6rem; line-height: 1.05; color: var(--color-text); }
+.fx-cube .fx-cube-face span { font-size: 1.9rem; line-height: 1.3; color: var(--color-text-muted); text-wrap: balance; }
 /* without the script: the four faces side by side, flat */
 .fx-cube .fx-cube-box { align-items: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .fx-cube .fx-cube-shadow { display: none; }
 
 /* live: the cube in 3D, turned by --face (0 to 3), set by the clicked markers in front of it */
-.fx-cube.fx-live { height: 400px; display: grid; place-items: center; }
+.fx-cube.fx-live { height: 500px; display: grid; place-items: center; }
 .fx-cube.fx-live .fx-cube-stage { position: relative; width: var(--cube); height: var(--cube); perspective: 1400px; --face: 0; }
 .fx-cube.fx-live > [data-reveal-step="1"].is-revealed ~ .fx-cube-stage { --face: 1; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
@@ -2728,13 +2747,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
   transform: rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube) */ transition: transform 1.2s var(--ease-drop);
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
-.fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; }
+.fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-box::before { content: ""; position: absolute; inset: 0; transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));   /* (the lid) */
-  background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); border: 2px solid color-mix(in srgb, var(--color-accent) 60%, var(--color-surface)); border-radius: calc(18px * var(--radius-scale)); }
+  background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); border: 2px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); }   /* (the lid: lighter than the faces, as if lit from above) */
 /* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
 .fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }
@@ -2753,8 +2772,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-c3-plot .c0 { --c: var(--chart-hi); } .fx-c3-plot .c1 { --c: var(--chart-1); } .fx-c3-plot .c2 { --c: var(--chart-2); } .fx-c3-plot .c3 { --c: var(--chart-3); }   /* (the chart tokens of components-media-charts.css: on a colour slide the slide's ink at four strengths) */
 .fx-c3-plot text { fill: var(--color-text); font-family: var(--font-body); font-size: 24px; font-weight: 600; }
 .fx-c3-plot .num, .fx-c3-plot .gap { font-family: var(--font-numbers, var(--font-display)); font-weight: 800; font-variant-numeric: tabular-nums; }
-.fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
-.fx-c3-plot .head { font-size: 21px; letter-spacing: .1em; text-transform: uppercase; }
+.fx-c3-plot .tick, .fx-c3-plot .head { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--label-size); font-weight: 500; letter-spacing: .04em; }
+.fx-c3-plot .head { font-size: var(--label-size); letter-spacing: .1em; text-transform: uppercase; }
 .fx-c3-plot .head .unit { text-transform: none; }
 .fx-c3-plot .halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 6px; stroke-linejoin: round; }
 .fx-c3-plot .grid { stroke: var(--color-line); stroke-width: 1; stroke-dasharray: 3 8; }
@@ -2768,7 +2787,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-radar .ring { fill: none; stroke: var(--color-line); stroke-width: 1.5; }
 .fx-radar .axis { stroke-width: 1.5; }
 .fx-radar .lab { font-size: 26px; }
-.fx-radar .ring-num { font-size: 15px; opacity: .8; }
 .fx-radar .shape { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
 .fx-radar .shape.fills .area { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: none; }   /* (the fills are drawn first, the outlines and dots after them: the highlighted fill is the lightest, so the others keep their colour) */
 .fx-radar .shape.fills.c0 .area { fill: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -2778,6 +2796,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-radar .shape.lines.c0 .dot { fill: var(--c); }
 .fx-radar .swatch { fill: var(--c); }
 .fx-radar .key .name { font-size: 28px; }
+.fx-radar .panel { fill: color-mix(in srgb, var(--color-surface) 70%, transparent); stroke: var(--color-line); stroke-width: 1.5; }   /* (the side panel: legend and takeaway) */
+.fx-radar .divider { stroke: var(--color-line); stroke-width: 2; }
+.fx-radar .take-big { fill: var(--color-accent-text, var(--color-accent)); font-family: var(--font-display); font-size: 44px; font-weight: 800; letter-spacing: -.01em; }
+.fx-radar .take-names { fill: var(--color-text-muted); font-size: 24px; font-weight: 500; }
 .fx-radar.fx-live .shape:not(.is-on) { transform: scale(0); opacity: 0; }
 .fx-radar.fx-live .key:not(.is-on) { opacity: 0; transform: translateX(16px); }
 
@@ -2804,9 +2826,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-dumbbell .dot.b { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 5; }
 .fx-dumbbell .row.hi .dot.b { stroke: var(--chart-hi); }
 .fx-dumbbell .row.hi .lab { fill: var(--color-accent); font-weight: 800; }
-.fx-dumbbell .num { font-size: 22px; fill: var(--color-text-muted); }
+.fx-dumbbell .num { font-size: 24px; fill: var(--color-text-muted); }
 .fx-dumbbell .gap { font-size: 28px; fill: color-mix(in srgb, var(--c) var(--chart-num, 72%), var(--color-text)); }
 .fx-dumbbell .name { font-size: 24px; }
+.fx-dumbbell .lab { font-size: 26px; }
 .fx-dumbbell.fx-live .bar { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s); }
 .fx-dumbbell.fx-live .dot.b { transition: transform .9s var(--ease-out) calc(var(--d, 0s) + .2s), opacity .4s var(--ease-out) var(--d, 0s); }
 .fx-dumbbell.fx-live .row:not(.is-on) .bar { transform: scaleX(0); }
@@ -2892,7 +2915,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-zoom-detail .zd-side i:first-child { background: var(--color-accent); }
 .fx-zoom-detail .zd-tiles { position: absolute; top: 15%; left: 17.5%; right: 2.5%; height: 22%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5%; }
 .fx-zoom-detail .zd-tile { display: grid; align-content: center; gap: 4px; padding: 0 20px; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
-.fx-zoom-detail .zd-tile span { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-zoom-detail .zd-tile span { font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-zoom-detail .zd-tile b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; color: var(--color-text); }
 .fx-zoom-detail .zd-tile:first-child b { color: var(--color-accent); }
 .fx-zoom-detail .zd-chart { position: absolute; top: 41%; left: 17.5%; width: 52.7%; height: 54%; display: flex; align-items: flex-end; gap: 3%; padding: 20px 22px 0; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: calc(12px * var(--radius-scale)); background: var(--color-surface); }
@@ -2981,13 +3004,13 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-multiples.fx-mul-two > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (two or four panels: two columns; the script marks it, see fx-multiples in the script) */
 .fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
 .fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
-.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
+.fx-multiples > ul > li span { font-family: var(--font-mono); font-size: var(--label-size); color: var(--color-text-muted); }
 .fx-multiples .fx-mul-plot { position: relative; height: 100px; margin: 22px 0 6px 46px; }
 .fx-multiples .fx-mul-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fx-multiples .grid { stroke: var(--color-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .fx-multiples .line { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .fx-multiples .area { fill: color-mix(in srgb, var(--color-accent) 16%, transparent); stroke: none; }
-.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: 1.05rem; line-height: 1; color: var(--color-text-muted); }
+.fx-multiples .tick { position: absolute; left: -46px; width: 38px; text-align: right; font-style: normal; font-family: var(--font-mono); font-size: var(--label-size); line-height: 1; color: var(--color-text-muted); }
 .fx-multiples .tick.top { top: 0; transform: translateY(-50%); }
 .fx-multiples .tick.base { bottom: 0; transform: translateY(50%); }
 .fx-multiples .mbar { position: absolute; translate: -50% 0; background: var(--color-accent); border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
@@ -2998,9 +3021,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* many periods (nine or more, .fx-mul-many): smaller number lines and labels, so the panels stay on the slide (still copies show the written numbers) */
 .fx-multiples.fx-mul-many > ul { gap: 14px 28px; }
 .fx-multiples.fx-mul-many > ul > li { padding: 10px 20px 6px; }
-.fx-multiples.fx-mul-many > ul > li span { font-size: .95rem; line-height: 1.3; }
+.fx-multiples.fx-mul-many > ul > li span { font-size: calc(var(--label-size) * .9); line-height: 1.3; }
 .fx-multiples.fx-mul-many .fx-mul-plot { height: 90px; margin-top: 18px; }
-.fx-multiples.fx-mul-many .mval { font-size: 1.05rem; }
+.fx-multiples.fx-mul-many .mval { font-size: calc(var(--label-size) * .9); }
 .fx-multiples.fx-mul-many > ol { gap: 8px; }
 .fx-multiples.fx-mul-many > ol > li { font-size: 1.2rem; padding: 4px 14px; }
 .fx-multiples > ol { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
@@ -3034,19 +3057,19 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-sankey svg { display: block; width: 1280px; overflow: visible; }
 .fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
 .fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
-.fx-sankey .band { fill: var(--c); opacity: .3; transition: opacity .5s var(--ease-out); }
+.fx-sankey .band { fill: color-mix(in srgb, var(--c) 42%, var(--color-background)); opacity: .85; transition: fill .5s var(--ease-out), opacity .5s var(--ease-out); }   /* (each band in its own colour, mixed with the page, not seen through: crossings stay clean instead of muddy) */
 .fx-sankey .nd { fill: var(--c); transition: opacity .5s var(--ease-out); }
 .fx-sankey .trace { fill: var(--c); opacity: 0; }
 .fx-sankey .lab { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
-.fx-sankey .lab .v { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: 20px; font-weight: 500; }
+.fx-sankey .lab .v { fill: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--label-size); font-weight: 500; }
 .fx-sankey .lab.halo { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }
-.fx-sankey .lab .amt { display: none; fill: var(--color-text); font-family: var(--font-mono); font-size: 20px; font-weight: 800; }
+.fx-sankey .lab .amt { display: none; fill: var(--color-text); font-family: var(--font-body); font-size: var(--label-size); font-weight: 700; }
 .fx-sankey .lab .amt.is-on { display: inline; }
 .fx-sankey.fx-live:not(.is-drawing, .is-done) .bands { clip-path: inset(0 100% 0 0); }
 .fx-sankey.fx-live.is-drawing .bands { animation: fx-sankey-wipe 1.8s var(--ease-out) .1s both; }
 .fx-sankey.fx-live .trace { clip-path: inset(0 100% 0 0); transition: opacity .3s var(--ease-out), clip-path 0s linear .3s; }
 .fx-sankey.fx-live .trace.is-on { opacity: .9; clip-path: inset(0); transition: opacity .3s var(--ease-out), clip-path .45s var(--ease-out) calc(var(--hop, 0) * .2s); }
-.fx-sankey.is-tracing .band { opacity: .08; }
+.fx-sankey.is-tracing .band { fill: color-mix(in srgb, var(--c) 25%, var(--color-background)); opacity: .7; }   /* (the others step back to a quarter of their own colour) */
 .fx-sankey.is-tracing .nd:not(.is-hit) { opacity: .3; }
 .fx-sankey.is-instant :is(.band, .nd, .trace) { transition: none !important; }
 .fx-sankey.is-instant .bands { animation: none !important; }
@@ -3056,14 +3079,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-decision: a question, its alternatives one per click, the chosen branch opens; a breadcrumb shows the path ---- */
 .fx-decision { width: 1280px; }
-.fx-decision .fx-decision-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 30px; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 1.35rem; color: var(--color-text-muted); }
+.fx-decision .fx-decision-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 34px; padding: 0; list-style: none; font-family: var(--font-body); font-size: 1.6rem; line-height: 1.3; color: var(--color-text-muted); }   /* (the path as a quiet subtitle line) */
 .fx-decision .fx-decision-path li { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-decision .fx-decision-path li + li::before { content: "›"; margin-right: 10px; color: var(--color-diagram-line); font-size: 1.6rem; }
 .fx-decision .fx-decision-path li.is-last, .fx-decision:not(.fx-live) .fx-decision-path li:last-child { color: var(--color-text); font-weight: 700; }
 .fx-decision-tree, .fx-decision-tree ul { list-style: none; margin: 0; padding: 0; }
 .fx-decision-tree li { position: relative; display: flex; align-items: center; }
 .fx-decision-tree ul { position: relative; display: flex; flex-direction: column; margin-left: 64px; }
-.fx-decision-tree ul > li { padding: 10px 0; }
+.fx-decision-tree ul > li { padding: 14px 0; }
 .fx-decision-tree ul::before { content: ""; position: absolute; left: -64px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); transition: opacity .3s var(--ease-out); }
 .fx-decision-tree ul > li::before { content: ""; position: absolute; left: -32px; top: 50%; width: 32px; border-top: 2px solid var(--color-diagram-line); }
 .fx-decision-tree ul > li::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; border-left: 2px solid var(--color-diagram-line); }
@@ -3071,10 +3094,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision-tree ul > li:last-child::after { bottom: 50%; }
 .fx-decision-tree ul > li:only-child::after { display: none; }
 .fx-decision-tree .node { position: relative; box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
-  font-size: 1.8rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
-.fx-decision-tree > li > .node { width: 340px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.1rem; }
-.fx-decision-tree > li > ul > li > .node { width: 300px; }
-.fx-decision-tree > li > ul > li > ul > li > .node { width: 420px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
+  font-size: 2rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
+/* the three columns fill the content width (360 + 64 + 320 + 64 + 472 = 1280): question, alternatives, and the outcome as the takeaway panel */
+.fx-decision-tree > li > .node { width: 360px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; }
+.fx-decision-tree > li > ul > li > .node { width: 320px; }
+.fx-decision-tree > li > ul > li > ul > li > .node { width: 472px; padding: 24px 30px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
 .fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-decision-tree .node[data-goto] { cursor: pointer; }
 /* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
@@ -3095,7 +3119,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li { padding: 4px 0; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
-.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) > .node, .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li > .node { width: 340px; }
 .fx-decision.fx-live ul:not(.fx-dec-open)::before { opacity: 0; }   /* (.fx-dec-open: one of its alternatives has come; the script keeps it) */
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
@@ -3111,7 +3134,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-what-if > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 16px; padding: 12px 22px 10px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
 .fx-what-if > ul > li b { font-family: var(--font-body); font-size: 1.6rem; font-weight: 600; line-height: 1.15; color: var(--color-text-muted); }
 .fx-what-if > ul > li span { font-family: var(--font-numbers, var(--font-display)); font-size: 2.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-align: right; }
-.fx-what-if .wi-delta { grid-column: 1 / -1; font-style: normal; font-family: var(--font-mono); font-size: 1.2rem; line-height: 1.3; color: var(--color-text-muted); }
+.fx-what-if .wi-delta { grid-column: 1 / -1; font-style: normal; font-family: var(--font-mono); font-size: var(--label-size); line-height: 1.3; color: var(--color-text-muted); }
 .fx-what-if .wi-delta.is-up b { color: color-mix(in srgb, var(--color-teal) 75%, var(--color-text)); }
 .fx-what-if .wi-delta.is-down b { color: color-mix(in srgb, var(--color-rose) 75%, var(--color-text)); }
 .fx-what-if .wi-delta b { font-family: inherit; font-size: inherit; font-weight: 700; color: inherit; }
@@ -3135,11 +3158,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-what-if.fx-live > ol { display: none; }   /* (live: the same words are the buttons) */
 .fx-what-if > ol > li, .fx-what-if .wi-chips button { display: inline-flex; align-items: baseline; gap: 12px; padding: 8px 22px; min-height: 48px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 1.5rem; line-height: 1.2; }
 .fx-what-if > ol > li b, .fx-what-if .wi-chips b { font-family: var(--font-body); font-weight: 600; }
-.fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: 1.25rem; color: var(--color-text-muted); }
+.fx-what-if > ol > li span, .fx-what-if .wi-chips span { font-family: var(--font-mono); font-size: var(--label-size); color: var(--color-text-muted); }
 .fx-what-if .wi-chips button.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .fx-what-if .wi-chips button.is-on span { color: inherit; }
 .fx-what-if .wi-chart { grid-area: cht; margin: 0; min-width: 0; }
-.fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
+.fx-what-if .wi-chart figcaption { font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 4px; }
 .fx-what-if .wi-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .fx-what-if .wi-axis { stroke: var(--color-line); stroke-width: 2; }
 .fx-what-if .wi-curve { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -3147,7 +3170,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-what-if .wi-base-dot { fill: var(--color-background); stroke: var(--color-text-muted); stroke-width: 3; }
 .fx-what-if .wi-now-line { stroke: var(--color-accent); stroke-width: 2; opacity: .55; }
 .fx-what-if .wi-now-dot { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 3; }
-.fx-what-if .wi-lab { font-family: var(--font-mono); font-size: 19px; fill: var(--color-text-muted); }
+.fx-what-if .wi-lab { font-family: var(--font-mono); font-size: var(--label-size); fill: var(--color-text-muted); }
 .fx-what-if .wi-lab.is-strong { fill: var(--color-text); font-weight: 700; }
 .fx-what-if:not(.fx-live) :is(.wi-now-line, .wi-now-dot, .wi-now-lab) { display: none; }
 .fx-what-if.is-base :is(.wi-now-line, .wi-now-lab) { display: none; }   /* (at the baseline its own mark says it) */
@@ -3183,8 +3206,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-interval > ul > li.iv-axis { min-height: 64px; border-bottom: 0; align-items: start; }
 .fx-interval .iv-axis .iv-track { align-self: start; height: 64px; border-top: 2px solid var(--color-line); }
 .fx-interval .iv-axis .iv-ref { height: 12px; bottom: auto; top: -2px; }
-.fx-interval .iv-tick { position: absolute; top: 8px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--t)); transform: translateX(-50%); font-family: var(--font-mono); font-size: 1.2rem; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
-.fx-interval .iv-ref-name { position: absolute; top: 36px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); translate: var(--shift, -50%) 0; font-family: var(--font-body); font-size: 1.25rem; font-style: normal; font-weight: 700; white-space: nowrap; color: var(--color-text); }
+.fx-interval .iv-tick { position: absolute; top: 8px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--t)); transform: translateX(-50%); font-family: var(--font-mono); font-size: var(--label-size); font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
+.fx-interval .iv-ref-name { position: absolute; top: 36px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--r)); translate: var(--shift, -50%) 0; font-family: var(--font-body); font-size: var(--label-size); font-style: normal; font-weight: 700; white-space: nowrap; color: var(--color-text); }
 .fx-interval.fx-live > ul > li.is-now:not(.group, .iv-axis) { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
 .fx-interval.fx-live > ul > li[data-reveal-step] .iv-bar { transform: scaleX(0); transform-origin: var(--org, 50%) 50%; }
 .fx-interval.fx-live > ul > li[data-reveal-step] .iv-dot { scale: .2; }
@@ -9440,27 +9463,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="eyebrow reveal" style="--order:0">Structure</div>
         <h2 class="reveal" style="--order:1">Who does what</h2>
         <ul class="fx-org-tree">
-          <li><span class="node">Director</span>
+          <li><span class="node">Director<small>Anna Peeters</small></span>
             <ul>
-              <li><span class="node" data-reveal-step="1">Engineering</span>
+              <li><span class="node" data-reveal-step="1">Engineering<small>Ben, 14 people</small></span>
                 <ul>
                   <li><span class="node" data-reveal-step="2">Frontend</span></li>
                   <li><span class="node" data-reveal-step="2">Backend</span></li>
                 </ul>
               </li>
-              <li><span class="node" data-reveal-step="1">Design</span>
+              <li><span class="node" data-reveal-step="1">Design<small>Chloé, 6 people</small></span>
                 <ul>
                   <li><span class="node" data-reveal-step="2">Research</span></li>
                 </ul>
               </li>
-              <li><span class="node" data-reveal-step="1">Operations</span></li>
+              <li><span class="node" data-reveal-step="1">Operations<small>Dirk, 9 people</small></span></li>
             </ul>
           </li>
         </ul>
       </div>
       <aside class="speaker-notes">
         <p>Start with the top box, then click once to unfold each level.</p>
-        <p>To change it: type over the names; copy a list item to add a box (keep the same data-reveal-step as its level).</p>
+        <p>To change it: type over the names and the small role lines (delete a role line to leave it out); copy a list item to add a box (keep the same data-reveal-step as its level).</p>
       </aside>
     </section>
 
@@ -9571,20 +9594,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="fx-plot">
             <div class="fx-quad" data-quadrant="1">
               <b class="fx-quad-name" data-check-quiet>Quick wins</b>
-              <span class="fx-chip" data-reveal-step="1">Idea one</span>
+              <span class="fx-chip" data-reveal-step="1" style="--x:58%; --y:60%">Idea one</span>
             </div>
             <div class="fx-quad" data-quadrant="2">
               <b class="fx-quad-name" data-check-quiet>Big bets</b>
-              <span class="fx-chip" data-reveal-step="2">Idea two</span>
-              <span class="fx-chip" data-reveal-step="3">Idea three</span>
+              <span class="fx-chip" data-reveal-step="2" style="--x:30%; --y:50%">Idea two</span>
+              <span class="fx-chip" data-reveal-step="3" style="--x:64%; --y:74%">Idea three</span>
             </div>
             <div class="fx-quad" data-quadrant="3">
               <b class="fx-quad-name" data-check-quiet>Fill-ins</b>
-              <span class="fx-chip" data-reveal-step="4">Idea four</span>
+              <span class="fx-chip" data-reveal-step="4" style="--x:62%; --y:36%">Idea four</span>
             </div>
             <div class="fx-quad" data-quadrant="4">
               <b class="fx-quad-name" data-check-quiet>Skip</b>
-              <span class="fx-chip" data-reveal-step="5">Idea five</span>
+              <span class="fx-chip" data-reveal-step="5" style="--x:36%; --y:40%">Idea five</span>
             </div>
           </div>
           <span class="fx-axis fx-axis-x">Effort</span>
@@ -9592,7 +9615,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </div>
       <aside class="speaker-notes">
         <p>Explain the two axes, then click: one idea flies in per click.</p>
-        <p>To change it: type over the chips. A chip sits in the quadrant box it is written in (1 top left, 2 top right, 3 bottom left, 4 bottom right). A chip with style="--x:30%; --y:70%" goes exactly there in the whole matrix. Number the clicks with data-reveal-step.</p>
+        <p>To change it: type over the chips. A chip sits in the quadrant box it is written in (1 top left, 2 top right, 3 bottom left, 4 bottom right). Each chip is placed by its score: style="--x:30%; --y:70%" puts it there in its box (in the Element tab: text | quadrant | 30, 70); leave it out and the chips sit side by side. Number the clicks with data-reveal-step.</p>
       </aside>
     </section>
 
@@ -12919,6 +12942,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "grid.x": "Across %",
   "grid.y": "Down %",
   "grid.quadrant": "Quadrant",
+  "grid.spot": "Place in box (x, y %)",
   "grid.lane": "Column",
   "grid.detail": "Detail",
   "grid.layer": "Layer",
@@ -13134,7 +13158,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.set.aboveLabel": "Label above",
   "fx.set.belowLabel": "Label below",
   "fx.set.chips": "Chips",
-  "fx.set.chipsNote": "One per line, in click order: text | quadrant (1 top left, 2 top right, 3 bottom left, 4 bottom right).",
+  "fx.set.chipsNote": "One per line, in click order: text | quadrant (1 top left, 2 top right, 3 bottom left, 4 bottom right) | optional place by score in the box (x, y in %: 20, 80 is left and low).",
   "fx.set.cards": "Cards",
   "fx.set.cardsNote": "One per line: text | where it ends (todo, doing or done). Up to 6.",
   "fx.set.core": "Core idea",
@@ -13744,6 +13768,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "conf.blank": "Audience sees black",
   "conf.noNotes": "No notes for this slide.",
   "cue.fx.sankey": "traces the next source through the flow",
+  "fx.sankeyFrom": "+{n} from {source}",
   "cue.fx.decision": "opens the chosen branch",
   "fx.set.waterfall": "Bars",
   "fx.set.waterfallNote": "One per line: the start (Start: 120), then each change with its sign (+ New customers: 35, − Churn: 18), last the total (Total). Add | and a short line that shows with its click.",
@@ -16285,6 +16310,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.points": "{n} pts",
   "chart.point": "{n} pt",
   "chart.captionRadar": "Radar chart of {items} on {count} qualities.",
+  "chart.radarAhead": "Ahead on {n} of {count}",
+  "chart.radarAheadAll": "Ahead on all {count}",
+  "chart.radarAheadNone": "Not ahead on any of {count}",
   "chart.captionSlope": "Slope chart of {items}, from {from} to {to}.",
   "chart.captionDumbbell": "Dumbbell chart of {items}, {a} against {b}.",
   "chart.captionBubble": "Bubble chart of {items}, {y} against {x}.",
@@ -17298,6 +17326,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "chart.vs": "t.o.v. {name}",
 "chart.points": "{n} ptn",
 "chart.point": "{n} pt",
+"chart.radarAhead": "Voor op {n} van {count}",
+"chart.radarAheadAll": "Voor op alle {count}",
+"chart.radarAheadNone": "Op geen van de {count} voor",
+"fx.sankeyFrom": "+{n} uit {source}",
 "chart.captionRadar": "Radargrafiek van {items} op {count} eigenschappen.",
 "chart.captionSlope": "Hellingsgrafiek van {items}, van {from} tot {to}.",
 "chart.captionDumbbell": "Haltergrafiek van {items}, {a} tegenover {b}.",
@@ -18847,6 +18879,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "chart.vs": "vs {name}",
 "chart.points": "{n} pts",
 "chart.point": "{n} pt",
+"chart.radarAhead": "En tête sur {n} des {count}",
+"chart.radarAheadAll": "En tête sur les {count}",
+"chart.radarAheadNone": "En tête sur aucun des {count}",
+"fx.sankeyFrom": "+{n} via {source}",
 "chart.captionRadar": "Graphique radar de {items} sur {count} critères.",
 "chart.captionSlope": "Graphique de pente de {items}, de {from} à {to}.",
 "chart.captionDumbbell": "Graphique en haltères de {items}, {a} face à {b}.",
@@ -29647,7 +29683,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return Array.from(new Set(flows.map(flow => flow.from))).filter(name => !targets.has(name));
   }
   /** Places the nodes in columns and the bands between them: { nodes, links, columns } or null (fewer than two columns).
-      `options`: left and right (the room kept for the labels outside the first and last column, 260 each), as sankeyLabelRoom works them out. */
+      `options`: left and right (the room kept for the labels outside the first and last column, 260 each), as sankeyLabelRoom works them out;
+      above (the room kept over each node of a middle column for its label, 0 by default). */
   function sankeyLayout(flows, width, height, options) {
     const nodes = [], links = [], byName = new Map();
     const nodeOf = name => {
@@ -29668,11 +29705,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       node.total = Math.max(node.out.reduce((sum, link) => sum + link.value, 0), node.in.reduce((sum, link) => sum + link.value, 0));
       node.row = columns[node.depth].indexOf(node);
     });
-    const settings = options || {}, marginLeft = settings.left || 260, marginRight = settings.right || 260, nodeWidth = 26;
+    const settings = options || {}, marginLeft = settings.left || 260, marginRight = settings.right || 260, nodeWidth = 26, above = settings.above || 0;
     const crowd = Math.max(...columns.map(column => column.length));
     const gap = Math.max(5, Math.min(30, 0.22 * height / Math.max(1, crowd - 1)));   // (many nodes in a column: a smaller gap, so the bands keep their room)
     const pitch = Math.min(26, height / crowd);   // (the least distance between two node labels in a column: they never print over each other)
-    const slotOf = (column, at, scale) => at === column.length - 1 ? column[at].total * scale : Math.max(column[at].total * scale + gap, pitch);
+    const labelRoom = column => column.length && column[0].depth > 0 && column[0].depth < maxDepth ? above : 0;
+    const slotOf = (column, at, scale) => labelRoom(column) + (at === column.length - 1 ? column[at].total * scale : Math.max(column[at].total * scale + gap, pitch));
     const usedBy = (column, scale) => column.reduce((sum, node, at) => sum + slotOf(column, at, scale), 0);
     const scaleOf = column => {   // the biggest scale at which the column fits the height (found by halving)
       let low = 0, high = height / Math.max(1, column.reduce((sum, node) => sum + node.total, 0));
@@ -29684,7 +29722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let y = (height - usedBy(column, scale)) / 2;
       column.forEach((node, at) => {
         node.x = marginLeft + depth * (width - marginLeft - marginRight - nodeWidth) / maxDepth;
-        node.y = y; node.h = node.total * scale; node.w = nodeWidth;
+        node.y = y + labelRoom(column); node.h = node.total * scale; node.w = nodeWidth;
         y += slotOf(column, at, scale);
         node.outAt = 0; node.inAt = 0;
       });
@@ -29711,15 +29749,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       A name wider than the room (at most 380 each side) is cut at spaces into up to three lines; an extra long one ends with …. */
   function sankeyLabelRoom(el, probe) {
     const measure = sankeyMeasurer(el), last = probe.columns.length - 1;
+    const tailOf = node => node.depth === 0 || node.depth === last ? 0 : 10 + measure.name(sankeyAmountText(node.total, '', true));   // (a middle label: the short amount a click adds after the words)
+    const belowOf = node => node.depth === last ? Math.max(...probe.columns[0].map(source => measure.name(sankeyAmountText(node.total, source.name, true)))) : 0;   // (an outcome: "+13 from Partners" on its own line under the name)
     const widthOf = node => {
-      const tail = node.depth === 0 ? 0 : 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length;   // (the amount a click adds after the label)
+      const tail = tailOf(node);
       const value = measure.value(String(Math.round(node.total * 100) / 100));
       return { name: measure.name(node.name), extra: 8 + value + tail };
     };
     let needLeft = 0, needRight = 0;
     probe.nodes.forEach(node => {
       const size = widthOf(node), all = size.name + size.extra;
-      if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all);
+      if (node.depth === 0) needLeft = Math.max(needLeft, all); else if (node.depth === last) needRight = Math.max(needRight, all, belowOf(node));
     });
     const left = Math.max(260, Math.min(380, Math.ceil(needLeft + 14))), right = Math.max(260, Math.min(380, Math.ceil(needRight + 14)));
     const columnStep = (1280 - left - right - 26) / Math.max(1, last);
@@ -29727,7 +29767,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lines = new Map(), middleWidth = new Map();
     probe.nodes.forEach(node => {
       if (node.depth !== 0 && node.depth !== last) {   // a middle node: the width its pill needs
-        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + 10 + 12.5 * ('≈+' + formatChartNumber(node.total)).length);
+        const size = widthOf(node), limit = Math.max(110, middleRoom - size.extra + tailOf(node));
         if (size.name + size.extra > middleRoom) {
           const words = node.name.split(/\s+/), rows = [];
           let row = '';
@@ -29772,6 +29812,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { estimated } = sankeyShares(layout.columns[0], layout.links, sankeyPaths(el.getAttribute('data-flows')));
     return estimated.some(set => set.size) ? [ui('fx.set.sankeyEstimate')] : [];
   }
+  /** The amount a traced source adds to a node, in words ("+13 from Partners"; "≈ +9.5 from Social" when it is an estimate; "+13" without a source). */
+  function sankeyAmountText(amount, source, guess) {
+    return (guess ? '≈ ' : '') + (source ? ui('fx.sankeyFrom', { n: formatChartNumber(amount), source }) : '+' + formatChartNumber(amount));
+  }
   /** A ribbon from (x0, y0) to (x1, y1), `thick` tall, as an SVG path. */
   function sankeyRibbon(x0, y0, x1, y1, thick) {
     const mid = (x0 + x1) / 2, n = value => value.toFixed(1);
@@ -29792,8 +29836,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const crowd = Math.max(...probe.columns.map(column => column.length));
       const height = Math.max(440, Math.min(500, 440 + (crowd - 6) * 20));   // (many nodes in a column: a little taller)
       const room = sankeyLabelRoom(el, probe);   // (the label columns: as wide as the longest names need, long names in lines)
-      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right });
-      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 17px; } .lab .v, .lab .amt { font-size: 16px; }');   // (a very crowded column: smaller labels, so they do not touch)
+      const middle = probe.nodes.filter(node => node.depth > 0 && node.out.length);
+      const above = middle.length ? Math.max(...middle.map(node => (room.lines.get(node.name) || [node.name]).length * 26 + 14)) : 0;   // (a middle label stands in a pill over its node, beside the bands instead of on them)
+      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right, above });
+      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 18px; } .lab .v, .lab .amt { font-size: 18px; }');   // (a very crowded column: smaller labels, so they do not touch)
       if (room.left !== 260 || room.right !== 260) chartScopedStyle(el, ':scope > .fx-sankey-heads { padding: 0 ' + (room.right - 26) + 'px 0 ' + room.left + 'px; }');   // (the column heads stay over their columns)
       const { nodes, links, columns, scale } = layout;
       const sources = columns[0];
@@ -29826,25 +29872,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         nodeLayer.appendChild(rect);
         const isSource = node.depth === 0, isOutcome = !node.out.length;
         const rows = room.lines.get(node.name) || [node.name];
-        // a middle node: its words sit in a pill beside the node, so no band runs under them; the other labels stand on the page
-        const inPill = !isSource && !isOutcome;
-        const labelX = isSource ? node.x - 14 : node.x + node.w + (inPill ? 20 : 14);
+        // a middle node: its words sit in a pill just over the node, so no band runs under them; the other labels stand on the page
+        const inPill = !isSource && !isOutcome, pillHeight = rows.length * 26 + 6, pillY = node.y - pillHeight - 8;
+        const labelX = isSource ? node.x - 14 : inPill ? node.x + 8 : node.x + node.w + 14;
         if (inPill) {
-          const pillHeight = rows.length * 26 + 6, pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
-          const pill = chartSvg('rect', { class: 'pill', x: node.x + node.w + 8, y: node.y + node.h / 2 - pillHeight / 2, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
+          const pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
+          const pill = chartSvg('rect', { class: 'pill', x: node.x - 4, y: pillY, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
           pill.setAttribute('data-w', pillWidth);
           nodeLayer.appendChild(pill);
         }
         const label = chartSvg('text', {
           class: 'lab' + (isSource || inPill ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
-          x: labelX, y: node.y + node.h / 2,
+          x: labelX, y: inPill ? pillY + pillHeight / 2 : node.y + node.h / 2,
         });
         if (rows.length === 1) label.setAttribute('dy', '.35em');
         rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
         label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
         if (!isSource) sources.forEach((source, index) => {
           const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', { class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : ''), dx: 10 }, (guess ? '≈+' : '+') + formatChartNumber(amount)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', Object.assign({ class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : '') }, isOutcome ? { x: labelX, dy: '1.25em' } : { dx: 10 }), sankeyAmountText(amount, isOutcome ? source.name : '', guess)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
         });
         nodeLayer.appendChild(label);
       });
@@ -30032,6 +30078,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     el.classList.add('fx-drawn');
     return svg;
   }
+  /** `text` cut at spaces into lines no wider than `width` at `size` px (a word longer than a line stays whole). */
+  function chartWrap(text, width, size, el) {
+    const lines = [];
+    String(text).split(/\s+/).filter(Boolean).forEach(word => {
+      const line = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+      if (lines.length && chartTextWidth(line, size, el) <= width) lines[lines.length - 1] = line; else lines.push(word);
+    });
+    return lines;
+  }
   /** A new SVG node with `attrs`, added to `parent` (the node is given back). */
   function chartAdd(parent, tag, attrs, text) { return parent.appendChild(chartSvg(tag, attrs, text)); }
   /** A number as the deck writes it, with a real minus sign ("−3,5" in a decimal-comma deck). */
@@ -30067,13 +30122,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The colour class of the n-th row that is not the highlighted one (c1 teal, c2 violet, c3 rose). */
   function chartColour(row, others) { return row.highlight ? 'c0' : 'c' + (1 + (others % 3)); }
 
+  /** Where the radar sits left of its side panel (x 0 to 780): { cx, radius }, as big as the names of the qualities allow (radius 150 to 230). */
+  function radarFit(axes, el) {
+    const widths = axes.map(name => chartTextWidth(name, 26, el) * 1.08), count = axes.length;
+    for (let radius = 230; ; radius -= 10) {
+      let left = 0, right = 0;
+      axes.forEach((name, index) => {
+        const cos = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count), x = cos * (radius + 30);
+        const from = cos > 0.3 ? x : cos < -0.3 ? x - widths[index] : x - widths[index] / 2;
+        left = Math.max(left, radius, -from); right = Math.max(right, radius, from + widths[index]);
+      });
+      if (left + right <= 770 || radius <= 150) return { cx: Math.round(Math.max(left, Math.min(780 - right, 430))), radius };
+    }
+  }
+
   /* ---- fx-radar: 2 to 3 items on 3 to 8 qualities; each item's polygon grows from the centre ---- */
   effects.push(Object.assign({
     name: 'radar',
     selector: '.fx-radar',
     canvasDrawing: true,
     canvasFlags: ['fx-drawn'],
-    /** Draws the rings, the axes with their names, one polygon per item and a legend. */
+    /** Draws the rings, the axes with their names, one polygon per item, and a side panel with the legend and the takeaway ("Ahead on 4 of 6"). */
     build(el) {
       const axes = Array.from(el.querySelectorAll(':scope > ol > li')).map(chartText), count = axes.length;
       el.classList.remove('fx-drawn');
@@ -30081,12 +30150,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (count < 3 || !good.length) return;
       if (!good.some(row => row.highlight)) good[0].highlight = true;
       const top = parseFloat(el.getAttribute('data-max')) || Math.max(...good.map(row => Math.max(...row.values.slice(0, count))));
-      const ticks = chartTicks(0, top), high = ticks.high, cx = 430, cy = 280, radius = 230;
+      const ticks = chartTicks(0, top), high = ticks.high, cy = 280, { cx, radius } = radarFit(axes, el);
       const svg = chartPlot(el, 1280, 560, 'fx-radar-plot', ui('chart.captionRadar', { count, items: good.map(row => row.label).join(', ') }));
       const at = (index, size) => { const angle = -Math.PI / 2 + index * 2 * Math.PI / count; return [cx + Math.cos(angle) * size, cy + Math.sin(angle) * size]; };
       const ring = size => Array.from({ length: count }, (value, index) => at(index, size).map(number => number.toFixed(1)).join(',')).join(' ');
       ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'polygon', { class: 'ring', points: ring(value / high * radius) }));
-      ticks.list.filter(value => value > 0).forEach(value => chartAdd(svg, 'text', { class: 'tick ring-num', x: cx + 8, y: (cy - value / high * radius + 18).toFixed(1) }, chartSigned(value)));   // (the scale on the first axis, small, under the shapes)
       axes.forEach((name, index) => {
         const [x, y] = at(index, radius), [lx, ly] = at(index, radius + 30), side = Math.cos(-Math.PI / 2 + index * 2 * Math.PI / count);
         chartAdd(svg, 'line', { class: 'axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
@@ -30103,12 +30171,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartAdd(group, 'polygon', { class: 'area', points: points.map(point => point.map(number => number.toFixed(1)).join(',')).join(' ') });
         if (layer === 'lines') points.forEach(point => chartAdd(group, 'circle', { class: 'dot', cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: row.highlight ? 8 : 6 }));
       }));
+      const side = chartAdd(svg, 'g', { class: 'side' }), panel = chartAdd(side, 'rect', { class: 'panel', x: 800, y: 30, width: 480, height: good.length * 60 + 72, rx: 20 });   // (the side panel: legend, then the takeaway; as tall as what it holds)
       good.forEach((row, place) => {
-        const index = rows.indexOf(row), key = chartGroup(svg, 'key ' + colours[index], index, delays[index] + 0.2);
-        const y = cy - (good.length - 1) * 34 + place * 68;
-        chartAdd(key, 'rect', { class: 'swatch', x: 860, y: y - 13, width: 26, height: 26, rx: 6 });
-        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 904, y: y + 10 }, row.label);
+        const index = rows.indexOf(row), key = chartGroup(side, 'key ' + colours[index], index, delays[index] + 0.2);
+        const y = 96 + place * 60;
+        chartAdd(key, 'rect', { class: 'swatch', x: 840, y: y - 13, width: 26, height: 26, rx: 6 });
+        chartAdd(key, 'text', { class: 'name' + (row.highlight ? ' is-hi' : ''), x: 884, y: y + 10 }, row.label);
       });
+      if (good.length > 1) panel.setAttribute('height', this.takeaway(el, side, axes, good, rows, delays, 96 + good.length * 60) - 30 + 44);
+      side.setAttribute('transform', 'translate(0 ' + Math.max(0, Math.round(cy - 30 - Number(panel.getAttribute('height')) / 2)) + ')');   // (the panel centred on the radar)
+    },
+    /** The takeaway in the panel: on how many qualities the highlighted item beats every other, and which; it comes with the last item. Gives back where it ends. */
+    takeaway(el, svg, axes, good, rows, delays, top) {
+      const hi = good.find(row => row.highlight), others = good.filter(row => row !== hi);
+      const ahead = axes.filter((name, k) => others.every(row => hi.values[k] > row.values[k]));
+      const last = rows.indexOf(good.reduce((late, row) => (row.step > late.step ? row : late), good[0]));
+      const group = chartGroup(svg, 'key take', last, delays[last] + 0.5);
+      const words = ahead.length === axes.length ? ui('chart.radarAheadAll', { count: axes.length }) : ahead.length ? ui('chart.radarAhead', { n: ahead.length, count: axes.length }) : ui('chart.radarAheadNone', { count: axes.length });
+      chartAdd(group, 'line', { class: 'divider', x1: 840, y1: top, x2: 1240, y2: top });
+      const big = chartWrap(words, 340, 44, el).slice(0, 2);   // (measured in the body face: the heavier title face gets the spare room)
+      big.forEach((line, at) => chartAdd(group, 'text', { class: 'take-big', x: 840, y: top + 62 + at * 50 }, line));
+      const names = chartWrap(ahead.join(', '), 400, 24, el).slice(0, 5 - big.length);
+      names.forEach((line, at) => chartAdd(group, 'text', { class: 'take-names', x: 840, y: top + 58 + big.length * 50 + at * 34 }, line));
+      return top + 62 + (big.length - 1) * 50 + (names.length ? names.length * 34 + 4 : 0);
     },
   }, chartMotion));
 
@@ -30150,7 +30235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   }, chartMotion));
 
-  /* ---- fx-dumbbell: per row two dots joined by a bar that stretches from the first to the second, sorted by the gap, the gap written at the end ---- */
+  /* ---- fx-dumbbell: per row two dots joined by a bar that stretches from the first to the second, sorted by the gap, the gap written just after the row's last number ---- */
   effects.push(Object.assign({
     name: 'dumbbell',
     selector: '.fx-dumbbell',
@@ -30165,14 +30250,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), ticks = chartTicks(Math.min(0, ...all), Math.max(...all));
       chartLiftAxis(ticks, all);
       const units = chartUnits(good[0].tokens[0]), gapText = row => { const gap = row.values[0] - row.values[1]; return (gap > 0 ? '+' : gap < 0 ? '\u2212' : '') + (chartUnits(row.tokens[0]).post === '%' ? chartPointsText(gap) : chartUnits(row.tokens[0]).pre + chartNumberText(gap) + chartUnits(row.tokens[0]).post); };
-      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(token => chartTextWidth(chartTokenText(token), 22, el) * 1.25)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));   // (the numbers are set in a heavy face: measured wider than the body face)
-      const x0 = 330, x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 24 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
+      const numberWidth = token => chartTextWidth(chartTokenText(token), 24, el) * 1.25;   // (the numbers are set in a heavy face: measured wider than the body face)
+      const widestNumber = Math.max(...good.map(row => Math.max(...row.tokens.slice(0, 2).map(numberWidth)))), widestGap = Math.max(...good.map(row => chartTextWidth(gapText(row), 28, el) * 1.25));
+      const widestLabel = Math.max(...good.map(row => chartTextWidth(row.label, 26, el) * 1.1));   // (the names: as much room on the left as the longest needs, within limits)
+      const x0 = Math.min(470, Math.max(220, Math.ceil(widestLabel) + 40)), x1 = Math.max(x0 + 360, Math.min(1130, Math.floor(1268 - widestGap - 20 - widestNumber - 26 - 12))), rowHeight = Math.min(64, Math.floor(340 / good.length)), first = 78, height = first + good.length * rowHeight + 46;
       const at = value => x0 + (value - ticks.low) / (ticks.high - ticks.low) * (x1 - x0);
       const svg = chartPlot(el, 1280, height, 'fx-dumbbell-plot', ui('chart.captionDumbbell', { a: el.getAttribute('data-a') || '', b: el.getAttribute('data-b') || '', items: good.map(row => row.label).join(', ') }));
       const names = [el.getAttribute('data-a'), el.getAttribute('data-b')];
       names.forEach((name, k) => {
         if (!name) return;
-        const x = k ? 330 + 48 + String(names[0] || '').length * 13 : 330;   // (the second entry follows the first name)
+        const x = k ? x0 + 56 + chartTextWidth(String(names[0] || ''), 24, el) : x0;   // (the second entry follows the first name)
         chartAdd(svg, 'circle', { class: 'dot ' + (k ? 'b' : 'a'), cx: x + 11, cy: 22, r: 11 });
         chartAdd(svg, 'text', { class: 'name', x: x + 32, y: 30 }, name);
       });
@@ -30192,7 +30279,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         mover.setAttribute('style', '--dx:' + (xa - xb).toFixed(1) + 'px');
         chartAdd(group, 'text', { class: 'num', x: (xa + (a1 ? -26 : 26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'end' : 'start' }, chartTokenText(row.tokens[0]));
         chartAdd(group, 'text', { class: 'num', x: (xb + (a1 ? 26 : -26)).toFixed(1), y: (y + 7).toFixed(1), 'text-anchor': a1 ? 'start' : 'end' }, chartTokenText(row.tokens[1]));
-        chartAdd(group, 'text', { class: 'gap', x: 1268, y: (y + 9).toFixed(1), 'text-anchor': 'end' }, gapText(row));
+        chartAdd(group, 'text', { class: 'gap', x: (big + 26 + numberWidth(row.tokens[a1 ? 1 : 0]) + 20).toFixed(1), y: (y + 9).toFixed(1) }, gapText(row));   // (next to the row's last number, where the eye already is)
       });
     },
   }, chartMotion));
@@ -31601,9 +31688,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The matrix's chips in click order. */
   const matrixChips = el => Array.from(el.querySelectorAll('.fx-chip')).sort((a, b) => (Number(a.getAttribute('data-reveal-step')) || 0) - (Number(b.getAttribute('data-reveal-step')) || 0));
+  /** A chip's place in its box as the Element tab writes it (" | 30, 70": x and y in %), '' when it flows with the others. */
+  const matrixSpotText = chip => chip.style.getPropertyValue('--x') ? ' | ' + parseFloat(chip.style.getPropertyValue('--x')) + ', ' + parseFloat(chip.style.getPropertyValue('--y')) : '';
+  /** Places a chip by its score ("30, 70": x and y in % of its box) or, without two numbers, lets it flow with the others. */
+  function matrixSetSpot(chip, text) {
+    const numbers = String(text || '').match(/-?\d+(?:[.,]\d+)?/g) || [];
+    const [x, y] = numbers.map(number => Math.max(0, Math.min(100, parseFloat(number.replace(',', '.')))));
+    if (numbers.length >= 2) { chip.style.setProperty('--x', x + '%'); chip.style.setProperty('--y', y + '%'); return; }
+    chip.style.removeProperty('--x'); chip.style.removeProperty('--y');
+    if (!chip.getAttribute('style')) chip.removeAttribute('style');
+  }
   effectSettings('matrix', [{
-    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant'] },
-    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1')),
+    key: 'chips', label: 'fx.set.chips', note: 'fx.set.chipsNote', type: 'list', min: 1, max: 12, grid: { mode: 'pipes', numbers: [1], heads: ['grid.name', 'grid.quadrant', 'grid.spot'] },
+    read: el => matrixChips(el).map(chip => chartText(chip) + ' | ' + ((chip.closest('.fx-quad') || { dataset: {} }).dataset.quadrant || '1') + matrixSpotText(chip)),
     write(el, lines) {
       const old = matrixChips(el), first = fxFirstStep(old);
       const kept = fxWriteItems(old, lines, (chip, line) => fxSetText(chip, fxParts(line)[0]));
@@ -31611,6 +31708,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const wanted = parseInt(fxParts(lines[index])[1], 10);
         const quadrant = (wanted >= 1 && wanted <= 4 && el.querySelector('.fx-quad[data-quadrant="' + wanted + '"]')) || chip.closest('.fx-quad');
         if (quadrant) quadrant.appendChild(chip);
+        matrixSetSpot(chip, fxParts(lines[index])[2]);
         chip.setAttribute('data-reveal-step', first + index);
       });
     },
