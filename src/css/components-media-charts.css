@@ -63,7 +63,7 @@
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length) and counts up (js chartCounter) */
+/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length), shows in the last part and counts up (js chartCounter) */
 .scene.is-visible .chart-bar { animation: chart-grow var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-hbar { animation: chart-grow-x var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
@@ -83,7 +83,7 @@
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-fade { from { opacity: 0; } }
-@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 25% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
+@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 30% { opacity: 0; } 55% { opacity: 1; } to { opacity: 1; translate: 0 0; } }   /* (the number shows once its bar is nearly grown: the bar may be drawn a frame ahead of it, and early on that is far) */
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */

@@ -119,6 +119,11 @@
     old.style.opacity = 1 - frame.mix;
     now.style.opacity = same ? 1 : frame.mix;
   }
+  /** How much each row of a moving story chart is covered by a row that climbs past it (0 to 1, by row): its words fade by as much, so two rows that cross never mix their words. */
+  function chartStoryCover(frame) {
+    const { ranks, rise } = frame;
+    return ranks.map((rank, i) => (!rise ? 0 : Math.max(0, ...ranks.map((other, j) => (rise[j] > rise[i] ? clamp(1.6 * (1 - Math.abs(rank - other)), 0, 1) : 0)))));
+  }
   /** The two texts of the state label: the old one and the new one, at the right edge, behind the bars. */
   function chartStoryNamesSvg(x, y, size) {
     return [0, 1].map(() => '<text class="chart-story-state" style="font-size:' + size + 'px" x="' + x + '" y="' + y + '"></text>').join('');
@@ -142,9 +147,11 @@
     return {
       svg, height,
       paint(root, frame) {
+        const cover = chartStoryCover(frame);
         root.querySelectorAll('.chart-story-row').forEach((group, i) => {
           const barWidth = Math.max(0, frame.values[i] * scale);
           group.setAttribute('transform', 'translate(0 ' + (pad + frame.ranks[i] * rowHeight).toFixed(1) + ')');
+          group.querySelectorAll('text').forEach(text => { text.style.fillOpacity = text.style.strokeOpacity = cover[i] ? String(1 - cover[i]) : ''; });   // (not opacity: the number's rise-in animation holds that)
           group.querySelector('.chart-story-bar').setAttribute('width', barWidth.toFixed(1));
           const value = group.querySelector('.chart-value');
           value.setAttribute('x', (left + barWidth + 14).toFixed(1));
@@ -238,7 +245,7 @@
     const run = now => {
       const mix = chartEase(clamp((now - begin) / CHART_STORY_MS, 0, 1));
       if (mix >= 1) { story.settle(goal); return; }
-      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), from: from.mix < .5 ? from.from : was, to: k, mix };
+      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), rise: goal.ranks.map((rank, i) => from.ranks[i] - rank), from: from.mix < .5 ? from.from : was, to: k, mix };
       story.paint(story.frame);
       story.run = requestAnimationFrame(run);
     };

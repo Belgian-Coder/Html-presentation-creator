@@ -15,9 +15,9 @@
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
-/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 1%, its click items shown, so its
+/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 0.4%, its click items shown, so its
    pictures, text and click items are ready before it comes on; nothing moves (no transitions) and nothing can be pressed */
-.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .01; z-index: -1; pointer-events: none; }
+.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .004; z-index: -1; pointer-events: none; }   /* (.004: one step of 255, still painted; at .01 dark words showed as a faint ghost) */
 .scene.is-warming [data-reveal-step] { transition: none !important; }
 .scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(28px); }

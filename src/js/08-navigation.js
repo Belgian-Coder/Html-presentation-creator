@@ -238,7 +238,7 @@
   }
 
   /** The next slide is drawn once, unseen, while the current one rests: its pictures decoded, its text and
-      click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
+      click items painted under the live slide at 0.4% for two frames (css/04 .is-warming), so its first entrance and first
       click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
   const slideWarmUp = {
     timer: 0, warmed: new WeakSet(), scene: null,

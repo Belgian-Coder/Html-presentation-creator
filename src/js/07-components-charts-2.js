@@ -339,7 +339,13 @@
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2), showValues = valueSize >= 14 && setup.labels !== 'none';
     chartCrowded[(valueSize < 14 && setup.labels !== 'none') || legend.rows > 1 ? 'add' : 'delete'](figure);
     const stagger = chartStagger(n, count * .04, .6), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
-    const endOf = (i, s) => { const value = setup.value(i, s), bar = Math.abs(value) * scale; return value < 0 ? zero - bar - 10 : zero + bar + 10; };
+    const targetX = setup.target === null ? null : zero + setup.target * scale;
+    const endOf = (i, s) => {   // (a number the target line would cut moves to the line's far side)
+      const value = setup.value(i, s), bar = Math.abs(value) * scale, end = value < 0 ? zero - bar - 10 : zero + bar + 10;
+      if (targetX === null || !showValues) return end;
+      const w = widthOf(setup.text(i, s), valueSize), from = value < 0 ? end - w : end, to = value < 0 ? end : end + w;
+      return targetX > from - 6 && targetX < to + 14 ? targetX + (value < 0 ? -10 : 10) : end;
+    };
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + bottom + '"'; });
     rows.forEach((row, i) => {
@@ -355,7 +361,7 @@
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
-        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + ((negative ? zero - 10 : zero + 10) - end).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
           const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');

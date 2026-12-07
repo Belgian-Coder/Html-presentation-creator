@@ -263,8 +263,8 @@
 .fx-versus h3 { margin: 0; font-family: var(--font-display); font-size: calc(4rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); }
 .fx-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .fx-versus li { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
-.fx-versus .vs-left li::before { content: "▸ "; color: var(--color-teal); }
-.fx-versus .vs-right li::after { content: " ◂"; color: var(--color-rose); }
+.fx-versus .vs-left li::before { content: "▸ "; color: color-mix(in srgb, var(--color-teal) 35%, var(--color-text)); }   /* (mostly the text colour: the pure hue fades into its own panel) */
+.fx-versus .vs-right li::after { content: " ◂"; color: color-mix(in srgb, var(--color-rose) 35%, var(--color-text)); }
 .fx-versus .vs-bolt { position: absolute; inset: 0; z-index: 2; opacity: .55; pointer-events: none; filter: drop-shadow(0 0 8px var(--color-accent)) drop-shadow(0 0 22px color-mix(in srgb, var(--color-accent) 70%, transparent)); }
 .fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
   clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }

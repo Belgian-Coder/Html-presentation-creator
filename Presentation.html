@@ -181,9 +181,9 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
-/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 1%, its click items shown, so its
+/* the next slide drawn ahead (js 8 slideWarmUp): for two frames it is painted under the live slide at 0.4%, its click items shown, so its
    pictures, text and click items are ready before it comes on; nothing moves (no transitions) and nothing can be pressed */
-.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .01; z-index: -1; pointer-events: none; }
+.scene.is-warming:not(.is-active):not(.is-leaving) { content-visibility: visible; visibility: visible; opacity: .004; z-index: -1; pointer-events: none; }   /* (.004: one step of 255, still painted; at .01 dark words showed as a faint ghost) */
 .scene.is-warming [data-reveal-step] { transition: none !important; }
 .scene.is-warm-show [data-reveal-step] { opacity: 1 !important; }
 .stage[data-direction="forward"] .scene:not(.is-active):not(.is-leaving) { transform: translateX(28px); }
@@ -653,7 +653,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length) and counts up (js chartCounter) */
+/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length), shows in the last part and counts up (js chartCounter) */
 .scene.is-visible .chart-bar { animation: chart-grow var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-hbar { animation: chart-grow-x var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
@@ -673,7 +673,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes chart-grow { from { transform: scaleY(0); } }
 @keyframes chart-grow-x { from { transform: scaleX(0); } }
 @keyframes chart-fade { from { opacity: 0; } }
-@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 25% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
+@keyframes chart-ride { from { opacity: 0; translate: var(--ride-x, 0px) var(--ride-y, 0px); } 30% { opacity: 0; } 55% { opacity: 1; } to { opacity: 1; translate: 0 0; } }   /* (the number shows once its bar is nearly grown: the bar may be drawn a frame ahead of it, and early on that is far) */
 @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .still-slide .chart-line { stroke-dashoffset: 0 !important; }
 /* chart colours: --chart-1 to --chart-8 and --chart-hi (the one that stands out) are the theme's colours; a colour slide sets them to its ink at several strengths (components-2.css) */
@@ -2213,8 +2213,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-versus h3 { margin: 0; font-family: var(--font-display); font-size: calc(4rem * var(--title-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: var(--title-tracking); }
 .fx-versus ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .fx-versus li { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
-.fx-versus .vs-left li::before { content: "▸ "; color: var(--color-teal); }
-.fx-versus .vs-right li::after { content: " ◂"; color: var(--color-rose); }
+.fx-versus .vs-left li::before { content: "▸ "; color: color-mix(in srgb, var(--color-teal) 35%, var(--color-text)); }   /* (mostly the text colour: the pure hue fades into its own panel) */
+.fx-versus .vs-right li::after { content: " ◂"; color: color-mix(in srgb, var(--color-rose) 35%, var(--color-text)); }
 .fx-versus .vs-bolt { position: absolute; inset: 0; z-index: 2; opacity: .55; pointer-events: none; filter: drop-shadow(0 0 8px var(--color-accent)) drop-shadow(0 0 22px color-mix(in srgb, var(--color-accent) 70%, transparent)); }
 .fx-versus .vs-bolt i { position: absolute; inset: 0; background: var(--color-accent);
   clip-path: polygon(55.3% 0, 50.6% 14%, 54.4% 28%, 47.8% 42%, 51.6% 56%, 44.9% 70%, 47.2% 84%, 43.3% 100%, 44.7% 100%, 48.6% 84%, 46.3% 70%, 53% 56%, 49.2% 42%, 55.8% 28%, 52% 14%, 56.7% 0); }
@@ -3843,7 +3843,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
    in talk order), or with calm motion the background fades in first, then the grid. Leaving zooms back into a tile, or fades out */
 .deck.is-talk-end .controls { display: none; }
 .talk-end { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--color-background); }
-.talk-end.is-waiting { visibility: hidden; }   /* (laid out ahead on the last slide, unseen: opening it only changes classes, js talkEnd.build; */
+.talk-end.is-waiting { visibility: hidden; opacity: 0; }   /* (laid out ahead on the last slide, unseen: opening it only changes classes, js talkEnd.build; opacity too, as the still slides in its tiles are visible themselves; */
 .deck.is-editing .talk-end.is-waiting { display: none; }   /*  not in the editor) */
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
 .talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
@@ -23858,7 +23858,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const lineHeight = Math.round(labels.size * CHART_LABEL.lineHeight), valueSize = Math.min(22, barHeight + 2), showValues = valueSize >= 14 && setup.labels !== 'none';
     chartCrowded[(valueSize < 14 && setup.labels !== 'none') || legend.rows > 1 ? 'add' : 'delete'](figure);
     const stagger = chartStagger(n, count * .04, .6), rowOf = (i, s) => top + i * rowHeight + (rowHeight - count * barHeight - (count - 1) * 4) / 2 + s * (barHeight + 4);
-    const endOf = (i, s) => { const value = setup.value(i, s), bar = Math.abs(value) * scale; return value < 0 ? zero - bar - 10 : zero + bar + 10; };
+    const targetX = setup.target === null ? null : zero + setup.target * scale;
+    const endOf = (i, s) => {   // (a number the target line would cut moves to the line's far side)
+      const value = setup.value(i, s), bar = Math.abs(value) * scale, end = value < 0 ? zero - bar - 10 : zero + bar + 10;
+      if (targetX === null || !showValues) return end;
+      const w = widthOf(setup.text(i, s), valueSize), from = value < 0 ? end - w : end, to = value < 0 ? end : end + w;
+      return targetX > from - 6 && targetX < to + 14 ? targetX + (value < 0 ? -10 : 10) : end;
+    };
     let svg = '<svg class="chart-drawing is-multi" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">';
     svg += chartGridSvg(ticks, value => { const x = (zero + value * scale).toFixed(1); return 'x1="' + x + '" x2="' + x + '" y1="' + (top - 6) + '" y2="' + bottom + '"'; });
     rows.forEach((row, i) => {
@@ -23874,7 +23880,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         avoid.push({ x, y, w: barWidth, h: barHeight });
         mark += '<rect class="chart-hbar' + (negative ? ' is-negative' : '') + '" style="--t:' + t + '"' + setup.tip(i, s) + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + barHeight + '" rx="5"/>';
         anchors.push({ i, s, x: negative ? x : x + barWidth, y: y + barHeight / 2, box: showValues ? chartLabelBox(figure, setup.text(i, s), valueSize, end, y + barHeight / 2, 'right') : null });
-        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + (negative ? barWidth : -barWidth).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
+        if (showValues && (setup.labels !== 'last' || i === n - 1)) word += '<text class="chart-value is-riding ' + (negative ? 'is-end' : 'is-start') + (item.highlight ? ' is-highlight' : '') + '" style="--t:' + t + '; --ride-x:' + ((negative ? zero - 10 : zero + 10) - end).toFixed(1) + 'px; font-size:' + valueSize + 'px" x="' + end.toFixed(1) + '" y="' + (y + barHeight / 2 + valueSize * .35).toFixed(1) + '">' + escapeHtml(setup.text(i, s)) + '</text>';
         if (s === chartDeltaSeries(setup) && deltaTexts[i]) {   // (on the highlighted series' bar, drawn with the later series so it shows when both are there)
           const delta = setup.delta(i), lead = setup.value(i, setup.lead) < 0, room = (showValues ? widthOf(setup.text(i, setup.lead), valueSize) + 16 : 0) * (lead ? -1 : 1);
           const box = chartLabelBox(figure, deltaTexts[i], 20, endOf(i, setup.lead) + room, rowOf(i, setup.lead) + barHeight / 2, 'right');
@@ -24025,6 +24031,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     old.style.opacity = 1 - frame.mix;
     now.style.opacity = same ? 1 : frame.mix;
   }
+  /** How much each row of a moving story chart is covered by a row that climbs past it (0 to 1, by row): its words fade by as much, so two rows that cross never mix their words. */
+  function chartStoryCover(frame) {
+    const { ranks, rise } = frame;
+    return ranks.map((rank, i) => (!rise ? 0 : Math.max(0, ...ranks.map((other, j) => (rise[j] > rise[i] ? clamp(1.6 * (1 - Math.abs(rank - other)), 0, 1) : 0)))));
+  }
   /** The two texts of the state label: the old one and the new one, at the right edge, behind the bars. */
   function chartStoryNamesSvg(x, y, size) {
     return [0, 1].map(() => '<text class="chart-story-state" style="font-size:' + size + 'px" x="' + x + '" y="' + y + '"></text>').join('');
@@ -24048,9 +24059,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return {
       svg, height,
       paint(root, frame) {
+        const cover = chartStoryCover(frame);
         root.querySelectorAll('.chart-story-row').forEach((group, i) => {
           const barWidth = Math.max(0, frame.values[i] * scale);
           group.setAttribute('transform', 'translate(0 ' + (pad + frame.ranks[i] * rowHeight).toFixed(1) + ')');
+          group.querySelectorAll('text').forEach(text => { text.style.fillOpacity = text.style.strokeOpacity = cover[i] ? String(1 - cover[i]) : ''; });   // (not opacity: the number's rise-in animation holds that)
           group.querySelector('.chart-story-bar').setAttribute('width', barWidth.toFixed(1));
           const value = group.querySelector('.chart-value');
           value.setAttribute('x', (left + barWidth + 14).toFixed(1));
@@ -24144,7 +24157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const run = now => {
       const mix = chartEase(clamp((now - begin) / CHART_STORY_MS, 0, 1));
       if (mix >= 1) { story.settle(goal); return; }
-      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), from: from.mix < .5 ? from.from : was, to: k, mix };
+      story.frame = { values: chartMixed(from.values, goal.values, mix), ranks: chartMixed(from.ranks, goal.ranks, mix), rise: goal.ranks.map((rank, i) => from.ranks[i] - rank), from: from.mix < .5 ? from.from : was, to: k, mix };
       story.paint(story.frame);
       story.run = requestAnimationFrame(run);
     };
@@ -33139,7 +33152,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** The next slide is drawn once, unseen, while the current one rests: its pictures decoded, its text and
-      click items painted under the live slide at 1% for two frames (css/04 .is-warming), so its first entrance and first
+      click items painted under the live slide at 0.4% for two frames (css/04 .is-warming), so its first entrance and first
       click do not freeze on work the browser can do ahead. Once per slide; never in the editor or a hidden window. */
   const slideWarmUp = {
     timer: 0, warmed: new WeakSet(), scene: null,

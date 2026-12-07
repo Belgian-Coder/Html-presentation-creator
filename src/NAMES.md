@@ -70,7 +70,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-charts.js: CHART_SIZE, chartHeaderRow, chartRowsOf, chartSeriesOf, chartFocusOf, chartRowsText, chartSeriesLastStep, CHART_LABEL, chartMeasureContext, chartBodyFonts, svgTextMeters, chartTextWidth, chartEllipsis, chartWrapLabel, +15 more
 - js/07-qr-code.js: qrEncoder, qrShortLink, followQrLink, drawQrCode
 - js/07-components-charts-2.js: chartCrowded, chartUnits, chartAmount, chartAmountText, chartExactStep, chartTargetText, chartStagger, chartSeriesColours, chartSpread, chartPointsText, chartDeltaOf, chartTargetWords, chartSeriesStep, chartTotalCount, +20 more
-- js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, +11 more
+- js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, +12 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
