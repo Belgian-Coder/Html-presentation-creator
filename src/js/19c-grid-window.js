@@ -104,28 +104,11 @@
       const numbers = [];
       matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
       const comma = force && force.comma ? force.comma === ',' : dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
-      const lone = numbers.find(dataLoneMark), units = new Set();
-      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
-      let cutRows = 0, cutColumns = 0;
-      matrix.forEach((line, offset) => {
-        const r = row + offset;
-        if (r >= max) { cutRows++; return; }
-        while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
-        line.forEach((value, step) => {
-          const c = column + step;
-          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
-          if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
-          const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
-          if (number && number.moved) units.add(number.moved);
-          state.rows[r].cells[c] = number ? number.text : value;
-        });
-      });
+      const lone = numbers.find(dataLoneMark), units = new Set();   // (units: the short units read after the numbers, "ms")
+      const max = spec.max || 99;
+      const { cutRows, cutColumns } = this.writeCells(state, spec, matrix, { row, column }, comma, units);
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
-      if (replace && spec.series) {
-        const head = state.rows[0].cells;
-        oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
-        if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
-      }
+      if (replace && spec.series) this.keepSeriesMarks(state, figure, oldLead, oldCompare);
       if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
@@ -145,6 +128,32 @@
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
+    },
+    /** Writes the rows of `matrix` into the grid from `at` ({ row, column }): rows grow as needed, numbers are written plainly (their units go into `units`),
+        the highlight column sets a row's flag. Returns how many rows and columns did not fit ({ cutRows, cutColumns }). */
+    writeCells(state, spec, matrix, { row, column }, comma, units) {
+      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
+      let cutRows = 0, cutColumns = 0;
+      matrix.forEach((line, offset) => {
+        const r = row + offset;
+        if (r >= max) { cutRows++; return; }
+        while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
+        line.forEach((value, step) => {
+          const c = column + step;
+          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
+          if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
+          const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
+          if (number && number.moved) units.add(number.moved);
+          state.rows[r].cells[c] = number ? number.text : value;
+        });
+      });
+      return { cutRows, cutColumns };
+    },
+    /** After a paste that replaced a table of series: the highlighted series (* before its name) and the one compared with stay in their columns. */
+    keepSeriesMarks(state, figure, oldLead, oldCompare) {
+      const head = state.rows[0].cells;
+      oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
+      if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
     },
     /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
     keptNote(state, kept) {

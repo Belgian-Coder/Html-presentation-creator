@@ -6,59 +6,19 @@
     styleSectionHtml(element) {
       // several selected: every field shows their common value, or "mixed" (a change gives all of them the new value)
       const members = this.group.length > 1 ? this.group : [element];
-      const MIXED = '\u0000mixed';
-      const common = (read, list = members) => { const values = list.map(read); return values.every(value => value === values[0]) ? values[0] : MIXED; };
-      const mixedOption = current => (current === MIXED ? '<option value="" selected disabled>' + escapeHtml(ui('editor.mixed')) + '</option>' : '');
-      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
-      const size = common(item => textSizeOf(editorCanvas.sizeHolderOf(item)));   // (a shape's text: its shape's size; in % of its own designed size)
-      const colour = common(item => item.style.color || '');
-      const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
+      const kit = this.styleFieldKit(element, members);
+      const { MIXED, common, mixedOption, option, choice, mixedHint } = kit;
       const align = common(item => item.style.textAlign || '');
       const shapes = members.filter(item => item.matches('.shape'));
-      // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
-      const probe = document.createElement('div');
-      const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
-      // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
-      const computed = members.length === 1 ? getComputedStyle(element) : null;
-      const pixels = value => Math.round(parseFloat(value) || 0);
-      const nowOf = field => this.styleNowOf(computed, field);
-      const choice = (field, label) => {
-        const current = common(item => item.style[field] || '');
-        const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
-        const now = current === '' ? nowOf(field) : '';
-        return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
-          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
-      };
       // a picture, a video or a QR code has no words: no text size, font, colour, alignment … for it (only what it can use)
       const textual = !members.every(item => item.matches('img, video, .image-frame, .video-frame, .qr-code'));
       // a shape without words: its colour (it draws in it) but no text size, alignment or text options
       const wordless = members.every(item => item.matches('.icon-art') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
-      // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box):
-      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
-      const moreTextUsed = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
-        item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
       const shadow = common(item => item.style.getPropertyValue('--element-shadow').trim());
       const opacity = common(item => item.style.getPropertyValue('--element-opacity').trim());
-      const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
-      const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
-      const holder = editorCanvas.sizeHolderOf(element);
-      // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
-      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
-      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
-      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
-      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';   // (the picker starts from the colour it has now)
-      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
-      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
-      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
-      const boxRows = shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
-        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
-        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]);
-      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
       return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
-        (textual && !wordless ? editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>') : '') +
-        (textual ? editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
-          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
-          this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
+        (textual && !wordless ? this.styleSizeHtml(kit, element) : '') +
+        (textual ? this.styleColourHtml(kit, element) : '') +
         (textual && !wordless ? editor.field('editor.align', '<select data-tool-field="textAlign">' + mixedOption(align) + ['', 'left', 'center', 'right'].map(value => option(value, ui('editor.align' + (value || 'default').replace(/^./, c => c.toUpperCase())), align)).join('') + '</select>') : '') +
         editor.field('editor.opacity', '<input type="number" min="5" max="100" step="5" data-slider="5,100,100" data-unit="%" data-tool-field="opacity" value="' + (opacity === MIXED ? '' : opacity ? Math.round(Number(opacity) * 100) : 100) + '"' + mixedHint(opacity === MIXED ? '' : 1) + '>') +
         '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
@@ -67,18 +27,76 @@
         (members.length === 1 && textual && !wordless ? '<div class="editor-buttons"><button data-action="stand-out" aria-pressed="' + element.hasAttribute('data-stand-out') + '" data-ui="editor.standOut" data-ui-title="editor.standOutTooltip"></button></div>' : '') +
         (members.length === 1 && this.canFitText(element) ? '<div class="editor-buttons"><button data-action="fit-text" data-ui="editor.fitText" data-ui-title="editor.fitTextTooltip"></button></div>' +
           '<label class="editor-check"><input type="checkbox" data-tool-field="keepFitting"' + (element.hasAttribute('data-fit-text') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepFitting')) + '</span></label>' : '') +
-        // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box): folded; open when one is used here or when it was opened last
-        (textual && !wordless ? group('text', moreTextUsed, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
-          members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
-          // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
-          members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
-          shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
-        (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
-        (shapes.length ? this.shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) : '') +
+        (textual && !wordless ? this.styleMoreTextHtml(kit, members, shapes) : '') +
+        this.styleBoxHtml(kit, members, shapes) +
+        (shapes.length ? this.shapeStyleHtml(element, members, shapes, kit) : '') +
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
         editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** The helpers the Style section's fields share: the common value of the selected `members` (or MIXED), options, a choice field of STYLE_CHOICES, a grid and a folded group. */
+    styleFieldKit(element, members) {
+      const MIXED = '\u0000mixed';
+      const common = (read, list = members) => { const values = list.map(read); return values.every(value => value === values[0]) ? values[0] : MIXED; };
+      const mixedOption = current => (current === MIXED ? '<option value="" selected disabled>' + escapeHtml(ui('editor.mixed')) + '</option>' : '');
+      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
+      const probe = document.createElement('div');
+      const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
+      // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
+      const computed = members.length === 1 ? getComputedStyle(element) : null;
+      const choice = (field, label) => {
+        const current = common(item => item.style[field] || '');
+        const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
+        const now = current === '' ? this.styleNowOf(computed, field) : '';
+        return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
+          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
+      };
+      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
+      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
+      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
+      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
+      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
+      return { MIXED, common, mixedOption, option, choice, mixedHint, grid, group, computed };
+    },
+    /** The Text size field: in % of the text's own designed size (a size of its own, in px, from Fit the text, is shown as that %). */
+    styleSizeHtml({ MIXED, common, mixedHint, computed }, element) {
+      const pixels = value => Math.round(parseFloat(value) || 0);
+      const size = common(item => textSizeOf(editorCanvas.sizeHolderOf(item)));   // (a shape's text: its shape's size; in % of its own designed size)
+      const holder = editorCanvas.sizeHolderOf(element);
+      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
+      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
+      return editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>');
+    },
+    /** The Colour field: the theme's colours, a colour of its own (the picker starts from the colour it has now), the colours used in the deck and Pick from screen. */
+    styleColourHtml({ MIXED, common, mixedOption, option }, element) {
+      const colour = common(item => item.style.color || '');
+      const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
+      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';
+      return editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
+          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
+        this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '');
+    },
+    /** More text options, folded (font, weight, slant, line height, capitals, text fill, letter spacing, columns, up or down in its box): open when one is used here or was opened last. */
+    styleMoreTextHtml({ common, mixedOption, option, choice, grid, group }, members, shapes) {
+      const used = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
+        item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
+      const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
+      return group('text', used, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
+        members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
+        // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
+        members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
+        shapes.length ? '' : choice('alignContent', 'editor.valign')]));
+    },
+    /** More box options, folded (an edge, room inside, a background); none for a shape, an icon or a framed picture. */
+    styleBoxHtml({ common, mixedOption, option, choice, grid, group }, members, shapes) {
+      if (shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]'))) return '';
+      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
+      const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
+      return group('box', boxUsed, 'editor.moreBoxOptions', grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
+        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
+        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]));
     },
     /** What "As it is" stands for in the Style section's choice `field`, read from the element's `computed` style ("Bold", "1.3", "24 px"); '' without one. */
     styleNowOf(computed, field) {

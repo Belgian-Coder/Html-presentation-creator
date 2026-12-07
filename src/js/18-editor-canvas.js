@@ -205,38 +205,7 @@
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
         document.execCommand('insertText', false, text.slice(0, 2000));
       });
-      canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
-        if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
-        if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
-        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
-        if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
-          event.preventDefault();
-          const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
-          event.target.blur();
-          if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
-          const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
-          const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
-          if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
-          return;
-        }
-        if (event.key === 'Enter' && !event.shiftKey) {
-          event.preventDefault();
-          const point = event.target.closest('li'), text = event.target;
-          event.target.blur();
-          if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!point.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
-          this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
-          return;
-        }
-        const key = event.key.toLowerCase();
-        if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
-          event.preventDefault();
-          if (key === 'b') this.formatSelection('b');
-          if (key === 'i') this.formatSelection('i');
-          if (key === 'u') this.formatSelection('u');
-        }
-      });
+      canvas.addEventListener('keydown', event => this.onTypingKey(event));
       // the format buttons must not take the text selection away when they are pressed
       editorElement.querySelector('.editor-panel-body').addEventListener('mousedown', event => {
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
@@ -251,6 +220,39 @@
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
         if (event.target.matches('[data-keyframe]') && event.target.dataset.key !== 'at') this.onPanelChange(event);
       });
+    },
+    /** A key in a text of the slide: Enter finishes the text (or makes the next point), Shift+Enter a new line, Tab and Backspace act on points, Ctrl+B/I/U format. */
+    onTypingKey(event) {
+      if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
+      if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
+      if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
+      if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
+      if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) { this.removeEmptyPoint(event); return; }
+      if (event.key === 'Enter' && !event.shiftKey) { this.enterInText(event); return; }
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
+        event.preventDefault();
+        this.formatSelection(key);
+      }
+    },
+    /** Backspace in an empty point: it goes, and the cursor is at the end of the point above. */
+    removeEmptyPoint(event) {
+      event.preventDefault();
+      const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
+      event.target.blur();
+      if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
+      const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
+      const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
+      if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
+    },
+    /** Enter in a text: the typing ends; in a point of a list the next point is made (on an empty point the list ends, as in any writing app). */
+    enterInText(event) {
+      event.preventDefault();
+      const point = event.target.closest('li'), text = event.target;
+      event.target.blur();
+      if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
+      if (!point.textContent.trim()) { this.removePoint(point); return; }
+      this.newPointAfter(point, text.tagName);
     },
 
     /* ---- Showing the slide ---- */

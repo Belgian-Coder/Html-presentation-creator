@@ -70,31 +70,14 @@
       editor.nextLabel = null;
       const shared = definition && (hasOwn(ANIMATION_PRESETS, name.replace(/(-\d+)+$/, '')) || editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1);   // (a built-in entrance's name is reused by Animations: a recorded move gets its own)
       if (!definition || shared) {   // its own animation (a shared one stays as it is for the others)
-        let base = animationName((shared ? name : 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
-        let unique = base;
-        for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
-        definitions[unique] = definition ? JSON.parse(JSON.stringify(definition))
-          : { trigger: 'slide', duration: ms, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0 }, { at: 100 }] };
-        name = unique;
+        name = this.giveOwnAnimation(element, definitions, shared ? name : '', definition, ms);
         definition = definitions[name];
-        element.setAttribute('data-animation', name);
-        editorLayers.setSpeed(element, '');
-        editorLayers.setEase(element, '');
-        element.classList.remove('reveal');   // its own animation replaces the rise-in
-        element.style.removeProperty('--order');
-        if (!element.getAttribute('style')) element.removeAttribute('style');
       }
       // keyframes in ms from the slide's start, every value filled in (a missing one would jump to its default)
       const delay = Math.max(0, Number(definition.delay) || 0), duration = Math.max(1, Number(definition.duration) || 800);
       const used = KEYFRAME_FIELDS.filter(key => key !== 'at' && (key in change || sortedKeyframes(definition).some(frame => frame[key] !== undefined && frame[key] !== '')));
       let keys = sortedKeyframes(definition).map(frame => Object.assign({}, frame, { time: delay + frame.at / 100 * duration }));
-      const valueAt = (key, time) => {
-        const known = keys.filter(frame => frame[key] !== undefined && frame[key] !== '').map(frame => ({ time: frame.time, value: Number(frame[key]) }));
-        if (!known.length) return KEYFRAME_DEFAULTS[key];
-        if (time <= known[0].time) return known[0].value;
-        for (let i = 1; i < known.length; i++) if (time <= known[i].time) return known[i - 1].value + (known[i].value - known[i - 1].value) * (time - known[i - 1].time) / Math.max(1, known[i].time - known[i - 1].time);
-        return known[known.length - 1].value;
-      };
+      const valueAt = (key, time) => this.keyValueAt(keys, key, time);
       keys.forEach(frame => used.forEach(key => { if (frame[key] === undefined || frame[key] === '') frame[key] = valueAt(key, frame.time); }));
       let target = keys.find(frame => Math.abs(frame.time - ms) < 20);
       if (!target) {
@@ -104,20 +87,44 @@
       // the values at that moment: as shown on the slide (with the animation's easing), else worked out from the keyframes
       used.forEach(key => { target[key] = current && definition.keyframes && key in current ? current[key] : (target[key] !== undefined && target[key] !== '' ? target[key] : valueAt(key, ms)); });
       Object.keys(change).forEach(key => { target[key] = Math.round((Number(target[key]) || 0) + change[key]); });
+      Object.assign(definition, this.keyframesFromTimes(keys));
+      editor.saveAnimations(definitions);
+      editorCanvas.writeBack();
+      editor.renderAll();
+    },
+    /** A recorded move's own animation for `element`: a copy of the shared one `sharedName` (or a new one of `ms`), named after the element; its speed, ease and rise-in go. Returns the name. */
+    giveOwnAnimation(element, definitions, sharedName, definition, ms) {
+      const base = animationName((sharedName || 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
+      let unique = base;
+      for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
+      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition))
+        : { trigger: 'slide', duration: ms, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0 }, { at: 100 }] };
+      element.setAttribute('data-animation', unique);
+      editorLayers.setSpeed(element, '');
+      editorLayers.setEase(element, '');
+      element.classList.remove('reveal');   // its own animation replaces the rise-in
+      element.style.removeProperty('--order');
+      if (!element.getAttribute('style')) element.removeAttribute('style');
+      return unique;
+    },
+    /** The value of `key` at `time` (ms) among keyframes with times: in a straight line between the two around it, the nearest outside them, the default when none has it. */
+    keyValueAt(keys, key, time) {
+      const known = keys.filter(frame => frame[key] !== undefined && frame[key] !== '').map(frame => ({ time: frame.time, value: Number(frame[key]) }));
+      if (!known.length) return KEYFRAME_DEFAULTS[key];
+      if (time <= known[0].time) return known[0].value;
+      for (let i = 1; i < known.length; i++) if (time <= known[i].time) return known[i - 1].value + (known[i].value - known[i - 1].value) * (time - known[i - 1].time) / Math.max(1, known[i].time - known[i - 1].time);
+      return known[known.length - 1].value;
+    },
+    /** Keyframes with times in ms (sorted here) as an animation: { delay, duration, keyframes (at in %) }; two at the same moment keep the later one. */
+    keyframesFromTimes(keys) {
       keys.sort((a, b) => a.time - b.time);
       const start = keys[0].time, end = keys[keys.length - 1].time, length = Math.max(1, end - start);
-      definition.delay = Math.round(start);
-      definition.duration = Math.round(length);
-      definition.keyframes = keys.map(frame => {
+      const keyframes = keys.map(frame => {
         const copy = Object.assign({}, frame, { at: Math.round((frame.time - start) / length * 1000) / 10 });
         delete copy.time;
         return copy;
       });
-      // two keyframes at the same moment (e.g. 0 and 0): keep the later one
-      definition.keyframes = definition.keyframes.filter((frame, index, list) => index === list.length - 1 || list[index + 1].at !== frame.at);
-      editor.saveAnimations(definitions);
-      editorCanvas.writeBack();
-      editor.renderAll();
+      return { delay: Math.round(start), duration: Math.round(length), keyframes: keyframes.filter((frame, index, list) => index === list.length - 1 || list[index + 1].at !== frame.at) };
     },
 
     /* ======== EASING WINDOW ======== */

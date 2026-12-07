@@ -17,12 +17,7 @@
       const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
       const shapes = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
       const crop = Object.assign({ shapes }, this.cropStartOf(box, natural, viewBoxSides(image), shapes));   // the picture and the frame in slide pixels; the frame stays inside the picture
-      const layer = document.createElement('div');
-      layer.className = 'crop-layer';
-      layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
-        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
-      const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
-      picElement.src = own.whole;
+      const layer = this.makeCropLayer(own.whole), frameElement = layer.querySelector('.crop-frame');
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
       bar.innerHTML = this.cropBarHtml(shapes);
@@ -45,28 +40,9 @@
         this.writeCrop(image, whole ? null : rect, natural, boxShape);
       };
       const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
-      const onKey = event => {
-        if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
-        event.preventDefault(); event.stopPropagation();
-        if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
-        if (event.key === 'Escape') { end(); return; }
-        if (event.key === 'Enter') { finish(false); return; }
-        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
-        if (!step) return;
-        crop.pic.x += step[0] * (event.shiftKey ? 20 : 4); crop.pic.y += step[1] * (event.shiftKey ? 20 : 4);
-        this.keepCropFrame(crop); crop.draw();
-      };
+      const onKey = event => this.onCropKey(event, crop, bar, frameElement, end, finish);
       layer.addEventListener('pointerdown', event => this.dragCrop(event, crop, layer, stageElement));
-      bar.addEventListener('click', event => {
-        const button = event.target.closest('[data-crop], [data-shape]');
-        if (!button) return;
-        if (button.dataset.crop === 'cancel') { end(); return; }
-        if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
-        crop.shape = shapes[button.dataset.shape];
-        if (crop.shape[1]) crop.frame = this.cropRefit(crop.frame, this.cropRoom(crop.pic), crop.shape[1]);
-        crop.draw();
-        frameElement.focus();
-      });
+      bar.addEventListener('click', event => this.onCropBarClick(event, crop, frameElement, end, finish));
       image.classList.add('is-cropping');   // (the picture itself hides while its whole shows; end puts it back before anything is written)
       stageElement.classList.add('is-cropping');
       editor.element.classList.add('is-cropping');
@@ -79,6 +55,38 @@
       crop.draw();
       frameElement.focus();
       announce(ui('editor.cropNote'));
+    },
+    /** The crop layer over the slide: the whole picture (`source`) and the frame with its eight edges. */
+    makeCropLayer(source) {
+      const layer = document.createElement('div');
+      layer.className = 'crop-layer';
+      layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
+      layer.querySelector('.crop-pic').src = source;
+      return layer;
+    },
+    /** A key in crop mode: Tab goes from the frame into the bar, Esc cancels, Enter crops, the arrows move the picture (Shift: further). */
+    onCropKey(event, crop, bar, frameElement, end, finish) {
+      if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
+      if (event.key === 'Escape') { end(); return; }
+      if (event.key === 'Enter') { finish(false); return; }
+      const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
+      if (!step) return;
+      crop.pic.x += step[0] * (event.shiftKey ? 20 : 4); crop.pic.y += step[1] * (event.shiftKey ? 20 : 4);
+      this.keepCropFrame(crop); crop.draw();
+    },
+    /** A button of the crop bar: Cancel, Whole picture, Crop, or a shape (the frame takes that shape). */
+    onCropBarClick(event, crop, frameElement, end, finish) {
+      const button = event.target.closest('[data-crop], [data-shape]');
+      if (!button) return;
+      if (button.dataset.crop === 'cancel') { end(); return; }
+      if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
+      crop.shape = crop.shapes[button.dataset.shape];
+      if (crop.shape[1]) crop.frame = this.cropRefit(crop.frame, this.cropRoom(crop.pic), crop.shape[1]);
+      crop.draw();
+      frameElement.focus();
     },
     /** Where crop mode starts: no crop yet, the picture covers the box and the frame is the box; a crop or zoom already there
         (`sides`, top right bottom left in %) shows that part, in the shape it has. Returns { shape, frame, pic } in slide pixels. */

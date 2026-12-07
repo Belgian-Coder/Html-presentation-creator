@@ -422,15 +422,7 @@
     setUpSlideList(list, axis = 'y', openMenu = null) {
       const along = this.slideListAxis(axis), { across, point, start, end, slideItem } = along;
       let hold = null, skipClick = false;
-      const clear = () => {
-        if (!hold) return;
-        clearTimeout(hold.timer);
-        clearInterval(hold.scroller);
-        hold.item.classList.remove('is-lifted');
-        hold.item.style.transform = '';
-        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
-        hold = null;
-      };
+      const clear = () => { if (hold) { this.releaseHold(list, hold); hold = null; } };
       list.addEventListener('pointerdown', event => {
         const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
@@ -440,8 +432,7 @@
           if (hold !== current) return;
           current.lifted = true;
           current.from = current.pos;
-          item.classList.add('is-lifted');
-          if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
+          this.liftSlide(item);
         }, this.holdMs);
       });
       list.addEventListener('pointermove', event => {
@@ -452,17 +443,10 @@
         const box = list.getBoundingClientRect(), edge = 56;
         hold.pos = point(event);
         // near an edge the list scrolls along, the faster the closer, while the finger stays there (a timer, not only on moves)
-        hold.speed = hold.pos < start(box) + edge ? -Math.ceil((start(box) + edge - hold.pos) / 4) : hold.pos > end(box) - edge ? Math.ceil((hold.pos - end(box) + edge) / 4) : 0;
+        hold.speed = this.edgeScrollSpeed(hold.pos, start(box), end(box), edge);
         if (hold.speed && !hold.scroller) {
           const current = hold;
-          current.scroller = setInterval(() => {
-            if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
-            list[side] += current.speed;
-            current.scrolled += list[side] - was;
-            follow(current);
-            markDrop(current);
-          }, 30);
+          this.scrollListWhileHeld(list, current, across, () => hold === current, () => { follow(current); markDrop(current); });
         }
         follow(hold);
         markDrop(hold);
@@ -489,5 +473,34 @@
         if (this.compact && this.isFolded('left') && event.target.closest('li[data-index]') && !(event.ctrlKey || event.metaKey || event.shiftKey)) setTimeout(() => this.closeDock('left'), 120);   // a slide picked on a phone: the drawer goes, the slide shows
       }, true);
       list.addEventListener('dragstart', event => { if (this.on) event.preventDefault(); }, true);   // (a finger reorders with a hold, not the browser's drag)
+    },
+    /** A held slide of the list is lifted: it shows lifted, and the phone gives a short buzz. */
+    liftSlide(item) {
+      item.classList.add('is-lifted');
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
+    },
+    /** A hold on the slide list ends: its timers stop, the slide drops back and the drop marks go. */
+    releaseHold(list, hold) {
+      clearTimeout(hold.timer);
+      clearInterval(hold.scroller);
+      hold.item.classList.remove('is-lifted');
+      hold.item.style.transform = '';
+      list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
+    },
+    /** How fast a list scrolls under a finger at `pos` (between `low` and `high`): within `edge` of an end, the faster the closer (minus: back); 0 elsewhere. */
+    edgeScrollSpeed(pos, low, high, edge) {
+      if (pos < low + edge) return -Math.ceil((low + edge - pos) / 4);
+      if (pos > high - edge) return Math.ceil((pos - high + edge) / 4);
+      return 0;
+    },
+    /** Scrolls `list` by `current.speed` every 30 ms while the hold is live and has a speed; `step` runs after each scroll. */
+    scrollListWhileHeld(list, current, across, isLive, step) {
+      current.scroller = setInterval(() => {
+        if (!isLive() || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
+        const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
+        list[side] += current.speed;
+        current.scrolled += list[side] - was;
+        step();
+      }, 30);
     },
   };
