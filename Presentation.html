@@ -5248,6 +5248,36 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .mic-picker.is-compact { margin: 0; gap: 2px; }
 .mic-picker.is-compact .mic-choice > span { font-size: .85rem; color: var(--color-text-muted); }
 .mic-picker.is-compact .mic-note { max-width: 26rem; }
+/* ==== Transcripts (Settings › Live captions › Transcripts…, the presenter view's transcript row, the editor's Transcripts command) ==== */
+.transcripts-dialog { box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 20px 60px rgb(0 0 0 / .45); font-family: var(--font-body); }
+.transcripts-dialog[open] { display: flex; flex-direction: column; }
+.transcripts-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.transcripts-dialog header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 4px; }
+.transcripts-dialog h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
+.transcripts-dialog button, .transcripts-dialog select, .transcripts-dialog input, .transcripts-dialog textarea { font: inherit; color: inherit; }
+.transcripts-dialog button, .transcripts-dialog select { min-height: 32px; padding: 3px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: transparent; cursor: pointer; }
+.transcripts-dialog button:hover:not(:disabled) { border-color: var(--color-accent); }
+.transcripts-dialog button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent, #fff); font-weight: 600; }
+.transcripts-dialog :is(button, select, input, textarea):focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.transcripts-dialog .tx-close { min-width: 36px; font-size: 1.3rem; line-height: 1; }
+.transcripts-dialog .tx-privacy, .transcripts-dialog .tx-status { margin: 0 16px; font-size: .85rem; opacity: .8; }
+.transcripts-dialog .tx-bar, .transcripts-dialog .tx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
+.transcripts-dialog .tx-editor { display: contents; }
+.transcripts-dialog .tx-search { flex: 1 1 160px; min-height: 32px; padding: 3px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: transparent; }
+.transcripts-dialog .tx-delete { margin-left: auto; }
+.transcripts-dialog .tx-lines { flex: 1; min-height: 120px; overflow: auto; margin: 6px 0 0; padding: 0 16px 16px; list-style: none; }
+.transcripts-dialog .tx-slide { margin: 12px 0 4px; font-weight: 700; font-size: .9rem; color: var(--color-accent-text, var(--color-accent)); }
+.transcripts-dialog .tx-line { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; align-items: start; margin: 2px 0; }
+.transcripts-dialog .tx-time { padding-top: 5px; font-variant-numeric: tabular-nums; font-size: .85rem; opacity: .75; }
+.transcripts-dialog textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; resize: vertical; line-height: 1.4; }
+.transcripts-dialog textarea:hover, .transcripts-dialog textarea:focus { border-color: var(--color-line); }
+.transcript-row { flex-wrap: wrap; }
+/* the presenter view: a red dot while the microphone listens (also when the captions are hidden) */
+.presenter-transcript-row .transcript-mic { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: 0; font-size: .85rem; }
+.presenter-transcript-row .transcript-mic i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line); flex: none; }
+.presenter-transcript-row .transcript-mic.is-on i { background: #e5484d; box-shadow: 0 0 0 3px rgb(229 72 77 / .3); animation: transcript-mic 1.6s ease-in-out infinite; }
+@keyframes transcript-mic { 50% { box-shadow: 0 0 0 6px rgb(229 72 77 / .1); } }
+@media (prefers-reduced-motion: reduce) { .presenter-transcript-row .transcript-mic.is-on i { animation: none; } }
 /* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
 .theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
@@ -10785,6 +10815,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
         </div>
+        <div class="settings-actions transcript-row">
+          <label class="check-field"><input type="checkbox" id="captionsShow"><span><b data-ui="settings.captionsShow"></b><small data-ui="settings.captionsShowHint"></small></span></label>
+          <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
+          <button type="button" id="btnTranscripts" data-ui="subs.open"></button>
+        </div>
         <details class="settings-fold">
           <summary data-ui="settings.captionsMore"></summary>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
@@ -11527,6 +11562,55 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsNoFillers": "Hide um and uh",
   "settings.captionsNoFillersHint": "Hesitations such as um, uh, euh and ehm are left out of the captions and their translations. The Presenter Coach still counts them.",
   "settings.captionsTranslatedOnly": "Show only the translation",
+  "settings.captionsShow": "Show captions on the slide",
+  "settings.captionsShowHint": "Off: your words are still heard, translated and kept, but nothing shows.",
+  "settings.transcriptKeep": "Keep a transcript",
+  "settings.transcriptKeepHint": "Every line you say is kept with its time, slide and translations, in this browser only. Listening starts with the talk. Reuse it as subtitles.",
+  "subs.open": "Transcripts…",
+  "subs.title": "Transcripts",
+  "subs.close": "Close",
+  "subs.privacy": "Kept in this browser only. This page sends nothing anywhere.",
+  "subs.empty": "No transcript yet. Turn on Keep a transcript in Settings, then present.",
+  "subs.session": "Transcript",
+  "subs.sessionItem": "{date}, {length}, {count} lines",
+  "subs.unfinished": "unfinished",
+  "subs.inFile": "in the file",
+  "subs.language": "Language",
+  "subs.original": "{language} (spoken)",
+  "subs.search": "Search the transcript",
+  "subs.export": "Export subtitles…",
+  "subs.exportHint": "Saves every language as .vtt and .srt in one zip file",
+  "subs.format": "Format",
+  "subs.formatText": "Plain text (.txt)",
+  "subs.saveOne": "Save this language",
+  "subs.delete": "Delete",
+  "subs.confirmDelete": "Delete this transcript from this browser?",
+  "subs.status": "{shown} of {count} lines",
+  "subs.saved": "Subtitles saved: {name}",
+  "subs.nothing": "This transcript has no lines yet.",
+  "subs.lineLabel": "Line at {time}",
+  "subs.rowLabel": "Transcript",
+  "subs.listening": "Microphone on · captions hidden",
+  "subs.listeningShown": "Microphone on",
+  "subs.lines": "{count} lines kept",
+  "subs.ended": "The talk is over. Its transcript has {count} lines.",
+  "subs.resumed": "The transcript goes on where it stopped.",
+  "subs.takeFound": "Your transcript gives this take subtitles ({languages}).",
+  "subs.takeSave": "Save subtitles",
+  "editor.subsKeep": "Keep in the file",
+  "editor.subsUnkeep": "Remove from the file",
+  "editor.subsKept": "The transcript is kept in the file. Copies for the audience leave it out.",
+  "editor.subsUnkept": "The transcript is out of the file. This browser still has it.",
+  "editor.subsHistoryKeep": "Keep the transcript in the file",
+  "editor.subsHistoryUnkeep": "Remove the transcript from the file",
+  "editor.subsNarration": "Captions for the narration",
+  "editor.subsNarrationDone": "{count} narrated slides got captions from the transcript. Check their timing in Slide › Narration.",
+  "editor.subsNarrationNone": "No narrated slide without captions has words in this transcript.",
+  "editor.subsHistoryNarration": "Narration captions from the transcript",
+  "cmd.exportTranscript": "Export subtitles…",
+  "cmd.exportTranscriptHint": "Every language of the latest transcript as .vtt and .srt in one zip",
+  "cmd.transcripts": "Transcripts…",
+  "share.privTranscripts": "your kept transcripts",
   "settings.captionsTranslatedOnlyHint": "The spoken words are hidden; the translated lines stay. Turn on a language above first.",
   "settings.voiceNext": "Say a phrase for Next",
   "settings.voiceNextHint": "Needs the microphone: works while live captions are on. Say the phrase, then pause; it goes one click on, at most once every few seconds. Off by default.",
@@ -16822,6 +16906,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillers": "Eh en ehm verbergen",
 "settings.captionsNoFillersHint": "Aarzelingen zoals eh, ehm, uh en euh blijven uit de ondertitels en hun vertalingen. De coach telt ze nog bij het oefenen.",
 "settings.captionsTranslatedOnly": "Alleen de vertaling tonen",
+"settings.captionsShow": "Ondertitels op de dia tonen",
+"settings.captionsShowHint": "Uit: je woorden worden nog gehoord, vertaald en bewaard, maar er verschijnt niets.",
+"settings.transcriptKeep": "Een transcript bijhouden",
+"settings.transcriptKeepHint": "Elke zin die je zegt wordt bewaard met de tijd, de dia en de vertalingen, alleen in deze browser. Het luisteren begint met de presentatie. Gebruik het later als ondertitels.",
+"subs.open": "Transcripten…",
+"subs.title": "Transcripten",
+"subs.close": "Sluiten",
+"subs.privacy": "Alleen in deze browser bewaard. Deze pagina verstuurt niets.",
+"subs.empty": "Nog geen transcript. Zet Een transcript bijhouden aan in Instellingen en presenteer dan.",
+"subs.session": "Transcript",
+"subs.sessionItem": "{date}, {length}, {count} zinnen",
+"subs.unfinished": "onvoltooid",
+"subs.inFile": "in het bestand",
+"subs.language": "Taal",
+"subs.original": "{language} (gesproken)",
+"subs.search": "Zoeken in het transcript",
+"subs.export": "Ondertitels exporteren…",
+"subs.exportHint": "Bewaart elke taal als .vtt en .srt in één zipbestand",
+"subs.format": "Formaat",
+"subs.formatText": "Platte tekst (.txt)",
+"subs.saveOne": "Deze taal bewaren",
+"subs.delete": "Verwijderen",
+"subs.confirmDelete": "Dit transcript uit deze browser verwijderen?",
+"subs.status": "{shown} van {count} zinnen",
+"subs.saved": "Ondertitels bewaard: {name}",
+"subs.nothing": "Dit transcript heeft nog geen zinnen.",
+"subs.lineLabel": "Zin op {time}",
+"subs.rowLabel": "Transcript",
+"subs.listening": "Microfoon aan · ondertitels verborgen",
+"subs.listeningShown": "Microfoon aan",
+"subs.lines": "{count} zinnen bewaard",
+"subs.ended": "De presentatie is voorbij. Het transcript heeft {count} zinnen.",
+"subs.resumed": "Het transcript gaat verder waar het stopte.",
+"subs.takeFound": "Je transcript geeft deze opname ondertitels ({languages}).",
+"subs.takeSave": "Ondertitels bewaren",
 "settings.captionsTranslatedOnlyHint": "De gesproken woorden verdwijnen; de vertaalde regels blijven. Zet hierboven eerst een taal aan.",
 "settings.voiceNext": "Zeg een zin voor Volgende",
 "settings.voiceNextHint": "Gebruikt de microfoon: werkt terwijl live ondertitels aan staan. Zeg de zin en pauzeer even; dan gaat het één klik verder, hoogstens eens per paar seconden. Standaard uit.",
@@ -18432,6 +18551,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillers": "Masquer les euh",
 "settings.captionsNoFillersHint": "Les hésitations comme euh, eh, ehm et hmm sont retirées des sous-titres et de leurs traductions. Le coach les compte toujours pendant les répétitions.",
 "settings.captionsTranslatedOnly": "Afficher seulement la traduction",
+"settings.captionsShow": "Afficher les sous-titres sur la diapositive",
+"settings.captionsShowHint": "Désactivé : vos mots sont toujours entendus, traduits et conservés, mais rien ne s’affiche.",
+"settings.transcriptKeep": "Conserver une transcription",
+"settings.transcriptKeepHint": "Chaque phrase que vous dites est conservée avec son heure, sa diapositive et ses traductions, uniquement dans ce navigateur. L’écoute commence avec la présentation. Réutilisez-la comme sous-titres.",
+"subs.open": "Transcriptions…",
+"subs.title": "Transcriptions",
+"subs.close": "Fermer",
+"subs.privacy": "Conservé uniquement dans ce navigateur. Cette page n’envoie rien.",
+"subs.empty": "Pas encore de transcription. Activez Conserver une transcription dans les Paramètres, puis présentez.",
+"subs.session": "Transcription",
+"subs.sessionItem": "{date}, {length}, {count} lignes",
+"subs.unfinished": "inachevée",
+"subs.inFile": "dans le fichier",
+"subs.language": "Langue",
+"subs.original": "{language} (parlée)",
+"subs.search": "Rechercher dans la transcription",
+"subs.export": "Exporter les sous-titres…",
+"subs.exportHint": "Enregistre chaque langue en .vtt et .srt dans un seul fichier zip",
+"subs.format": "Format",
+"subs.formatText": "Texte brut (.txt)",
+"subs.saveOne": "Enregistrer cette langue",
+"subs.delete": "Supprimer",
+"subs.confirmDelete": "Supprimer cette transcription de ce navigateur ?",
+"subs.status": "{shown} lignes sur {count}",
+"subs.saved": "Sous-titres enregistrés : {name}",
+"subs.nothing": "Cette transcription n’a pas encore de lignes.",
+"subs.lineLabel": "Ligne à {time}",
+"subs.rowLabel": "Transcription",
+"subs.listening": "Micro activé · sous-titres masqués",
+"subs.listeningShown": "Micro activé",
+"subs.lines": "{count} lignes conservées",
+"subs.ended": "La présentation est terminée. Sa transcription compte {count} lignes.",
+"subs.resumed": "La transcription reprend là où elle s’était arrêtée.",
+"subs.takeFound": "Votre transcription donne des sous-titres à cette prise ({languages}).",
+"subs.takeSave": "Enregistrer les sous-titres",
 "settings.captionsTranslatedOnlyHint": "Les mots prononcés sont masqués ; les lignes traduites restent. Activez d’abord une langue ci-dessus.",
 "settings.voiceNext": "Dire une phrase pour Suivant",
 "settings.voiceNextHint": "Utilise le micro : fonctionne pendant les sous-titres en direct. Dites la phrase, puis marquez une pause ; la présentation avance d’un clic, au plus une fois toutes les quelques secondes. Désactivé par défaut.",
@@ -33435,6 +33589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     open() {
       if (this.element || state.currentIndex < 0) return;
       this.talkMs = presenterTimer.elapsedMs();
+      transcriptKeeper.talkEnded();   // (a transcript was kept: Export subtitles… is offered)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
       const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
@@ -35004,6 +35159,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
       if (clock.pace) paceTracker.restore(clock.pace);   // (the plan keeps its start slide, so the time left does not jump)
+      if (!clock.paused && !clock.waiting) transcriptKeeper.talkStarted();   // (a reload mid-talk: the transcript goes on)
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
@@ -35018,6 +35174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.paused = true;
       }
       logPresenterEvent('timer', this.paused ? 'pause' : 'resume');   // (the presenter view's log)
+      if (!this.paused) transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
     /** Sets the timer back to zero and starts a new run. */
@@ -35037,6 +35194,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.startedAt = Date.now();
       paceTracker.reset(index);   // the opening slide is not timed, so the plan starts at this slide
       logPresenterEvent('timer', 'resume');   // (the presenter view's log)
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
     /** Pause button text and timer colour. */
@@ -35257,6 +35415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen during the run)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -37762,6 +37921,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     extraWindows.setUpPanel(panel);   // the message to the speaker
     broadcastOverlay.setUpPanel(panel);   // the overlay's row
     captionControls.setUpPanel(panel);   // the live captions' row
+    transcriptKeeper.setUpPanel(panel);   // the transcript's row: the microphone mark, Transcripts…, Export subtitles… (16-transcript-keeper)
     presenterLog.setUp(panel);
     breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
@@ -43942,6 +44102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      block (or, 'empty', clears a text block), 'remove' takes out the elements of a selector, 'texts' drops the interface texts whose key starts with one of the prefixes. */
   const COPY_POLICY = [
     ['view slidesOnly noPresenter preview new', 'attr', 'data-rehearsal-audio'],   // (the author's own voice recordings)
+    ['view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'],   // (the talk's kept transcripts: the speaker's words, like the notes)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
     ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
@@ -44246,6 +44407,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsPlace').addEventListener('change', event => { liveCaptions.save({ place: event.target.value }); liveCaptions.resend(); });
       byId('captionsNoFillers').addEventListener('change', event => liveCaptions.save({ noFillers: event.target.checked }));   // (the next words heard leave out um and euh)   // (top or bottom of the slide; the slide keeps its size)
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
+      transcriptKeeper.wireSettings();   // Show captions on the slide, Keep a transcript, Transcripts… (16-transcript-keeper)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
       byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));
     },
@@ -44683,6 +44845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
+      transcriptKeeper.renderSettings();   // (Show captions on the slide, Keep a transcript)
     },
     /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {
@@ -47576,7 +47739,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }
       else {
         if (next.notice) this.notify(next.notice);
-        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); }
+        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
         else if (next.restart) this.listen();
         else if (next.mode === 'none') this.quiet();
         clearTimeout(this.retryTimer);
@@ -47603,12 +47766,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
+      if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
+      if (this.on) return;
       this.on = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
+      transcriptKeeper.listening(true);   // (Keep a transcript: 16-transcript-keeper)
       this.newLine();
       this.watchConnection();
       captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
-      if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
@@ -47617,6 +47782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Stops the live captions and lets the microphone go. */
     stop() {
       this.on = false;
+      transcriptKeeper.listening(false);   // (the line being heard is kept first)
       this.feed({ type: 'stop' });
       this.quiet();
       this.dropMicrophone();
@@ -47683,6 +47849,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         captionTranslation.request(line);   // (the whole line, again as it grows: its translation follows at once)
         rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
         voiceFollow.heard(added, interim);   // (the note line said lights up; the spoken Next: 16-voice-follow)
+        transcriptKeeper.heard(added, interim);   // (Keep a transcript: the line grows)
         this.show(line);
       };
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
@@ -47696,7 +47863,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    newLine() { transcriptKeeper.cut(); this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
@@ -47712,11 +47879,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const age = performance.now() - (pair ? pair.at : this.lineAt || performance.now());
       const view = captionView({ text, pair, targets: captionTranslation.ready().length, only, age, waitMs: CONFIG.captions.pairWaitMs, behind: !!pair && this.shownAt > pair.at });
       this.shownAt = !text ? 0 : view.text === text ? this.heardAt : pair && view.text === pair.source ? pair.at : this.shownAt;
+      if (!transcriptKeeper.shown()) { this.clear(); return; }   // (Show captions on the slide is off: heard, translated and kept, never shown)
       const caption = { text: mergeCaptionWords('', view.text, showWords), lang, lines: view.lines.map(line => ({ lang: line.lang, text: mergeCaptionWords('', line.text, showWords) })), only, listening: view.listening, place: this.placeChoice() };
+      this.cleared = false;
       this.display(caption);
       sendToPeer('caption', caption);
       clearTimeout(this.viewTimer);
       if (text && view.text !== text && only !== 'translated') this.viewTimer = setTimeout(() => this.resend(), Math.max(30, CONFIG.captions.pairWaitMs - age + 10));   // (the newest words wait for their translation, at most pairWaitMs)
+    },
+    /** Takes the captions off the slide here and in the other windows (once: then nothing more is sent). */
+    clear() {
+      clearTimeout(this.viewTimer);
+      if (this.cleared) return;
+      this.cleared = true;
+      this.display(null);
+      sendToPeer('caption', {});
     },
     /** The words again with new translations (a translation arrived after them). */
     resend() { if (this.on && this.shown) this.show(this.shown); },
@@ -47993,6 +48170,594 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       download.hidden = !label;
       download.textContent = label;
       download.disabled = liveCaptions.machine.local === 'downloading';
+    },
+  };
+  /* ---- Keep a transcript: the pure parts (transcriptKeeper, 16-transcript-keeper, uses them) ----
+     A transcript line is { start, end (ms from the talk's start), name (the slide), step (its click), text, tr: { code: text } }.
+     Subtitles follow the usual rules: at most two lines of about 42 characters on screen, a cue at least 0.8 s, never two cues at once. */
+  const SUBTITLE_RULES = { lineChars: 42, lines: 2, minMs: 800, charMs: 55, mergeGapMs: 1200, mergeWords: 2 };
+
+  /** "00:01:02.500" (WebVTT) or "00:01:02,500" (SRT, `comma`) for a time in ms; hours always shown. */
+  function subtitleTime(ms, comma) {
+    const total = Math.max(0, Math.round(Number(ms) || 0)), two = number => String(number).padStart(2, '0');
+    return two(Math.floor(total / 3600000)) + ':' + two(Math.floor(total / 60000) % 60) + ':' + two(Math.floor(total / 1000) % 60) + (comma ? ',' : '.') + String(total % 1000).padStart(3, '0');
+  }
+
+  /** "1:02" or "1:02:03" for a time in ms (the Transcripts list). */
+  function transcriptClock(ms) {
+    const seconds = Math.max(0, Math.floor((Number(ms) || 0) / 1000)), two = number => String(number).padStart(2, '0');
+    const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60;
+    return (hours ? hours + ':' + two(minutes) : String(minutes)) + ':' + two(seconds % 60);
+  }
+
+  /** The words of a text on lines of at most `max` characters (a longer word keeps a line of its own). */
+  function subtitleWrap(text, max = SUBTITLE_RULES.lineChars) {
+    const lines = [];
+    String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).forEach(word => {
+      const last = lines.length ? lines[lines.length - 1] : null;
+      if (last !== null && (last + ' ' + word).length <= max) lines[lines.length - 1] = last + ' ' + word;
+      else lines.push(word);
+    });
+    return lines;
+  }
+
+  /** Transcript lines cleaned for use: sorted by start, empty ones out, end after start, and a very short line (at most mergeWords words, soon after the one before, same slide) joined to the one before. */
+  function mergeTranscriptLines(lines, rules = SUBTITLE_RULES) {
+    const out = [];
+    (Array.isArray(lines) ? lines : []).filter(line => line && String(line.text || '').trim()).map(line => Object.assign({}, line, { start: Math.max(0, Number(line.start) || 0), text: String(line.text).replace(/\s+/g, ' ').trim(), tr: Object.assign({}, line.tr || {}) }))
+      .sort((first, second) => first.start - second.start).forEach(line => {
+        line.end = Math.max(Number(line.end) || 0, line.start + rules.minMs);
+        const before = out[out.length - 1];
+        if (before && before.name === line.name && line.text.split(' ').length <= rules.mergeWords && line.start - before.end <= rules.mergeGapMs) {
+          before.text += ' ' + line.text;
+          before.end = Math.max(before.end, line.end);
+          Object.keys(Object.assign({}, before.tr, line.tr)).forEach(code => { before.tr[code] = ((before.tr[code] || '') + ' ' + (line.tr[code] || '')).trim(); });
+          return;
+        }
+        out.push(line);
+      });
+    return out;
+  }
+
+  /** The text of a line in a language: the original ('' or the spoken language `original`), else its translation ('' when it has none). */
+  function transcriptTextIn(line, code, original) {
+    return !code || code === original ? String(line.text || '') : String((line.tr && line.tr[code]) || '');
+  }
+
+  /** Subtitle cues [{ start, end, text (one or two lines joined by \n) }] from transcript lines in a language: a long line is split into cues of
+      at most `rules.lines` lines, its time shared by their length; cues never overlap and last at least minMs where there is room. */
+  function subtitleCues(lines, code, original, rules = SUBTITLE_RULES) {
+    const cues = [];
+    mergeTranscriptLines(lines, rules).forEach(line => {
+      const wrapped = subtitleWrap(transcriptTextIn(line, code, original), rules.lineChars);
+      if (!wrapped.length) return;
+      const groups = [];
+      for (let at = 0; at < wrapped.length; at += rules.lines) groups.push(wrapped.slice(at, at + rules.lines).join('\n'));
+      const span = Math.max(line.end - line.start, rules.minMs * groups.length, wrapped.join(' ').length * rules.charMs / 2), total = groups.reduce((sum, group) => sum + group.length, 0);
+      let at = line.start;
+      groups.forEach(group => {
+        const length = span * group.length / total;
+        cues.push({ start: Math.round(at), end: Math.round(at + length), text: group });
+        at += length;
+      });
+    });
+    cues.forEach((cue, index) => {
+      const next = cues[index + 1];
+      if (next && cue.end > next.start) cue.end = Math.max(cue.start + 1, next.start);   // (never two cues on screen at once)
+    });
+    return cues.filter(cue => cue.end > cue.start);
+  }
+
+  /** A WebVTT file of cues (its words escaped: & < >); `lang` goes in the header line. */
+  function subtitleVtt(cues, lang) {
+    const escape = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/-->/g, '--&gt;');
+    return 'WEBVTT' + (lang ? ' - ' + String(lang).replace(/[\r\n]|-->/g, '') : '') + '\n\n' + cues.map((cue, index) => (index + 1) + '\n' + subtitleTime(cue.start) + ' --> ' + subtitleTime(cue.end) + '\n' + escape(cue.text)).join('\n\n') + (cues.length ? '\n' : '');
+  }
+
+  /** A SubRip (.srt) file of cues: numbered, comma times, CRLF line ends; angle brackets become ‹ › (SRT has no escape and players read <i> as a tag). */
+  function subtitleSrt(cues) {
+    return cues.map((cue, index) => (index + 1) + '\r\n' + subtitleTime(cue.start, true) + ' --> ' + subtitleTime(cue.end, true) + '\r\n' + String(cue.text).replace(/</g, '‹').replace(/>/g, '›').replace(/\n/g, '\r\n')).join('\r\n\r\n') + (cues.length ? '\r\n' : '');
+  }
+
+  /** A plain text transcript: a heading for each slide (its title from `titleOf(name)`), then "[1:02] words" lines. */
+  function transcriptPlainText(lines, code, original, titleOf) {
+    let slide = null;
+    const out = [];
+    mergeTranscriptLines(lines).forEach(line => {
+      const text = transcriptTextIn(line, code, original);
+      if (!text) return;
+      if (line.name !== slide) { slide = line.name; if (out.length) out.push(''); out.push('## ' + ((titleOf && titleOf(line.name)) || line.name || '')); }
+      out.push('[' + transcriptClock(line.start) + '] ' + text);
+    });
+    return out.join('\n') + (out.length ? '\n' : '');
+  }
+
+  /** The slide and click at `ms` from the marks [[ms, name, step]] kept as the talk went on (sorted by time): { name, step }, or null before the first. */
+  function transcriptPlaceAt(marks, ms) {
+    let found = null;
+    (marks || []).forEach(mark => { if (mark[0] <= ms) found = { name: mark[1], step: Number(mark[2]) || 0 }; });
+    return found;
+  }
+
+  /** The first visit of each slide from the marks: { name: { start, end } } in ms (end: when another slide came, or `endMs`). */
+  function transcriptVisits(marks, endMs) {
+    const visits = {};
+    (marks || []).forEach((mark, index) => {
+      const next = (marks || []).slice(index + 1).find(later => later[1] !== mark[1]);
+      if (!visits[mark[1]]) visits[mark[1]] = { start: mark[0], end: next ? next[0] : Math.max(mark[0], Number(endMs) || 0) };
+    });
+    return visits;
+  }
+
+  /** The lines of a slide's first visit timed from that visit's start, for its narration: squeezed when the visit lasted longer than the narration (`lengthMs`), cut at its end. */
+  function transcriptForSlide(lines, visit, lengthMs) {
+    if (!visit) return [];
+    const span = Math.max(1, visit.end - visit.start), scale = lengthMs > 0 && span > lengthMs ? lengthMs / span : 1;
+    return (lines || []).filter(line => line.start >= visit.start && line.start < visit.end).map(line => Object.assign({}, line, {
+      start: Math.round((line.start - visit.start) * scale), end: Math.round(Math.min(line.end, visit.end) - visit.start) * scale,
+    })).map(line => Object.assign(line, { end: Math.round(lengthMs > 0 ? Math.min(line.end, lengthMs) : line.end) })).filter(line => line.end > line.start);
+  }
+
+  /** The lines of a transcript (times from `sessionAt`, a clock time) on the time line of a take made of segments [{ at (clock time), ms, cut }] played one after the other:
+      a line spoken while a segment recorded (in part) moves to that segment's place in the joined video; lines outside every kept part are left out. */
+  function transcriptForTake(lines, sessionAt, segments) {
+    const pieces = [];
+    let total = 0;
+    (segments || []).forEach(segment => {
+      const ms = Math.max(0, Number(segment.ms) || 0), end = segment.cut == null ? ms : Math.max(0, Math.min(ms, segment.cut));
+      if (end) pieces.push({ from: Number(segment.at) || 0, to: (Number(segment.at) || 0) + end, start: total });
+      total += end;
+    });
+    const out = [];
+    (lines || []).forEach(line => {
+      const at = sessionAt + line.start, until = sessionAt + line.end, piece = pieces.find(item => at < item.to && until > item.from);   // (a line that began just before the recording counts from its start)
+      if (!piece) return;
+      out.push(Object.assign({}, line, { start: piece.start + Math.max(at, piece.from) - piece.from, end: piece.start + Math.min(until, piece.to) - piece.from }));
+    });
+    return out;
+  }
+
+  /** The languages of a transcript: the spoken one first, then every language a line was translated into. */
+  function transcriptLanguages(lines, original) {
+    const codes = [original];
+    (lines || []).forEach(line => Object.keys(line.tr || {}).forEach(code => { if (line.tr[code] && !codes.includes(code)) codes.push(code); }));
+    return codes;
+  }
+
+  /** A zip file (stored, not compressed; names in UTF-8) of text files [{ name, text }], as bytes. */
+  function zipTextFiles(files) {
+    const table = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const encoder = new TextEncoder(), now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    const header = (size, fields) => { const bytes = new Uint8Array(size), view = new DataView(bytes.buffer); fields.forEach(([at, length, value]) => { if (length === 4) view.setUint32(at, value >>> 0, true); else view.setUint16(at, value, true); }); return bytes; };
+    files.forEach(file => {
+      const name = encoder.encode(file.name), data = encoder.encode(file.text), sum = crc(data);
+      const local = header(30, [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, time], [12, 2, date], [14, 4, sum], [18, 4, data.length], [22, 4, data.length], [26, 2, name.length], [28, 2, 0]]);
+      central.push(header(46, [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, time], [14, 2, date], [16, 4, sum], [20, 4, data.length], [24, 4, data.length], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, offset]]), name);
+      parts.push(local, name, data);
+      offset += local.length + name.length + data.length;
+    });
+    const size = central.reduce((sum, part) => sum + part.length, 0);
+    const end = header(22, [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, files.length], [10, 2, files.length], [12, 4, size], [16, 4, offset], [20, 2, 0]]);
+    const all = parts.concat(central, [end]), out = new Uint8Array(offset + size + end.length);
+    let at = 0;
+    all.forEach(part => { out.set(part, at); at += part.length; });
+    return out;
+  }
+  /* ---- Keep a transcript (Settings › Live captions › Keep a transcript; off by default) ----
+     While the live captions listen (shown on the slide or hidden: Show captions on the slide), each line heard is kept when it ends (a pause,
+     a new slide, Stop): { start, end (ms from the talk's start: the presenter's clock when it runs), name, step (slide and click at its start), text,
+     tr (its translation into each language the captions translate to, made again from the whole final line) }. Each line is written to this
+     browser's IndexedDB at once (`<deck id>-deck-transcripts`: store `sessions` holds a note of each transcript with the slide marks, `lines`
+     its lines), so a reload loses nothing; a transcript is partial until the listening stops, and listening again within 30 minutes goes on
+     with it. Nothing is saved in the file unless the editor's Keep in the file puts it in `data-transcripts` on #deck (copies for the audience
+     drop it: COPY_POLICY). The presenter view shows a row with a microphone mark while listening, also when the captions are hidden. */
+  const transcriptKeeper = {
+    RESUME_MS: 30 * 60000,
+    MAX_MARKS: 4000,
+    session: null,        // the transcript being kept: { id, at (clock time of the talk's start), lang, title, seq, ms, marks: [[ms, name, step]], writes }
+    line: null,           // the line being heard: { text (final words), interim, start, end, name, step }
+    timer: 0,
+    dbPromise: null,
+    dialog: null,
+    view: { id: '', code: '', query: '', format: 'vtt' },
+    editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
+    rendered: '',
+
+    /** True when the transcript is wanted (Settings). */
+    wanted() { return !!liveCaptions.saved().keepTranscript; },
+    /** True when the captions show on the slide (Settings: Show captions on the slide; on by default). */
+    shown() { return !liveCaptions.saved().hidden; },
+    /** Turns keeping the transcript on or off (it starts or ends at once when the captions listen). */
+    setWanted(on) {
+      liveCaptions.save({ keepTranscript: !!on });
+      if (on && liveCaptions.on) this.begin(); else if (!on) this.end();
+      this.render();
+    },
+    /** Shows or hides the captions on the slide (the listening, the translations and the transcript go on). */
+    setShown(on) {
+      liveCaptions.save({ hidden: !on });
+      if (on) liveCaptions.resend(); else liveCaptions.clear();
+      this.render();
+    },
+    /** The deck id the transcripts are kept under: a Record a take tab keeps them under the deck it came from (`deck=` of its address). */
+    owner() {
+      const hash = String(location.hash || ''), match = /[?&]take=/.test(hash) && /[?&]deck=([\w-]+)/.exec(hash);
+      return match ? match[1] : DECK_ID;
+    },
+    /** The clock time of the talk's start: now less the presenter's clock when it runs. */
+    talkStart() { return Date.now() - (presenterTimer.initialized ? presenterTimer.elapsedMs() : 0); },
+
+    /* ---- Keeping ---- */
+    /** The captions started (true) or stopped listening: the transcript starts or ends with them. */
+    listening(on) {
+      if (on) this.begin(); else this.end();
+      this.render();
+    },
+    /** The talk started (the presenter's clock, a rehearsal, a take): with Keep a transcript on, the captions start listening (hidden or shown, as chosen). */
+    talkStarted() {
+      if (this.wanted() && !liveCaptions.on && !sync.isAudience && liveCaptions.isSupported()) liveCaptions.start();
+    },
+    /** Starts a transcript (or goes on with the unfinished one of the last 30 minutes in the same language). */
+    async begin() {
+      if (!this.wanted() || sync.isAudience || this.session) return;
+      const lang = captionBase(liveCaptions.language());
+      const session = this.session = { id: 'tx-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: this.talkStart(), lang, title: shownTitle(), seq: 0, ms: 0, marks: [], writes: Promise.resolve(), ready: false };
+      this.line = null;
+      const last = (await this.stored()).filter(note => note.partial && note.lang === lang && Date.now() - note.updated < this.RESUME_MS).pop();
+      if (this.session !== session) return;
+      if (last && !session.seq) {
+        const kept = await this.linesOf(last), seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
+        Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
+        showToast(authorUi('subs.resumed'));
+      }
+      session.ready = true;   // (marks and notes are written from here, under the id it keeps)
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this.tick(), 400);
+      this.tick();
+      this.journal(session);
+      this.render();
+    },
+    /** Ends the transcript being kept (the line being heard is kept first): it is no longer partial. */
+    end() {
+      const session = this.session;
+      if (!session) return;
+      this.cut();
+      clearInterval(this.timer);
+      this.timer = 0;
+      this.session = null;
+      if (session.ready && session.seq) this.journal(session, true);
+      else if (session.ready) session.writes.then(() => this.forget(session));   // (nothing was said: no empty transcript is kept)
+      this.render();
+    },
+    /** The slide and click on show now. */
+    place() { const scene = currentScene(); return { name: scene ? scene.dataset.name : '', step: state.step || 0 }; },
+    /** A few times a second: a mark when the slide or click changed (a new slide also ends the line being heard). */
+    tick() {
+      const session = this.session;
+      if (!session || !session.ready) return;
+      const place = this.place(), marks = session.marks, last = marks[marks.length - 1];
+      if (last && last[1] === place.name && last[2] === place.step) return;
+      if (last && last[1] !== place.name && this.line && this.line.text) this.cut();
+      if (marks.length < this.MAX_MARKS) marks.push([Math.max(0, Date.now() - session.at), place.name, place.step]);
+      this.journal(session);
+    },
+    /** Words heard (from liveCaptions: `added` final, `interim` still being said): the line being heard grows. */
+    heard(added, interim) {
+      const session = this.session;
+      if (!session) return;
+      const now = Math.max(0, Date.now() - session.at);
+      if (!this.line) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
+      this.line.interim = String(interim || '').trim();
+      this.line.end = now;
+      if (!String(added || '').trim()) return;
+      this.line.text = (this.line.text + ' ' + added).replace(/\s+/g, ' ').trim();
+      if (session.ready) this.write(session, this.record(session, this.line, this.line.text));   // (the final words so far, at once: a reload keeps them)
+    },
+    /** The line being heard ends (a pause, a new slide, Stop): it is written to the store at once, then again with its translations (the promise: when they are). */
+    cut() {
+      const line = this.line, session = this.session;
+      this.line = null;
+      if (!line || !session) return Promise.resolve();
+      const text = (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim();
+      if (!text) return Promise.resolve();
+      const record = this.record(session, line, text);
+      session.seq++;
+      session.ms = Math.max(session.ms, record.end);
+      this.write(session, record);
+      this.journal(session);
+      this.render();
+      const codes = captionTranslation.ready();
+      if (!codes.length) return Promise.resolve();
+      return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
+        results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
+        if (Object.keys(record.tr).length) this.write(session, record);
+      });
+    },
+    /** The record of a line under the next number (its end at least as long as its words take to say). */
+    record(session, line, text) { return { id: session.id, seq: session.seq, start: line.start, end: Math.max(line.end, line.start + text.length * 60), name: line.name, step: line.step, text, tr: {} }; },
+    /** Writes a line (in order with the other writes of its transcript). */
+    write(session, record) {
+      const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
+      session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(copy), 'lines'));
+    },
+    /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends. */
+    journal(session, finished) {
+      const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !finished, updated: Date.now() };
+      session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(note)));
+    },
+
+    /* ---- This browser's store ---- */
+    /** The database: a promise of it, or of null where the browser has none. */
+    open() {
+      if (!this.dbPromise) this.dbPromise = openIdb('deck-transcripts', 1, { sessions: { keyPath: 'id' }, lines: { keyPath: ['id', 'seq'] } }, this.owner()).catch(() => null);
+      return this.dbPromise;
+    },
+    /** One request on a store, as a promise of { value } (null when it failed). */
+    async ask(mode, make, storeName = 'sessions') {
+      const db = await this.open();
+      if (!db) return null;
+      try { return { value: await idbRun(db, storeName, mode, make) }; } catch (error) { return null; }
+    },
+    /** A note made safe: { id, at, lang, title, count, ms, marks, partial, updated }. */
+    cleanNote(note) {
+      return { id: String(note.id), at: Number(note.at) || 0, lang: String(note.lang || 'en'), title: String(note.title || ''), count: Number(note.count) || 0, ms: Number(note.ms) || 0,
+        marks: Array.isArray(note.marks) ? note.marks.filter(mark => Array.isArray(mark) && typeof mark[1] === 'string').map(mark => [Number(mark[0]) || 0, mark[1], Number(mark[2]) || 0]) : [], partial: !!note.partial, updated: Number(note.updated) || 0 };
+    },
+    /** The transcripts of this browser, oldest first. */
+    async stored() {
+      const got = await this.ask('readonly', store => store.getAll());
+      return (got && Array.isArray(got.value) ? got.value : []).filter(note => note && typeof note.id === 'string').map(note => Object.assign(this.cleanNote(note), { browser: true })).sort((first, second) => first.at - second.at);
+    },
+    /** The transcripts kept in the file (data-transcripts on #deck; the editor's work while it is open): [{ …note, lines, file: true }]. */
+    kept() {
+      const holder = this.editorHooks && editorIsOpen() ? this.editorHooks.holder() : deck;
+      const list = parseJsonOr(holder && holder.getAttribute('data-transcripts'), []);
+      return (Array.isArray(list) ? list : []).filter(item => item && typeof item.id === 'string').map(item => Object.assign(this.cleanNote(item), { lines: Array.isArray(item.lines) ? item.lines : [], file: true }));
+    },
+    /** Every transcript, oldest first: this browser's and the file's (one in both says so). */
+    async all() {
+      const byId = new Map((await this.stored()).map(item => [item.id, item]));
+      this.kept().forEach(item => { const own = byId.get(item.id); if (own) own.file = true; else byId.set(item.id, item); });
+      return Array.from(byId.values()).sort((first, second) => first.at - second.at);
+    },
+    /** The lines of a transcript, by start: this browser's (with the line being heard when it is the one being kept), else the file's. */
+    async linesOf(item) {
+      if (item.browser) {
+        if (this.session && this.session.id === item.id) await this.session.writes;
+        const got = await this.ask('readonly', store => store.getAll(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
+        return (got && Array.isArray(got.value) ? got.value : []).sort((first, second) => first.seq - second.seq);
+      }
+      return (item.lines || []).map((line, seq) => Object.assign({ seq, tr: {} }, line));
+    },
+    /** Copies a transcript of the file into this browser (to edit it here). */
+    async adopt(item, lines) {
+      const note = { id: item.id, at: item.at, lang: item.lang, title: item.title, count: lines.length, ms: item.ms, marks: item.marks, partial: false, updated: Date.now() };
+      await this.ask('readwrite', store => store.put(note));
+      for (const line of lines) await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines');
+      item.browser = true;
+    },
+    /** Changes the words of one line in a language (`code`, '' the spoken one); kept at once. */
+    async editLine(item, lines, seq, code, text) {
+      const line = lines.find(entry => entry.seq === seq);
+      if (!line) return;
+      if (!item.browser) await this.adopt(item, lines);
+      if (!code || code === item.lang) line.text = text; else { line.tr = Object.assign({}, line.tr); if (text) line.tr[code] = text; else delete line.tr[code]; }
+      if (this.session && this.session.id === item.id) await this.session.writes;
+      await this.ask('readwrite', store => store.put(Object.assign({}, line, { id: item.id })), 'lines');
+    },
+    /** Deletes a transcript from this browser (a copy kept in the file stays there). */
+    async forget(item) {
+      if (this.session && this.session.id === item.id) this.end();
+      await this.ask('readwrite', store => store.delete(item.id));
+      await this.ask('readwrite', store => store.delete(IDBKeyRange.bound([item.id, 0], [item.id, Number.MAX_SAFE_INTEGER])), 'lines');
+    },
+
+    /* ---- Export ---- */
+    /** The start of the files' names: the talk's title made safe (fileStem). */
+    stem(item) { return (fileStem(item && item.title ? item.title : shownTitle()) || 'presentation') + '-subtitles'; },
+    /** The name of a language. */
+    nameOf(code) { return LANGUAGE_NAMES[code] || code; },
+    /** The text of one file of a transcript: `format` vtt, srt or txt, in language `code`. */
+    fileText(item, lines, code, format) {
+      if (format === 'txt') return transcriptPlainText(lines, code, item.lang, name => { const scene = scenes.find(entry => entry.dataset.name === name); return scene ? titleOf(scene) : name; });
+      const cues = subtitleCues(lines, code, item.lang);
+      return format === 'srt' ? subtitleSrt(cues) : subtitleVtt(cues, code);
+    },
+    /** Saves every language of a transcript as .vtt and .srt (`formats`) in one zip file (one step). */
+    async exportAll(item, formats = ['vtt', 'srt']) {
+      const lines = await this.linesOf(item);
+      if (!lines.length) { showToast(authorUi('subs.nothing')); return; }
+      const stem = this.stem(item), files = [];
+      transcriptLanguages(lines, item.lang).forEach(code => formats.forEach(format => files.push({ name: stem + '-' + code + '.' + format, text: this.fileText(item, lines, code, format) })));
+      const name = stem + '.zip';
+      downloadFile(name, zipTextFiles(files), 'application/zip');
+      showToast(authorUi('subs.saved', { name }));
+    },
+    /** Saves one language of a transcript in one format. */
+    async exportOne(item, code, format) {
+      const lines = await this.linesOf(item);
+      if (!lines.length) { showToast(authorUi('subs.nothing')); return; }
+      const name = this.stem(item) + '-' + code + '.' + format;
+      downloadFile(name, this.fileText(item, lines, code, format), format === 'vtt' ? 'text/vtt' : 'text/plain');
+      showToast(authorUi('subs.saved', { name }));
+    },
+    /** The transcript to export now: the one being kept, else the latest. */
+    async latest() {
+      const list = await this.all(), id = this.session ? this.session.id : '';
+      return list.find(item => item.id === id) || list[list.length - 1] || null;
+    },
+    /** Export subtitles… at the talk's end and the editor's command: every language of the latest transcript in one zip. */
+    async exportLatest() {
+      const item = await this.latest();
+      if (item) this.exportAll(item); else showToast(authorUi('subs.empty'));
+    },
+
+    /* ---- Re-use: a take's subtitles ---- */
+    /** After Record a take saved its video (`stem`: the video's file name without extension): when transcripts were kept while it recorded, a message offers their subtitles timed to the video. */
+    async offerForTake(segments, stem) {
+      await this.cut();   // (the words said last are in it too, translated)
+      const start = Math.min(...segments.map(segment => Number(segment.at) || 0)), stop = Math.max(...segments.map(segment => (Number(segment.at) || 0) + (Number(segment.ms) || 0)));
+      const lines = [];
+      let lang = '';
+      for (const item of await this.stored()) {
+        if (item.at > stop || item.at + item.ms < start) continue;
+        lang = lang || item.lang;
+        if (item.lang === lang) lines.push(...transcriptForTake(await this.linesOf(item), item.at, segments));
+      }
+      if (!lines.length) return;
+      const codes = transcriptLanguages(lines, lang), files = codes.map(code => ({ name: stem + '.' + code + '.vtt', text: subtitleVtt(subtitleCues(lines, code, lang), code) }));
+      showToast(authorUi('subs.takeFound', { languages: codes.map(code => code.toUpperCase()).join(', ') }), null, { label: authorUi('subs.takeSave'), run: () => {
+        if (files.length === 1) downloadFile(files[0].name, files[0].text, 'text/vtt');
+        else downloadFile(stem + '-subtitles.zip', zipTextFiles(files), 'application/zip');
+      } });
+    },
+
+    /* ---- The talk's end and the presenter view ---- */
+    /** The closing grid opened: with a transcript kept, a message offers Export subtitles… (in the presenting window, never the audience's). */
+    talkEnded() {
+      if (sync.isAudience || !this.session || !this.session.seq) return;
+      const count = this.session.seq;
+      this.render();
+      showToast(authorUi('subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
+    },
+    /** The presenter view's transcript row (after the captions row): the microphone mark, the lines kept, Transcripts… and Export subtitles…. */
+    setUpPanel(panel) {
+      const captions = panel.querySelector('.presenter-captions-row');
+      if (!captions || panel.querySelector('.presenter-transcript-row')) return;
+      const row = document.createElement('div');
+      row.className = 'presenter-stage-row presenter-transcript-row';
+      row.hidden = true;
+      row.innerHTML = '<span class="presenter-prompter-label"></span><span class="transcript-mic" role="status"><i aria-hidden="true"></i><span></span></span><button type="button" class="transcript-open"></button><button type="button" class="transcript-export"></button>';
+      row.querySelector('.presenter-prompter-label').textContent = authorUi('subs.rowLabel');
+      row.querySelector('.transcript-open').textContent = authorUi('subs.open');
+      row.querySelector('.transcript-export').textContent = authorUi('subs.export');
+      row.querySelector('.transcript-open').addEventListener('click', event => { event.currentTarget.blur(); this.openList(); });
+      row.querySelector('.transcript-export').addEventListener('click', event => { event.currentTarget.blur(); this.exportLatest(); });
+      captions.after(row);
+      this.rendered = '';
+      this.render();
+    },
+    /** Draws the presenter view's row and the Settings switches in their state. */
+    render() {
+      if (settingsPanel.isOpen()) this.renderSettings();
+      const row = presenter.panel && presenter.panel.querySelector('.presenter-transcript-row');
+      if (!row) return;
+      const count = this.session ? this.session.seq : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
+      const key = [listening, this.shown(), count, !!talkEnd.element].join('|');
+      if (key === this.rendered) return;
+      this.rendered = key;
+      row.hidden = !listening && !(talkEnd.element && count);
+      const mic = row.querySelector('.transcript-mic');
+      mic.classList.toggle('is-on', liveCaptions.on);
+      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi('subs.lines', { count }) : ''].filter(Boolean).join(' · ');
+      row.querySelector('.transcript-export').hidden = !count;
+    },
+
+    /* ---- Settings › Live captions ---- */
+    /** Wires the two switches and Transcripts… (once). */
+    wireSettings() {
+      byId('captionsShow').addEventListener('change', event => this.setShown(event.target.checked));
+      byId('transcriptKeep').addEventListener('change', event => this.setWanted(event.target.checked));
+      byId('btnTranscripts').addEventListener('click', () => this.openList());
+    },
+    /** Shows the switches as chosen. */
+    renderSettings() {
+      const show = byId('captionsShow'), keep = byId('transcriptKeep');
+      if (!show || !keep) return;
+      show.checked = this.shown();
+      keep.checked = this.wanted();
+      show.disabled = keep.disabled = !liveCaptions.isSupported();
+    },
+
+    /* ---- The Transcripts window ---- */
+    /** Opens the Transcripts window (the one being kept, else the latest, chosen). */
+    async openList() {
+      if (!this.dialog) this.makeDialog();
+      const dialog = this.dialog;
+      if (!dialog.open) dialog.showModal();
+      await this.fill();
+      dialog.querySelector('.tx-export').focus();
+    },
+    /** Makes the window (once). */
+    makeDialog() {
+      const dialog = this.dialog = document.createElement('dialog');
+      dialog.className = 'transcripts-dialog';
+      markInterface(dialog);
+      dialog.setAttribute('aria-labelledby', 'transcriptsTitle');
+      dialog.innerHTML = '<header><h2 id="transcriptsTitle"></h2><button type="button" class="tx-close"></button></header><p class="tx-privacy"></p>' +
+        '<div class="tx-bar"><label><span class="tx-session-label"></span> <select class="tx-session"></select></label><label><span class="tx-lang-label"></span> <select class="tx-lang"></select></label><input type="search" class="tx-search" autocomplete="off"></div>' +
+        '<div class="tx-actions"><button type="button" class="is-primary tx-export"></button><label><span class="tx-format-label"></span> <select class="tx-format"><option value="vtt">WebVTT (.vtt)</option><option value="srt">SubRip (.srt)</option><option value="txt"></option></select></label>' +
+        '<button type="button" class="tx-save-one"></button><span class="tx-editor"></span><button type="button" class="tx-delete"></button></div><p class="tx-status" role="status"></p><ol class="tx-lines"></ol>';
+      const text = (selector, key) => { dialog.querySelector(selector).textContent = ui(key); };
+      [['h2', 'subs.title'], ['.tx-privacy', 'subs.privacy'], ['.tx-session-label', 'subs.session'], ['.tx-lang-label', 'subs.language'], ['.tx-export', 'subs.export'], ['.tx-format-label', 'subs.format'],
+        ['option[value="txt"]', 'subs.formatText'], ['.tx-save-one', 'subs.saveOne'], ['.tx-delete', 'subs.delete']].forEach(([selector, key]) => text(selector, key));
+      const close = dialog.querySelector('.tx-close');
+      close.textContent = '×';
+      close.setAttribute('aria-label', authorUi('subs.close'));
+      close.title = authorUi('subs.close');
+      close.addEventListener('click', () => dialog.close());
+      dialog.querySelector('.tx-export').title = authorUi('subs.exportHint');
+      const search = dialog.querySelector('.tx-search');
+      search.placeholder = authorUi('subs.search');
+      search.setAttribute('aria-label', authorUi('subs.search'));
+      search.addEventListener('input', () => { this.view.query = search.value.trim(); this.drawLines(); });
+      dialog.querySelector('.tx-session').addEventListener('change', event => { this.view.id = event.target.value; this.view.code = ''; this.fill(); });
+      dialog.querySelector('.tx-lang').addEventListener('change', event => { this.view.code = event.target.value; this.drawLines(); });
+      dialog.querySelector('.tx-format').addEventListener('change', event => { this.view.format = event.target.value; });
+      dialog.querySelector('.tx-export').addEventListener('click', () => { if (this.item) this.exportAll(this.item); });
+      dialog.querySelector('.tx-save-one').addEventListener('click', () => { if (this.item) this.exportOne(this.item, this.view.code || this.item.lang, this.view.format); });
+      dialog.querySelector('.tx-delete').addEventListener('click', async () => {
+        if (!this.item || !askToConfirm(authorUi('subs.confirmDelete'))) return;
+        await this.forget(this.item);
+        this.view.id = '';
+        this.fill();
+      });
+      dialog.querySelector('.tx-lines').addEventListener('change', event => {
+        const field = event.target.closest('textarea[data-seq]');
+        if (field && this.item) this.editLine(this.item, this.lines, Number(field.dataset.seq), this.view.code || this.item.lang, field.value.replace(/\s+/g, ' ').trim());
+      });
+      dialog.addEventListener('keydown', event => event.stopPropagation());   // (keys typed here never move the slides)
+      document.body.appendChild(dialog);
+    },
+    /** Fills the window: the transcripts to choose from, the languages and the lines of the chosen one. */
+    async fill() {
+      const dialog = this.dialog, list = await this.all();
+      if (!list.some(item => item.id === this.view.id)) this.view.id = this.session && list.some(item => item.id === this.session.id) ? this.session.id : (list[list.length - 1] || {}).id || '';
+      const item = this.item = list.find(entry => entry.id === this.view.id) || null;
+      const sessions = dialog.querySelector('.tx-session');
+      sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(authorUi('subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count: entry.count || (entry.lines || []).length }) +
+        (entry.partial ? ' · ' + authorUi('subs.unfinished') : '') + (entry.file ? ' · ' + authorUi('subs.inFile') : '')) + '</option>').join('');
+      sessions.value = this.view.id;
+      this.lines = item ? await this.linesOf(item) : [];
+      const codes = item ? transcriptLanguages(this.lines, item.lang) : [], langs = dialog.querySelector('.tx-lang');
+      langs.innerHTML = codes.map((code, at) => '<option value="' + escapeHtml(code) + '">' + escapeHtml(at ? this.nameOf(code) : authorUi('subs.original', { language: this.nameOf(code) })) + '</option>').join('');
+      if (!codes.includes(this.view.code)) this.view.code = codes[0] || '';
+      langs.value = this.view.code;
+      dialog.querySelector('.tx-format').value = this.view.format;
+      ['.tx-session', '.tx-lang', '.tx-search', '.tx-export', '.tx-save-one', '.tx-format', '.tx-delete'].forEach(selector => { dialog.querySelector(selector).disabled = !item; });
+      const tools = dialog.querySelector('.tx-editor');
+      tools.replaceChildren();
+      if (item && this.editorHooks && editorIsOpen()) this.editorHooks.tools(tools, item, this.lines, () => this.fill());
+      this.drawLines();
+    },
+    /** Draws the lines of the chosen transcript in the chosen language, filtered by the search. */
+    drawLines() {
+      const dialog = this.dialog, item = this.item, box = dialog.querySelector('.tx-lines'), status = dialog.querySelector('.tx-status');
+      if (!item) { box.replaceChildren(); status.textContent = authorUi('subs.empty'); return; }
+      const code = this.view.code || item.lang, query = this.view.query.toLowerCase();
+      const shown = this.lines.filter(line => !query || [line.text].concat(Object.values(line.tr || {})).join(' ').toLowerCase().includes(query));
+      let slide = null;
+      box.innerHTML = shown.map(line => {
+        const scene = scenes.find(entry => entry.dataset.name === line.name), head = line.name !== slide ? '<li class="tx-slide">' + escapeHtml(scene ? titleOf(scene) : line.name) + '</li>' : '';
+        slide = line.name;
+        const words = !code || code === item.lang ? line.text : (line.tr || {})[code] || '', time = transcriptClock(line.start);
+        return head + '<li class="tx-line"><span class="tx-time">' + time + '</span><textarea rows="2" data-seq="' + line.seq + '" aria-label="' + escapeHtml(authorUi('subs.lineLabel', { time })) + '"' + (code !== item.lang ? ' lang="' + escapeHtml(code) + '"' : '') + '>' + escapeHtml(words) + '</textarea></li>';
+      }).join('');
+      status.textContent = this.lines.length ? authorUi('subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
     },
   };
   /* ---- The slides follow your voice (round 178) ----
@@ -51013,7 +51778,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
   /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
-  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-transcripts', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
   /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
   const UNDO_BLOCKS = [
     ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],
@@ -77354,6 +78119,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['print-cues', 'cmd.printCues', '', () => editor.printCueSheet()],
     ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
     ['record-take', 'cmd.recordTake', '', () => takeExport.open(), '', 'cmd.newTabHint'],
+    ['export-transcript', 'cmd.exportTranscript', '', () => transcriptKeeper.exportLatest(), '', 'cmd.exportTranscriptHint'],   // every language of the latest transcript as .vtt and .srt in one zip (16-transcript-keeper)
+    ['transcripts', 'cmd.transcripts', '', () => transcriptKeeper.openList()],   // Transcripts…: view, search, edit, delete, export, keep in the file, narration captions
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
     ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],
     ['export-carousel', 'cmd.exportCarousel', '', () => carouselExport.open()],
@@ -77383,7 +78150,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'print-lines', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'reading-version']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'print-lines', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'export-transcript', 'transcripts', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
@@ -77440,7 +78207,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // (from a findability test of 25 features: the words a beginner tried that found nothing)
     'insert-break': 'break pause coffee countdown timer clock', 'guide-x': 'guide ruler line alignment helper vertical', 'guide-y': 'guide ruler line alignment helper horizontal',
     tips: 'help hints explanations explain text hide show', 'check-deck': 'check errors problems proofread review before presenting mistakes', 'tab-code': 'css javascript js script code html custom developer',
-    'export-clean': 'view only read only copy presenter co-presenter notes', 'export-slides-only': 'share send email give audience client copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording', 'export-pptx': 'powerpoint pptx microsoft office keynote google slides export', 'record-take': 'record yourself camera webcam video take retake loom talk recording', 'export-carousel': 'carousel linkedin instagram social square portrait pdf png post',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation',
+    'export-clean': 'view only read only copy presenter co-presenter notes', 'export-slides-only': 'share send email give audience client copy publish read only final', narration: 'voice voiceover record microphone speak audio talk narrate', 'play-narrated': 'narration voiceover video self running auto play', 'narrated-copy': 'narration voiceover video self running auto share send', 'export-video': 'video movie film mp4 webm record youtube screen recording', 'export-pptx': 'powerpoint pptx microsoft office keynote google slides export', 'record-take': 'record yourself camera webcam video take retake loom talk recording', 'export-carousel': 'carousel linkedin instagram social square portrait pdf png post',  'insert-qr': 'barcode scan phone link', 'insert-agenda': 'contents toc chapters menu navigation', 'export-transcript': 'subtitles captions transcript vtt srt webvtt translation export talk words',
     'morph-pair': 'morph glide smooth move between slides magic move', 'duplicate-glide': 'glide smooth move between slides magic move',
     'draw-path': 'move along line curve route travel fly path',
     'ai-notes': 'ai notes text paste generate write slides automatic outline gemini copilot', 'ai-translate': 'ai translate translation language dutch french english whole deck automatic',
@@ -81124,7 +81891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
   /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
-  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
+  const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
@@ -81892,13 +82659,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } catch (error) { this.phase = 'idle'; this.showStart('take.failed', error && error.message); return; }
       const segment = { id: 'take-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ms: 0, cut: null, cues: [], mime: choice.type, partial: true };
       const current = this.current = { segment, recorder, chunks: [], seq: 0, writes: Promise.resolve(), started: performance.now() };
-      recorder.addEventListener('start', () => { current.started = performance.now(); });
+      recorder.addEventListener('start', () => { current.started = performance.now(); segment.at = Date.now(); });   // (the video's first moment: a kept transcript is timed from it)
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) this.saveChunk(current, event.data); });
       recorder.addEventListener('stop', () => runSafely('take', () => this.finish(current)));
       goToSlide(index);
       deck.classList.add('is-take-recording');
       recorder.start(1000);
       this.phase = 'recording';
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen while the take records)
       this.mark();
       this.showBar();
       this.timer = setInterval(() => runSafely('take', () => this.tick()), this.TICK_MS);
@@ -81974,6 +82742,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
       const name = exportFileName('take', extension, exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
+      transcriptKeeper.offerForTake(this.segments.slice(), name.replace(/\.[^.]+$/, ''));   // (a transcript kept while it recorded: its subtitles, timed to the video)
       await this.forget(this.segments.map(segment => segment.id));
       this.segments = [];
       this.release();
@@ -82203,6 +82972,71 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   takeRecorder.fromAddress();   // (read now: the first slide changes the address)
+  /* ---- The editor's part of Keep a transcript ----
+     The Transcripts window (transcriptKeeper.openList, shared) shows two more buttons in the editor: Keep in the file (or Remove from the file) writes
+     the transcript into data-transcripts on #deck as JSON [{ id, at, lang, title, ms, marks, lines: [{ start, end, name, step, text, tr }] }]; copies for the
+     audience, for review and narrated copies never carry it (COPY_POLICY). Captions for the narration gives every narrated slide that has no captions in a
+     language the words said on it (its first visit, timed from when it came, squeezed into the narration's length): a start to correct in Slide › Narration. */
+  const editorTranscripts = {
+    /** The editor's #deck. */
+    holder() { return editor.model.getElementById('deck'); },
+    /** The transcripts kept in the editor's file, as written. */
+    list() { const list = parseJsonOr(this.holder().getAttribute('data-transcripts'), []); return Array.isArray(list) ? list : []; },
+    /** Runs `work()` on the model as ONE undo step named `labelKey`; false when the model is busy. */
+    async change(labelKey, work) {
+      const free = await editor.whenModelFree();
+      if (!free) { showToast(editorUi('editor.narrationBusy')); return false; }
+      editor.nextLabel = editorUi(labelKey);
+      try { editor.edit(work); } finally { editor.nextLabel = null; }
+      return true;
+    },
+    /** The window's buttons for a transcript: Keep in the file / Remove from the file, and Captions for the narration. */
+    tools(box, item, lines, redraw) {
+      const button = (key, run) => { const element = document.createElement('button'); element.type = 'button'; element.textContent = editorUi(key); element.addEventListener('click', run); box.appendChild(element); };
+      const inFile = this.list().some(entry => entry && entry.id === item.id);
+      if (inFile) button('editor.subsUnkeep', () => this.unkeep(item).then(redraw));
+      else button('editor.subsKeep', () => this.keep(item, lines).then(redraw));
+      button('editor.subsNarration', () => this.narration(item, lines));
+    },
+    /** Keep in the file: the transcript (as this browser has it now) into data-transcripts (one undo step). */
+    async keep(item, lines) {
+      const entry = { id: item.id, at: item.at, lang: item.lang, title: item.title, ms: item.ms, marks: item.marks,
+        lines: mergeTranscriptLines(lines, { minMs: 0, mergeWords: 0, mergeGapMs: -1 }).map(line => ({ start: line.start, end: line.end, name: line.name, step: line.step, text: line.text, tr: line.tr })) };
+      const done = await this.change('editor.subsHistoryKeep', () => this.holder().setAttribute('data-transcripts', JSON.stringify(this.list().filter(other => other && other.id !== item.id).concat(entry))));
+      if (done) showToast(editorUi('editor.subsKept'));
+    },
+    /** Remove from the file (one undo step); this browser's copy stays. */
+    async unkeep(item) {
+      const done = await this.change('editor.subsHistoryUnkeep', () => {
+        const list = this.list().filter(other => other && other.id !== item.id);
+        if (list.length) this.holder().setAttribute('data-transcripts', JSON.stringify(list)); else this.holder().removeAttribute('data-transcripts');
+      });
+      if (done) showToast(editorUi('editor.subsUnkept'));
+    },
+    /** Captions for the narration: each narrated slide without captions in a language gets the words said on it in that language (one undo step). */
+    async narration(item, lines) {
+      const visits = transcriptVisits(item.marks, item.ms), original = editorLanguages.originalCode();
+      const codes = [''].concat(editorLanguages.list().map(entry => entry.code));
+      const plan = [];
+      editor.modelScenes().forEach(scene => codes.forEach(code => {
+        const sound = deckLanguages.narrationName('data-narration', code), captions = deckLanguages.narrationName('data-narration-captions', code);
+        if (!scene.hasAttribute(sound) || scene.hasAttribute(captions)) return;
+        const language = code || original, length = (parseFloat(scene.getAttribute(deckLanguages.narrationName('data-narration-length', code))) || 0) * 1000;
+        const said = transcriptForSlide(lines, visits[scene.getAttribute('data-name')], length);
+        const textCode = captionBase(language) === item.lang ? '' : captionBase(language);
+        const cues = said.map(line => ({ start: line.start / 1000, end: line.end / 1000, text: transcriptTextIn(line, textCode, item.lang) })).filter(cue => cue.text && cue.end > cue.start);
+        if (cues.length) plan.push({ scene, captions, hint: 'narration-' + scene.getAttribute('data-name') + (code ? '-' + code : '') + '-captions', cues });
+      }));
+      if (!plan.length) { showToast(editorUi('editor.subsNarrationNone')); return; }
+      const done = await this.change('editor.subsHistoryNarration', () => {
+        const assets = editor.modelAssets();
+        plan.forEach(entry => entry.scene.setAttribute(entry.captions, addAsset(assets, mediaCaptions.dataUrlOf(mediaCaptions.toVtt(entry.cues)), entry.hint)));
+        writeAssetsOf(editor.model, assets);
+      });
+      if (done) showToast(editorUi('editor.subsNarrationDone', { count: new Set(plan.map(entry => entry.scene)).size }));
+    },
+  };
+  transcriptKeeper.editorHooks = editorTranscripts;   // (the shared window shows the editor's buttons through these)
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
      A finger as the main pointer (.is-touch): big tap targets and handles; a tap selects, a double-tap (or ✎ Edit

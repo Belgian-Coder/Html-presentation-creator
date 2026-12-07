@@ -236,6 +236,7 @@
     extraWindows.setUpPanel(panel);   // the message to the speaker
     broadcastOverlay.setUpPanel(panel);   // the overlay's row
     captionControls.setUpPanel(panel);   // the live captions' row
+    transcriptKeeper.setUpPanel(panel);   // the transcript's row: the microphone mark, Transcripts…, Export subtitles… (16-transcript-keeper)
     presenterLog.setUp(panel);
     breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());

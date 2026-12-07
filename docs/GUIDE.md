@@ -1005,6 +1005,8 @@ Limits:
 4. *Stop* (or Esc) ends the take. You see every slide with its time.
 5. *Retake from here* records again from that slide on; the part before it stays. *Save video* joins the parts into one file and downloads it.
 
+**Subtitles for the take.** With **Keep a transcript** on (*Settings › Live captions*), the captions listen while you record, also when they are hidden. After *Save video* a message offers **Save subtitles**: one `.vtt` file per language, named after the video and timed to it (a zip when there are several languages).
+
 Nothing is uploaded. The take stays in this browser (IndexedDB) until you save or discard it, so a closed tab loses nothing: *Record a take…* in the same presentation shows it again. Each presentation keeps its own take. Joining parts plays them in real time; keep the tab visible. Chrome or Edge on a computer.
 
 ### Show pack and settings
@@ -1206,6 +1208,12 @@ Everything works offline, except the options with a small globe mark. **Needs in
   - **States.** Each language says *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too.
   - **Not translated yet.** A translation that still reads exactly like your words shows "…" under its language tag until the real translation comes.
   - **Show only the translation** never shows your own words, not even the first ones. Until the translation is ready, a small pulsing dot shows that you are being heard.
+
+**Keep a transcript.** Tick **Keep a transcript** under the captions switch (off by default). Each line you say is then kept with its time from the start of the talk, its slide and click, and its translations. It is kept in this browser only, written line by line, so a reload mid-talk loses nothing: the transcript goes on where it stopped. With the option on, listening starts by itself when the talk starts (the presenter's clock, a rehearsal or a take).
+- **Without captions on screen.** Untick **Show captions on the slide**: your words are still heard, translated and kept, but nothing shows. The presenter view then shows a **Transcript** row with a red dot (*Microphone on · captions hidden*) and the number of lines kept.
+- **Export subtitles…** At the end of the talk a message offers it, and the presenter view's Transcript row has the button. One click saves a zip file with every language as WebVTT (`.vtt`) and SubRip (`.srt`): at most two lines of about 42 characters, timed to the talk.
+- **Transcripts…** (in Settings and in the presenter view's row) lists every transcript. Pick one and a language, search, and correct a line by typing in it. *Save this language* saves one file as `.vtt`, `.srt` or plain text (`.txt`, by slide). *Delete* removes it from this browser.
+- **In the editor** (**Ctrl+K**, *Transcripts* or *Export subtitles*), **Keep in the file** puts a transcript into the presentation (one undo step). Copies for the audience, for review and narrated copies leave it out. **Captions for the narration** gives each narrated slide without captions the words you said on it, timed from when the slide came. Check the timing in the Narration window.
 
 **Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
 

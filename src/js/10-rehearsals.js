@@ -43,6 +43,7 @@
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
+      transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen during the run)
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {

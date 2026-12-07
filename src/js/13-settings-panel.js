@@ -153,6 +153,7 @@
       byId('captionsPlace').addEventListener('change', event => { liveCaptions.save({ place: event.target.value }); liveCaptions.resend(); });
       byId('captionsNoFillers').addEventListener('change', event => liveCaptions.save({ noFillers: event.target.checked }));   // (the next words heard leave out um and euh)   // (top or bottom of the slide; the slide keeps its size)
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
+      transcriptKeeper.wireSettings();   // Show captions on the slide, Keep a transcript, Transcripts… (16-transcript-keeper)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
       byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));
     },

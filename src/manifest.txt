@@ -28,6 +28,7 @@ css/reading.css
 css/phone-view.css
 css/settings.css
 css/settings-rehearsals.css
+css/settings-transcripts.css
 css/settings-theme-editor.css
 css/phone-remote.css
 css/print.css
@@ -158,6 +159,8 @@ js/16-caption-helpers.js
 js/16-microphone.js
 js/16-live-captions.js
 js/16-caption-translation.js
+js/16-transcript-helpers.js
+js/16-transcript-keeper.js
 js/16-voice-follow.js
 js/16b-custom-code.js
 js/16c-reading-text.js
@@ -270,6 +273,7 @@ js/20e-editor-welcome.js
 js/20e-editor-share.js
 js/20e-editor-video-export.js
 js/20e-editor-take.js
+js/20e-editor-transcript.js
 js/20f-editor-touch.js
 js/20f-editor-touch-2.js
 js/20g-editor-form.js
