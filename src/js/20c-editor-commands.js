@@ -128,6 +128,7 @@
     // (found missing in a findability test: a break timer, guides and the check had no command of their own)
     ['insert-break', 'cmd.insertBreak', '', { insert: 'break' }],
     ['insert-icon-library', 'cmd.insertIconLibrary', '', { insert: 'icon-art' }],
+    ['insert-web-picture', 'cmd.insertWebPicture', '', () => webPictures.open()],   // Picture from the web (19b-web-pictures; opt-in, needs internet)
     ['guide-x', 'cmd.guideX', '', { action: 'guide-add-x' }], ['guide-y', 'cmd.guideY', '', { action: 'guide-add-y' }],
     ['check-deck', 'cmd.checkDeck', '', () => editorCommands.revealSetting('deck', { attribute: 'data-action', value: 'check-deck', nth: 0, press: true })],
     // the slide's own settings, straight from the Slide menu and Ctrl+K (the Slide tab opens at that field)

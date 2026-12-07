@@ -1,0 +1,553 @@
+{
+ "_note": "Recorded 2026-12-07 from api.openverse.org (q=lighthouse; two searches joined, tags dropped) and commons.wikimedia.org/w/api.php (generator=search, imageinfo). No network in tests.",
+ "openverse": {
+  "result_count": 240,
+  "page_count": 60,
+  "page_size": 4,
+  "page": 1,
+  "results": [
+   {
+    "id": "94f51e61-f870-47f7-bdec-49cd2eb5f173",
+    "title": "Lighthouse",
+    "indexed_on": "2018-11-09T02:22:56.756031Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/50276595@N03/8486376375",
+    "url": "https://live.staticflickr.com/8530/8486376375_6ba6d387a8_b.jpg",
+    "creator": "Kenneth Moore Photography",
+    "creator_url": "https://www.flickr.com/photos/50276595@N03",
+    "license": "by",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Lighthouse\" by Kenneth Moore Photography is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+    "fields_matched": [
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 1000,
+    "width": 664,
+    "thumbnail": "https://api.openverse.org/v1/images/94f51e61-f870-47f7-bdec-49cd2eb5f173/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/94f51e61-f870-47f7-bdec-49cd2eb5f173/",
+    "related_url": "https://api.openverse.org/v1/images/94f51e61-f870-47f7-bdec-49cd2eb5f173/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "bf8a5968-c8cb-4e7c-85f7-766d759addd7",
+    "title": "Cape May Lighthouse",
+    "indexed_on": "2018-12-10T13:54:18.444361Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/56767128@N02/42286725184",
+    "url": "https://live.staticflickr.com/1776/42286725184_697c10579d_b.jpg",
+    "creator": "Cape May MAC",
+    "creator_url": "https://www.flickr.com/photos/56767128@N02",
+    "license": "by",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Cape May Lighthouse\" by Cape May MAC is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+    "fields_matched": [
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 1024,
+    "width": 683,
+    "thumbnail": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/",
+    "related_url": "https://api.openverse.org/v1/images/bf8a5968-c8cb-4e7c-85f7-766d759addd7/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "9b27c4a8-514b-490a-9249-eae9a60531d6",
+    "title": "Lighthouse",
+    "indexed_on": "2016-11-16T20:43:03.352558Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/14738242@N00/5607325231",
+    "url": "https://live.staticflickr.com/5304/5607325231_af074632a5_b.jpg",
+    "creator": "Jonas B",
+    "creator_url": "https://www.flickr.com/photos/14738242@N00",
+    "license": "by",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Lighthouse\" by Jonas B is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+    "fields_matched": [
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 1024,
+    "width": 683,
+    "thumbnail": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/",
+    "related_url": "https://api.openverse.org/v1/images/9b27c4a8-514b-490a-9249-eae9a60531d6/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "b1f21c33-f137-4894-8e5d-2c8cd38431dd",
+    "title": "Lighthouse",
+    "indexed_on": "2020-05-06T13:27:28.689038Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/97633753@N00/330695598",
+    "url": "https://live.staticflickr.com/162/330695598_b1518a7587_b.jpg",
+    "creator": "dawnhops",
+    "creator_url": "https://www.flickr.com/photos/97633753@N00",
+    "license": "by",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Lighthouse\" by dawnhops is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/.",
+    "fields_matched": [
+     "description",
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 1024,
+    "width": 683,
+    "thumbnail": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/",
+    "related_url": "https://api.openverse.org/v1/images/b1f21c33-f137-4894-8e5d-2c8cd38431dd/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "f7ccade7-4807-40d7-a116-e4ab0a314639",
+    "title": "Lighthouse",
+    "indexed_on": "2020-04-04T22:54:22.978971Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/36053919@N02/14962295372",
+    "url": "https://live.staticflickr.com/5554/14962295372_4dc7e72138_b.jpg",
+    "creator": "ErikLevin",
+    "creator_url": "https://www.flickr.com/photos/36053919@N02",
+    "license": "by-nc",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Lighthouse\" by ErikLevin is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
+    "fields_matched": [
+     "description",
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 664,
+    "width": 1024,
+    "thumbnail": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/",
+    "related_url": "https://api.openverse.org/v1/images/f7ccade7-4807-40d7-a116-e4ab0a314639/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "4ba4ec7c-511f-4b05-932b-c7d65f5f6c02",
+    "title": "Beachy Head Lighthouse (Explored)",
+    "indexed_on": "2020-03-28T12:27:37.985397Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/68942208@N02/16881464508",
+    "url": "https://live.staticflickr.com/7687/16881464508_324067a38e_b.jpg",
+    "creator": "tsbl2000",
+    "creator_url": "https://www.flickr.com/photos/68942208@N02",
+    "license": "by-nd",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-nd/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Beachy Head Lighthouse (Explored)\" by tsbl2000 is licensed under CC BY-ND 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nd/2.0/.",
+    "fields_matched": [
+     "description",
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 576,
+    "width": 1024,
+    "thumbnail": "https://api.openverse.org/v1/images/4ba4ec7c-511f-4b05-932b-c7d65f5f6c02/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/4ba4ec7c-511f-4b05-932b-c7d65f5f6c02/",
+    "related_url": "https://api.openverse.org/v1/images/4ba4ec7c-511f-4b05-932b-c7d65f5f6c02/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "dd282476-4a67-45d7-843e-b7c9ba9a4235",
+    "title": "Point Vicente Lighthouse",
+    "indexed_on": "2018-12-20T17:31:24.062468Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/44124473190@N01/6617141097",
+    "url": "https://live.staticflickr.com/7144/6617141097_1fb52e0fdd_b.jpg",
+    "creator": "fd",
+    "creator_url": "https://www.flickr.com/photos/44124473190@N01",
+    "license": "by-nc",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Point Vicente Lighthouse\" by fd is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
+    "fields_matched": [
+     "description",
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 665,
+    "width": 1000,
+    "thumbnail": "https://api.openverse.org/v1/images/dd282476-4a67-45d7-843e-b7c9ba9a4235/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/dd282476-4a67-45d7-843e-b7c9ba9a4235/",
+    "related_url": "https://api.openverse.org/v1/images/dd282476-4a67-45d7-843e-b7c9ba9a4235/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "b1fbd0a8-1cc8-4fc0-9478-7f63b0739713",
+    "title": "Sunset at the Lorain lighthouse",
+    "indexed_on": "2020-05-05T20:16:23.357622Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/38729188@N00/152309719",
+    "url": "https://live.staticflickr.com/54/152309719_66b2597eeb_b.jpg",
+    "creator": "ronnie44052",
+    "creator_url": "https://www.flickr.com/photos/38729188@N00",
+    "license": "by-sa",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Sunset at the Lorain lighthouse\" by ronnie44052 is licensed under CC BY-SA 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-sa/2.0/.",
+    "fields_matched": [
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 768,
+    "width": 1024,
+    "thumbnail": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/",
+    "related_url": "https://api.openverse.org/v1/images/b1fbd0a8-1cc8-4fc0-9478-7f63b0739713/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "fa48f3b3-120f-4094-b554-bbd9d84d2710",
+    "title": "Sunset at Battery Point Lighthouse",
+    "indexed_on": "2018-12-12T14:47:35.921207Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/53470892@N08/39851343352",
+    "url": "https://live.staticflickr.com/4699/39851343352_49af2ce0c7_b.jpg",
+    "creator": "Linda, Fortuna future",
+    "creator_url": "https://www.flickr.com/photos/53470892@N08",
+    "license": "by-nc",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Sunset at Battery Point Lighthouse\" by Linda, Fortuna future is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
+    "fields_matched": [
+     "description",
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 768,
+    "width": 1024,
+    "thumbnail": "https://api.openverse.org/v1/images/fa48f3b3-120f-4094-b554-bbd9d84d2710/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/fa48f3b3-120f-4094-b554-bbd9d84d2710/",
+    "related_url": "https://api.openverse.org/v1/images/fa48f3b3-120f-4094-b554-bbd9d84d2710/related/",
+    "unstable__sensitivity": []
+   },
+   {
+    "id": "48ac2aaa-6782-4440-8532-f0e7452b857a",
+    "title": "Cuckolds Lighthouse",
+    "indexed_on": "2020-04-28T12:12:32.322740Z",
+    "foreign_landing_url": "https://www.flickr.com/photos/55934520@N00/2665657747",
+    "url": "https://live.staticflickr.com/2148/2665657747_fc21371fba_b.jpg",
+    "creator": "abkfenris",
+    "creator_url": "https://www.flickr.com/photos/55934520@N00",
+    "license": "by-nc",
+    "license_version": "2.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/2.0/",
+    "provider": "flickr",
+    "source": "flickr",
+    "category": null,
+    "filesize": null,
+    "filetype": null,
+    "attribution": "\"Cuckolds Lighthouse\" by abkfenris is licensed under CC BY-NC 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by-nc/2.0/.",
+    "fields_matched": [
+     "title",
+     "tags.name"
+    ],
+    "mature": false,
+    "height": 768,
+    "width": 1024,
+    "thumbnail": "https://api.openverse.org/v1/images/48ac2aaa-6782-4440-8532-f0e7452b857a/thumb/",
+    "detail_url": "https://api.openverse.org/v1/images/48ac2aaa-6782-4440-8532-f0e7452b857a/",
+    "related_url": "https://api.openverse.org/v1/images/48ac2aaa-6782-4440-8532-f0e7452b857a/related/",
+    "unstable__sensitivity": []
+   }
+  ]
+ },
+ "commons": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 4,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 40139206,
+     "ns": 6,
+     "title": "File:Osmussaar. Lighthouse..jpg",
+     "index": 3,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 4006577,
+       "width": 3746,
+       "height": 2487,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/330px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 320,
+       "thumbheight": 212,
+       "responsiveUrls": {
+        "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/960px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+       },
+       "thumbattribs": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/330px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "decoding": "async",
+        "loading": "lazy",
+        "width": 320,
+        "height": 212,
+        "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Osmussaar._Lighthouse..jpg/960px-Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+       },
+       "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Osmussaar._Lighthouse..jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Osmussaar._Lighthouse..jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/40139206",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Osmussaar. Lighthouse.",
+         "source": "mediawiki-metadata"
+        },
+        "Credit": {
+         "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a href=\"//commons.wikimedia.org/wiki/User:Aleksandr_Abrosimov\" title=\"User:Aleksandr Abrosimov\">Aleksandr Abrosimov</a>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 3.0 ee",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "UsageTerms": {
+         "value": "Creative Commons Attribution-Share Alike 3.0 ee",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/3.0/ee/deed.en",
+         "source": "commons-desc-page"
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 42048641,
+     "ns": 6,
+     "title": "File:Port and lighthouse overnight storm with lightning in Port-la-Nouvelle.jpg",
+     "index": 4,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 12455230,
+       "width": 5681,
+       "height": 3196,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/330px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 320,
+       "thumbheight": 180,
+       "responsiveUrls": {
+        "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/960px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+       },
+       "thumbattribs": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/330px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "decoding": "async",
+        "loading": "lazy",
+        "width": 320,
+        "height": 180,
+        "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/960px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+       },
+       "url": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/42048641",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Port and lighthouse overnight storm with lightning in Port-la-Nouvelle",
+         "source": "mediawiki-metadata"
+        },
+        "Credit": {
+         "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/108892623@N02/15869524586/\">Orage PLN</a>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/108892623@N02\">Maxime Raynal</a> from France",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 2.0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "UsageTerms": {
+         "value": "Creative Commons Attribution 2.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/2.0",
+         "source": "commons-desc-page"
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 46794124,
+     "ns": 6,
+     "title": "File:Leuchtturm in Westerheversand crop.jpg",
+     "index": 1,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 8770678,
+       "width": 3606,
+       "height": 2894,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/330px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 320,
+       "thumbheight": 257,
+       "responsiveUrls": {
+        "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/960px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+       },
+       "thumbattribs": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/330px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "decoding": "async",
+        "loading": "lazy",
+        "width": 320,
+        "height": 257,
+        "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Leuchtturm_in_Westerheversand_crop.jpg/960px-Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+       },
+       "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Leuchtturm_in_Westerheversand_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Leuchtturm_in_Westerheversand_crop.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/46794124",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Leuchtturm in Westerheversand crop",
+         "source": "mediawiki-metadata"
+        },
+        "Credit": {
+         "value": "This file was derived from:  <a href=\"//commons.wikimedia.org/wiki/File:Leuchtturm_in_Westerheversand.jpg\" title=\"File:Leuchtturm in Westerheversand.jpg\">Leuchtturm in Westerheversand.jpg</a><br>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a href=\"//commons.wikimedia.org/wiki/User:Phantom3Pix\" title=\"User:Phantom3Pix\">Marco Leiter</a>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 4.0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "UsageTerms": {
+         "value": "Creative Commons Attribution-Share Alike 4.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/4.0",
+         "source": "commons-desc-page"
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 93211401,
+     "ns": 6,
+     "title": "File:2016-11-13 01 KjeungskjÃ¦r Lighthouse, SÃ¸r-TrÃ¸ndelag, Norway.jpg",
+     "index": 2,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 9316615,
+       "width": 6000,
+       "height": 3257,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/330px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 320,
+       "thumbheight": 174,
+       "responsiveUrls": {
+        "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/960px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+       },
+       "thumbattribs": {
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/330px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "decoding": "async",
+        "loading": "lazy",
+        "width": 320,
+        "height": 174,
+        "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg/960px-2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+       },
+       "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse,_S%C3%B8r-Tr%C3%B8ndelag,_Norway.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/93211401",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "2016-11-13 01 KjeungskjÃ¦r Lighthouse, SÃ¸r-TrÃ¸ndelag, Norway",
+         "source": "mediawiki-metadata"
+        },
+        "Credit": {
+         "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a href=\"//commons.wikimedia.org/wiki/User:GRDN711\" title=\"User:GRDN711\">Gordon Leggett</a>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 4.0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "UsageTerms": {
+         "value": "Creative Commons Attribution-Share Alike 4.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/4.0",
+         "source": "commons-desc-page"
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

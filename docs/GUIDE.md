@@ -594,6 +594,8 @@ Tips for single layouts:
 **Icons.** *Insert › More media › Icon from the library…* opens 2,100+ line icons to search by name or word. Choose a colour and size first; recently used icons come first. A click puts one on the slide. There you can resize it, recolour it, change its line thickness and let it draw itself in. **Replace icon** swaps the drawing.
 - **More icons online.** This tab searches more icon sets on the internet, only on your click, only sets free for commercial use. A required credit is kept with the icon.
 
+**Pictures from the web.** *Insert › More media › Picture from the web…* searches free photos on Openverse or Wikimedia Commons, only on your click. Only your search words are sent. Only free licences are shown: CC0, public domain, CC BY and CC BY-SA. Openverse uses safe search; Wikimedia Commons has none. The search starts with the slide's heading. A click (or the arrow keys and Enter) downloads the picture once, makes it smaller and stores it in the file, so the file stays offline. The picture gets its title as description and keeps its credit (title, author, licence, source). Tick **Show the credit under the picture** for a visible line. *Pictures and media* lists the credits; the reading version and the printed handout end with them.
+
 ![The icon library](editor-icon-library.png)
 
 **Pictures.** Select an image and click **Replace the image…**, or drag a file from Windows Explorer onto it. A replaced picture fades in over the old one.
@@ -1179,6 +1181,7 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **Download of a caption language, a translation language or the on-device AI model** (every item of the AI menu): Internet for the first download.
 - **Read aloud with an online voice** (the voice list says *Needs internet*): offline, a voice on this device is used instead.
 - **Insert › More media › Icon from the library › More icons online**: Needs internet.
+- **Insert › More media › Picture from the web**: Needs internet. Once inserted, the picture is in the file and works offline.
 - **A web address on an element, and a QR code** (Element tab): Needs internet to open the page, for you or the audience.
 - **Phone as remote** needs no internet: the phone and the computer only need the same network.
 

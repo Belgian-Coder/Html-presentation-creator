@@ -972,6 +972,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .shape:has(> .shape-text) { line-height: 1.2; }   /* (on the shape: its Line height reaches the text) */   /* (em: the shape's Text size and text styles scale it) */
 .shape[data-shape="callout"] > .shape-text { padding-bottom: 32%; }   /* (above the bubble's tail) */
 .shape[data-shape="triangle"] > .shape-text { padding: 35% 22% 6%; }   /* (in its wide part) */
+/* the credit line under a picture from the web (data-credit on the img holds the whole credit) */
+.image-frame.has-credit { position: relative; }   /* (a free picture stays absolute: .is-free wins) */
+.picture-credit { position: absolute; inset: auto 0 0 0; padding: .3em .8em; font-size: 1rem; line-height: 1.3; color: #fff; background: rgb(0 0 0 / .6); overflow-wrap: anywhere; }
 /* 🎉 Confetti (data-confetti, section 6): a layer on the stage beside the slide, its pieces flying out and falling */
 .confetti-layer { position: absolute; inset: 0; pointer-events: none; z-index: 60; overflow: visible; }
 .confetti-layer span { position: absolute; width: 12px; height: 8px; border-radius: 2px; }
@@ -5475,6 +5478,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-notes { margin-top: 5mm; padding-left: 4mm; border-left: .8mm solid #c8c9d0; font-size: 11.5pt; line-height: 1.5; }
 .print-notes p, .print-notes ul { margin: 0 0 2.5mm; }
 .print-notes .notes-empty { color: #777; font-style: italic; }
+.print-credits ul { margin: 0; padding-left: 5mm; font-size: 10pt; line-height: 1.45; color: #111; } .print-credits li { margin-bottom: 1.5mm; overflow-wrap: anywhere; } .print-credits a { color: inherit; }   /* the handout's last page: picture credits */
 .print-lines { height: 58mm; margin-top: 4mm; background: repeating-linear-gradient(to bottom, transparent 0 8.6mm, #9a9ca6 8.6mm 8.9mm); }   /* (the handout with writing lines: six lines under each slide, two slides a page) */
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
@@ -6209,6 +6213,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .media-actions:empty { display: none; }
 /* the files as a grid of cards: the picture big, its name, its size and where it is used */
 .media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.media-credits { margin-top: 12px; } .media-credits summary { cursor: pointer; font-weight: 600; } .media-credits ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--fs-sm); overflow-wrap: anywhere; }   /* Credits (pictures from the web, icons) */
 .media-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); min-width: 0; transition: border-color var(--motion-quick), box-shadow var(--motion-quick), transform var(--motion-quick); }
 .media-row:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .media-row { transition: none; transform: none !important; } }
@@ -7476,6 +7481,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
+/* ---- Picture from the web (js 19b-web-pictures): search bar, a grid of thumbnails with their licence ---- */
+.web-pictures { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.web-pictures .icon-picker-bar select { flex: none; width: auto; }
+.web-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 116px; align-content: start; gap: 8px; padding: 8px; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
+.web-results[aria-busy="true"] { opacity: .6; cursor: progress; }
+.editor-template-grid .web-cell { position: relative; padding: 0; height: 116px; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.web-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.editor-template-grid .web-cell:is(:hover, :focus-visible) { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.web-licence { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; font-size: var(--fs-xs); background: rgb(0 0 0 / .72); color: #fff; }
+.web-message, .web-info { margin: 0; min-height: 1.2em; overflow-wrap: anywhere; }
 
 /* ---- Interface motion and states ----
    The timings are the --motion-* tokens (base.css) and the one reduced-motion rule is section 11: nothing here has its own. */
@@ -11243,6 +11258,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "audience.windowTitle": "Audience",
   "audience.fullscreenHint": "Click here or press F for full screen",
   "print.noNotes": "No notes.",
+  "print.credits": "Picture credits",
   "toast.scriptError": "A slide script failed (details in the console, F12). Next and Back keep working.",
   "toast.animationsOn": "Animations on",
   "toast.animationsOff": "Animations off (Windows setting)",
@@ -15462,6 +15478,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.iconStroke": "Line thickness",
   "editor.iconArtName": "Icon",
   "editor.blockIcon-art": "Icon library…",
+  "cmd.insertWebPicture": "Picture from the web…",
+  "web.title": "Insert a picture from the web",
+  "web.intro": "Search free pictures on the internet. Only your search words go to the chosen service (Openverse or Wikimedia Commons), nothing else. Only free licences are shown: CC0, public domain, CC BY and CC BY-SA. The picture is stored in the file with its credit.",
+  "web.search": "Search words, e.g. lighthouse",
+  "web.sourceLabel": "Search in",
+  "web.source_openverse": "Openverse (safe search)",
+  "web.source_commons": "Wikimedia Commons (no safe search)",
+  "web.allow": "Search online",
+  "web.go": "Search",
+  "web.caption": "Show the credit under the picture",
+  "web.results": "Pictures found",
+  "web.searching": "Searching…",
+  "web.count": "{count} pictures. Pick one with a click, or with the arrow keys and Enter.",
+  "web.none": "No free picture found. Try other words, or the other service.",
+  "web.offline": "No internet connection. Try again when you are online.",
+  "web.failed": "The picture service did not answer. Try again, or try the other service.",
+  "web.busy": "The picture service says too many requests. Wait a minute and search again.",
+  "web.downloading": "Downloading the picture…",
+  "web.downloadFailed": "This picture could not be downloaded. Pick another one.",
+  "media.credits": "Credits ({count})",
+  "media.creditsNote": "Keep these credits with the presentation, e.g. on the last slide. The reading version and the printed handout list them.",
   "cmd.guideX": "Add a vertical guide line",
   "cmd.guideY": "Add a horizontal guide line",
   "cmd.checkDeck": "Check my slides",
@@ -16741,6 +16778,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "audience.windowTitle": "Publiek",
 "audience.fullscreenHint": "Klik hier of druk op F voor volledig scherm",
 "print.noNotes": "Geen notities.",
+"print.credits": "Beeldbronnen",
 "toast.scriptError": "Een script van een dia liep fout (details in de console, F12). Volgende en Terug blijven werken.",
 "toast.animationsOn": "Animaties aan",
 "toast.animationsOff": "Animaties uit (instelling van Windows)",
@@ -18386,6 +18424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "audience.windowTitle": "Public",
 "audience.fullscreenHint": "Cliquez ici ou appuyez sur F pour le plein écran",
 "print.noNotes": "Pas de notes.",
+"print.credits": "Crédits des images",
 "toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Retour fonctionnent toujours.",
 "toast.animationsOn": "Animations activées",
 "toast.animationsOff": "Animations désactivées (réglage de Windows)",
@@ -20662,6 +20701,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The credits of pictures (data-credit) and icons (data-icon-credit) on `sceneList`, each once, in order: [{ text, slides: [index in sceneList …] }]. */
+  function pictureCreditsOf(sceneList) {
+    const found = new Map();
+    sceneList.forEach((scene, index) => scene.querySelectorAll('[data-credit], [data-icon-credit]').forEach(element => {
+      const text = (element.getAttribute('data-credit') || element.getAttribute('data-icon-credit') || '').trim();
+      if (!text) return;
+      if (!found.has(text)) found.set(text, []);
+      if (!found.get(text).includes(index)) found.get(text).push(index);
+    }));
+    return Array.from(found, ([text, slides]) => ({ text, slides }));
+  }
+  /** A credit line as HTML: its web addresses become links. */
+  function creditHtml(text) {
+    return escapeHtml(text).replace(/https?:\/\/[^\s<>"]*[^\s<>".,;:)]/g, url => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>');
+  }
+
   /** A blob's data as a data: URL (a promise). */
   function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
@@ -21293,6 +21348,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!isOffline()) return false;
     showToast(ui('net.offlineToast'));
     return true;
+  }
+  /** One GET to another site for an opt-in internet feature: no cookies, no referrer, given up after `ms` (10 s); { status, ok, data } with the body read as `read` ('json' or 'blob'). */
+  async function fetchOnline(url, read, ms) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), ms || 10000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      return { status: response.status, ok: response.ok, data: response.ok ? await response[read]() : null };
+    } finally { clearTimeout(timer); }
   }
   const markOffline = () => document.documentElement.classList.toggle('is-offline', isOffline());
   window.addEventListener('online', markOffline);
@@ -37191,6 +37254,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     }, 150));
   }
+  /** The handout's last page: the picture credits of the printed slides (`order`: their indexes), with the slide numbers; empty when there are none. */
+  function printCreditsPage(order) {
+    const page = document.createElement('section'), credits = pictureCreditsOf(order.map(index => scenes[index]));
+    if (!credits.length) return page;
+    page.className = 'print-page print-credits';
+    page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(ui('print.credits')) + '</b></p><ul>' +
+      credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(at => escapeHtml(slideNumberText(order[at]))).join(', ') + ')</li>').join('') + '</ul>';
+    return page;
+  }
   /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
@@ -37239,6 +37311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       pages.appendChild(page);
     });
+    if (withNotes) pages.appendChild(printCreditsPage(talkRoutes.printOrder()));
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
     pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)
@@ -58225,11 +58298,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
         chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
       const made = ui('reading.made', { date: new Date().toLocaleDateString(lang), count: ordered.length });
+      const credits = this.creditsHtml(ordered);
       return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
         '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
-        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents + '\n</ol>\n</nav>\n' +
-        '<main>\n' + body + '\n</main>\n</body>\n</html>\n';
+        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
+        (credits ? '\n<li><a href="#picture-credits">' + escapeHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
+        '<main>\n' + body + '\n' + credits + '</main>\n</body>\n</html>\n';
+    },
+
+    /** The Picture credits section (the pictures' and icons' credits, each with the numbers of its slides); '' when there are none. */
+    creditsHtml(ordered) {
+      const credits = pictureCreditsOf(ordered);
+      if (!credits.length) return '';
+      return '<section class="chapter" aria-labelledby="picture-credits">\n<h2 id="picture-credits">' + escapeHtml(ui('print.credits')) + '</h2>\n<ul>\n' +
+        credits.map(credit => '<li>' + creditHtml(credit.text) + ' <span class="count">(' + credit.slides.map(index => '<a href="#slide-' + (index + 1) + '">' + (index + 1) + '</a>').join(', ') + ')</span></li>').join('\n') + '\n</ul>\n</section>\n';
     },
 
     /** The style of the reading version: plain and readable, light or dark as the system is, and for paper. */
@@ -60032,9 +60115,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (shrinkable ? '<button type="button" class="media-shrink" title="' + escapeHtml(ui('media.shrinkTooltip')) + '">' + escapeHtml(ui('media.shrink', { count: shrinkable })) + '</button>' : '') + '</div>' +
         (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
-        '<ul class="media-list">' + list + '</ul></div>';
+        '<ul class="media-list">' + list + '</ul>' + this.creditsHtml(scenesNow) + '</div>';
       const box = this.grid.querySelector('.media-box');
       this.wireList(box, assets);
+    },
+    /** The Credits entry: the credit of every picture and icon that has one, with the numbers of its slides; '' when there are none. */
+    creditsHtml(scenesNow) {
+      const credits = pictureCreditsOf(scenesNow);
+      if (!credits.length) return '';
+      return '<details class="media-credits"><summary>' + escapeHtml(ui('media.credits', { count: credits.length })) + '</summary><p class="editor-note is-tip">' + escapeHtml(ui('media.creditsNote')) + '</p><ul>' +
+        credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(index => index + 1).join(', ') + ')</li>').join('') + '</ul></details>';
     },
     /** The drawn list comes alive: its clicks, the file's size as Save writes it (worked out just after), the thumbnails of the rows on screen. */
     wireList(box, assets) {
@@ -69937,7 +70027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        The icon is plain inline SVG in the slide (it stays when the editor is left out).
        Colour = the element's colour (currentColor); line thickness = stroke-width on its svg;
        "Draws itself in" = data-draw (like a shape, css/05).
-       THE ONLY NETWORK USE OF THE WHOLE FILE: the online tab, opt-in (a button says what is sent), asks
+       ONE OF THE TWO NETWORK USES OF THE FILE (the other: Picture from the web, 19b-web-pictures): the online tab, opt-in (a button says what is sent), asks
        https://api.iconify.design (search words, and the one icon picked). Only icon sets whose licence
        allows commercial use are offered; the picked icon is cleaned (only shapes and safe attributes)
        before it is embedded. Offline, the built-in icons keep working.
@@ -70204,16 +70294,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async searchOnline(query) {
       const number = ++this.searchCount;
       if (isOffline()) return { list: null };
-      const asked = async path => {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
-        try { return await fetch(this.API + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(timer); }
-      };
       let data;
       try {
-        const response = await asked('/search?query=' + encodeURIComponent(query) + '&limit=96&palette=false');
+        const response = await fetchOnline(this.API + '/search?query=' + encodeURIComponent(query) + '&limit=96&palette=false', 'json');
         if (response.status === 429) return { busy: true };
         if (!response.ok) return { list: null };
-        data = await response.json();
+        data = response.data;
       } catch (error) { return { list: null }; }
       const collections = data && data.collections || {}, wanted = {}, found = [];
       (data && data.icons || []).forEach(id => {
@@ -70226,10 +70312,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let failed = 0, busy = false;
       await Promise.all(Object.keys(wanted).map(async prefix => {
         try {
-          const response = await asked('/' + prefix + '.json?icons=' + wanted[prefix].join(','));
+          const response = await fetchOnline(this.API + '/' + prefix + '.json?icons=' + wanted[prefix].join(','), 'json');
           if (response.status === 429) { busy = true; return; }
           if (!response.ok) { failed++; return; }
-          const set = await response.json(), icons = set && set.icons || {};
+          const set = response.data, icons = set && set.icons || {};
           found.forEach(item => {
             const icon = item.prefix === prefix && icons[item.name];
             if (!icon || typeof icon.body !== 'string') return;
@@ -70335,6 +70421,208 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           options.map(value => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(value) + '</option>').join('') + '</select>') : '') +
         '<label class="editor-check"><input type="checkbox" data-tool-field="shapeDraw"' + (members.every(item => item.hasAttribute('data-draw')) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.shapeDraw')) + '</span></label>' +
         (members.length === 1 && element.getAttribute('data-icon-credit') ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.iconCredit', { credit: element.getAttribute('data-icon-credit') })) + '</p>' : '');
+    },
+  };
+  /* ===========================================================================
+     19b. PICTURE FROM THE WEB (Insert › Picture from the web…)
+       ONE OF THE TWO NETWORK USES OF THE FILE (the other: the online icon search above). Only on the person's click (a button says
+       what is sent): the search words go to api.openverse.org or commons.wikimedia.org, nothing else (no cookies, no referrer).
+       Only free licences are shown: CC0, public domain, CC BY and CC BY-SA (never NC or ND); Openverse leaves out mature results.
+       The picked picture is downloaded once (a smaller rendition when the large one fails), made smaller like Make smaller…,
+       and stored in the ASSETS block: the file stays offline. The picture keeps its credit (title, author, licence, source)
+       in data-credit, and optionally a visible line <small class="picture-credit">; the reading version, the printed handout
+       and Pictures and media list the credits.
+     =========================================================================== */
+  const WEB_LICENCE_NAMES = { cc0: 'CC0', pdm: 'Public domain', by: 'CC BY', 'by-sa': 'CC BY-SA' };
+
+  /** A licence code or name ("by-sa", "CC BY-SA 4.0", "Public domain") as 'cc0', 'pdm', 'by' or 'by-sa'; '' for any other licence (NC, ND, GFDL …). */
+  function webPictureLicence(code) {
+    const text = String(code || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+    if (/(^|-)n[cd](-|$)|noncommercial|noderiv/.test(text)) return '';
+    if (/^(cc-?0|cc-zero)(-|$)/.test(text)) return 'cc0';
+    if (/^(pdm|pd|public-domain)(-|$)/.test(text)) return 'pdm';
+    if (/^(cc-)?by-sa(-|$)/.test(text)) return 'by-sa';
+    if (/^(cc-)?by(-|$)/.test(text)) return 'by';
+    return '';
+  }
+  /** Plain text of a bit of HTML from a picture service (tags dropped, common entities read, spaces joined, at most 160 characters). */
+  function webPlainText(html) {
+    const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    return String(html || '').replace(/<[^>]*>/g, ' ').replace(/&(#\d+|[a-z]+);/gi, (whole, name) => (name[0] === '#' ? String.fromCharCode(Number(name.slice(1))) : entities[name.toLowerCase()] || whole))
+      .replace(/\s+/g, ' ').trim().slice(0, 160);
+  }
+  /** Openverse search results as pictures: [{ source, id, title, author, licence, licenceName, licenceUrl, page, thumb, downloads, width, height }], free licences only. */
+  function openverseResults(data) {
+    return (data && Array.isArray(data.results) ? data.results : []).map(entry => {
+      const licence = webPictureLicence(entry.license);
+      if (!licence || entry.mature || !/^https:/.test(entry.thumbnail || '')) return null;
+      const version = licence === 'pdm' || !entry.license_version ? '' : ' ' + entry.license_version;
+      const downloads = [entry.url, entry.thumbnail + '?full_size=true', entry.thumbnail].filter(url => /^https:\/\//.test(url || ''));
+      return { source: 'openverse', id: String(entry.id), title: webPlainText(entry.title), author: webPlainText(entry.creator), licence, licenceName: WEB_LICENCE_NAMES[licence] + version,
+        licenceUrl: entry.license_url || '', page: entry.foreign_landing_url || '', thumb: entry.thumbnail, downloads, width: Number(entry.width) || 0, height: Number(entry.height) || 0 };
+    }).filter(Boolean);
+  }
+  /** Wikimedia Commons search results (generator=search, prop=imageinfo with extmetadata) as pictures, in the order found, free licences only. */
+  function commonsResults(data) {
+    const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+    return pages.sort((a, b) => (a.index || 0) - (b.index || 0)).map(page => {
+      const info = page.imageinfo && page.imageinfo[0], meta = info && info.extmetadata || {};
+      const value = key => (meta[key] && meta[key].value) || '';
+      const licence = info && webPictureLicence(value('LicenseShortName') || value('License'));
+      if (!licence || !/^https:/.test(info.thumburl || '')) return null;
+      const width = Number(info.width) || 0, plain = url => url.replace(/\?.*$/, '');
+      const sized = wide => plain(info.thumburl).replace(/\/\d+px-/, '/' + wide + 'px-');   // (a thumbnail of a standard width: 1920, 1280, 960)
+      const original = /^image\/(jpeg|png|webp|gif)$/.test(info.mime || '') && width <= 1920 ? [plain(info.url || '')] : [];
+      const downloads = original.concat([1920, 1280, 960].filter(wide => wide < width).map(sized), [plain(info.thumburl)]).filter(url => /^https:\/\//.test(url));
+      const title = webPlainText(value('ObjectName')) || String(page.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '');
+      return { source: 'commons', id: String(page.pageid || page.title), title, author: webPlainText(value('Artist')), licence, licenceName: webPlainText(value('LicenseShortName')) || WEB_LICENCE_NAMES[licence],
+        licenceUrl: value('LicenseUrl'), page: info.descriptionurl || '', thumb: plain(info.thumburl), downloads: Array.from(new Set(downloads)), width, height: Number(info.height) || 0 };
+    }).filter(Boolean);
+  }
+  /** The credit a picture keeps (data-credit): "Title · Author · Licence (licence address) · source page". */
+  function webPictureCredit(item) {
+    return [item.title, item.author, item.licenceName + (item.licenceUrl ? ' (' + item.licenceUrl + ')' : ''), item.page].filter(Boolean).join(' · ');
+  }
+  /** The short credit shown under a picture: "Title · Author · Licence". */
+  function webPictureCaption(item) { return [item.title, item.author, item.licenceName].filter(Boolean).join(' · '); }
+
+  const webPictures = {
+    SOURCES: {
+      openverse: words => 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(words) + '&license=cc0,pdm,by,by-sa&mature=false&page_size=20',
+      commons: words => 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=' +
+        encodeURIComponent(words + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=320&iiextmetadatafilter=ObjectName|Artist|LicenseShortName|License|LicenseUrl',
+    },
+    READ: { openverse: openverseResults, commons: commonsResults },
+    WIDTH: 1600,             // the widest picture kept (wide enough for a full slide)
+    source: 'openverse',
+    allowed: false,          // agreed to send search words (this session only, never saved)
+    withCaption: true,       // a visible credit line under the picture
+    results: [],
+    round: 0,                // counts the searches, so an old answer is dropped
+
+    /** Opens the window: the note of what is sent, the search box (the slide's heading words), the source, the grid. */
+    open() {
+      editorCanvas.finishTyping();
+      const dialog = editor.openDialog(ui('web.title'), { icon: 'image' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      const sources = Object.keys(this.SOURCES).map(key => '<option value="' + key + '"' + (key === this.source ? ' selected' : '') + '>' + escapeHtml(ui('web.source_' + key)) + '</option>').join('');
+      grid.innerHTML = '<div class="web-pictures"><p class="editor-note is-tip">' + escapeHtml(ui('web.intro')) + ' ' + internetBadge('always') + '</p>' +
+        '<div class="icon-picker-bar"><input type="search" data-web-search aria-label="' + escapeHtml(ui('web.search')) + '" placeholder="' + escapeHtml(ui('web.search')) + '">' +
+        '<select data-web-source aria-label="' + escapeHtml(ui('web.sourceLabel')) + '">' + sources + '</select>' +
+        '<button type="button" class="is-primary" data-web-go>' + escapeHtml(ui(this.allowed ? 'web.go' : 'web.allow')) + '</button></div>' +
+        '<label class="editor-check"><input type="checkbox" data-web-caption' + (this.withCaption ? ' checked' : '') + '><span>' + escapeHtml(ui('web.caption')) + '</span></label>' +
+        '<p class="editor-note web-message" role="status"></p><div class="web-results" role="group" aria-label="' + escapeHtml(ui('web.results')) + '"></div><p class="editor-note web-info"></p></div>';
+      const box = grid.querySelector('.web-pictures'), input = box.querySelector('[data-web-search]');
+      input.value = this.headingWords();
+      this.wire(box);
+      if (!editorTouch.on) input.focus();
+    },
+    /** The words of the selected slide's heading (else its title), to start the search with. */
+    headingWords() {
+      const slide = editor.selected, heading = slide && slide.querySelector('h1, h2, h3');
+      return ((heading && heading.textContent) || (slide && slide.getAttribute('data-title')) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    },
+    /** The window comes alive: search (the first one by the button that says what is sent), the source, the caption choice, picking with mouse or keys. */
+    wire(box) {
+      const input = box.querySelector('[data-web-search]'), go = box.querySelector('[data-web-go]'), results = box.querySelector('.web-results');
+      const message = box.querySelector('.web-message'), info = box.querySelector('.web-info');
+      const run = () => {
+        if (!this.allowed) { this.allowed = true; go.textContent = ui('web.go'); }
+        this.search(input.value.trim(), results, message);
+      };
+      go.addEventListener('click', run);
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); if (this.allowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
+        if (event.key === 'ArrowDown' && results.firstElementChild && results.firstElementChild.matches('button')) { event.preventDefault(); results.firstElementChild.focus(); }
+      });
+      box.querySelector('[data-web-source]').addEventListener('change', event => { this.source = event.target.value; if (this.allowed && input.value.trim()) run(); });
+      box.querySelector('[data-web-caption]').addEventListener('change', event => { this.withCaption = event.target.checked; });
+      const show = event => { const cell = event.target.closest('[data-web-index]'); if (cell) info.textContent = webPictureCredit(this.results[Number(cell.dataset.webIndex)]); };
+      results.addEventListener('mouseover', show);
+      results.addEventListener('focusin', show);
+      results.addEventListener('click', event => { const cell = event.target.closest('[data-web-index]'); if (cell) this.pick(this.results[Number(cell.dataset.webIndex)], results, message); });
+      results.addEventListener('keydown', event => {
+        const cell = event.target.closest('[data-web-index]');
+        if (!cell) return;
+        const cells = Array.from(results.querySelectorAll('[data-web-index]')), at = cells.indexOf(cell);
+        const wide = Math.max(1, cells.filter(other => other.offsetTop === cells[0].offsetTop).length);
+        const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -Infinity, End: Infinity };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        if (event.key === 'ArrowUp' && at < wide) { input.focus(); return; }
+        const next = cells[clamp(at + moves[event.key], 0, cells.length - 1)];
+        cells.forEach(other => { other.tabIndex = other === next ? 0 : -1; });
+        next.focus();
+      });
+    },
+    /** Asks the chosen service for `words` and draws the grid; says Searching…, nothing found, offline, busy or no answer. */
+    async search(words, results, message) {
+      const say = key => { message.textContent = key ? ui(key, { count: this.results.length }) : ''; };
+      if (!words) { say('web.search'); return; }
+      if (isOffline()) { results.innerHTML = ''; say('web.offline'); return; }
+      const round = ++this.round, source = this.source;
+      say('web.searching');
+      results.innerHTML = '';
+      results.setAttribute('aria-busy', 'true');
+      let answer = null;
+      try { answer = await fetchOnline(this.SOURCES[source](words), 'json'); } catch (error) { answer = null; }   // (no answer in 10 s, or no connection)
+      if (round !== this.round) return;
+      results.removeAttribute('aria-busy');
+      if (!answer || !answer.ok) { this.results = []; say(answer && answer.status === 429 ? 'web.busy' : isOffline() ? 'web.offline' : 'web.failed'); return; }
+      this.results = this.READ[source](answer.data);
+      if (!this.results.length) { say(''); results.innerHTML = emptyState('search', 'cmd.nothingTitle', 'web.none'); return; }
+      say('web.count');
+      results.innerHTML = this.results.map((item, index) => '<button type="button" class="web-cell" data-web-index="' + index + '" tabindex="' + (index ? -1 : 0) + '" aria-label="' + escapeHtml(webPictureCaption(item)) + '">' +
+        '<img src="' + escapeHtml(item.thumb) + '" alt="" loading="lazy" crossorigin="anonymous" referrerpolicy="no-referrer">' +
+        '<span class="web-licence" aria-hidden="true">' + escapeHtml(WEB_LICENCE_NAMES[item.licence]) + '</span></button>').join('');
+    },
+    /** A picture was picked: download it (a smaller rendition when the large one fails), then insert it and close the window. */
+    async pick(item, results, message) {
+      if (!item || results.getAttribute('aria-busy')) return;
+      if (isOffline()) { message.textContent = ui('web.offline'); return; }
+      results.setAttribute('aria-busy', 'true');
+      message.textContent = ui('web.downloading');
+      const picture = await this.download(item);
+      results.removeAttribute('aria-busy');
+      if (!picture) { message.textContent = ui('web.downloadFailed'); return; }
+      editor.closeDialog();
+      this.insert(item, picture);
+    },
+    /** The picture as a data: URL, at most WIDTH wide (Make smaller's way): { dataUrl, width, height }; null when no rendition could be fetched. */
+    async download(item) {
+      for (const url of item.downloads) {
+        let blob = null;
+        try { const answer = await fetchOnline(url, 'blob'); blob = answer.ok ? answer.data : null; } catch (error) { blob = null; }
+        if (!blob || !/^image\/(jpeg|png|webp|gif)$/.test(blob.type) || blob.size > 30 * 1048576) continue;   // (only pictures a slide can show; nothing huge)
+        const original = await blobToDataUrl(blob);
+        const smaller = await mediaShrink.encode(original, { width: this.WIDTH, quality: 78, format: 'webp' }).catch(() => ({ failed: true }));
+        if (smaller.after && smaller.after.length < original.length) return { dataUrl: smaller.after, width: smaller.to.w, height: smaller.to.h };
+        return { dataUrl: original, width: smaller.from ? smaller.from.w : item.width, height: smaller.from ? smaller.from.h : item.height };   // (already small, animated, or a format this browser cannot write)
+      }
+      return null;
+    },
+    /** The downloaded picture becomes a new picture on the selected slide (one undo step): its file in ASSETS, the title as its description, its credit. */
+    insert(item, picture) {
+      const canvas = editorCanvas;
+      if (!editor.selected || editorLayers.refusesInto(canvas.insertAnchor(), false)) return;
+      editor.nextLabel = ui('editor.historyPicture');
+      canvas.change(() => {
+        const assets = editor.modelAssets();
+        const name = addAsset(assets, picture.dataUrl, editor.selected.getAttribute('data-name') + '-' + (item.title || 'web').slice(0, 40));
+        writeAssetsOf(editor.model, assets);
+        const block = canvas.newBlock('image');
+        if (!block) return;
+        const image = block.querySelector('img');
+        image.setAttribute('data-asset', name);
+        image.setAttribute('src', picture.dataUrl);
+        image.setAttribute('alt', item.title);
+        image.setAttribute('data-credit', webPictureCredit(item));
+        if (picture.width && picture.height) image.style.aspectRatio = 'auto ' + picture.width + ' / ' + picture.height; else image.style.removeProperty('aspect-ratio');
+        if (this.withCaption) { block.classList.add('has-credit'); block.insertAdjacentHTML('beforeend', '<small class="picture-credit">' + escapeHtml(webPictureCaption(item)) + '</small>'); }   // (a line over the picture's foot)
+        canvas.selected = block;
+        runSafely('picture size', () => canvas.fitNewPicture(block));
+      }, { rerender: true });
+      editor.nextLabel = null;
     },
   };
   /* ===========================================================================
@@ -78317,6 +78605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // (found missing in a findability test: a break timer, guides and the check had no command of their own)
     ['insert-break', 'cmd.insertBreak', '', { insert: 'break' }],
     ['insert-icon-library', 'cmd.insertIconLibrary', '', { insert: 'icon-art' }],
+    ['insert-web-picture', 'cmd.insertWebPicture', '', () => webPictures.open()],   // Picture from the web (19b-web-pictures; opt-in, needs internet)
     ['guide-x', 'cmd.guideX', '', { action: 'guide-add-x' }], ['guide-y', 'cmd.guideY', '', { action: 'guide-add-y' }],
     ['check-deck', 'cmd.checkDeck', '', () => editorCommands.revealSetting('deck', { attribute: 'data-action', value: 'check-deck', nth: 0, press: true })],
     // the slide's own settings, straight from the Slide menu and Ctrl+K (the Slide tab opens at that field)
@@ -78497,7 +78786,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settings: 'settings', 'tech-check': 'check', connect: 'panel', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
-    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond',
+    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond', 'insert-web-picture': 'image',
     'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
     'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
     'theme-colours': 'palette', 'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',

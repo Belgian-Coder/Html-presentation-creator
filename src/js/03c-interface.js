@@ -313,6 +313,14 @@
     showToast(ui('net.offlineToast'));
     return true;
   }
+  /** One GET to another site for an opt-in internet feature: no cookies, no referrer, given up after `ms` (10 s); { status, ok, data } with the body read as `read` ('json' or 'blob'). */
+  async function fetchOnline(url, read, ms) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), ms || 10000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      return { status: response.status, ok: response.ok, data: response.ok ? await response[read]() : null };
+    } finally { clearTimeout(timer); }
+  }
   const markOffline = () => document.documentElement.classList.toggle('is-offline', isOffline());
   window.addEventListener('online', markOffline);
   window.addEventListener('offline', markOffline);

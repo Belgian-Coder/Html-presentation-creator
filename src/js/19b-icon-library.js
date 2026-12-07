@@ -1,5 +1,5 @@
 //@ Section 19b: icon library window (Insert > Icon from the library).
-//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp, internetBadge, isOffline (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
+//@ uses: packedJsonNow, editor, escapeHtml, root, editorCanvas, editorTouch, editorLayers, STYLE_COLOURS, editorControls, clamp, internetBadge, isOffline, fetchOnline (from 17-editor-core, 03-helpers, 02-state, 18-editor-canvas, 20f-editor-touch, 20-editor-extras, 19-tools-animations, 18-canvas-controls)
 //@ where: editor-only
   /* ===========================================================================
      19b. ICON LIBRARY (Insert > Icon from the library…)
@@ -10,7 +10,7 @@
        The icon is plain inline SVG in the slide (it stays when the editor is left out).
        Colour = the element's colour (currentColor); line thickness = stroke-width on its svg;
        "Draws itself in" = data-draw (like a shape, css/05).
-       THE ONLY NETWORK USE OF THE WHOLE FILE: the online tab, opt-in (a button says what is sent), asks
+       ONE OF THE TWO NETWORK USES OF THE FILE (the other: Picture from the web, 19b-web-pictures): the online tab, opt-in (a button says what is sent), asks
        https://api.iconify.design (search words, and the one icon picked). Only icon sets whose licence
        allows commercial use are offered; the picked icon is cleaned (only shapes and safe attributes)
        before it is embedded. Offline, the built-in icons keep working.
@@ -277,16 +277,12 @@
     async searchOnline(query) {
       const number = ++this.searchCount;
       if (isOffline()) return { list: null };
-      const asked = async path => {
-        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
-        try { return await fetch(this.API + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); } finally { clearTimeout(timer); }
-      };
       let data;
       try {
-        const response = await asked('/search?query=' + encodeURIComponent(query) + '&limit=96&palette=false');
+        const response = await fetchOnline(this.API + '/search?query=' + encodeURIComponent(query) + '&limit=96&palette=false', 'json');
         if (response.status === 429) return { busy: true };
         if (!response.ok) return { list: null };
-        data = await response.json();
+        data = response.data;
       } catch (error) { return { list: null }; }
       const collections = data && data.collections || {}, wanted = {}, found = [];
       (data && data.icons || []).forEach(id => {
@@ -299,10 +295,10 @@
       let failed = 0, busy = false;
       await Promise.all(Object.keys(wanted).map(async prefix => {
         try {
-          const response = await asked('/' + prefix + '.json?icons=' + wanted[prefix].join(','));
+          const response = await fetchOnline(this.API + '/' + prefix + '.json?icons=' + wanted[prefix].join(','), 'json');
           if (response.status === 429) { busy = true; return; }
           if (!response.ok) { failed++; return; }
-          const set = await response.json(), icons = set && set.icons || {};
+          const set = response.data, icons = set && set.icons || {};
           found.forEach(item => {
             const icon = item.prefix === prefix && icons[item.name];
             if (!icon || typeof icon.body !== 'string') return;
