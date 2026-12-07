@@ -1,5 +1,5 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
-//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages)
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation)
 //@ where: editor-only
   /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
@@ -173,7 +173,7 @@
       if (!global) throw new Error(ui('ai.missing'));
       const key = this.keyOf(api, language, want);
       if (api !== 'prompt' && this.sessions[key]) return this.sessions[key];
-      const state = await this.check(api, language, want);
+      const state = this.known(api, language, want) || await this.check(api, language, want);   // (a state known already: create() starts inside the click, the browser needs one for a download)
       if (state === 'unavailable') throw new Error(ui('ai.notForLanguage', { language: LANGUAGE_NAMES[aiBaseLanguage(language)] || language }));
       const options = Object.assign(aiOptionsFor(api, language, want), { onProgress: hooks.onProgress });
       if (api === 'prompt' && want.system) options.initialPrompts = [{ role: 'system', content: want.system }];
@@ -229,6 +229,8 @@
     /* ---- The On-device AI window (AI › On-device AI…) ---- */
     /** The state of one API in words, and its button (Download, when it can be downloaded). */
     stateHtml(entry, state, language) {
+      const id = 'ai-' + entry.id;
+      if (downloadWatch.needsRetry(id)) return '<span class="ai-state is-unavailable">' + escapeHtml(downloadWatch.note(id)) + '</span><button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui('download.retry')) + '</button>';   // (stuck or failed: what to try, and Try again)
       const share = this.downloads[entry.id];
       if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + '</span><progress max="1" value="' + share + '"></progress>';
       const text = {
@@ -278,10 +280,11 @@
         const want = this.wantFor(api, language);
         button.disabled = true;
         this.downloads[api] = 0;
+        const watch = downloadWatch.begin('ai-' + api, () => { if (box.isConnected) draw(); });   // (a stall or a failure shows in plain words with Try again)
+        this.session(api, language, want, { onProgress: share => { watch.progress(share); if (box.isConnected) draw(); } })   // (the click lets the browser start the download: no await before create())
+          .then(() => { watch.done(); if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
+          .catch(error => { if (!watch.current()) return; delete this.downloads[api]; watch.fail(error); if (box.isConnected) draw(); showToast(aiFailedText(error)); });
         draw();
-        this.session(api, language, want, { onProgress: () => { if (box.isConnected) draw(); } })   // (the click lets the browser start the download)
-          .then(() => { if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
-          .catch(error => { delete this.downloads[api]; if (box.isConnected) draw(); showToast(aiFailedText(error)); });
       });
       ask();
     },

@@ -1,5 +1,5 @@
-//@ Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view).
-//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, captionPairLines, captionStatusKey, captionNetKind, internetBadge, setInternetBadge, isOffline, microphone, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone, 16-voice-follow)
+//@ Section 16: downloadWatch (an on-device download's progress, stall and failure, for captions and the editor's AI), captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view).
+//@ uses: CONFIG, byId, ui, escapeHtml, showToast, runSafely, downloadStep, downloadNoteKey, downloadNeedsRetry, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, captionPairLines, captionStatusKey, captionNetKind, internetBadge, setInternetBadge, isOffline, microphone, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone, 16-voice-follow)
 //@ where: shared
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
      The presenting window translates the caption line as it grows (the words still being spoken too) with the browser's Translator,
@@ -7,8 +7,63 @@
      into every language; when it is done, the next round takes the line as it is then (a round of an older line is dropped), so the
      translation follows the voice closely. Each round's result is a pair (the words and their translations): liveCaptions shows them
      together (captionView). The translations go with the `caption` message ({ text, lang, lines: [{ lang, text }], only, listening }). */
+  /* ---- On-device downloads followed (a speech language, a translation pair, an AI model of the editor) ----
+     The browser downloads these itself, through its own connection: a company network or proxy may block it, and then the download
+     often hangs without an error. downloadWatch keeps each one's state (downloadStep, 16-caption-helpers): its share, a stall (no
+     progress for CONFIG.captions.stallMs) and a failure, so the window can say so in plain words and offer Try again. */
+  const downloadWatch = {
+    items: new Map(),     // id -> { state, onChange, controller (aborts the try that a new one replaces) }
+    timer: 0,
+
+    /** Starts following a download (a try already followed under `id` is dropped); onChange() redraws. Returns { signal, monitor (for create()), progress(share), done(), fail(error), current() }. */
+    begin(id, onChange, stallMs = CONFIG.captions.stallMs) {
+      const old = this.items.get(id);
+      if (old) old.controller.abort();
+      const entry = { state: downloadStep(null, { type: 'start' }, Date.now(), stallMs), onChange, stallMs, controller: new AbortController() };
+      this.items.set(id, entry);
+      this.tickSoon();
+      const step = event => {
+        if (this.items.get(id) !== entry) return;
+        entry.state = downloadStep(entry.state, event, Date.now(), stallMs);
+        if (entry.state.phase === 'done') this.items.delete(id);
+        runSafely('download', onChange);
+      };
+      return {
+        signal: entry.controller.signal,
+        monitor: monitor => monitor.addEventListener('downloadprogress', event => step({ type: 'progress', share: event.total > 1 ? event.loaded / event.total : event.loaded })),
+        progress: share => step({ type: 'progress', share }),
+        done: () => step({ type: 'done' }),
+        fail: error => step({ type: 'fail', error }),
+        current: () => this.items.get(id) === entry,
+      };
+    },
+    /** The state of the download followed under `id` ({ phase, share, reason, detail }), or null. */
+    state(id) { const entry = this.items.get(id); return entry ? entry.state : null; },
+    /** The note of a download in plain words ('' when none): its progress, a stall or a failure with what to try. */
+    note(id) {
+      const state = this.state(id), key = downloadNoteKey(state);
+      return key ? ui(key, { percent: Math.round(state.share * 100), reason: state.detail }) : '';
+    },
+    /** True when the download stalled or failed: Try again is offered. */
+    needsRetry(id) { return downloadNeedsRetry(this.state(id)); },
+    /** Forgets a download (its language or model was let go). */
+    forget(id) { const entry = this.items.get(id); if (entry) { entry.controller.abort(); this.items.delete(id); } },
+    /** Looks every second for a download without progress (then it is said to be stuck) while one runs. */
+    tickSoon() {
+      if (this.timer) return;
+      this.timer = setInterval(() => {
+        const running = [...this.items.values()].filter(entry => entry.state.phase === 'downloading');
+        if (!running.length) { clearInterval(this.timer); this.timer = 0; return; }
+        running.forEach(entry => {
+          entry.state = downloadStep(entry.state, { type: 'tick' }, Date.now(), entry.stallMs);
+          if (entry.state.phase === 'stalled') runSafely('download', entry.onChange);
+        });
+      }, 1000);
+    },
+  };
+
   const captionTranslation = {
-    items: {},            // code -> { state, progress, translator, pending (the promise while it is made), waiting (it needs a click to be made) }
+    items: {},            // code -> { state, translator, pending (the promise while it is made), waiting (it needs a click to be made), failures (translations failed in a row) }
     checkedFor: '',       // the spoken language the states belong to
     checkedAt: 0,
     pair: null,           // the last round done: { source (the line it translated), lines: [{ lang, text }], at (when that line was heard) }
@@ -26,7 +81,7 @@
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
-    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, waiting: false }); },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', translator: null, waiting: false, failures: 0 }); },
     /** The languages picked whose translator is ready (the ones a caption can wait for). */
     ready() { return this.targets().filter(code => this.item(code).translator); },
 
@@ -34,12 +89,12 @@
     async check() {
       if (!this.supported()) return;
       const source = this.source();
-      if (this.checkedFor !== source) { Object.values(this.items).forEach(item => { if (item.translator && item.translator.destroy) item.translator.destroy(); }); this.items = {}; }
+      if (this.checkedFor !== source) { Object.entries(this.items).forEach(([code, item]) => { if (item.translator && item.translator.destroy) item.translator.destroy(); downloadWatch.forget('tr-' + code); }); this.items = {}; }
       this.checkedFor = source;
       this.checkedAt = Date.now();
       await Promise.all(this.choices().map(async code => {
         const item = this.item(code);
-        if (item.translator || item.state === 'downloading') return;
+        if (item.translator || item.pending) return;
         try { item.state = await window.Translator.availability({ sourceLanguage: source, targetLanguage: code }); }
         catch (error) { item.state = location.protocol === 'file:' && error && error.name === 'SecurityError' ? 'blocked' : 'unavailable'; }
       }));
@@ -53,7 +108,7 @@
     warm() {
       this.targets().forEach(code => {
         const item = this.item(code);
-        if (item.translator || item.pending) return;
+        if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
         else if (['downloadable', 'downloading'].includes(item.state)) {
           if (navigator.userActivation && navigator.userActivation.isActive) this.prepare(code);   // (a click just now, e.g. on Live captions)
@@ -72,31 +127,37 @@
       };
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, run, true));
     },
-    /** Makes the translator of a language (a download needs a click first: call it from one); shows the progress. Resolves when done. */
-    prepare(code) {
+    /** Makes the translator of a language (a download needs a click first: call it from one, create() is called before anything is awaited); shows
+        the progress, a stall and a failure (downloadWatch). `again`: Try again, a stuck try is dropped. Resolves when done. */
+    prepare(code, again) {
       const item = this.item(code), source = this.source();
-      if (item.translator || item.pending || !['available', 'downloadable', 'downloading'].includes(item.state)) return item.pending || Promise.resolve();
+      if (item.translator || (item.pending && !again)) return item.pending || Promise.resolve();
+      if (!['available', 'downloadable', 'downloading'].includes(item.state) && !again) return Promise.resolve();
       item.waiting = false;
-      const downloading = item.state !== 'available';
-      const created = window.Translator.create({ sourceLanguage: source, targetLanguage: code, monitor(monitor) {
-        monitor.addEventListener('downloadprogress', event => {
-          if (!downloading) return;
-          item.state = 'downloading';
-          item.progress = Math.round(100 * (event.loaded || 0));
-          captionControls.render();
-        });
-      } });
+      const downloading = item.state !== 'available', id = 'tr-' + code;
+      const watch = downloading ? downloadWatch.begin(id, () => { captionControls.render(); liveCaptions.resend(); }) : null;
+      let created;
+      try {
+        created = window.Translator.create({ sourceLanguage: source, targetLanguage: code, signal: watch ? watch.signal : undefined, monitor(monitor) { if (watch) watch.monitor(monitor); } });
+      } catch (error) { created = Promise.reject(error); }
+      if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
         if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
+        downloadWatch.forget(id);   // (ready: no note, and a newer try that still runs is dropped)
+        if (item.translator) { if (translator.destroy && translator !== item.translator) translator.destroy(); return; }   // (an older try that came in after all)
         item.translator = translator;
+        item.failures = 0;
         item.state = 'available';
         if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
       }, error => {
-        item.state = 'downloadable';   // (no click yet, or the download failed: tried again at the next click, never left out)
-        if (this.targets().includes(code)) { item.waiting = true; this.armClick(); }
-        if (downloading && !(error && error.name === 'NotAllowedError')) showToast(ui('captions.translate.failed', { language: this.nameOf(code) }));
-      }).finally(() => { item.pending = null; captionControls.render(); liveCaptions.resend(); });
-      if (downloading) { item.state = 'downloading'; captionControls.render(); }
+        if (watch && !watch.current()) return;   // (Try again replaced this try)
+        item.state = 'downloadable';
+        if (error && error.name === 'NotAllowedError') {   // (no click yet: made at the next click or key press, never left out)
+          if (watch) downloadWatch.forget(id);
+          if (this.targets().includes(code)) { item.waiting = true; this.armClick(); }
+        } else (watch || downloadWatch.begin(id, () => captionControls.render())).fail(error);   // (a real failure: said in plain words with Try again, never tried again at every key press)
+      }).finally(() => { if (item.pending === done) item.pending = null; captionControls.render(); liveCaptions.resend(); });
+      captionControls.render();
       return done;
     },
     /** A language ticked or unticked (from a click: a download may start here). */
@@ -130,10 +191,7 @@
       if (!source || !codes.length) return;
       this.wanted = '';
       this.busy = true;
-      Promise.all(codes.map(code => {
-        const item = this.item(code);
-        return item.translator.translate(source).then(text => ({ lang: code, text: String(text || '') }), () => null);
-      })).then(results => {
+      Promise.all(codes.map(code => this.translateOne(code, source))).then(results => {
         this.busy = false;
         if (this.wanted && !this.roundTimer) this.roundTimer = setTimeout(() => this.round(), CONFIG.captions.translateInterimMs);   // (the line grew meanwhile)
         if (line !== this.line) return;   // (a new line started meanwhile: these words are gone from the original too)
@@ -141,31 +199,79 @@
         if (lines.length) { this.pair = { source, lines, at }; liveCaptions.resend(); }
       });
     },
+    /** One translation of a round: { lang, text }, or null when it failed or took longer than CONFIG.captions.translateTimeoutMs (a round
+        never hangs). A translator that fails twice in a row is let go and made again (the browser may have closed it): the captions go on. */
+    translateOne(code, text) {
+      const item = this.item(code), translator = item.translator;
+      let timer = 0;
+      const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('timeout')), CONFIG.captions.translateTimeoutMs); });
+      return Promise.race([Promise.resolve().then(() => translator.translate(text)), late]).then(words => {
+        item.failures = 0;
+        return { lang: code, text: String(words || '') };
+      }, () => {
+        if (item.translator === translator && ++item.failures >= 2) {
+          item.translator = null;
+          item.failures = 0;
+          item.state = 'available';   // (it was made before: made again at once, no click or download needed)
+          runSafely('translator', () => translator.destroy && translator.destroy());
+          this.prepare(code);
+        }
+        return null;
+      }).finally(() => clearTimeout(timer));
+    },
   };
 
   /* ---- The captions control: state, download and languages in Settings › Live captions, and a row in the presenter view ---- */
   const captionControls = {
     refreshedAt: 0,
 
-    /** Settings opened or redrawn: asks the browser again (at most every few seconds) so the real state shows, then draws. */
+    /** Settings opened or redrawn: asks the browser again (at most every few seconds) so the real state shows, then draws (the Settings card
+        too: the panel calls this just before it shows, and a card drawn only while open kept its first, hidden Download button). */
     refresh() {
       if (Date.now() - this.refreshedAt > 3000 || liveCaptions.checkedFor !== liveCaptions.language()) {
         this.refreshedAt = Date.now();
         if (liveCaptions.isSupported()) liveCaptions.checkLocal().then(() => captionTranslation.check());
       }
-      this.render();
+      this.renderSettings();
+      this.renderPresenter();
     },
     /** Draws the caption translation state in Settings (when open) and the presenter view. */
     render() {
       if (settingsPanel.isOpen()) this.renderSettings();
       this.renderPresenter();
     },
-    /** The state line of the speech recognition, for the language spoken. */
-    stateText() { return ui(captionStatusKey(liveCaptions.machine), { language: liveCaptions.languageName() }); },
-    /** The download button's text, or '' when there is nothing to download. */
+    /** The state line of the speech recognition, for the language spoken (with its download's stall or failure in plain words: the browser tells no share). */
+    stateText() {
+      const note = downloadWatch.needsRetry('speech') ? downloadWatch.note('speech') : '';
+      return ui(captionStatusKey(liveCaptions.machine), { language: liveCaptions.languageName() }) + (note ? ' ' + note : '');
+    },
+    /** True while the speech language downloads and moves on (the button waits; a stuck or failed one offers Try again). */
+    speechBusy() { const state = downloadWatch.state('speech'); return !!state && state.phase === 'downloading'; },
+    /** The download button's text, or '' when there is nothing to download. The browser's own "downloading" (an earlier try, perhaps stuck) keeps the button usable. */
     downloadLabel() {
       const local = liveCaptions.machine.local, language = liveCaptions.languageName();
-      return local === 'downloadable' ? ui('captions.download', { language }) : local === 'downloading' ? ui('captions.downloading', { language }) : '';
+      if (downloadWatch.needsRetry('speech') && local !== 'available') return ui('download.retryName', { name: language });
+      if (this.speechBusy()) return ui('captions.downloading', { language });
+      return local === 'downloadable' || local === 'downloading' ? ui('captions.download', { language }) : '';
+    },
+    /** The chosen languages whose translator is not made and needs a click: waiting for one, stuck or failed. */
+    translationsToGet() {
+      return captionTranslation.supported() ? captionTranslation.targets().filter(code => {
+        const item = captionTranslation.item(code);
+        return !item.translator && (item.waiting || downloadWatch.needsRetry('tr-' + code) || (item.state === 'downloading' && !item.pending));
+      }) : [];
+    },
+    /** The presenter view's download button: the speech language first, else the translations that need a click. */
+    presenterLabel() {
+      const speech = this.downloadLabel();
+      if (speech) return speech;
+      const codes = this.translationsToGet();
+      return codes.length ? ui('download.translations', { list: codes.map(code => code.toUpperCase()).join(', ') }) : '';
+    },
+    /** A press on Download or Try again: everything that waits starts now, inside the click (the browser needs one), never after an await. */
+    downloadAll() {
+      if (this.downloadLabel()) liveCaptions.install();
+      this.translationsToGet().forEach(code => captionTranslation.prepare(code, true));
     },
     /** Wires the Settings parts once (the language boxes are drawn again on every render). */
     wireSettings() {
@@ -173,9 +279,14 @@
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
       voiceFollow.wireSettings();   // the spoken Next (16-voice-follow)
-      byId('captionsTargets').addEventListener('change', event => {
+      const targets = byId('captionsTargets');
+      targets.addEventListener('change', event => {
         const box = event.target.closest('input[data-target]');
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
+      });
+      targets.addEventListener('click', event => {   // a language's Download or Try again: made now, inside the click
+        const button = event.target.closest('button[data-get]');
+        if (button) captionTranslation.prepare(button.dataset.get, true);
       });
     },
     /** Shows the live-caption state and the translation choices in Settings. */
@@ -188,13 +299,14 @@
       const download = byId('btnCaptionsDownload'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;
-      download.disabled = liveCaptions.machine.local === 'downloading';
+      download.disabled = this.speechBusy();
       byId('captionsOn').checked = liveCaptions.on;
       setInternetBadge(byId('captionsOn').nextElementSibling.firstElementChild, captionNetKind(liveCaptions.machine));   // (on the words "Live captions")
       voiceFollow.renderSettings();
       this.renderTargets();
     },
-    /** The languages to translate to, each with its state; the ones that cannot be used now are hidden with a note. */
+    /** The languages to translate to, each with its state (and Download or Try again when it needs a click); the ones that cannot be used now are hidden with a note.
+        The rows are drawn again only when their choices or buttons change; a progress only changes their note (a row never moves under the pointer). */
     renderTargets() {
       const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason');
       if (!liveCaptions.isSupported() || !captionTranslation.supported()) {
@@ -203,18 +315,21 @@
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
-      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [];
+      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [], notes = [], toGet = this.translationsToGet();
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
         if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); return ''; }
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
-        const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + (on && item.waiting ? 'waiting' : state));
-        return '<label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full || state === 'downloading' ? ' disabled' : '') + '>' +
-          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
+        const watched = downloadWatch.note('tr-' + code);
+        notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));
+        const get = on && toGet.includes(code) ? '<button type="button" data-get="' + escapeHtml(code) + '">' + escapeHtml(ui(downloadWatch.needsRetry('tr-' + code) ? 'download.retry' : 'download.now')) + '</button>' : '';
+        return '<div class="captions-target-row"><label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '>' +
+          '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small></small></span></label>' + get + '</div>';
       }).join('');
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
+      list.querySelectorAll('.captions-target small').forEach((small, i) => { if (small.textContent !== notes[i]) small.textContent = notes[i]; });
       box.hidden = !rows;
       const only = byId('captionsTranslatedOnly');
       only.checked = !!liveCaptions.saved().translatedOnly;
@@ -226,26 +341,29 @@
 
     /** The presenter view's captions row (shown while captions are on): the state, a download button, translated languages, Stop. */
     setUpPanel(panel) {
-      panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.install(); });
+      panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); this.downloadAll(); });
       const stop = panel.querySelector('.presenter-captions-stop');
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
-    /** Shows the live-caption row of the presenter view while captions are on. */
+    /** Shows the live-caption row of the presenter view while captions are on (a language being made shows with "…", a stuck or failed one with "!"). */
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;
       row.hidden = !liveCaptions.on;
       if (row.hidden) return;
-      const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');   // (a language still being made shows with "…")
+      const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');
+      const mark = code => (captionTranslation.item(code).translator ? '' : downloadWatch.needsRetry('tr-' + code) ? '!' : '…');
+      const stuck = targets.filter(code => downloadWatch.needsRetry('tr-' + code));
       const state = row.querySelector('.presenter-captions-state');
-      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase() + (captionTranslation.item(code).translator ? '' : '…')).join(', ') }) : '');
+      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase() + mark(code)).join(', ') }) : '') +
+        (stuck.length ? ' ' + downloadWatch.note('tr-' + stuck[0]) : '');
       state.dataset.mode = liveCaptions.machine.mode;
       setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
-      const download = row.querySelector('.presenter-captions-download'), label = this.downloadLabel();
+      const download = row.querySelector('.presenter-captions-download'), label = this.presenterLabel();
       download.hidden = !label;
       download.textContent = label;
-      download.disabled = liveCaptions.machine.local === 'downloading';
+      download.disabled = this.speechBusy() && !this.translationsToGet().length;
     },
   };

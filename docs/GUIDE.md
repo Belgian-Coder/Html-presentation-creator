@@ -1206,6 +1206,8 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **A web address on an element, and a QR code** (Element tab): Needs internet to open the page, for you or the audience.
 - **Phone as remote** needs no internet: the phone and the computer only need the same network.
 
+**Behind a company network or proxy.** The browser itself downloads the languages and the AI model, and it reaches its speech service through its own connection. The page cannot change that connection. A company network or proxy may block it. Then a download shows *No progress for a while* or *The download failed*, with what to try and a **Try again** button. Try another network (a phone hotspot), ask IT to allow the browser's component downloads, or open `chrome://on-device-internals` to see the state. When the speech service is blocked, the captions switch to your computer if the language is downloaded; otherwise they say so once and try again by themselves, waiting longer each time. A translation that is not ready never stops the captions: they show the spoken words.
+
 ### Live captions
 
 **Live captions** (*Settings › Reading and access › Speech*) turn the words from your microphone into captions. They run on your computer when the browser can. Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.

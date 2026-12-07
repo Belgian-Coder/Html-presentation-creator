@@ -1,10 +1,13 @@
-// ui_flows.mjs: four flows of the real page in a browser, end to end.
+// ui_flows.mjs: five flows of the real page in a browser, end to end.
 //   1. Export subtitles…: a kept transcript (a stand-in speech recognizer) is saved as a zip that really downloads; Python's zipfile reads it
 //      and its .vtt and .srt hold the words said.
 //   2. The grid window (Edit as a grid…): Esc closes it; Esc in a cell just typed in first takes the typing back, a second Esc closes.
 //   3. The Animations tab: dragging a row by its grip with the mouse reorders the rows; the ▲ button (the keyboard's way) does too.
 //   4. Insert › Picture and Insert › Camera on full slides: the new element keeps a visible size on the slide (a full flex column or grid
 //      once squeezed it to 1 px), is selected, and one Undo takes it away.
+//   5. Live captions with two translations survive 50 slide changes while speech streams in: Next, Back, jumps, clicks, a recognition that
+//      ends by itself, and the browser stopping it while the window is away (a click in the audience window); the words and both
+//      translations keep coming (a stand-in recognizer and a stand-in Translator with delays).
 //
 //   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -18,14 +21,34 @@ const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
 const folder = mkdtempSync(join(tmpdir(), 'ui-flows-'));
 const FAKE_SPEECH = `(() => {
-  class FakeRecognition { constructor() { window.__recognition = this; } start() { setTimeout(() => this.onstart && this.onstart(), 5); } stop() { setTimeout(() => this.onend && this.onend(), 5); } abort() {} }
+  class FakeRecognition {   // (like the browser's: start twice throws; abort and stop end it; while the window is away it is stopped at once)
+    constructor() { this.started = false; this.results = []; }
+    start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; if (window.__away) setTimeout(() => this.abort(), 30); }
+    stop() { if (!this.started) return; this.started = false; setTimeout(() => this.onend && this.onend(), 5); }
+    abort() { if (!this.started) return; this.started = false; setTimeout(() => { if (this.onerror) this.onerror({ error: 'aborted' }); if (this.onend) this.onend(); }, 5); }
+  }
   window.SpeechRecognition = window.webkitSpeechRecognition = FakeRecognition;
-  window.__heard = [];
-  window.__say = text => { const result = [{ transcript: text }]; result.isFinal = true; window.__heard.push(result); window.__recognition.onresult({ resultIndex: window.__heard.length - 1, results: window.__heard }); };
+  document.hasFocus = () => !window.__away;
+  window.__send = (text, final) => {   // words heard: an interim result replaces the last interim one
+    const r = window.__recognition;
+    if (!r || !r.started || !r.onresult) return false;
+    if (r.interim) r.results.pop();
+    const result = [{ transcript: text }];
+    result.isFinal = final;
+    r.results.push(result);
+    r.interim = !final;
+    r.onresult({ resultIndex: r.results.length - 1, results: r.results });
+    return true;
+  };
+  window.__say = text => window.__send(text, true);
+  window.__endNow = () => { const r = window.__recognition; if (r && r.started) { r.started = false; r.onend && r.onend(); } };   // (it stops by itself after a while)
+  window.__goAway = away => { window.__away = away; if (away) { if (window.__recognition) window.__recognition.abort(); } else window.dispatchEvent(new Event('focus')); };
 })();`;
+const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
+  translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
 const KEYS = { Escape: 27, ArrowDown: 40 };
 
-const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 5 });
+const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 7 });
 const problems = [];
 /** Presses one key (a letter, or a name in KEYS). */
 const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
@@ -77,6 +100,42 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     await evaluate(`document.querySelector('.transcripts-dialog').close(); 1`);
     await press('Escape');
+
+    // ---- 5. Live captions and two translations survive 50 slide changes
+    await evaluate(FAKE_TRANSLATOR);
+    await press('s'); await sleep(600);
+    await tick('captionsShow', true); await tick('transcriptKeep', false); await tick('captionsOn', true); await sleep(800);
+    for (const code of ['nl', 'fr']) await evaluate(`(e => { if (e && !e.checked) e.click(); return !!e; })(document.querySelector('#captionsTargets input[data-target="${code}"]'))`);
+    await sleep(600);
+    await press('Escape'); await sleep(300);
+    const MOVES = [['ArrowRight', 39], ['ArrowLeft', 37], ['PageDown', 34], ['End', 35], ['Home', 36], [' ', 32], ['ArrowRight', 39], ['PageUp', 33]];
+    const move = async ([name, code]) => { const id = name === ' ' ? 'Space' : name; await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: name, code: id, windowsVirtualKeyCode: code }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: id, windowsVirtualKeyCode: code }); };
+    const captionNow = () => evaluate(`(b => b ? { shown: b.classList.contains('is-shown'), lines: [...b.querySelectorAll('.cap-line')].map(l => l.lang + ' ' + l.textContent) } : null)(document.querySelector('#stage .live-captions'))`);
+    const complete = (got, probe) => !!got && got.shown && ['en', 'nl', 'fr'].every(lang => got.lines.some(text => text.startsWith(lang) && text.includes(probe)));
+    let word = 0;
+    const lost = [];
+    for (let i = 0; i < 50; i++) {
+      let line = '';
+      for (let w = 0; w < 5; w++) { line += (line ? ' ' : '') + 'w' + (++word); await evaluate(`window.__send(${JSON.stringify(line)}, ${w === 4}); 1`); await sleep(50); }
+      await move(MOVES[i % MOVES.length]);
+      if (i % 9 === 4) await evaluate(`window.__endNow(); 1`);
+      if (i % 10 === 7) {   // the presenter clicks in the audience window: this window is away and the browser stops its recognition, again and again
+        await evaluate(`window.__goAway(true); 1`);
+        for (let k = 0; k < 3; k++) { await sleep(700); await move(MOVES[k]); }
+        await evaluate(`window.__goAway(false); 1`);
+      }
+      await sleep(250);
+      const probe = 'probe' + i;
+      let got = null;
+      for (let k = 0; k < 12 && !complete(got, probe); k++) {
+        if (!await evaluate(`window.__send(${JSON.stringify('w' + (++word) + ' ' + probe)}, false)`)) { await sleep(250); continue; }
+        await sleep(250);
+        got = await captionNow();
+      }
+      if (!complete(got, probe)) lost.push(i + ': ' + JSON.stringify(got));
+    }
+    check(!lost.length, `captions: after a slide change the words or a translation stopped coming (${lost.length} of 50): ` + lost.slice(0, 3).join(' | '));
+    await press('s'); await sleep(500); await tick('captionsOn', false); await press('Escape'); await sleep(300);
 
     // ---- 2. The grid window and Esc
     await press('e');
@@ -141,6 +200,6 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 4 flows, ${problems.length} problems`);
+console.log(`ui_flows: 5 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;
