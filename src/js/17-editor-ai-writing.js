@@ -303,7 +303,7 @@
             if (slides.length) outlineSlides.insert(slides);
             return;
           }
-          const fileName = currentFileName().replace(/\.html?$/i, '') + '-summary.txt';
+          const fileName = exportStem() + '-summary.txt';
           downloadFile(fileName, text, 'text/plain;charset=utf-8');
           showToast(ui('ai.handoutSaved', { file: fileName }));
         },

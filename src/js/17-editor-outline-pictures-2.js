@@ -17,7 +17,7 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('pictures.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true, false) +   // (the whole talk first, as every other export; the selected slide one choice away)
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="pic-size-label"></span><select class="pic-size"></select></label>' +
         '<label class="editor-field"><span class="pic-state-label"></span><select class="pic-state"></select></label>' +
@@ -99,7 +99,7 @@
       }
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
-    baseName(options) { return currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
+    baseName(options) { return exportStem() + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
     /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
         null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
     async openZipFile(base) {

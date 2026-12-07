@@ -325,9 +325,9 @@
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
-      const slug = text => fileSlug(text || '').slice(0, 40);
+      const slug = text => fileStem(text, 30);
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
-      const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
+      const fileName = (fileStem(shownTitle()) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
       this.comments.forEach(item => this.sent.add(item.id));
       storage.write(this.storageKey('sent'), Array.from(this.sent));

@@ -214,7 +214,7 @@
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const slug = fileSlug(DEFAULT_TITLE).slice(0, 40) || 'presentation';
+      const slug = fileStem(shownTitle()) || 'presentation';
       const fileName = slug + '-notes.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));

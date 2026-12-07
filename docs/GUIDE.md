@@ -867,7 +867,7 @@ Tips for single layouts:
 
 **Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
 
-**Save one language.** *File › Save a copy › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable.
+**Save one language.** *File › Save a copy › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable. The two get different names: `talk-nl.html` (editable) and `talk-nl-view.html` (view only).
 - **Tab title.** The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading.
 - **Untranslated text** is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
 
@@ -898,7 +898,10 @@ Tips for single layouts:
 
 ## 15. Share and export
 
-**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. A card that cannot be made yet sits small at the end, under *Not ready yet*, with a button to what it needs (**Record a narration…**, **Add a language…**). The cards:
+**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. A card that cannot be made yet sits small at the end, under *Not ready yet*, with a button to what it needs (**Record a narration…**, **Add a language…**).
+- **Names and titles.** Every export starts its file name with your file's name. A file still called *Presentation.html* uses the talk's title instead, made short and safe (no accents, spaces or characters Windows refuses): `Title-of-your-talk-slides.html`. Every output and the browser tab show the same title: the presentation title, else the first slide's heading.
+
+The cards:
 
 | Card | You get |
 |---|---|
@@ -908,7 +911,7 @@ Tips for single layouts:
 | Run by itself | A narrated copy (only when slides have narration) |
 | In one language | A copy with one language: view only (slides only: no editor, presenter view or notes) or editable (only when the slides have more languages) |
 | Print | Slides, handout or cue sheet, on paper or as PDF |
-| Images | Each slide as a PNG picture (**Pictures**), or a **Carousel** of square or portrait pages |
+| Images | Each slide as a PNG picture (**Pictures**), a **Carousel** of square or portrait pages, or a **PowerPoint** file with the speaker notes |
 | Video | A video file: the talk **Plays by itself**, or you **Record a take** presenting it |
 | Reading version | A plain page, text only or with notes |
 | Hand over to a colleague | A copy that opens in the editor: full, or without the presenter view |
@@ -949,7 +952,7 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **What it holds.** Headings, the texts in order, every picture with its description and the numbers of each chart as a table. A video or sound gets its *Transcript*. Tick *Include the speaker notes* to add them.
 - **Limits noted.** Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
 
-**Slides as pictures.** *File › Export › Save slides as pictures (PNG)…* saves PNG pictures of the selected slide, the whole talk or one version, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K).
+**Slides as pictures.** *File › Export › Save slides as pictures (PNG)…* saves PNG pictures of the whole talk (the first choice), one version or the selected slide, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K).
 - **Choices.** The finished state (after the last click) or the start (before the first click). One zip or separate files.
 - **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 

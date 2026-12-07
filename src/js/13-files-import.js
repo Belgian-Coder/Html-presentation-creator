@@ -15,12 +15,12 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /** "presentation-time-plan-2026-11-19-1432.json" */
-  function exportFileName(kind, extension) {
+  /** "presentation-time-plan-2026-11-19-1432.json"; `stem`: another start (an export from the editor: exportStem). */
+  function exportFileName(kind, extension, stem = CONFIG.exportFilePrefix) {
     const now = new Date();
     const pad = number => String(number).padStart(2, '0');
     const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
-    return CONFIG.exportFilePrefix + '-' + kind + '-' + stamp + '.' + extension;
+    return stem + '-' + kind + '-' + stamp + '.' + extension;
   }
 
   /** Lets the browser download `data` as a formatted JSON file named after `kind`. */

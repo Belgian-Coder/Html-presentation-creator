@@ -71,6 +71,22 @@
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
+  /** The talk's title for every saved output (PowerPoint, reading version, show pack, carousel, video), in the language the editor shows: outputTitle of the model's title and first heading. */
+  function editorTitle() {
+    if (!editor.model) return shownTitle();
+    const code = editorLanguages.code(), title = editor.model.querySelector('title'), first = editor.modelScenes()[0], heading = first && first.querySelector('h1');
+    const shown = element => { const translated = code && element && deckLanguages.translationOf(element, code), holder = document.createElement('template'); if (!translated) return element ? element.textContent : ''; holder.innerHTML = translated.replace(/<br\s*\/?>/gi, ' '); return holder.content.textContent; };
+    return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
+  }
+
+  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem. */
+  function exportStem() {
+    if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
+    const own = currentFileName().replace(/\.html?$/i, '');
+    const stem = /^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60);
+    return stem || 'presentation';
+  }
+
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).

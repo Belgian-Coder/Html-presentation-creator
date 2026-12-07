@@ -10,6 +10,7 @@
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
+    settleTitle();                 // the browser tab: the shown title (the page's own, else the first heading), as every saved output names the talk
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     calmMotion.init();             // Settings › Calm motion
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)

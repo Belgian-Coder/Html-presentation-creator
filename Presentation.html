@@ -13419,9 +13419,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.print.handout": "Handout",
   "share.print.cues": "Cue sheet",
   "share.images.name": "Images",
-  "share.images.text": "Each slide as a picture (PNG), for documents and social media, or as a carousel of square or portrait pages for one post.",
+  "share.images.text": "Each slide as a picture (PNG), for documents and social media, as a carousel of square or portrait pages for one post, or as a PowerPoint file (a picture per slide, with its speaker notes).",
   "share.images.pictures": "Pictures",
   "share.images.carousel": "Carousel",
+  "share.images.pptx": "PowerPoint",
   "share.video.name": "Video",
   "share.video.text": "A video file (MP4 or WebM), for YouTube or a course: the talk plays by itself, or you present it yourself with your voice and camera.",
   "share.video.auto": "Plays by itself",
@@ -15817,6 +15818,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "video.pacePlanned": "The planned time of each slide",
   "video.paceSeconds": "{seconds} seconds a slide",
   "video.estimate": "The video will be about {length} long and at most about {mb} MB.",
+  "video.breaksLeftOne": "The break slide ({length}) is left out, so the video is shorter than the time plan.",
+  "video.breaksLeft": "The {count} break slides ({length}) are left out, so the video is shorter than the time plan.",
   "video.limits": "Chrome or Edge on a computer. The new tab asks to share itself: choose This tab (with its sound). Keep that window visible and in front until the end; Esc there cancels. A window as big as the video (full screen on a 1080p screen) gives the sharpest picture.",
   "video.record": "Open the recording tab",
   "video.opened": "The recording tab is open: press Start recording there.",
@@ -20135,7 +20138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const scenes = allScenes.filter(scene => !scene.hasAttribute('data-backup'))
     .concat(allScenes.filter(scene => scene.hasAttribute('data-backup')));
   const mainSlideCount = scenes.filter(scene => !scene.hasAttribute('data-backup')).length;
-  const DEFAULT_TITLE = document.title;
+  let DEFAULT_TITLE = document.title;   // the page title; start-up makes it the shown title (settleTitle)
 
   // Settings in the browser are kept per deck (data-deck-id on the deck element), so two
   // presentations, or a saved copy and its original, never mix their settings.
@@ -20309,6 +20312,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
   function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  /** The title every output shows: the page title of its own (not the untouched default "Presentation"), else the first heading's words, else `fallback`. */
+  function outputTitle(pageTitle, heading, fallback) {
+    const own = String(pageTitle || '').replace(/\s+/g, ' ').trim();
+    if (own && own !== 'Presentation') return own;
+    return String(heading || '').replace(/\s+/g, ' ').trim() || fallback || '';
+  }
+
+  /** A short file-name stem that every system accepts: accents dropped, spaces and characters Windows forbids made dashes, at most `max` characters (cut at a dash), never a reserved name ("Café: Q1 / Q2" -> "Cafe-Q1-Q2"). */
+  function fileStem(text, max = 40) {
+    let stem = String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\s]+/g, '-').replace(/[^\p{L}\p{N}._()-]+/gu, '-');
+    stem = stem.replace(/-{2,}/g, '-').replace(/^[-.\s]+|[-.\s]+$/g, '');
+    if (stem.length > max) { const cut = stem.slice(0, max), dash = cut.lastIndexOf('-'); stem = (dash > max / 2 ? cut.slice(0, dash) : cut).replace(/[-.\s]+$/, ''); }
+    return /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(stem) ? stem + '-' : stem;
+  }
+
+  /** The bytes a data: URL holds once decoded (base64: three bytes for four characters, less the padding; else the URL-decoded text). */
+  function dataUrlBytes(dataUrl) {
+    const text = String(dataUrl || ''), comma = text.indexOf(',');
+    if (comma < 0) return 0;
+    const body = text.slice(comma + 1);
+    if (/;base64$/i.test(text.slice(0, comma))) { const clean = body.replace(/\s+/g, ''); return Math.max(0, Math.floor(clean.length * 3 / 4) - (clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0)); }
+    try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch (error) { return body.length; }
+  }
 
   /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
   function djb2(text, stride = 1) {
@@ -21113,11 +21140,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */
   function shownTitle() {
-    const title = String(DEFAULT_TITLE || '').trim();
-    if (title && title !== 'Presentation') return title;
     const heading = scenes[0] && scenes[0].querySelector('h1');
-    const words = heading ? (heading.getAttribute('aria-label') || heading.textContent).replace(/\s+/g, ' ').trim() : '';
-    return words || ui('deck.untitled');
+    return outputTitle(DEFAULT_TITLE, heading ? heading.getAttribute('aria-label') || heading.textContent : '', ui('deck.untitled'));
+  }
+  /** At start-up, once the slides show their language: the browser tab (and DEFAULT_TITLE, which the other windows' titles use) gets the shown title, so every output and window names the talk alike. */
+  function settleTitle() {
+    DEFAULT_TITLE = document.title;   // (the <title> as the language shows it)
+    DEFAULT_TITLE = document.title = shownTitle();
   }
 
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
@@ -43183,12 +43212,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /** "presentation-time-plan-2026-11-19-1432.json" */
-  function exportFileName(kind, extension) {
+  /** "presentation-time-plan-2026-11-19-1432.json"; `stem`: another start (an export from the editor: exportStem). */
+  function exportFileName(kind, extension, stem = CONFIG.exportFilePrefix) {
     const now = new Date();
     const pad = number => String(number).padStart(2, '0');
     const stamp = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
-    return CONFIG.exportFilePrefix + '-' + kind + '-' + stamp + '.' + extension;
+    return stem + '-' + kind + '-' + stamp + '.' + extension;
   }
 
   /** Lets the browser download `data` as a formatted JSON file named after `kind`. */
@@ -48873,7 +48902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const slug = fileSlug(DEFAULT_TITLE).slice(0, 40) || 'presentation';
+      const slug = fileStem(shownTitle()) || 'presentation';
       const fileName = slug + '-notes.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));
@@ -50382,6 +50411,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
+  /** The talk's title for every saved output (PowerPoint, reading version, show pack, carousel, video), in the language the editor shows: outputTitle of the model's title and first heading. */
+  function editorTitle() {
+    if (!editor.model) return shownTitle();
+    const code = editorLanguages.code(), title = editor.model.querySelector('title'), first = editor.modelScenes()[0], heading = first && first.querySelector('h1');
+    const shown = element => { const translated = code && element && deckLanguages.translationOf(element, code), holder = document.createElement('template'); if (!translated) return element ? element.textContent : ''; holder.innerHTML = translated.replace(/<br\s*\/?>/gi, ' '); return holder.content.textContent; };
+    return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
+  }
+
+  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem. */
+  function exportStem() {
+    if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
+    const own = currentFileName().replace(/\.html?$/i, '');
+    const stem = /^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60);
+    return stem || 'presentation';
+  }
+
   /** A menu or pop-up list placed on the screen: when it would reach below the window it moves up, and when it is
       taller than the window it gets the window's height and scrolls (the mouse wheel, or the arrow keys), so every
       item can be reached. Called by every menu after it is placed (menu bar, right-click, + Insert, History, easing).
@@ -50926,7 +50971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
+      if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
@@ -51283,7 +51328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Export without editor: a copy to share or send; only this file keeps the editor. */
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-presentation.html';
+      const name = exportStem() + '-presentation.html';
       await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
@@ -51291,13 +51336,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async exportWithout(parts) {
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
-      const name = currentFileName().replace(/\.html?$/i, '') + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
+      const name = exportStem() + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
       await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
       editorCanvas.finishTyping();
-      const name = (editor.sharedName || currentFileName()).replace(/\.html?$/i, '') + '-copy.html';
+      const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + '-copy.html';
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
@@ -54973,7 +55018,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('pictures.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true) +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true, false) +   // (the whole talk first, as every other export; the selected slide one choice away)
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="pic-size-label"></span><select class="pic-size"></select></label>' +
         '<label class="editor-field"><span class="pic-state-label"></span><select class="pic-state"></select></label>' +
@@ -55055,7 +55100,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
-    baseName(options) { return currentFileName().replace(/\.html?$/i, '') + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
+    baseName(options) { return exportStem() + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
     /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
         null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
     async openZipFile(base) {
@@ -56056,11 +56101,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       } finally { slidePictures.cssCache = null; }
       const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
-      for (const part of pptxParts(shownTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (const part of pptxParts(editorTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
         if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
       }
-      const name = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
+      const name = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
       downloadFile(name, slidePictures.zipFinish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
       return true;
     },
@@ -56197,7 +56242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async save(picked, options, job, onProgress) {
       const scenes = picked.scenes, [width, height] = CAROUSEL_SHAPES[options.shape], scale = options.pdf ? 2 : 1;
       const layout = carouselLayout(width, height, options.numbers);
-      const base = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
+      const base = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
       const zip = options.png && scenes.length > 1 ? slidePictures.zipStart() : null, pages = [];
       const digits = String(scenes.length).length > 2 ? 3 : 2;
       slidePictures.cssCache = null;
@@ -56219,7 +56264,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } finally { slidePictures.cssCache = null; }
       if (job.stopped) return false;
       if (zip) downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
-      if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, shownTitle()), { type: 'application/pdf' }), 'application/pdf');
+      if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },
 
@@ -56367,7 +56412,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
-      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);
+      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + dataUrlBytes(assets[name]), 0);   // (the files' own sizes, as the media checklist counts them)
       return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept) };
     },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
@@ -56437,7 +56482,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
-      const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
+      const deckName = exportStem();
       const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
       return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
     },
@@ -56477,9 +56522,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     printLauncher(audience) {
       const link = encodeURI(audience) + '#print-pdf';
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-        '<title>' + escapeHtml(shownTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
+        '<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
         '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 30em; margin: 12vh auto; padding: 2em; border: 1px solid #d7d8de; border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .08); } h1 { margin-top: 0; letter-spacing: -.02em; } a { display: inline-block; padding: .5em 1.2em; border-radius: 99px; background: #0b57d0; color: #fff; text-decoration: none; }</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(shownTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
+        '<h1>' + escapeHtml(editorTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
     },
 
     /** The version's name for the files' words. */
@@ -56513,11 +56558,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
-      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(shownTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
+      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
         'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n</style>\n</head>\n<body>\n' +
-        '<header><h1>' + escapeHtml(shownTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
+        '<header><h1>' + escapeHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
 
@@ -56529,8 +56574,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const data = assets[name];
           const info = data ? mediaInventory.kindOf(data) : { kind: 'other', format: '' };
           const vtt = data && /^data:text\/vtt/i.test(String(data));
-          const base64 = data ? String(data).replace(/^data:[^,]*,/, '') : '';
-          found.set(name, { name, kind: vtt ? 'captions' : info.kind, format: vtt ? 'VTT' : info.format, bytes: Math.floor(base64.length * 3 / 4), places: [], missing: !data });
+          found.set(name, { name, kind: vtt ? 'captions' : info.kind, format: vtt ? 'VTT' : info.format, bytes: data ? dataUrlBytes(data) : 0, places: [], missing: !data });
         }
         const places = found.get(name).places;
         if (!places.includes(place)) places.push(place);
@@ -56552,7 +56596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: shownTitle(), version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: editorTitle(), version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -56572,7 +56616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const lists = this.slideLists(picked), talk = lists.talk.length, backups = lists.backups.length;
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
-        ui('editor.pack.readmeTitle', { title: shownTitle() }), '',
+        ui('editor.pack.readmeTitle', { title: editorTitle() }), '',
         ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
         saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
@@ -56612,7 +56656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         go.disabled = true;
         go.textContent = ui('reading.saving');
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
+          const fileName = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));
@@ -56653,7 +56697,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
         else chapters.push({ title, backup, slides: [[scene, index]] });
       });
-      const ownTitle = (model.title || '').trim(), deckTitle = ownTitle === 'Presentation' ? ui('deck.untitled') : ownTitle || currentFileName().replace(/\.html?$/i, '');   // (the untouched default title: in the language of the texts)
+      const deckTitle = editorTitle();   // (the same title as every other output)
       const lang = editorLanguages.code() || model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
       const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
         (chapter.slides.length > 1 ? ' <span class="count">(' + escapeHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');
@@ -58005,7 +58049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Downloads the translations of the chosen language as CSV or XLIFF. */
     exportFile(format) {
       if (!this.target) return;
-      const rows = this.fileRows(), base = currentFileName().replace(/\.html?$/i, '') + '-' + this.target;
+      const rows = this.fileRows(), base = exportStem() + '-' + this.target;
       let text, name, type;
       if (format === 'csv') {
         text = '﻿' + [['slide', 'id', 'kind', 'original', this.target]].concat(rows.map(row => [row.slide, row.id, row.kind, row.original, row.translation])).map(line => line.map(cell => this.csvCell(cell)).join(',')).join('\r\n') + '\r\n';
@@ -58126,10 +58170,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.saveOne(code, viewOnly);
       });
     },
-    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
+    /** Writes the copy (P-nl.html, view only P-nl-view.html): the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
+      const name = exportStem() + '-' + (code || this.originalCode()) + (viewOnly ? '-view' : '') + '.html';   // (the view-only copy and the editable one never share a name)
       await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {})), viewOnly);
     },
   };
@@ -58287,8 +58331,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     grid: null,        // the window's content while it is open
     observer: null,    // draws the thumbnails that come into view
 
-    /** "34 KB" (a file), "4.2 MB" (the whole file). */
-    kilobytes(size) { return Math.max(1, Math.round(size / 1024)).toLocaleString() + ' KB'; },
+    /** "34 KB" or "0.4 KB" (a small file, one decimal under 10 KB, so a list's rows add up to its total). */
+    kilobytes(size) { return size < 10240 ? (Math.max(1, Math.round(size / 102.4)) / 10).toLocaleString() + ' KB' : Math.round(size / 1024).toLocaleString() + ' KB'; },
     /** A size in MB (from 1 MB) or else in KB. */
     megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
     /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */
@@ -58616,7 +58660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async exportCopy(withInk) {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
-      const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
+      const name = exportStem() + '-review.html';
       if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));
@@ -59413,7 +59457,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
-      const name = currentFileName().replace(/\.html?$/i, '') + '-narrated.html';
+      const name = exportStem() + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
       const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;
@@ -60499,7 +60543,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             if (slides.length) outlineSlides.insert(slides);
             return;
           }
-          const fileName = currentFileName().replace(/\.html?$/i, '') + '-summary.txt';
+          const fileName = exportStem() + '-summary.txt';
           downloadFile(fileName, text, 'text/plain;charset=utf-8');
           showToast(ui('ai.handoutSaved', { file: fileName }));
         },
@@ -80274,7 +80318,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-copy-policy): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
+    // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
@@ -80290,9 +80334,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
-    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [
+    { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
-      ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }]] },
+      ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
+      ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true }]] },   // (PowerPoint: a picture per slide, with its title and speaker notes)
     { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
       ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },
@@ -80372,8 +80417,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
+      const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
+      if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);
-      const page = card.badge === 'HTML' || card.badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
+      const page = badge === 'HTML' || badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
         (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
     },
@@ -80540,9 +80587,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
-        const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
-        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
+        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')), breaks = talk.filter(isBreakSlide);
+        const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
+        const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +
+          (breaks.length ? ' ' + ui(breaks.length === 1 ? 'video.breaksLeftOne' : 'video.breaksLeft', { count: breaks.length, length: formatMinutesSeconds(breakSeconds) }) : '');   // (the time plan counts the breaks: say why the video is shorter)
       };
       [size, format, pace].forEach(field => { if (field) field.addEventListener('change', update); });
       update();
@@ -80612,7 +80661,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
-        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
+        start: [editorTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
         denied: [ui('video.deniedTitle'), ui('video.denied')],
         wrongSurface: [ui('video.deniedTitle'), ui('video.wrongSurface')],
         unsupported: [ui('video.unsupportedTitle'), ui('video.unsupported')],
@@ -80775,7 +80824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard('cancelled'); return; }
       this.blob = new Blob(this.chunks, { type: this.choice.type.split(';')[0] });
       this.chunks = [];
-      this.fileName = exportFileName('video', this.choice.extension);
+      this.fileName = exportFileName('video', this.choice.extension, exportStem());
       downloadFile(this.fileName, this.blob, this.blob.type);
       const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatMinutesSeconds(seconds) })];
       if (!this.choice.asked) words.push(ui('video.otherFormat', { format: this.choice.extension.toUpperCase() }));
@@ -81007,7 +81056,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const picker = document.createElement('div');
       picker.className = 'take-mic';
       if (canRecordSound()) picker.appendChild(microphone.picker(true));
-      this.showCard(problem ? ui('take.problemTitle') : shownTitle(), problem ? ui(problem, { error: detail || '' }) : ui('take.cardNote'), picker,
+      this.showCard(problem ? ui('take.problemTitle') : editorTitle(), problem ? ui(problem, { error: detail || '' }) : ui('take.cardNote'), picker,
         [['take.start', () => this.begin(firstSlideOfTalk()), false, 'video'], ['take.closeTab', () => window.close(), true]]);
     },
     /** The take so far: every slide visit with its time and Retake from here, then Save video, Discard and Close. */
@@ -81148,7 +81197,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const mime = this.segments[0].mime, extension = /mp4/.test(mime) ? 'mp4' : 'webm';
       const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
       if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
-      const name = exportFileName('take', extension), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
+      const name = exportFileName('take', extension, exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       await this.forget(this.segments.map(segment => segment.id));
       this.segments = [];
@@ -83769,9 +83818,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
-      const slug = text => fileSlug(text || '').slice(0, 40);
+      const slug = text => fileStem(text, 30);
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
-      const fileName = (slug(DEFAULT_TITLE) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
+      const fileName = (fileStem(shownTitle()) || 'presentation') + '-comments' + (slug(this.reviewer) ? '-' + slug(this.reviewer) : '') + '.json';
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
       this.comments.forEach(item => this.sent.add(item.id));
       storage.write(this.storageKey('sent'), Array.from(this.sent));
@@ -83789,6 +83838,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
+    settleTitle();                 // the browser tab: the shown title (the page's own, else the first heading), as every saved output names the talk
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
     calmMotion.init();             // Settings › Calm motion
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)

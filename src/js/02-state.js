@@ -103,7 +103,7 @@
   const scenes = allScenes.filter(scene => !scene.hasAttribute('data-backup'))
     .concat(allScenes.filter(scene => scene.hasAttribute('data-backup')));
   const mainSlideCount = scenes.filter(scene => !scene.hasAttribute('data-backup')).length;
-  const DEFAULT_TITLE = document.title;
+  let DEFAULT_TITLE = document.title;   // the page title; start-up makes it the shown title (settleTitle)
 
   // Settings in the browser are kept per deck (data-deck-id on the deck element), so two
   // presentations, or a saved copy and its original, never mix their settings.

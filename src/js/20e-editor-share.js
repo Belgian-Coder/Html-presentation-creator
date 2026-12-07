@@ -8,7 +8,7 @@
      in and what stays private are read from those options with copyDestinations and COPY_POLICY (13-copy-policy): no rule is copied here.
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
-    // { id, icon, badge (the file type on the picture), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
+    // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
     { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
       ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
@@ -24,9 +24,10 @@
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
-    { id: 'images', icon: 'image', badge: 'PNG', pic: 'strip', variants: [
+    { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
-      ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }]] },
+      ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
+      ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true }]] },   // (PowerPoint: a picture per slide, with its title and speaker notes)
     { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
       ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },
@@ -106,8 +107,10 @@
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
+      const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
+      if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);
-      const page = card.badge === 'HTML' || card.badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
+      const page = badge === 'HTML' || badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
         (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
     },
