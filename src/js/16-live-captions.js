@@ -147,11 +147,12 @@
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       this.newLine();
       this.watchConnection();
+      captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
       if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
-      if (settingsPanel.isOpen()) settingsPanel.render();
+      if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
     /** Stops the live captions and lets the microphone go. */
     stop() {
@@ -162,7 +163,7 @@
       this.show('');
       voiceFollow.reset();
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach listens itself again)
-      if (settingsPanel.isOpen()) settingsPanel.render();
+      if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
     /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
     async takeMicrophone() {

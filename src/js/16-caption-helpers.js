@@ -26,6 +26,15 @@
     const spoken = captionBase(source);
     return (Array.isArray(wanted) ? wanted : []).map(captionBase).filter((code, i, all) => code !== spoken && choices.includes(code) && all.indexOf(code) === i).slice(0, max);
   }
+  /** The translated lines of one round, in the order of `codes`: each language's new words, else (it failed this round) its words of the
+      last round `previous` ([{ lang, text }]), so no chosen language drops out of the caption. `results`: { lang, text } or null per code. */
+  function captionPairLines(codes, results, previous) {
+    return codes.map((code, i) => {
+      const result = results[i];
+      if (result && result.text) return { lang: code, text: result.text };
+      return (previous || []).find(line => line.lang === code && line.text) || null;
+    }).filter(Boolean);
+  }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
   /** Adds words to a running caption and keeps its last `keep` words. */
