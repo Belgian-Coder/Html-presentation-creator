@@ -1,5 +1,5 @@
 //@ Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter.
-//@ uses: editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, CONFIG, ui (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 01-config, 04-texts)
+//@ uses: editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, downloadWatch, CONFIG, ui (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 16-caption-translation, 01-config, 04-texts)
 //@ where: editor-only
   /* ---- Reviewing translations (the Translations window, editorLanguages.openWindow) ----
      Each row shows its state: To do (no translation), To check (a machine translation nobody checked: translationMarks),
@@ -141,6 +141,7 @@
       else if (name === 'show-slide' && section) { const slide = section.slide, code = this.target(); editor.closeDialog(); editorLanguages.use(code); editor.select(slide); }
       else if (name === 'glossary') this.toggleGlossary(button);
       else if (name === 'glossary-save') this.saveGlossary();
+      else if (name === 'retry-download') this.retryDownload();
     },
     /** A control of the review changed (the register choice); true when it was one. */
     onChange(target) { return !!target.closest('.trans-glossary'); },
@@ -180,9 +181,16 @@
       if (!code || !box) return;
       if (aiBaseLanguage(code) === aiBaseLanguage(editorLanguages.originalCode())) { this.tell(ui('editor.aiSameLanguage')); return; }
       if (!rows.length) { this.tell(ui('editor.transMachineNothing')); return; }
-      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code);
+      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code), id = 'tr-edit-' + code, run = this.run = { rows, all };   // (Try again starts a new run: this one then ends quietly)
       const progress = (words, share) => { if (!this.box) return; this.tell(words); bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
-      const job = machineTranslation.start(code, share => progress(ui('editor.aiDownloading', { percent: Math.round(share * 100) }), share));   // (first: a download needs this click)
+      let watch = null;   // (the language pair's download, followed once it starts: a stall or a failure is said in plain words, with Try again)
+      const job = machineTranslation.start(code, share => {   // (first: a download needs this click)
+        if (!watch) watch = downloadWatch.begin(id, () => this.downloadChanged(id, run));
+        watch.progress(share);
+        progress(ui('editor.transDownloading', { name, percent: Math.round(share * 100) }), share);
+      });
+      job.translator.then(() => { if (watch) watch.done(); }, error => { if (watch && watch.current()) { if (error && error.name === 'AbortError') downloadWatch.forget(id); else watch.fail(error); } });
+      this.downloadChanged(id, run);
       this.failed = new Set();
       this.renderTools();
       box.querySelectorAll('[data-trans="row-machine"]').forEach(button => { button.disabled = true; });
@@ -191,10 +199,12 @@
       const result = await machineTranslation.run(job, rows, ({ at, total, row }) => progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total));
       result.failed.forEach(row => this.failed.add(row.element));   // (marked in the rows until the next run)
       const count = machineTranslation.store(code, result.done, ui('editor.transMachineHistory', { name }));
-      if (!this.box) return;
+      if (!this.box || this.run !== run) return;
       bar.hidden = true;
+      this.downloadChanged(id, run);
       let words;
-      if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
+      if (result.error && downloadWatch.needsRetry(id)) words = downloadWatch.note(id);   // (the download failed: what to try, beside Try again)
+      else if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
       else {
         words = ui(result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { count, name });
         if (result.failed.length) words += ' ' + ui('editor.transMachineFailed', { count: result.failed.length, slides: Array.from(new Set(result.failed.map(row => editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name')))).slice(0, 4).join(', ') });
@@ -203,6 +213,22 @@
       editorLanguages.refresh();
       this.renderTools();
       if (all && count && editorLanguages.filter === 'missing') { editorLanguages.filter = 'open'; box.querySelector('.trans-filter').value = 'open'; editorLanguages.filterRows(); }
+    },
+
+    /** The language pair's download changed: a stall or a failure shows its note and Try again; going on hides them again. */
+    downloadChanged(id, run) {
+      if (!this.box || this.run !== run) return;
+      const stuck = downloadWatch.needsRetry(id), retry = this.box.querySelector('[data-trans="retry-download"]');
+      retry.hidden = !stuck;
+      retry.textContent = ui('download.retry');
+      if (stuck) this.tell(downloadWatch.note(id));
+    },
+    /** Try again after a stuck or failed download: the run is started again from this click (the browser needs one for a download). */
+    retryDownload() {
+      const run = this.run;
+      if (!run) return;
+      machineTranslation.stop();
+      this.translate(run.rows.filter(row => row.element.isConnected && /^(missing|outdated)$/.test(this.statusOf(row))), run.all);
     },
 
     /* ---- The glossary ---- */

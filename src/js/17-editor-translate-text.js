@@ -91,7 +91,7 @@
   /** The translator's answer with the placeholders turned back into the original tags and kept words: { html, ok }
       (ok false when a placeholder is lost, doubled or out of order: the caller tries again without the formatting). */
   function restoreTranslation(text, slots) {
-    const used = new Set(), stack = [];
+    const used = new Set(), stack = [], opened = [];
     let html = '', at = 0, ok = true, found;
     const pattern = new RegExp(TRANSLATE_PLACEHOLDER.source, 'gi');
     const source = String(text);
@@ -101,16 +101,37 @@
       const closing = !!found[1], kind = found[2].toLowerCase(), id = Number(found[3]), entry = slots[id - 1];
       if (!entry || entry.kind !== kind) { ok = false; continue; }
       if (kind === 'x') { if (used.has(id)) { ok = false; continue; } used.add(id); html += entry.html; continue; }
-      if (!closing) { if (used.has(id)) { ok = false; continue; } used.add(id); stack.push(id); html += entry.html; continue; }
+      if (!closing) { if (used.has(id)) { ok = false; continue; } used.add(id); stack.push(id); opened.push(html.length); html += entry.html; continue; }
       if (stack[stack.length - 1] !== id) { ok = false; continue; }
       stack.pop();
-      html += entry.close;
+      const openAt = opened.pop(), inner = html.slice(openAt + entry.html.length);
+      if (!inner.trim()) ok = false;   // (its words went elsewhere: "<b> </b>")
+      html = html.slice(0, openAt) + (/^\s/.test(inner) ? ' ' : '') + entry.html + inner.trim() + entry.close + (/\s$/.test(inner) ? ' ' : '');   // (the translator's spaces inside a part go outside it)
     }
     html += translateEncode(source.slice(at));
     if (stack.length || used.size !== slots.length) ok = false;
-    return { html: html.replace(/[ \t\r\n]+/g, ' ').trim(), ok };
+    return { html: html.replace(/[ \t\r\n]+/g, ' ').replace(/(<\/[a-z][\w-]*>) (?=[.,;!?)])/gi, '$1').trim(), ok };
   }
 
+  /** The formatting of a translation made with placeholders (`taggedText`, the translator's answer) put on the translation of the same
+      words without them (`plainHtml`): the translator words a sentence best without marks, above all from Dutch ("geen <g1>gewone</g1>
+      presentatie" came back as "pas <g1>ordinaire</g1> Présentation"). Each formatted part must be found exactly once, as whole words; else null. */
+  function formattingOnPlain(plainHtml, taggedText, slots) {
+    const pattern = /<\s*g\s*(\d+)\s*>([\s\S]*?)<\s*\/\s*g\s*\1\s*>/gi, parts = [];
+    let found, html = String(plainHtml);
+    while ((found = pattern.exec(String(taggedText)))) {
+      const inner = found[2].replace(/\s+/g, ' ').trim(), entry = slots[Number(found[1]) - 1];
+      if (!entry || entry.kind !== 'g' || !inner || /<\s*\/?\s*[gx]\s*\d/i.test(inner)) return null;   // (empty, or a part inside a part: the placeholders' answer is used)
+      parts.push([translateEncode(inner), entry]);
+    }
+    if (!parts.length || parts.length !== slots.filter(slot => slot.kind === 'g').length) return null;
+    for (const [inner, entry] of parts) {
+      const words = new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(inner) + '(?![\\p{L}\\p{N}])', 'giu');
+      if ((html.match(words) || []).length !== 1) return null;
+      html = html.replace(words, match => entry.html + match + entry.close);
+    }
+    return html;
+  }
   /** Short texts of one slide as one numbered line for the translator ("1. See it 2. Present it"): each gives the others context. */
   function numberedJoin(items) { return items.map((item, at) => (at + 1) + '. ' + item).join(' '); }
   /** The translator's answer to numberedJoin cut back into its items (null when the numbers did not come back 1, 2, 3 … in order); a full stop the original has not is dropped. */
@@ -159,9 +180,10 @@
     return String(html).split(/(<[^>]*>)/).map(piece => (piece.startsWith('<') ? piece : frenchTypography(piece))).join('');
   }
 
-  /** A short fingerprint of an original text: the same words and formatting give the same hash (spaces, &nbsp; and attributes do not count). */
+  /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count). */
   function translationHash(html) {
-    const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)[^>]*>/g, (all, slash, name) => '<' + slash + name.toLowerCase() + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+    const target = rest => (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
+    const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g, (all, slash, name, rest) => '<' + slash + name.toLowerCase() + target(rest) + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
     let hash = 0x811c9dc5;
     for (let at = 0; at < text.length; at++) { hash ^= text.charCodeAt(at); hash = Math.imul(hash, 0x01000193); }
     return (hash >>> 0).toString(36);
@@ -172,12 +194,18 @@
     String(value || '').split(/\s+/).filter(Boolean).forEach(token => { const [code, hash, flag] = token.split(':'); if (code && hash) states[code] = { hash, machine: flag === 'mt' }; });
     return states;
   }
+  /** The states of an element with one for each code of `translated` that has none (a file from before the marks, or a translation typed in the HTML): made by a person from the original whose hash is `hash`. */
+  function translationStatesFilled(states, translated, hash) {
+    const next = Object.assign({}, states);
+    translated.forEach(code => { if (!next[code]) next[code] = { hash, machine: false }; });
+    return next;
+  }
   /** data-trans-state written from { code: { hash, machine } } ('' when there is none). */
   function translationStateText(states) { return Object.keys(states).sort().map(code => code + ':' + states[code].hash + (states[code].machine ? ':mt' : '')).join(' '); }
-  /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. */
-  function translationStatus(originalHtml, translation, state) {
+  /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. `hash`: a cached translationHash. */
+  function translationStatus(originalHtml, translation, state, hash = translationHash) {
     if (translation === null || translation === undefined || translation === '') return 'missing';
-    if (state && state.hash !== translationHash(originalHtml)) return 'outdated';
+    if (state && state.hash !== hash(originalHtml)) return 'outdated';
     return state && state.machine ? 'machine' : 'done';
   }
 

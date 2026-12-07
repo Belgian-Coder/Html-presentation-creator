@@ -11839,6 +11839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "captions.state.offline": "Offline – on this computer.",
   "captions.state.server": "Through the internet (the browser's speech service).",
   "captions.state.waiting": "Paused: no internet, and {language} is not on this computer.",
+  "captions.state.serverRetry": "Paused: the browser's speech service cannot be reached, although this computer seems online. Captions try again by themselves.",
   "captions.download": "Download {language} for offline use",
   "captions.downloading": "Downloading {language}…",
   "captions.rowLabel": "Live captions",
@@ -11869,7 +11870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "captions.notice.localFailed": "Captions on this computer failed: they go on through the internet.",
   "captions.translate.available": "On this computer (already downloaded).",
   "captions.translate.downloadable": "Downloads once when you turn it on.",
-  "captions.translate.waiting": "Chosen: it gets ready at your next click or key press.",
+  "captions.translate.waiting": "Chosen: press Download, or click anywhere. The browser downloads one language per click.",
   "captions.translate.ready": "{language} translation is ready on this computer.",
   "captions.translate.unsupported": "Translated captions need Chrome 144 or later, or Edge 148 or later, on a computer.",
   "captions.translate.hidden": "Not available in this browser: {list}.",
@@ -13003,6 +13004,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.aiTranslateGo": "Translate",
   "editor.aiTranslating": "Slide {slide} of {slides}: {title}",
   "editor.aiTranslateDone": "{count} texts translated into {name}; {skipped} left as they are (no words, or translated already). Ctrl+Z takes it all back.",
+  "editor.aiTranslateStopped": "Stopped. The {count} texts translated into {name} so far are kept (marked To check). Ctrl+Z takes them back.",
   "editor.aiTranslateFailedOne": "1 part could not be translated: it stays as it is.",
   "editor.aiTranslateFailed": "{count} parts could not be translated: they stay as they are.",
   "editor.aiTranslateShow": "Show {name}",
@@ -14172,6 +14174,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transMachineTip": "The browser's own translator translates every text into {name} that is not translated yet or whose original changed, on this computer. You check them afterwards; Ctrl+Z takes them all back.",
   "editor.transMachineNothing": "Nothing left to translate: every text is translated and up to date.",
   "editor.transMachineStarting": "Starting the translator into {name}…",
+  "editor.transDownloading": "Downloading {name} for translation: {percent}%",
   "editor.transMachineProgress": "Slide {slide} of {slides}: {title} (text {at} of {total})",
   "editor.transMachineHistory": "Translate into {name} with the browser",
   "editor.transMachineDone": "{count} texts translated into {name}, marked To check. Ctrl+Z takes them all back.",
@@ -17413,6 +17416,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.state.offline": "Offline – op deze computer.",
 "captions.state.server": "Via internet (de spraakdienst van de browser).",
 "captions.state.waiting": "Gepauzeerd: geen internet, en {language} staat niet op deze computer.",
+"captions.state.serverRetry": "Gepauzeerd: de spraakdienst van de browser is niet bereikbaar, al lijkt deze computer online. De ondertitels proberen het vanzelf opnieuw.",
 "captions.download": "{language} downloaden voor offline gebruik",
 "captions.downloading": "{language} wordt gedownload…",
 "captions.rowLabel": "Live ondertitels",
@@ -17425,7 +17429,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.notice.localFailed": "Ondertitels op deze computer lukten niet: ze gaan door via internet.",
 "captions.translate.available": "Op deze computer (al gedownload).",
 "captions.translate.downloadable": "Zet je het aan, dan wordt het één keer gedownload.",
-"captions.translate.waiting": "Gekozen: het wordt klaargezet bij je volgende klik of toetsdruk.",
+"captions.translate.waiting": "Gekozen: druk op Downloaden of klik ergens. De browser downloadt één taal per klik.",
 "captions.translate.ready": "Vertaling naar het {language} staat klaar op deze computer.",
 "captions.translate.unsupported": "Vertaalde ondertitels vragen Chrome 144 of later, of Edge 148 of later, op een computer.",
 "captions.translate.hidden": "Niet beschikbaar in deze browser: {list}.",
@@ -19098,6 +19102,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.state.offline": "Hors ligne – sur cet ordinateur.",
 "captions.state.server": "Par internet (le service vocal du navigateur).",
 "captions.state.waiting": "En pause : pas d’internet, et {language} n’est pas sur cet ordinateur.",
+"captions.state.serverRetry": "En pause : le service vocal du navigateur est injoignable, bien que cet ordinateur semble en ligne. Les sous-titres réessaient d’eux-mêmes.",
 "captions.download": "Télécharger {language} pour l’usage hors ligne",
 "captions.downloading": "Téléchargement de {language}…",
 "captions.rowLabel": "Sous-titres en direct",
@@ -19110,7 +19115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.notice.localFailed": "Les sous-titres sur cet ordinateur ont échoué : ils continuent par internet.",
 "captions.translate.available": "Sur cet ordinateur (déjà téléchargé).",
 "captions.translate.downloadable": "Téléchargé une fois quand vous l’activez.",
-"captions.translate.waiting": "Choisi : prêt à votre prochain clic ou appui sur une touche.",
+"captions.translate.waiting": "Choisi : appuyez sur Télécharger ou cliquez n’importe où. Le navigateur télécharge une langue par clic.",
 "captions.translate.ready": "La traduction en {language} est prête sur cet ordinateur.",
 "captions.translate.unsupported": "Les sous-titres traduits demandent Chrome 144 ou plus récent, ou Edge 148 ou plus récent, sur un ordinateur.",
 "captions.translate.hidden": "Non disponible dans ce navigateur : {list}.",
@@ -20640,7 +20645,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
       retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this (twice as long after each failure in a row, at most 5 minutes)
-      awayRestartMs: 1000,                            // the browser stopped the recognition while the window was hidden or not focused: start it again after this
+      awayRestartMs: 1000,                            // the browser stopped the recognition while the window was hidden or not focused: start it again after this,
+      awayRestartMaxMs: 30000,                        // twice as late after each such stop in a row, at most this (the focus coming back starts short again)
       translateTimeoutMs: 6000,                       // a translation that takes longer is given up (the round ends; a translator that keeps failing is made again)
       stallMs: 45000,                                 // a download (speech language, translation pair) without progress this long is said to be stuck (often a company network or proxy)
       translateInterimMs: 120,                        // a translation round starts this soon after new words (quick changes are gathered; the next round follows the last)
@@ -37677,7 +37683,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      without speech. "Show a pace hint" adds a small Slow down / A little faster note by the presenter timer. */
   // Filler words. A hesitation (um, uh, eh, ehm, euh, uhm, hmm, also stretched: "ehhm", "hmmm") always counts, in any language.
   // An ordinary word (so, dus, du coup...) counts only when it stands alone between pauses: a phrase of the recognition, or between signs, of just that word.
-  const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{2,}|e+r+m+)$/;
+  // ("mm" alone is not one: millimetres.)
+  const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{3,}|e+r+m+)$/;
   const COACH_FILLERS = {
     nl: ['dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je', 'nou'],
     fr: ['ben', 'bah', 'bon', 'du coup', 'en fait', 'voila', 'genre', 'quoi'],
@@ -37701,13 +37708,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** A spoken text without its hesitations (um, euh, ehm: COACH_HESITATION, in any language), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
   function withoutFillers(text) {
     const kept = [];
-    String(text || '').split(/\s+/).filter(Boolean).forEach(token => {
-      const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token);
-      if (!found || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(token); return; }
+    let capital = false;   // (a hesitation that started a sentence: the next word takes its capital, "Euh, bonjour" -> "Bonjour")
+    const tokens = String(text || '').split(/\s+/).filter(Boolean);
+    tokens.forEach((token, at) => {
+      const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token), phrase = found && /^eh$/i.test(found[2]) && !found[3] && /^(bien|oui|non|ben|voil[aà]|quoi)\b/i.test(tokens[at + 1] || '');   // (French "eh bien", "eh oui": words, not a hesitation)
+      if (!found || phrase || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
+      if (/^\p{Lu}/u.test(found[2]) && (!kept.length || /[.!?…]$/.test(kept[kept.length - 1]))) capital = true;
       const end = found[3].replace(/[,;:]/g, '');   // (a full stop, ? or ! after it ends the words before it)
-      if (end && kept.length) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
+      if (end && kept.length && !/[.!?…]$/.test(kept[kept.length - 1])) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
     });
     return kept.join(' ');
+  }
+  /** The caption line heard without hesitations: the final words and the interim ones, but the interim's last word as it is (a word still
+      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. */
+  function withoutFillersHeard(finalText, interim, keep) {
+    const words = String(interim || '').trim().split(/\s+/).filter(Boolean), last = words.pop() || '';
+    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' ')), last, keep);
   }
   /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
   function coachWpm(words, ms, pauseMs) {
@@ -48695,6 +48711,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
+  /** The final phrases of a caption line with `added` (one more phrase of the recognition): the oldest whole phrases go while there are more than `keep` words (the last one always stays). */
+  function captionSegments(segments, added, keep) {
+    const next = (segments || []).concat(String(added || '').trim() ? [String(added).trim()] : []);
+    const count = list => list.join(' ').split(/\s+/).filter(Boolean).length;
+    while (next.length > 1 && count(next) > keep) next.shift();
+    return next;
+  }
   /** Adds words to a running caption and keeps its last `keep` words. */
   function mergeCaptionWords(previous, addition, keep) {
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
@@ -48742,24 +48765,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
       state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
-      downloading, unavailable, unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
+      downloading, unavailable, unsupported, blocked), serverFailed, quickEnds, awayRetries (stops while away in a row: captionRetryMs waits longer each time) }. 'none' = wanted but impossible now (offline, not on this computer).
       event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick, away } · result · retry (the wait after a failing server is over).
-      The answer may also carry `later` (start the recognition again after a short wait: it was stopped while the window was away).
+      The answer may also carry `later` (start the recognition again after a wait: it was stopped while the window was hidden or not focused).
       `retries` counts the server failures in a row (liveCaptions waits longer each time: captionRetryMs; a result sets it back to 0).
       The answer is the next state with `restart` (start the recognition again, in its new mode) and `notice` (a message to show once).
       Rules: on-device first when available; the server only when on-device cannot and there is a connection; a lost connection or a failing
       server moves to on-device at once; a connection that returns leaves on-device alone (no flapping). */
   function captionMode(state, event, maxQuickEnds = 5) {
-    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, ...state, restart: false, later: false, notice: '' };
+    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0, ...state, restart: false, later: false, notice: '' };
     const listening = next.mode === 'on-device' || next.mode === 'server';
     const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
     const leaveServer = () => {   // the server cannot be used now: on-device, else wait
       if (next.local === 'available') { next.mode = 'on-device'; next.restart = true; next.notice = 'switched'; }
-      else { next.mode = 'none'; next.notice = offlineNotice(); }
+      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : offlineNotice(); }   // (online, yet the server fails: never "no internet")
     };
     switch (event.type) {
       case 'start':
-        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0 });
+        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
         if (event.local) next.local = event.local;
         if (next.local === 'available') next.mode = 'on-device';
         else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
@@ -48783,7 +48806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         next.local = event.local;
         if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
         break;
-      case 'result': next.quickEnds = 0; next.retries = 0; break;
+      case 'result': next.quickEnds = 0; next.retries = 0; next.awayRetries = 0; break;
       case 'retry':   // (the server failed a while ago: try it again, or on this computer when it got there meanwhile)
         if (next.mode !== 'none') break;
         if (next.local === 'available') next.mode = 'on-device';
@@ -48793,7 +48816,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       case 'error': captionModeError(next, event.code, listening, leaveServer); break;
       case 'end':
         if (!listening) break;
-        if (event.away) { next.later = true; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again in a moment, not counted as a failure)
+        if (event.away) { next.later = true; next.awayRetries++; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
         next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
         next.restart = true;
         if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
@@ -48814,7 +48837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (code === 'service-not-allowed') next.serverFailed = true;
       next.retries++;
       leaveServer();
-      if (next.mode === 'none' && code === 'network' && next.online) next.notice = next.local === 'downloadable' ? 'server-blocked-download' : 'server-blocked';   // (online, yet the server cannot be reached: often a company network or proxy)
+      if (next.mode === 'none' && code === 'network' && next.online) next.notice = captionBlockedNotice(next.local);   // (online, yet the server cannot be reached: often a company network or proxy)
       if (next.mode === 'none' && next.retries > 1) next.notice = '';   // (said at the first failure in a row only: the tries after it are quiet)
     } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
       next.local = 'unavailable';
@@ -48822,12 +48845,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else { next.mode = 'none'; next.notice = 'no-offline'; }
     } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
   }
+  /** The notice when the speech server fails while this computer is online (a company network or proxy may block it): with Download when the language can come to this computer. */
+  function captionBlockedNotice(local) { return local === 'downloadable' ? 'server-blocked-download' : 'server-blocked'; }
   /** The status line of the captions control for a captionMode state (an interface text key). */
   function captionStatusKey(state) {
     if (state.local === 'blocked') return 'captions.state.blocked';
     if (state.mode === 'on-device') return state.online ? 'captions.state.onDevice' : 'captions.state.offline';
     if (state.mode === 'server') return 'captions.state.server';
-    if (state.mode === 'none') return 'captions.state.waiting';
+    if (state.mode === 'none') return state.online ? 'captions.state.serverRetry' : 'captions.state.waiting';   // (online: the server failed and is tried again later)
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
   }
   /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
@@ -48835,7 +48860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state.mode === 'on-device' || state.local === 'available') return '';
     return state.local === 'downloadable' || state.local === 'downloading' ? 'first' : 'always';
   }
-  /** How long captionMode waits before trying the speech server again after `retries` failures in a row: base, then twice as long each time, at most `max`. */
+  /** How long to wait before trying again after `retries` failures in a row (the speech server, or a stop while away): base, then twice as long each time, at most `max`. */
   function captionRetryMs(base, retries, max = 300000) { return Math.min(max, base * 2 ** Math.max(0, (retries || 1) - 1)); }
 
   /* ---- An on-device download (a speech language, a translation pair, an AI model): pure helpers (tests/live-captions.test.mjs) ----
@@ -49210,6 +49235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     on: false,            // the presenter wants captions
     hideTimer: null,
     finalText: '',
+    segments: [],         // the final phrases of the line (finalText is them joined)
     shown: '',            // the line heard so far (the original words; what shows of them is captionView's choice)
     shownAt: 0,           // when the original words on show were heard (they never go back to older words)
     lineAt: 0,            // when the line's first words were heard (the original waits at most CONFIG.captions.pairWaitMs for its translation)
@@ -49288,7 +49314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (next.notice) this.notify(next.notice);
         if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
         else if (next.restart) this.listen();
-        else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, CONFIG.captions.awayRestartMs); }   // (stopped while this window was away: again in a moment, or at once when it comes back)
+        else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, captionRetryMs(CONFIG.captions.awayRestartMs, next.awayRetries, CONFIG.captions.awayRestartMaxMs)); }   // (stopped while this window was away: again later, twice as late each time, or at once when it comes back)
         else if (next.mode === 'none') this.quiet();
         clearTimeout(this.retryTimer);
         if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'retry' }); }, captionRetryMs(CONFIG.captions.retryMs, this.machine.retries));   // (the server failed while the connection seems up: try again later, longer after each failure)
@@ -49365,7 +49391,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.watching = true;
       window.addEventListener('offline', () => { if (this.on) this.feed({ type: 'offline' }); else { this.machine.online = false; captionControls.render(); } });
       window.addEventListener('online', () => { if (this.on) this.feed({ type: 'online' }); else { this.machine.online = true; captionControls.render(); } captionTranslation.check(); });
-      const back = () => { if (this.laterTimer && this.on && this.listening() && !document.hidden) { clearTimeout(this.laterTimer); this.laterTimer = 0; this.listen(); } };   // (this window is back: listen at once)
+      const back = () => {   // (this window is back: the waits start short again, and a waiting recognition listens at once)
+        if (document.hidden) return;
+        this.machine.awayRetries = 0;
+        if (this.laterTimer && this.on && this.listening()) { clearTimeout(this.laterTimer); this.laterTimer = 0; this.listen(); }
+      };
       window.addEventListener('focus', back);
       document.addEventListener('visibilitychange', back);
     },
@@ -49400,8 +49430,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
         if (!this.lineAt) this.lineAt = this.heardAt;
-        this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
-        const heard = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords), line = this.hidesFillers() ? withoutFillers(heard) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+        this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
+        this.finalText = this.segments.join(' ');
+        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
         runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
         runSafely('captions', () => this.show(line));
         heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
@@ -49412,8 +49443,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const startedAt = performance.now();
       recognition.onend = () => {   // (it stops by itself after a pause: captionMode starts it again)
         if (recognition !== this.recognition || !this.on) return;
-        const away = document.hidden || !document.hasFocus() || this.lastError === 'aborted';   // (the browser stops the recognition of a window that is hidden or lost the focus to another one, e.g. a click in the audience window)
-        this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs, away });
+        const away = document.hidden || !document.hasFocus();   // (the browser stops the recognition of a window that is hidden or lost the focus to another one, e.g. a click in the audience window)
+        this.feed({ type: 'end', quick: this.lastError === 'aborted' || performance.now() - startedAt < CONFIG.captions.quickEndMs, away });   // (aborted while this window has the focus: it keeps failing, counted like a quick stop)
       };
       const track = this.track && this.track.readyState === 'live' ? this.track : null;
       try { if (track) recognition.start(track); else recognition.start(); }
@@ -49425,7 +49456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { transcriptKeeper.cut(); this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
@@ -49511,6 +49542,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.items.get(id) !== entry) return;
         entry.state = downloadStep(entry.state, event, Date.now(), stallMs);
         if (entry.state.phase === 'done') this.items.delete(id);
+        if (entry.state.phase === 'downloading') this.tickSoon();   // (going on after a stall: a second stall is noticed too)
         runSafely('download', onChange);
       };
       return {
@@ -49591,24 +49623,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         next click or key press (the browser says "downloadable" for every pair this page has not used yet, also a downloaded one, and
         makes it only after a click: a chosen language is never left out). */
     warm() {
+      let clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions: it starts ONE download)
       this.targets().forEach(code => {
         const item = this.item(code);
         if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
         else if (['downloadable', 'downloading'].includes(item.state)) {
-          if (navigator.userActivation && navigator.userActivation.isActive) this.prepare(code);   // (a click just now, e.g. on Live captions)
+          if (clicked) { clicked = false; this.prepare(code); }
           else { item.waiting = true; this.armClick(); }
         }
       });
     },
-    /** Waits for the next click or key press anywhere, then makes the translators that wait for one. */
+    /** Waits for the next click or key press anywhere, then makes the first translator that waits for one (the browser starts one download
+        per click: the next language waits for the next click, and the captions card and presenter view say so with its Download button). */
     armClick() {
       if (this.armed) return;
       this.armed = true;
-      const run = () => {
+      const run = event => {
+        if (event.type === 'keydown' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape)$/.test(event.key)) return;   // (these keys let the browser start nothing)
         this.armed = false;
         ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
-        this.targets().forEach(code => { if (this.item(code).waiting) this.prepare(code); });
+        const next = this.targets().find(code => this.item(code).waiting);
+        if (next) this.prepare(next);
+        if (this.targets().some(code => this.item(code).waiting)) this.armClick();
+        captionControls.render();
       };
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, run, true));
     },
@@ -53568,6 +53606,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
+      runSafely('translation marks', () => translationMarks.markUnmarked(this.model, editorLanguages.list().map(entry => entry.code)));   // (translations of an older file: checked as they are, so a later edit of the original shows them as changed)
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
       if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
       if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
@@ -61651,7 +61690,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
           '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
-        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress>' +
+        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
@@ -61791,6 +61830,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       warn.title = ui('editor.transLostFormatTip');
       field.lang = this.target;   // (the spelling check of the translation's language)
       translationReview.decorateRow(line, row);
+      line.dataset.stamp = this.rowStamp(row);
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -61798,15 +61838,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = this.rows();
       if (this.signatureOf(rows) !== this.signature) { this.render(); return; }
       this.rowList = rows;
-      this.box.querySelectorAll('.trans-row').forEach(line => this.fillRow(line, rows[Number(line.dataset.row)]));
+      const changed = new Set();   // (only the rows whose words, translation or state changed are drawn again: one typed text is one row and its twins)
+      this.box.querySelectorAll('.trans-row').forEach(line => { const row = rows[Number(line.dataset.row)]; if (line.dataset.stamp !== this.rowStamp(row)) { this.fillRow(line, row); changed.add(line.closest('.trans-slide')); } });
       this.renderProgress(rows);
-      this.filterRows();
+      this.filterRows(changed);
     },
-    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. */
-    filterRows() {
-      const box = this.box;
-      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = !translationReview.shows(line); });
-      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
+    /** A short text of what a row shows (its words, translation, state, register and failure): the same stamp needs no redraw. */
+    rowStamp(row) {
+      const code = this.target, register = machineTranslation.glossary().register[code.split('-')[0]] || '';
+      return [code, register, translationReview.failed.has(row.element), deckLanguages.readUnit(row.element), deckLanguages.translationOf(row.element, code), row.element.getAttribute(translationMarks.ATTRIBUTE)].join('\u0001');
+    },
+    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all). */
+    filterRows(sections) {
+      const box = this.box, within = sections ? Array.from(sections).filter(Boolean) : Array.from(box.querySelectorAll('.trans-slide'));
+      within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
+      within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
       this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
@@ -65104,7 +65150,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
-      let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
+      let translator = null, failed = 0, stopped = false;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
@@ -65123,14 +65169,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
       } catch (error) {
-        if (view.alive()) { view.busy(false); view.say(this.errorText(error)); }
-        return;
+        stopped = !!error && error.name === 'AbortError' && results.length > 0;   // (Stop, or the window closed: what is done is kept, as in the Translations window)
+        if (!stopped) { if (view.alive()) { view.busy(false); view.say(this.errorText(error)); } return; }
       } finally {
         if (translator && translator.destroy) translator.destroy();
         this.controller = null;
       }
-      if (!view.alive()) return;
-      view.busy(false);
       const name = editorLanguages.list().some(entry => entry.code === target) ? editorLanguages.nameOf(target) : this.nameOf(target);
       let count = 0;
       editor.listPictures = null;
@@ -65141,7 +65185,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
-      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
+      if (!view.alive()) return;
+      view.busy(false);
+      view.say(ui(stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;
@@ -65636,7 +65682,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The translator's answer with the placeholders turned back into the original tags and kept words: { html, ok }
       (ok false when a placeholder is lost, doubled or out of order: the caller tries again without the formatting). */
   function restoreTranslation(text, slots) {
-    const used = new Set(), stack = [];
+    const used = new Set(), stack = [], opened = [];
     let html = '', at = 0, ok = true, found;
     const pattern = new RegExp(TRANSLATE_PLACEHOLDER.source, 'gi');
     const source = String(text);
@@ -65646,16 +65692,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const closing = !!found[1], kind = found[2].toLowerCase(), id = Number(found[3]), entry = slots[id - 1];
       if (!entry || entry.kind !== kind) { ok = false; continue; }
       if (kind === 'x') { if (used.has(id)) { ok = false; continue; } used.add(id); html += entry.html; continue; }
-      if (!closing) { if (used.has(id)) { ok = false; continue; } used.add(id); stack.push(id); html += entry.html; continue; }
+      if (!closing) { if (used.has(id)) { ok = false; continue; } used.add(id); stack.push(id); opened.push(html.length); html += entry.html; continue; }
       if (stack[stack.length - 1] !== id) { ok = false; continue; }
       stack.pop();
-      html += entry.close;
+      const openAt = opened.pop(), inner = html.slice(openAt + entry.html.length);
+      if (!inner.trim()) ok = false;   // (its words went elsewhere: "<b> </b>")
+      html = html.slice(0, openAt) + (/^\s/.test(inner) ? ' ' : '') + entry.html + inner.trim() + entry.close + (/\s$/.test(inner) ? ' ' : '');   // (the translator's spaces inside a part go outside it)
     }
     html += translateEncode(source.slice(at));
     if (stack.length || used.size !== slots.length) ok = false;
-    return { html: html.replace(/[ \t\r\n]+/g, ' ').trim(), ok };
+    return { html: html.replace(/[ \t\r\n]+/g, ' ').replace(/(<\/[a-z][\w-]*>) (?=[.,;!?)])/gi, '$1').trim(), ok };
   }
 
+  /** The formatting of a translation made with placeholders (`taggedText`, the translator's answer) put on the translation of the same
+      words without them (`plainHtml`): the translator words a sentence best without marks, above all from Dutch ("geen <g1>gewone</g1>
+      presentatie" came back as "pas <g1>ordinaire</g1> Présentation"). Each formatted part must be found exactly once, as whole words; else null. */
+  function formattingOnPlain(plainHtml, taggedText, slots) {
+    const pattern = /<\s*g\s*(\d+)\s*>([\s\S]*?)<\s*\/\s*g\s*\1\s*>/gi, parts = [];
+    let found, html = String(plainHtml);
+    while ((found = pattern.exec(String(taggedText)))) {
+      const inner = found[2].replace(/\s+/g, ' ').trim(), entry = slots[Number(found[1]) - 1];
+      if (!entry || entry.kind !== 'g' || !inner || /<\s*\/?\s*[gx]\s*\d/i.test(inner)) return null;   // (empty, or a part inside a part: the placeholders' answer is used)
+      parts.push([translateEncode(inner), entry]);
+    }
+    if (!parts.length || parts.length !== slots.filter(slot => slot.kind === 'g').length) return null;
+    for (const [inner, entry] of parts) {
+      const words = new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(inner) + '(?![\\p{L}\\p{N}])', 'giu');
+      if ((html.match(words) || []).length !== 1) return null;
+      html = html.replace(words, match => entry.html + match + entry.close);
+    }
+    return html;
+  }
   /** Short texts of one slide as one numbered line for the translator ("1. See it 2. Present it"): each gives the others context. */
   function numberedJoin(items) { return items.map((item, at) => (at + 1) + '. ' + item).join(' '); }
   /** The translator's answer to numberedJoin cut back into its items (null when the numbers did not come back 1, 2, 3 … in order); a full stop the original has not is dropped. */
@@ -65704,9 +65771,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return String(html).split(/(<[^>]*>)/).map(piece => (piece.startsWith('<') ? piece : frenchTypography(piece))).join('');
   }
 
-  /** A short fingerprint of an original text: the same words and formatting give the same hash (spaces, &nbsp; and attributes do not count). */
+  /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count). */
   function translationHash(html) {
-    const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)[^>]*>/g, (all, slash, name) => '<' + slash + name.toLowerCase() + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+    const target = rest => (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
+    const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g, (all, slash, name, rest) => '<' + slash + name.toLowerCase() + target(rest) + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
     let hash = 0x811c9dc5;
     for (let at = 0; at < text.length; at++) { hash ^= text.charCodeAt(at); hash = Math.imul(hash, 0x01000193); }
     return (hash >>> 0).toString(36);
@@ -65717,12 +65785,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     String(value || '').split(/\s+/).filter(Boolean).forEach(token => { const [code, hash, flag] = token.split(':'); if (code && hash) states[code] = { hash, machine: flag === 'mt' }; });
     return states;
   }
+  /** The states of an element with one for each code of `translated` that has none (a file from before the marks, or a translation typed in the HTML): made by a person from the original whose hash is `hash`. */
+  function translationStatesFilled(states, translated, hash) {
+    const next = Object.assign({}, states);
+    translated.forEach(code => { if (!next[code]) next[code] = { hash, machine: false }; });
+    return next;
+  }
   /** data-trans-state written from { code: { hash, machine } } ('' when there is none). */
   function translationStateText(states) { return Object.keys(states).sort().map(code => code + ':' + states[code].hash + (states[code].machine ? ':mt' : '')).join(' '); }
-  /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. */
-  function translationStatus(originalHtml, translation, state) {
+  /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. `hash`: a cached translationHash. */
+  function translationStatus(originalHtml, translation, state, hash = translationHash) {
     if (translation === null || translation === undefined || translation === '') return 'missing';
-    if (state && state.hash !== translationHash(originalHtml)) return 'outdated';
+    if (state && state.hash !== hash(originalHtml)) return 'outdated';
     return state && state.machine ? 'machine' : 'done';
   }
 
@@ -65784,8 +65858,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
      Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
      machine made it. A person who types or checks it takes the :mt away; an original edited later no longer matches the
-     hash, so the translation shows as changed until it is translated or checked again. A file without the mark (older,
-     or a translation typed by hand in the HTML) counts as checked and up to date. */
+     hash, so the translation shows as changed until it is translated or checked again. A translation without the mark (an
+     older file, or typed by hand in the HTML) gets one when the editor opens (markUnmarked): checked, made from the original as it is then. */
   const translationMarks = {
     ATTRIBUTE: 'data-trans-state',
     /** The states on an element: { code: { hash, machine } }. */
@@ -65796,19 +65870,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     note(element, code, machine) {
       const states = this.of(element);
       if (deckLanguages.translationOf(element, code) === null) delete states[code];
-      else states[code] = { hash: translationHash(deckLanguages.readUnit(element)), machine: !!machine };
+      else { const html = deckLanguages.readUnit(element); states[code] = { hash: this.hashOf(element, html), machine: !!machine }; }
       this.write(element, states);
     },
     /** True while the translation in `code` is a machine's that nobody checked. */
     isMachine(element, code) { const state = this.of(element)[code]; return !!(state && state.machine); },
     /** 'missing', 'outdated', 'machine' or 'done' for an element's translation in `code`. */
-    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code]); },
+    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code], html => this.hashOf(element, html)); },
+    hashes: new WeakMap(),   // element -> [its original, that original's hash] (the Translations window asks for every row at each change)
+    /** The hash of an element's original `html`, worked out again only when its words changed. */
+    hashOf(element, html) {
+      const known = this.hashes.get(element);
+      if (known && known[0] === html) return known[1];
+      const hash = translationHash(html);
+      this.hashes.set(element, [html, hash]);
+      return hash;
+    },
     /** A person checked the translation: no machine mark, and it belongs to the original as it is now. True when that changed something. */
     approve(element, code) {
       const before = element.getAttribute(this.ATTRIBUTE);
       if (deckLanguages.translationOf(element, code) === null) return false;
       this.note(element, code, false);
       return before !== element.getAttribute(this.ATTRIBUTE);
+    },
+    /** Gives every translation under `root` in the deck's languages that has no state one: checked, made from the original as it is now (an edit after it shows as changed). */
+    markUnmarked(root, codes) {
+      if (!codes.length) return;
+      root.querySelectorAll(codes.map(code => '[data-tr-' + code + ']').join(',')).forEach(element => {
+        const states = this.of(element), translated = codes.filter(code => !states[code] && deckLanguages.translationOf(element, code) !== null);
+        if (translated.length) this.write(element, translationStatesFilled(states, translated, this.hashOf(element, deckLanguages.readUnit(element))));
+      });
     },
     /** Remove a language: its states go from every element under `root` (the translations themselves are removed by the caller). */
     dropLanguage(root, code) {
@@ -65824,8 +65915,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      text noted and passed (the rest goes on), Stop keeping what is done; the caller stores the results as ONE undo step. */
   const machineTranslation = {
     job: null,   // the run in progress: { controller, code, ... }
+    parsed: null,   // the glossary read last: { json, glossary }
     /** The deck's glossary (data-glossary on #deck). */
-    glossary() { return glossaryParse(editor.model.getElementById('deck').getAttribute('data-glossary')); },
+    glossary() {
+      const json = editor.model.getElementById('deck').getAttribute('data-glossary') || '';
+      if (!this.parsed || this.parsed.json !== json) this.parsed = { json, glossary: glossaryParse(json) };   // (read once per change: every row of the Translations window asks)
+      return this.parsed.glossary;
+    },
     /** Writes the glossary (one undo step); false when nothing changed. */
     writeGlossary(glossary, label) {
       const deckElement = editor.model.getElementById('deck'), json = glossaryJson(glossary);
@@ -65844,6 +65940,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!aiDeck.worthTranslating(first.text.replace(TRANSLATE_PLACEHOLDER, ' '))) return { html: first.slots.length ? restoreTranslation(first.text, first.slots).html : html, kept: true };   // (only kept words: a glossary pair still puts its word in)
       const attempt = async protectedText => protectedText.slots.length ? restoreTranslation(await translate(protectedText.text), protectedText.slots) : { html: translateEncode(await translate(protectedText.text)), ok: true };
       let result = await attempt(first), kept = true;
+      if (first.slots.some(slot => slot.kind === 'g')) {   // (formatting: the words translated without it read better; the formatting goes on them when its words are found there)
+        const plain = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
+        const formatted = plain.ok ? formattingOnPlain(plain.html, await translate(first.text), first.slots) : null;
+        if (formatted !== null) result = { html: formatted, ok: true };
+        else if (!result.ok && plain.ok) { result = plain; kept = false; }
+      }
       if (!result.ok) {   // (a placeholder lost or doubled: again without the formatting, the names still kept; else the plain words)
         kept = false;
         result = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
@@ -66080,6 +66182,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (name === 'show-slide' && section) { const slide = section.slide, code = this.target(); editor.closeDialog(); editorLanguages.use(code); editor.select(slide); }
       else if (name === 'glossary') this.toggleGlossary(button);
       else if (name === 'glossary-save') this.saveGlossary();
+      else if (name === 'retry-download') this.retryDownload();
     },
     /** A control of the review changed (the register choice); true when it was one. */
     onChange(target) { return !!target.closest('.trans-glossary'); },
@@ -66119,9 +66222,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!code || !box) return;
       if (aiBaseLanguage(code) === aiBaseLanguage(editorLanguages.originalCode())) { this.tell(ui('editor.aiSameLanguage')); return; }
       if (!rows.length) { this.tell(ui('editor.transMachineNothing')); return; }
-      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code);
+      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code), id = 'tr-edit-' + code, run = this.run = { rows, all };   // (Try again starts a new run: this one then ends quietly)
       const progress = (words, share) => { if (!this.box) return; this.tell(words); bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
-      const job = machineTranslation.start(code, share => progress(ui('editor.aiDownloading', { percent: Math.round(share * 100) }), share));   // (first: a download needs this click)
+      let watch = null;   // (the language pair's download, followed once it starts: a stall or a failure is said in plain words, with Try again)
+      const job = machineTranslation.start(code, share => {   // (first: a download needs this click)
+        if (!watch) watch = downloadWatch.begin(id, () => this.downloadChanged(id, run));
+        watch.progress(share);
+        progress(ui('editor.transDownloading', { name, percent: Math.round(share * 100) }), share);
+      });
+      job.translator.then(() => { if (watch) watch.done(); }, error => { if (watch && watch.current()) { if (error && error.name === 'AbortError') downloadWatch.forget(id); else watch.fail(error); } });
+      this.downloadChanged(id, run);
       this.failed = new Set();
       this.renderTools();
       box.querySelectorAll('[data-trans="row-machine"]').forEach(button => { button.disabled = true; });
@@ -66130,10 +66240,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const result = await machineTranslation.run(job, rows, ({ at, total, row }) => progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total));
       result.failed.forEach(row => this.failed.add(row.element));   // (marked in the rows until the next run)
       const count = machineTranslation.store(code, result.done, ui('editor.transMachineHistory', { name }));
-      if (!this.box) return;
+      if (!this.box || this.run !== run) return;
       bar.hidden = true;
+      this.downloadChanged(id, run);
       let words;
-      if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
+      if (result.error && downloadWatch.needsRetry(id)) words = downloadWatch.note(id);   // (the download failed: what to try, beside Try again)
+      else if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
       else {
         words = ui(result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { count, name });
         if (result.failed.length) words += ' ' + ui('editor.transMachineFailed', { count: result.failed.length, slides: Array.from(new Set(result.failed.map(row => editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name')))).slice(0, 4).join(', ') });
@@ -66142,6 +66254,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorLanguages.refresh();
       this.renderTools();
       if (all && count && editorLanguages.filter === 'missing') { editorLanguages.filter = 'open'; box.querySelector('.trans-filter').value = 'open'; editorLanguages.filterRows(); }
+    },
+
+    /** The language pair's download changed: a stall or a failure shows its note and Try again; going on hides them again. */
+    downloadChanged(id, run) {
+      if (!this.box || this.run !== run) return;
+      const stuck = downloadWatch.needsRetry(id), retry = this.box.querySelector('[data-trans="retry-download"]');
+      retry.hidden = !stuck;
+      retry.textContent = ui('download.retry');
+      if (stuck) this.tell(downloadWatch.note(id));
+    },
+    /** Try again after a stuck or failed download: the run is started again from this click (the browser needs one for a download). */
+    retryDownload() {
+      const run = this.run;
+      if (!run) return;
+      machineTranslation.stop();
+      this.translate(run.rows.filter(row => row.element.isConnected && /^(missing|outdated)$/.test(this.statusOf(row))), run.all);
     },
 
     /* ---- The glossary ---- */

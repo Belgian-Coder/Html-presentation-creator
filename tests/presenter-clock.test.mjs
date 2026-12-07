@@ -5,7 +5,7 @@ import { load, plain } from './helpers.mjs';
 
 const ui = (key, values) => key + ' ' + JSON.stringify(values || {});
 const { countdownText, approximateDuration } = load(['formatDuration', 'countdownText', 'approximateDuration'], { Math, ui: (key, values) => (key === 'ui.language' ? 'nl' : ui(key, values)) });
-const { captionModeError } = load(['captionModeError']);
+const { captionModeError } = load(['captionBlockedNotice', 'captionModeError']);
 
 test('countdown: time left rounds up to the second; the first second past zero still reads 00:00', () => {
   assert.deepEqual(plain(countdownText(462000)), { text: '07:42', over: false });

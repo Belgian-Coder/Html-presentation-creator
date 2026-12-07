@@ -114,7 +114,8 @@
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
       retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this (twice as long after each failure in a row, at most 5 minutes)
-      awayRestartMs: 1000,                            // the browser stopped the recognition while the window was hidden or not focused: start it again after this
+      awayRestartMs: 1000,                            // the browser stopped the recognition while the window was hidden or not focused: start it again after this,
+      awayRestartMaxMs: 30000,                        // twice as late after each such stop in a row, at most this (the focus coming back starts short again)
       translateTimeoutMs: 6000,                       // a translation that takes longer is given up (the round ends; a translator that keeps failing is made again)
       stallMs: 45000,                                 // a download (speech language, translation pair) without progress this long is said to be stuck (often a company network or proxy)
       translateInterimMs: 120,                        // a translation round starts this soon after new words (quick changes are gathered; the next round follows the last)

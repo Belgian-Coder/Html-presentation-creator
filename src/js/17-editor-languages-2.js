@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages; the object ends here)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, frenchTypographyHtml, frenchTypography (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -139,7 +139,7 @@
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
           '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
-        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress>' +
+        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
@@ -279,6 +279,7 @@
       warn.title = ui('editor.transLostFormatTip');
       field.lang = this.target;   // (the spelling check of the translation's language)
       translationReview.decorateRow(line, row);
+      line.dataset.stamp = this.rowStamp(row);
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -286,15 +287,21 @@
       const rows = this.rows();
       if (this.signatureOf(rows) !== this.signature) { this.render(); return; }
       this.rowList = rows;
-      this.box.querySelectorAll('.trans-row').forEach(line => this.fillRow(line, rows[Number(line.dataset.row)]));
+      const changed = new Set();   // (only the rows whose words, translation or state changed are drawn again: one typed text is one row and its twins)
+      this.box.querySelectorAll('.trans-row').forEach(line => { const row = rows[Number(line.dataset.row)]; if (line.dataset.stamp !== this.rowStamp(row)) { this.fillRow(line, row); changed.add(line.closest('.trans-slide')); } });
       this.renderProgress(rows);
-      this.filterRows();
+      this.filterRows(changed);
     },
-    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. */
-    filterRows() {
-      const box = this.box;
-      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = !translationReview.shows(line); });
-      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
+    /** A short text of what a row shows (its words, translation, state, register and failure): the same stamp needs no redraw. */
+    rowStamp(row) {
+      const code = this.target, register = machineTranslation.glossary().register[code.split('-')[0]] || '';
+      return [code, register, translationReview.failed.has(row.element), deckLanguages.readUnit(row.element), deckLanguages.translationOf(row.element, code), row.element.getAttribute(translationMarks.ATTRIBUTE)].join('\u0001');
+    },
+    /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. `sections`: only these slides changed (else all). */
+    filterRows(sections) {
+      const box = this.box, within = sections ? Array.from(sections).filter(Boolean) : Array.from(box.querySelectorAll('.trans-slide'));
+      within.forEach(section => section.querySelectorAll('.trans-row').forEach(line => { const hide = !translationReview.shows(line); if (line.hidden !== hide) line.hidden = hide; }));
+      within.forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
       translationReview.renderTools();
       this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },

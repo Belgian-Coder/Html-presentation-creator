@@ -499,7 +499,7 @@
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
-      let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
+      let translator = null, failed = 0, stopped = false;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
@@ -518,14 +518,12 @@
           if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
       } catch (error) {
-        if (view.alive()) { view.busy(false); view.say(this.errorText(error)); }
-        return;
+        stopped = !!error && error.name === 'AbortError' && results.length > 0;   // (Stop, or the window closed: what is done is kept, as in the Translations window)
+        if (!stopped) { if (view.alive()) { view.busy(false); view.say(this.errorText(error)); } return; }
       } finally {
         if (translator && translator.destroy) translator.destroy();
         this.controller = null;
       }
-      if (!view.alive()) return;
-      view.busy(false);
       const name = editorLanguages.list().some(entry => entry.code === target) ? editorLanguages.nameOf(target) : this.nameOf(target);
       let count = 0;
       editor.listPictures = null;
@@ -536,7 +534,9 @@
           results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
-      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
+      if (!view.alive()) return;
+      view.busy(false);
+      view.say(ui(stopped ? 'editor.aiTranslateStopped' : 'editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;

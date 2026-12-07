@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -201,4 +201,49 @@ test('downloads: progress, a stall without progress, going on, a failure in plai
   assert.equal(h.downloadNoteKey(failed), 'download.failedNetwork');
   assert.deepEqual([{ name: 'NotAllowedError' }, { name: 'QuotaExceededError' }, new Error('Not enough disk space'), new Error('odd')].map(h.downloadFailure), ['click', 'space', 'space', 'other']);
   assert.equal(h.downloadNoteKey(null), '');
+});
+
+test('round 194: stops while away wait longer each time (1 s, 2 s, 4 s … at most 30 s); a result or a new start resets the wait', () => {
+  const { state } = run({ ...OFF, local: 'available', mode: 'on-device' }, Array(7).fill({ type: 'end', quick: true, away: true }));
+  assert.equal(state.awayRetries, 7);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(n => h.captionRetryMs(1000, n, 30000)), [1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+  assert.equal(run(state, [{ type: 'result' }]).state.awayRetries, 0);
+  assert.equal(run(state, [{ type: 'start', local: 'available' }]).state.awayRetries, 0);
+});
+test('round 194: stops that are not away (an aborted recognition in a focused window) count as quick stops and end with a message', () => {
+  const { steps } = run({ ...OFF, local: 'unsupported', mode: 'on-device' }, Array(3).fill({ type: 'end', quick: true, away: false }));
+  assert.deepEqual(plain(steps[2]), { mode: 'off', restart: false, notice: 'stopped' });
+});
+test('round 194: notice and state line for online and offline by kind of failure', () => {
+  const quick = Array(3).fill({ type: 'end', quick: true });
+  const cases = [   // [local, online, events, notice, state line]
+    ['unavailable', true, quick, 'server-blocked', 'captions.state.serverRetry'],
+    ['downloadable', true, quick, 'server-blocked-download', 'captions.state.serverRetry'],
+    ['unavailable', true, [{ type: 'error', code: 'network' }], 'server-blocked', 'captions.state.serverRetry'],
+    ['downloadable', true, [{ type: 'error', code: 'service-not-allowed' }], 'server-blocked-download', 'captions.state.serverRetry'],
+    ['unavailable', false, [{ type: 'offline' }], 'no-offline', 'captions.state.waiting'],
+    ['downloadable', false, [{ type: 'offline' }], 'not-installed', 'captions.state.waiting'],
+    ['available', true, quick, 'switched', 'captions.state.onDevice'],
+  ];
+  cases.forEach(([local, online, events, notice, line]) => {
+    const { steps, state } = run({ ...OFF, local, online, mode: 'server' }, events);
+    assert.equal(steps[steps.length - 1].notice, notice, local + ' ' + online + ' ' + events[0].type);
+    assert.equal(h.captionStatusKey(state), line, local + ' ' + online + ' ' + events[0].type);
+  });
+});
+test('round 194: a download that goes on after a stall can stall again', () => {
+  let state = h.downloadStep(null, { type: 'start' }, 0, 1000);
+  state = h.downloadStep(state, { type: 'tick' }, 1100, 1000);
+  assert.equal(state.phase, 'stalled');
+  state = h.downloadStep(state, { type: 'progress', share: 0.5 }, 1200, 1000);
+  assert.equal(state.phase, 'downloading');
+  assert.equal(h.downloadStep(state, { type: 'tick' }, 2300, 1000).phase, 'stalled');
+});
+
+test('round 194: a long caption line loses whole recognised phrases, never half a sentence', () => {
+  let segments = [];
+  ['we gaan vandaag kijken naar de cijfers', 'die we vorig jaar hebben gehaald', 'en wat we daarvan leren'].forEach(phrase => { segments = h.captionSegments(segments, phrase, 12); });
+  assert.deepEqual(plain(segments), ['die we vorig jaar hebben gehaald', 'en wat we daarvan leren']);
+  assert.deepEqual(plain(h.captionSegments(['een heel lange zin van veel meer dan vier woorden'], '', 4)), ['een heel lange zin van veel meer dan vier woorden']);   // (the last phrase always stays)
+  assert.deepEqual(plain(h.captionSegments([], '  ', 4)), []);
 });
