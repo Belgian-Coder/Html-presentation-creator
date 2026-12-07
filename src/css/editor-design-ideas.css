@@ -29,6 +29,6 @@
 @media (prefers-reduced-motion: reduce) { :root:not(.force-motion) :is(.design-ideas.is-entering, .design-idea-item.is-new, .design-idea.is-pending .editor-thumb) { animation: none; } :root:not(.force-motion) .design-idea .editor-thumb { transition: none; } }
 .calm-motion :is(.design-ideas.is-entering, .design-idea-item.is-new, .design-idea.is-pending .editor-thumb) { animation: none; }
 .calm-motion .design-idea .editor-thumb { transition: none; }
-.editor.is-narrow .design-ideas { grid-column: 1 / -1; justify-self: end; width: min(360px, 100%); }
+.editor:is(.is-narrow, .is-compact.right-unpinned) .design-ideas { grid-column: 1 / -1; justify-self: end; width: min(360px, 100%); }   /* (no right column: it lies over the slide at the right) */
 .editor.is-touch .design-ideas-head button { min-width: 44px; min-height: 44px; }
 

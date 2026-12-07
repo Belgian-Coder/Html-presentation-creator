@@ -61,6 +61,6 @@
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } }   /* (a finger: 44 px buttons) */
+@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } .settings-card .swatch-chip { width: 44px; } .settings-card :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, summary) { min-height: 44px; box-sizing: border-box; } .settings-card summary { display: flex; align-items: center; } }   /* (a finger: 44 px buttons, fields and folds) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */

@@ -12,6 +12,7 @@
   font: 600 1.1rem/1 var(--font-body); letter-spacing: 0; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
 [data-fx-adjustable]:hover > .fx-adjust, .fx-adjust:focus-within { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .deck:not(.is-audience, .is-extra) .fx-adjust { opacity: 1; pointer-events: auto; } .fx-adjust button { width: 52px; height: 52px; } }   /* (a finger cannot hover: the presenting window always shows them, a finger wide) */
 .fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .fx-adjust button:hover { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .fx-adjust input { width: 4.2em; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; -moz-appearance: textfield; }

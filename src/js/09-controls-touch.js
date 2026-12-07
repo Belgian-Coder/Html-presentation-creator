@@ -41,7 +41,7 @@
       if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
       if (touches.length !== 1) return;
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
-      if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap)
+      if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 && g.onSlide ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap; only a finger on the zoomed slide moves it)
       if (g.kind === 'pan') this.place(this.zoom, this.x + touches[0].clientX - g.lastX, this.y + touches[0].clientY - g.lastY);
       else if (g.kind === 'swipe' && g.onSlide) this.paint(clamp(dx * .35, -70, 70), 0, 1);   // (the slide follows a little)
       g.lastX = touches[0].clientX;

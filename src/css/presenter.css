@@ -184,6 +184,16 @@
   .presenter-main { left: 64px; right: calc(var(--presenter-side-width) + 84px); }   /* (the slide and the side column start past the wider tabs) */
   .presenter-side { right: 64px; }
   .presenter-nav button { min-width: 44px; min-height: 44px; }
+  .presenter-route select { min-height: 44px; }
+}
+/* a tablet held sideways (short, touch): the slide keeps its own height, the notes fill the room under it, the record question is one row */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 900px) and (min-height: 600px) and (max-height: 860px) {
+  .deck.is-presenter { --pm-w: calc(100vw - var(--presenter-side-width) - 148px); --pm-h: calc(var(--pm-w) * 9 / 16); }
+  .deck.is-presenter .presenter-main { bottom: auto; height: var(--pm-h); }
+  .deck.is-presenter .presenter-notes-label { position: fixed; left: 64px; width: var(--pm-w); top: calc(var(--pm-h) + 32px); margin: 0; }
+  .deck.is-presenter .presenter-notes { position: fixed; left: 64px; width: var(--pm-w); top: calc(var(--pm-h) + 84px); bottom: 20px; box-sizing: border-box; min-height: 0; }
+  .deck.is-presenter .rehearse-ask { flex-wrap: nowrap; }
+  .deck.is-presenter .rehearse-ask span { flex: 1 1 0; min-width: 0; }
 }
 .slides-drawer { width: min(1180px, calc(100% - var(--presenter-side-width) - 70px)); }
 .texts-drawer { width: min(600px, calc(100% - var(--presenter-side-width) - 70px)); }
