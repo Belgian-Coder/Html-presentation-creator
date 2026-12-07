@@ -1,7 +1,7 @@
 /*@ Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides. */
 /*@ uses: design tokens (var(--color-*), var(--fs-*), var(--r-*)) of css/base.css */
 /*@ where: editor-only */
-/* ==== On-device AI (round 60A) ==== */
+/* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
 .ai-browser { font-weight: 600; }

@@ -29,7 +29,7 @@
         go.disabled = true;
         go.textContent = ui('reading.saving');
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
+          const fileName = exportStem(picked.route) + '-reading.html';
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));

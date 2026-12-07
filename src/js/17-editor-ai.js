@@ -298,17 +298,7 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(task.title, { icon: 'star' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="ai-box ai-preview">' +
-        '<p class="editor-note is-tip">' + escapeHtml(task.intro || ui('ai.previewIntro')) + '</p>' +
-        (task.original ? '<div class="ai-original"><b>' + escapeHtml(ui('ai.original')) + '</b><p></p></div>' : '') +
-        (task.instruction !== undefined ? '<label class="ai-instruction"><span>' + escapeHtml(ui(task.instructionLabel || 'ai.instruction')) + '</span><textarea rows="2"></textarea></label>' : '') +
-        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
-        '<label class="ai-result"><span>' + escapeHtml(ui('ai.result')) + '</span><textarea rows="' + (task.multiLine ? 9 : 4) + '"' + (task.editable === false ? ' readonly' : '') + '></textarea></label>' +
-        '<div class="ai-details"></div>' +
-        '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="accept" disabled>' + escapeHtml(task.acceptLabel || ui('ai.accept')) + '</button>' +
-        '<button type="button" data-ai="again">' + escapeHtml(ui(task.instruction !== undefined ? 'ai.make' : 'ai.tryAgain')) + '</button>' +
-        '<button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div></div>';
+      grid.innerHTML = this.boxHtml(task);
       const box = grid.querySelector('.ai-preview');
       const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
       const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
@@ -366,6 +356,20 @@
         instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
         instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
       } else go();
+    },
+    /** The window's markup for a task: its tip, the original, the instruction, the result and the buttons. */
+    boxHtml(task) {
+      return '<div class="ai-box ai-preview">' +
+        '<p class="editor-note is-tip">' + escapeHtml(task.intro || ui('ai.previewIntro')) + '</p>' +
+        (task.original ? '<div class="ai-original"><b>' + escapeHtml(ui('ai.original')) + '</b><p></p></div>' : '') +
+        (task.instruction !== undefined ? '<label class="ai-instruction"><span>' + escapeHtml(ui(task.instructionLabel || 'ai.instruction')) + '</span><textarea rows="2"></textarea></label>' : '') +
+        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
+        '<label class="ai-result"><span>' + escapeHtml(ui('ai.result')) + '</span><textarea rows="' + (task.multiLine ? 9 : 4) + '"' + (task.editable === false ? ' readonly' : '') + '></textarea></label>' +
+        '<div class="ai-details"></div>' +
+        '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="accept" disabled>' + escapeHtml(task.acceptLabel || ui('ai.accept')) + '</button>' +
+        '<button type="button" data-ai="again">' + escapeHtml(ui(task.instruction !== undefined ? 'ai.make' : 'ai.tryAgain')) + '</button>' +
+        '<button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div></div>';
     },
     /** Stops what runs (the model stops making text). */
     stop() {

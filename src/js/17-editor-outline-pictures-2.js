@@ -1,12 +1,12 @@
 //@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
-//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, blobToDataUrl (from 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 17-editor-zip, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
      (the selectors of html and body moved to two wrapper elements) and only the embedded fonts the slide uses, and the browser
      draws that image on a canvas. Pictures are already in the file as data, so nothing is fetched. The result is saved as
-     separate files or as one zip (a store-only zip writer below: no library). */
+     separate files or as one zip (zipWriter, 17-editor-zip: no library). */
   const slidePictures = {
     SIZES: [[1920, 1080], [3840, 2160]],
     cssCache: null,   // the page's CSS as the picture needs it, made once per run
@@ -71,8 +71,8 @@
       this.cssCache = null;
       const job = options.job || { stopped: false };   // (this run's own cancellation: closing the window sets it, a later window never clears it)
       const base = this.baseName(options);
-      const digits = String(options.scenes.length).length > 2 ? 3 : 2, single = options.scenes.length === 1;
-      const zip = options.zip ? this.zipStart() : null;
+      const single = options.scenes.length === 1;
+      const zip = options.zip ? zipWriter.start() : null;
       if (zip && options.sink) zip.sink = options.sink;
       let count = 0;
       try {
@@ -83,15 +83,15 @@
           const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
           if (job.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
-          const numbered = String(at + 1).padStart(digits, '0') + '-' + slug + '.png';
-          if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
+          const numbered = numberedPictureName(at, options.scenes.length, slug);
+          if (zip) { if (!(await zipWriter.add(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
           else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
           count++;
         }
         if (job.stopped) return zip ? 0 : count;
         onProgress(count, options.scenes.length);
-        if (zip && zip.sink) { if (!(await this.zipFinishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
-        else if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
+        if (zip && zip.sink) { if (!(await zipWriter.finishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
+        else if (zip) downloadFile(base + '-slides.zip', zipWriter.finish(zip), 'application/zip');
         return count;
       } finally {
         if (this.job === job || !this.job) this.cssCache = null;
@@ -99,7 +99,21 @@
       }
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
-    baseName(options) { return exportStem() + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
+    baseName(options) { return exportStem(options.route); },
+    /** The slides of another export (PowerPoint, carousel) one by one: `work(scene, at)` for each (it draws with draw), the count shown
+        between slides by `onProgress`; false when `job` was stopped or `work` returned false. The page's CSS is read once for the run. */
+    async eachSlide(scenes, job, onProgress, work) {
+      this.cssCache = null;
+      try {
+        for (let at = 0; at < scenes.length; at++) {
+          if (job.stopped) return false;
+          onProgress(at, scenes.length);
+          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
+          if ((await work(scenes[at], at)) === false) return false;
+        }
+        return true;
+      } finally { this.cssCache = null; }
+    },
     /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
         null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
     async openZipFile(base) {
@@ -260,75 +274,6 @@
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }
-    },
-
-    /** A zip file without compression (store), made piece by piece: zipStart(), zipAdd() for each picture, zipFinish(). The pictures stay blobs. */
-    zipStart() {
-      const now = new Date();
-      return { pieces: [], directory: [], offset: 0, count: 0, encoder: new TextEncoder(), time: (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date: ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate() };
-    },
-    /** The CRC-32 of a blob, read in pieces (the page stays responsive and nothing big is held); null when `cancelled()` says stop. */
-    async crcOfBlob(blob, cancelled) {
-      const table = this.crcTable || (this.crcTable = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
-      const reader = (typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).getReader();
-      let c = 0xFFFFFFFF, sinceYield = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        for (let i = 0; i < value.length; i++) c = table[(c ^ value[i]) & 0xFF] ^ (c >>> 8);
-        sinceYield += value.length;
-        if (sinceYield >= 4194304) {   // (every 4 MB: let the page breathe, and look whether the window was closed)
-          sinceYield = 0;
-          await new Promise(resume => setTimeout(resume, 0));
-          if (cancelled && cancelled()) { reader.cancel().catch(() => {}); return null; }
-        }
-      }
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    },
-    /** Adds one picture (a blob) to the zip being made: its headers now, its data as the blob itself. False when stopped. */
-    async zipAdd(zip, fileName, blob, cancelled) {
-      const crc = await this.crcOfBlob(blob, cancelled);
-      if (crc === null || (cancelled && cancelled())) return false;
-      const name = zip.encoder.encode(fileName), size = blob.size;
-      const head = new DataView(new ArrayBuffer(30));
-      [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, size], [22, 4, size], [26, 2, name.length], [28, 2, 0]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? head.setUint32(at, value, true) : head.setUint16(at, value, true)));
-      const entry = new DataView(new ArrayBuffer(46));
-      [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
-      await this.zipWrite(zip, [new Uint8Array(head.buffer), name, blob]);
-      zip.directory.push(new Uint8Array(entry.buffer), name);
-      zip.offset += 30 + name.length + size;
-      zip.count++;
-      if (zip.offset > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));   // (stops at once, not after every slide is drawn)
-      return true;
-    },
-    /** The pieces of a picture's entry go to the file stream when there is one (nothing stays in memory), else they are kept. */
-    async zipWrite(zip, pieces) {
-      if (!zip.sink) { zip.pieces.push(...pieces); return; }
-      for (const piece of pieces) await zip.sink.write(piece);
-    },
-    /** The end of the zip: the directory of the entries and the closing record. */
-    zipTail(zip) {
-      const directorySize = zip.directory.reduce((sum, piece) => sum + piece.length, 0);
-      const end = new DataView(new ArrayBuffer(22));
-      [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, zip.count], [10, 2, zip.count], [12, 4, directorySize], [16, 4, zip.offset], [20, 2, 0]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
-      if (zip.offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
-      return zip.directory.concat([new Uint8Array(end.buffer)]);
-    },
-    /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
-    zipFinish(zip) { return new Blob(zip.pieces.concat(this.zipTail(zip)), { type: 'application/zip' }); },
-    /** The zip written to its file stream is finished and closed; false (and nothing committed) when `cancelled()` says stop before the last write or the close. */
-    async zipFinishInto(zip, cancelled) {
-      for (const piece of this.zipTail(zip)) {
-        if (cancelled && cancelled()) return false;
-        await zip.sink.write(piece);
-      }
-      if (cancelled && cancelled()) return false;
-      await zip.sink.close();
-      zip.closed = true;
-      return true;
     },
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)

@@ -176,8 +176,10 @@ js/17-editor-versions.js
 js/17-editor-routes.js
 js/17-editor-routes-2.js
 js/17-editor-core.js
+js/17-editor-undo.js
 js/17-editor-save.js
 js/17-editor-new.js
+js/17-editor-new-2.js
 js/17-editor-slides.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
@@ -187,9 +189,11 @@ js/17-editor-keys.js
 js/17-editor-layouts.js
 js/17-editor-layout-finder.js
 js/17-editor-design-ideas.js
+js/17-editor-zip.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-outline-view.js
+js/17-editor-outline-view-2.js
 js/17-editor-pptx.js
 js/17-editor-carousel.js
 js/17-editor-export.js

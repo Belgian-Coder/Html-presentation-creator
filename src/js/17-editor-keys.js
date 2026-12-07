@@ -94,11 +94,31 @@
         editorTools.openMenu({ target, clientX: Math.round(box.left + Math.min(box.width / 2, 120)), clientY: Math.round(box.top + Math.min(box.height / 2, 80)), preventDefault() {} });
         return;
       }
+      if (this.typeByKey(event, onSlide, withModifier)) return;
+      if (editorTools.onKey(event)) return;
+      if (editorLayers.onKey(event)) return;
+      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
+        event.preventDefault();
+        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
+        return;
+      }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      if (this.arrowKey(event, onSlide, withModifier)) return;
+      if (event.key === 'PageDown' || event.key === 'PageUp') {
+        event.preventDefault();
+        const list = this.modelScenes();
+        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
+        if (list[index]) this.select(list[index]);
+      }
+    },
+    /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text; true when it took the key. */
+    typeByKey(event, onSlide, withModifier) {
+      const picked = editorCanvas.selected;
+      if (!onSlide || !picked || event.defaultPrevented || withModifier || event.altKey || editorTools.group.length > 1) return false;
       // Enter or F2 on a selected text: typing in it, the caret at the end (as F2 in Excel, Enter in PowerPoint)
       // (not the Enter that just finished a text: section 18 took it and gave the keyboard back)
-      if ((event.key === 'Enter' || event.key === 'F2') && !event.defaultPrevented && !event.repeat && !withModifier && !event.altKey && !event.shiftKey && onSlide && editorCanvas.selected && editorTools.group.length <= 1) {
-        const element = editorCanvas.selected;
-        const host = element.isContentEditable ? element : element.querySelector('[contenteditable="true"]');
+      if ((event.key === 'Enter' || event.key === 'F2') && !event.repeat && !event.shiftKey) {
+        const host = picked.isContentEditable ? picked : picked.querySelector('[contenteditable="true"]');
         if (host) {
           event.preventDefault();
           host.focus();
@@ -108,12 +128,11 @@
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
-          return;
+          return true;
         }
       }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
-      const picked = editorCanvas.selected;
-      if (event.key.length === 1 && event.key !== ' ' && !event.defaultPrevented && !withModifier && !event.altKey && onSlide && picked && !picked.isContentEditable && editorTools.group.length <= 1) {
+      if (event.key.length === 1 && event.key !== ' ' && !picked.isContentEditable) {
         const first = picked.querySelector('[contenteditable="true"]');
         if (first && editorCanvas.itemOf(first) === picked) {
           event.preventDefault();
@@ -128,41 +147,33 @@
             window.getSelection().addRange(range);
             document.execCommand('insertText', false, letter);
           });
-          return;
+          return true;
         }
       }
-      if (editorTools.onKey(event)) return;
-      if (editorLayers.onKey(event)) return;
-      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
-        event.preventDefault();
-        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
-        return;
-      }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
-      const grouped = editorTools.group.length > 1;
+      return false;
+    },
+    /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group); an element of the layout gets a hint once. True when the key was used. */
+    arrowKey(event, onSlide, withModifier) {
+      const selected = editorCanvas.selected, grouped = editorTools.group.length > 1;
+      if (!selected || !event.key.startsWith('Arrow')) return false;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
-      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
+      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !grouped && editorCanvas.isFree(selected)) {
         event.preventDefault();
         editorCanvas.turnBy((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 15));
-        return;
+        return true;
       }
-      if (event.key.startsWith('Arrow') && editorCanvas.selected && (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(editorCanvas.selected))) {
+      if (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
         event.preventDefault();
         const step = event.shiftKey ? 10 : 1;
         const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
-        return;
+        return true;
       }
-      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
-        this.arrowHintFor = editorCanvas.selected;
+      if (onSlide && !selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== selected) {   // (an element of the layout: the arrows do not move it; said once)
+        this.arrowHintFor = selected;
         showToast(ui('editor.arrowsLayoutHint'));
       }
-      if (event.key === 'PageDown' || event.key === 'PageUp') {
-        event.preventDefault();
-        const list = this.modelScenes();
-        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
-        if (list[index]) this.select(list[index]);
-      }
+      return false;
     },
   };
 

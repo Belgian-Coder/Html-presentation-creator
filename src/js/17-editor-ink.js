@@ -1,7 +1,7 @@
 //@ Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink).
 //@ uses: editor, editorCanvas, ink, inkSvgHtml, inkPathsHtml, showToast, ui (from 17-editor-core, 18-editor-canvas, 09-controls-bar, 03c-interface, 04-texts)
 //@ where: editor-only
-  /* ---- Keep drawings in the file (round 177) ----
+  /* ---- Keep drawings in the file ----
      The pen and highlighter lines of the talk (ink, section 9: memory and this browser's store) are written into each slide as
      `<svg class="ink-kept" data-ink>`: ONE undo step. A line drawn at click N goes in a `<g data-reveal-step="N">`, so it appears at
      that click again (applyCueState shows it, as any click item). A slide that kept lines before gets the new ones added. The talk's

@@ -102,6 +102,53 @@
   }
   /** True when a shared stream shows a browser tab (a window or a whole screen was not chosen). */
   function videoIsTab(track) { return !!track && !(track.getSettings && track.getSettings().displaySurface && track.getSettings().displaySurface !== 'browser'); }
+  /** The size and file type fields of a video window (Export as video, Record a take) in `box`: labelled, filled (videoFillChoices) and set to the last `choice`; returns the test of a file type. */
+  function videoFormatFields(box, choice) {
+    const size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format');
+    box.querySelector('.vid-size-label').textContent = ui('video.size');
+    box.querySelector('.vid-format-label').textContent = ui('video.format');
+    const can = videoFillChoices(size, format);
+    size.value = String(choice.height);
+    if (Array.from(format.options).some(option => option.value === choice.format)) format.value = choice.format;
+    return can;
+  }
+  /** The markup of the size and file type fields (videoFormatFields fills them). */
+  const VIDEO_FORMAT_FIELDS = '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
+    '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>';
+  /** The options of a recording tab from its address (#?video=1080&format=mp4… or #?take=…), when it is a preview copy: { height, format, read(name) }; else null. */
+  function videoAddressOptions(kind) {
+    const match = new RegExp('[?&]' + kind + '=(\\d+)').exec(location.hash);
+    if (!match || !deck.hasAttribute('data-preview-copy')) return null;
+    const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
+    return { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', read };
+  }
+  /** The card of a recording tab (Export as video, Record a take), shown on the page: a title, words, an optional part and buttons [[ui key, run, secondary, icon]]; the first button gets the keyboard. */
+  function recordingCard(className, label, title, words, part, buttons) {
+    const box = document.createElement('div');
+    box.className = 'narrated-start video-card' + (className ? ' ' + className : '');
+    markInterface(box);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', label);
+    box.innerHTML = '<h2></h2><p></p><div class="video-card-buttons"></div>';
+    box.querySelector('h2').textContent = title;
+    box.querySelector('p').textContent = words;
+    if (part) box.insertBefore(part, box.lastChild);
+    let first = null;
+    buttons.forEach(([key, run, secondary, icon]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      if (secondary) button.className = 'is-secondary';
+      button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
+      button.querySelector('span').textContent = ui(key);
+      button.addEventListener('click', () => runSafely('recording card', run));
+      box.lastChild.appendChild(button);
+      first = first || button;
+    });
+    deck.appendChild(box);
+    if (first) first.focus();
+    return box;
+  }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer). */
   function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches); }
 
@@ -116,9 +163,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       const code = editorLanguages.code(), narrated = narratedPlay.hasAny(editor.modelScenes(), code);   // (the narration of the language shown here, else the original's)
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
-        '<div class="picture-options">' +
-        '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
-        '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>' +
+        '<div class="picture-options">' + VIDEO_FORMAT_FIELDS +
         (narrated ? '' : '<label class="editor-field"><span class="vid-pace-label"></span><select class="vid-pace"></select></label>') + '</div>' +
         '<p class="editor-note vid-estimate" role="status"></p><p class="editor-note vid-limits"></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
@@ -126,17 +171,13 @@
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
       box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes(), code) ? ' ' + ui('video.spokenNotRecorded') : '') +
         (narrated && editorLanguages.list().length ? ' ' + ui('video.narrationLanguage', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() }) : '');
-      box.querySelector('.vid-size-label').textContent = ui('video.size');
-      box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
-      const can = videoFillChoices(size, format);
+      const can = videoFormatFields(box, this.choice);
       if (pace) {
         box.querySelector('.vid-pace-label').textContent = ui('video.pace');
         VIDEO_PACES.forEach(seconds => pace.appendChild(new Option(seconds ? ui('video.paceSeconds', { seconds }) : ui('video.pacePlanned'), String(seconds))));
         pace.value = String(this.choice.pace);
       }
-      size.value = String(this.choice.height);
-      if (Array.from(format.options).some(option => option.value === this.choice.format)) format.value = this.choice.format;
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
@@ -206,12 +247,6 @@
     /** The tab's card: what to do now (kind: start, denied, wrongSurface, unsupported, failed, cancelled, done). */
     showCard(kind, detail) {
       this.closeCard();
-      const box = this.card = document.createElement('div');
-      box.className = 'narrated-start video-card';
-      markInterface(box);
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
         start: [editorTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
@@ -222,31 +257,16 @@
         cancelled: [ui('video.cancelledTitle'), ui('video.cancelled')],
         done: [ui('video.doneTitle'), detail || ''],
       }[kind];
-      box.innerHTML = '<h2></h2><p></p><p class="video-card-tip"></p><div class="video-card-buttons"></div>';
-      box.querySelector('h2').textContent = texts[0];
-      box.querySelector('p').textContent = texts[1];
-      const tip = box.querySelector('.video-card-tip'), shown = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      if (kind === 'start' && Math.round(shown.width * dpr) < width - 8) tip.textContent = ui('video.smallWindow', { width: Math.round(shown.width * dpr), height: Math.round(shown.height * dpr), wanted: height });
-      else if (kind === 'done' && this.mode === 'tab') tip.textContent = ui('video.wholeTab');
-      else tip.remove();
-      const buttons = box.querySelector('.video-card-buttons');
-      const add = (key, run, secondary, icon) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (secondary) button.className = 'is-secondary';
-        button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
-        button.querySelector('span').textContent = ui(key);
-        button.addEventListener('click', run);
-        buttons.appendChild(button);
-        return button;
-      };
-      let first;
-      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') first = add(kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video');
-      if (kind === 'cancelled' || kind === 'done') first = add('video.recordAgain', () => { goToSlide(firstSlideOfTalk()); this.showCard('start'); }, kind === 'done', 'video');
-      if (kind === 'done' && window.showSaveFilePicker) add('video.saveCopy', () => this.saveCopy(), true);
-      add('video.closeTab', () => window.close(), true);
-      deck.appendChild(box);
-      if (first) first.focus();
+      const shown = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const tipText = kind === 'start' && Math.round(shown.width * dpr) < width - 8 ? ui('video.smallWindow', { width: Math.round(shown.width * dpr), height: Math.round(shown.height * dpr), wanted: height }) :
+        kind === 'done' && this.mode === 'tab' ? ui('video.wholeTab') : '';
+      const tip = tipText ? Object.assign(document.createElement('p'), { className: 'video-card-tip', textContent: tipText }) : null;
+      const buttons = [];
+      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') buttons.push([kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video']);
+      if (kind === 'cancelled' || kind === 'done') buttons.push(['video.recordAgain', () => { goToSlide(firstSlideOfTalk()); this.showCard('start'); }, kind === 'done', 'video']);
+      if (kind === 'done' && window.showSaveFilePicker) buttons.push(['video.saveCopy', () => this.saveCopy(), true]);
+      buttons.push(['video.closeTab', () => window.close(), true]);
+      this.card = recordingCard('', ui('video.title'), texts[0], texts[1], tip, buttons);
     },
     /** Removes the card of the recording tab. */
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
@@ -444,10 +464,9 @@
 
     /** A preview copy opened by Export as video (#?video=1080&format=mp4&pace=0) records itself, once the page has started. */
     fromAddress() {
-      const match = /[?&]video=(\d+)/.exec(location.hash);
-      if (!match || !deck.hasAttribute('data-preview-copy')) return;
-      const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
-      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', pace: VIDEO_PACES.includes(Number(read('pace'))) ? Number(read('pace')) : 0 };
+      const found = videoAddressOptions('video');
+      if (!found) return;
+      const options = { height: found.height, format: found.format, pace: VIDEO_PACES.includes(Number(found.read('pace'))) ? Number(found.read('pace')) : 0 };
       setTimeout(() => runSafely('video export', () => this.setUp(options)), 0);   // (after init: section 23)
     },
   };
