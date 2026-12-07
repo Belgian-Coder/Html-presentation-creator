@@ -14,6 +14,9 @@
 .ai-table progress { display: block; width: 100%; max-width: 160px; margin-top: 4px; }
 .ai-state.is-available { color: var(--color-teal); font-weight: 600; }
 .ai-state.is-unavailable, .ai-state.is-missing { color: var(--color-text-muted); }
+.ai-table small.ai-raw { display: block; margin-top: 3px; font-size: var(--fs-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ai-box .models-fold { margin-top: 12px; }
+.ai-box .models-fold > summary { cursor: pointer; font-weight: 600; }
 .ai-original { padding: 8px 12px; border-radius: var(--r-md, 8px); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .ai-original p { white-space: pre-wrap; color: var(--color-text-muted); max-height: 9em; overflow: auto; }
 .ai-instruction, .ai-result { display: grid; gap: 4px; }

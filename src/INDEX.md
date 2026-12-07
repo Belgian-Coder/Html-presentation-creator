@@ -56,7 +56,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/reading.css, 115 lines: Reading view and audience notebook styles
 - css/phone-view.css, 48 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/settings.css, 205 lines: Sections 9b-10: still copies, settings panel, clicker
-- css/settings-rehearsals.css, 159 lines: Section 10: rehearsals, rehearsal voice, projector check
+- css/settings-rehearsals.css, 171 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 33 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
@@ -67,8 +67,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-dialogs.css [editor], 306 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 160 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + Slide and New presentation starters, second half of editor-dialogs
 - css/editor-find-share.css [editor], 190 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
-- css/editor-translate.css [editor], 28 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
-- css/editor-ai.css [editor], 40 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
+- css/editor-translate.css [editor], 29 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
+- css/editor-ai.css [editor], 43 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-panels.css [editor], 196 lines: Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection
 - css/editor-gallery-tour.css [editor], 210 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
 - css/editor-design-ideas.css [editor], 34 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
@@ -94,10 +94,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1164 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 327 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 332 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5801 lines, 355 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3382 lines, 218 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5845 lines, 357 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3462 lines, 223 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -197,10 +197,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-booth-captions.js, 527 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
 - js/16-lesson-paths.js, 507 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 287 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
-- js/16-caption-helpers.js, 256 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition)
+- js/16-caption-helpers.js, 257 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition)
+- js/16-model-helpers.js, 156 lines: Section 16: on-device models' pure helpers: the browser's model APIs under their old and new names (modelApiOf, speechModelApi), language codes, an answer read as a state, and that state in plain words with its button (modelStateView)
 - js/16-microphone.js, 250 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
-- js/16-live-captions.js, 328 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
-- js/16-caption-translation.js, 369 lines: Section 16: downloadWatch (an on-device download's progress, stall and failure, for captions and the editor's AI), captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
+- js/16-live-captions.js, 339 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
+- js/16-caption-translation.js, 399 lines: Section 16: downloadWatch (an on-device download's progress, stall and failure, for captions and the editor's AI), captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
+- js/16-on-device-models.js, 151 lines: Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText
 - js/16-transcript-helpers.js, 155 lines: Section 16: the kept transcript's pure helpers: times, merging short lines, subtitle cues (42 characters, 2 lines), WebVTT, SRT and plain text, the slide at a time, a take's and a narration's timing
 - js/16-transcript-keeper.js, 432 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
 - js/16-voice-follow.js, 196 lines: Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next
@@ -250,7 +252,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-narration.js [editor], 387 lines: Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record)
 - js/17-editor-narration-record.js [editor], 332 lines: Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons)
 - js/17-editor-shrink.js [editor], 216 lines: Section 17: mediaShrink (make pictures smaller) and editorHeldImports
-- js/17-editor-ai.js [editor], 430 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel)
+- js/17-editor-ai.js [editor], 403 lines: Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel)
 - js/17-editor-ai-text.js [editor], 135 lines: Section 17: the text helpers of the on-device AI writing tools (aiWriting, 17-editor-ai-writing): their prompts, how a result is cleaned and read, proofreading corrections and where they fall in a text
 - js/17-editor-typography.js [editor], 47 lines: Section 17: frenchTypography, French spacing and apostrophes put right while you type a French text (the slide language or a French translation), and typographyWhileTyping that applies it at the cursor
 - js/17-editor-ai-writing.js [editor], 398 lines: Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text)
@@ -258,7 +260,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-ai-assistant.js [editor], 401 lines: Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step
 - js/17-editor-translate-text.js [editor], 238 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
 - js/17-editor-translate-run.js [editor], 162 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
-- js/17-editor-translate-review.js [editor], 242 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
+- js/17-editor-translate-review.js [editor], 256 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
 - js/18-editor-canvas.js [editor], 349 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 437 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-canvas-select.js [editor], 404 lines: Section 18: editorCanvas methods for selecting, numbers typed in place, picture placeholders, double-click, marquee and body drag

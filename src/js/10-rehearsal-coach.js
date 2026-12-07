@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode, captionLanguageLabel (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode, captionLanguageLabel, speechModelApi (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts, 16-model-helpers)
 //@ where: shared
   /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
@@ -103,7 +103,7 @@
       const { best } = await onDeviceLocale(Recognition, lang);
       if (ticket !== this.asking || !rehearsals.run) return;
       if (!best || best.state !== 'available') {
-        const download = best && best.state === 'downloadable' ? { label: ui('captions.download', { language }), run: () => this.install(Recognition, best.locale, language) } : null;
+        const download = best && ['downloadable', 'downloading', 'unknown'].includes(best.state) ? { label: ui(best.state === 'unknown' ? 'models.tryDownloadName' : 'captions.download', { language, name: language }), run: () => this.install(Recognition, best.locale, language) } : null;
         showToast(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), null, download);
         return;
       }
@@ -128,7 +128,7 @@
     /** Downloads the language for this computer (a press on the message's button). */
     async install(Recognition, locale, language) {
       let done = false;
-      try { done = await Recognition.install({ langs: [locale], processLocally: true }); } catch (error) { done = false; }
+      try { done = (await speechModelApi(Recognition).install(locale)) !== false; } catch (error) { done = false; }   // (new or old names: speechModelApi)
       showToast(authorUi(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
     },
     /** (Re)starts the recognition on this computer; it stops by itself after a silence and starts again. */
@@ -136,7 +136,7 @@
       this.quiet();
       const recognition = this.recognition = new (liveCaptions.Recognition())();
       recognition.lang = this.locale;
-      recognition.processLocally = true;
+      speechModelApi(liveCaptions.Recognition()).setLocal(recognition, true);
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = event => {

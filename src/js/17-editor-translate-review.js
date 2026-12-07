@@ -1,5 +1,5 @@
 //@ Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter.
-//@ uses: editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, CONFIG, ui (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 01-config, 04-texts)
+//@ uses: editor, editorLanguages, editorCanvas, deckLanguages, translationMarks, machineTranslation, glossaryLines, glossaryFromLines, registerMismatch, registerCount, translationHash, aiBaseLanguage, aiFailedText, CONFIG, ui, onDeviceAI, modelStateView, modelSaysText (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 04b-languages, 17-editor-translate-run, 17-editor-translate-text, 17-editor-ai, 01-config, 04-texts, 16-model-helpers, 16-on-device-models)
 //@ where: editor-only
   /* ---- Reviewing translations (the Translations window, editorLanguages.openWindow) ----
      Each row shows its state: To do (no translation), To check (a machine translation nobody checked: translationMarks),
@@ -41,11 +41,25 @@
     renderTools() {
       if (!this.box) return;
       const button = this.box.querySelector('[data-trans="machine"]');
-      if (!machineTranslation.has() || !this.target() || !editorLanguages.list().length) { button.hidden = true; return; }
+      if (!machineTranslation.has() || !this.target() || !editorLanguages.list().length) { button.hidden = true; this.renderModel(null); return; }
+      this.renderModel(button);
       if (machineTranslation.job) { button.textContent = ui('editor.aiCancel'); return; }
       const count = editorLanguages.rowList.length ? this.openRows().length : 0;
       button.textContent = ui('editor.transMachine', { count });
       button.title = ui('editor.transMachineTip', { name: editorLanguages.nameOf(this.target()) });
+    },
+    /** The translator's state for the pair next to the button ("Translator nl → fr: Can be downloaded", the browser's own answer as its tip); the browser is asked once per pair. */
+    renderModel(button) {
+      let chip = this.box.querySelector('.trans-model');
+      if (!button) { if (chip) chip.hidden = true; return; }
+      if (!chip) { chip = document.createElement('small'); chip.className = 'trans-model'; button.after(chip); }
+      const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target };
+      const state = onDeviceAI.known('translator', source, want);
+      if (!state) { onDeviceAI.check('translator', source, want).then(() => { if (this.box) this.renderModel(this.box.querySelector('[data-trans="machine"]')); }); }
+      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(modelStateView({ state }).key);
+      chip.hidden = false;
+      chip.textContent = ui('editor.transModel', { pair: source + ' \u2192 ' + target, state: words });
+      chip.title = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
     },
     /** A row's state on screen: the chip, the line's class, Checked, Translate, and the register warning. */
     decorateRow(line, row) {

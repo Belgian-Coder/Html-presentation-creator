@@ -1230,7 +1230,10 @@ Everything works offline, except the options with a small globe mark. **Needs in
 |---|---|
 | Works offline (already downloaded) | The language is on this computer; it is reused by every presentation |
 | Download … for offline use | Press the button once, while you have internet |
-| Needs internet | This browser cannot do this language on your computer (in tests, Chrome had French and English but not Dutch); the captions use the browser's speech service |
+| Needs internet | This browser cannot do this language on your computer (in tests, Chrome 158 had French and English but not Dutch); the captions use the browser's speech service |
+| State unknown: try the download | The browser gave no clear answer. **Try to download** asks it anyway and says what happened |
+
+Under the state, a small line says what the browser itself answered, for example *Chrome says: unavailable for nl-BE, nl-NL, nl*.
 
 **While you present** the presenter view shows a **Live captions** row: *Works offline – on this computer*, *Offline – on this computer*, *Through the internet* or *Paused*.
 - **Computer first.** Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer.
@@ -1243,7 +1246,7 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **Hide um and uh.** Leaves hesitations (um, uh, euh, ehm, hmm) out of the captions and their translations. The Presenter Coach still counts them in a rehearsal.
 - **Place.** *Bottom of the slide* (default) or *Top of the slide*. The slide always keeps its full size: the captions lie over it on a dark band that stays readable. When the window has an empty band above or below the slide, high enough for the captions, they go there instead. The same holds in the presenter view, the reading view and the broadcast overlay.
 - **Translated captions.** In Chrome 144 or later or Edge 148 or later on a computer, tick up to two languages (Dutch, French, English and the presentation's own languages). The browser translates on your computer, while you speak. Your words and their translation appear together: each translation sits under the words it translates, with a small language tag, in the audience window, the reading view and the broadcast overlay. Your newest words wait a moment (at most 0.6 seconds) for their translation; with a slow translation they show sooner, with the last translation under them. In the reading view, a viewer picks **Captions: All languages** or one language.
-  - **States.** Each language says *already downloaded*, *downloads once when you tick it*, or the download progress. Languages the browser cannot translate are hidden, with a note. Offline, languages not downloaded yet are hidden too.
+  - **States.** Each language says *already downloaded*, *downloads once when you tick it*, or the download progress. A language that can be downloaded has a **Download** button (it is ticked too when there is room). Languages the browser cannot translate are hidden, with a note and the browser's own answer. Offline, languages not downloaded yet are hidden too.
   - **Not translated yet.** A translation that still reads exactly like your words shows "…" under its language tag until the real translation comes.
   - **Show only the translation** never shows your own words, not even the first ones. Until the translation is ready, a small pulsing dot shows that you are being heard.
 
@@ -1252,6 +1255,8 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **Export subtitles…** At the end of the talk a message offers it, and the presenter view's Transcript row has the button. One click saves a zip file with every language as WebVTT (`.vtt`) and SubRip (`.srt`): at most two lines of about 42 characters, timed to the talk.
 - **Transcripts…** (in Settings and in the presenter view's row) lists every transcript. Pick one and a language, search, and correct a line by typing in it. *Save this language* saves one file as `.vtt`, `.srt` or plain text (`.txt`, by slide). *Delete* removes it from this browser.
 - **In the editor** (**Ctrl+K**, *Transcripts* or *Export subtitles*), **Keep in the file** puts a transcript into the presentation (one undo step). Copies for the audience, for review and narrated copies leave it out. **Captions for the narration** gives each narrated slide without captions the words you said on it, timed from when the slide came. Check the timing in the Narration window.
+
+**On-device models.** The fold **On-device models** under the captions lists every model this page can use: speech recognition per language and region, translation per language pair, language detection and the AI models per language. Each row shows the state (*Ready*, *Can be downloaded*, *Downloading 40%*, *Not available in this browser*), the browser's own answer, and a **Download** or **Try to download** button. The editor's *AI › On-device AI…* window has the same list.
 
 **Before the talk.** Open the presentation on the presenting laptop while it has internet. Run the **Tech check** (its **Captions offline** step offers **Download now**), or press the download buttons in Settings. Downloads are kept per browser profile, so do it in the browser you present with. It also works from the local Presentation.html file. Other browsers (Firefox, Safari) keep the captions as before, or show none.
 
@@ -1359,3 +1364,4 @@ Extra windows and copies:
 - **The screen dims.** It does not while the presentation is open.
 - **Slide templates are missing.** Add `?templates=1` to the address.
 - **No internet.** Everything works offline. The fonts and pictures are inside the file.
+- **No download button for captions, translations or AI.** Open *Settings › Reading and access › Speech › On-device models* (or *AI › On-device AI… › Every on-device model* in the editor). It lists each model with the browser's own answer and a **Download** button where one is possible. *Not available in this browser* is the browser's answer, not a fault of the file: Chrome 158 has no Dutch speech recognition and no Dutch Prompt API on the computer. The AI window then offers **Download (English)**: the same model, usable for English and French. A stuck download: see `chrome://on-device-internals`.

@@ -272,6 +272,7 @@
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
         <div class="settings-actions voice-next-row">
           <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -281,21 +282,25 @@
           <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
           <button type="button" id="btnTranscripts" data-ui="subs.open"></button>
         </div>
-        <details class="settings-fold">
-          <summary data-ui="settings.captionsMore"></summary>
-        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
-        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
         <div class="captions-translate" id="captionsTranslate" hidden>
           <h4 data-ui="settings.captionsTranslate"></h4>
           <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
           <div class="captions-targets" id="captionsTargets"></div>
           <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
         </div>
+        <details class="settings-fold">
+          <summary data-ui="settings.captionsMore"></summary>
+        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
+        <label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
+        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
         </details>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+        <details class="settings-fold models-fold" id="modelsFold">
+          <summary data-ui="models.heading"></summary>
+          <div class="models-list" id="modelsList"></div>
+        </details>
         <div class="settings-actions speech-row" id="speechRow" hidden>
           <h4 data-ui="settings.readAloudHeading"></h4>
           <button id="btnReadAloud" data-ui="speech.readSlide"></button>

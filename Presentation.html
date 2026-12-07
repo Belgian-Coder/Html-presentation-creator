@@ -5288,6 +5288,18 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
+.captions-detail { margin-top: 2px; font-size: .82rem; font-family: var(--font-mono); overflow-wrap: anywhere; }
+/* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
+.models-browser { margin: 4px 0 8px; font-size: .85rem; color: var(--color-text-muted); }
+.models-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.models-table th, .models-table td { padding: 4px 6px; text-align: start; vertical-align: top; }
+.models-table tr.is-first > * { border-top: 1px solid var(--color-line); }
+.models-table tbody th small, .models-table td small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: .78rem; }
+.models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
+.models-state.is-no { color: var(--color-text-muted); }
+.models-state.is-unknown, .models-state.is-download { font-weight: 600; }
+.models-buttons { margin-top: 8px; }
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
 .projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }
@@ -6746,6 +6758,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .trans-only select { width: auto; max-width: 22em; }
 /* a machine translation not checked yet, on the canvas only (the class is never saved: restoreFromCanvas takes it away) */
 .editor-canvas .is-machine-translated { text-decoration: underline dotted color-mix(in srgb, var(--color-teal) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: .18em; }
+.trans-model { align-self: center; font-size: var(--fs-xs); color: var(--color-text-muted); }
 /* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
@@ -6759,6 +6772,9 @@ html.is-reopening { background: var(--color-presenter-background); }
 .ai-table progress { display: block; width: 100%; max-width: 160px; margin-top: 4px; }
 .ai-state.is-available { color: var(--color-teal); font-weight: 600; }
 .ai-state.is-unavailable, .ai-state.is-missing { color: var(--color-text-muted); }
+.ai-table small.ai-raw { display: block; margin-top: 3px; font-size: var(--fs-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.ai-box .models-fold { margin-top: 12px; }
+.ai-box .models-fold > summary { cursor: pointer; font-weight: 600; }
 .ai-original { padding: 8px 12px; border-radius: var(--r-md, 8px); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .ai-original p { white-space: pre-wrap; color: var(--color-text-muted); max-height: 9em; overflow: auto; }
 .ai-instruction, .ai-result { display: grid; gap: 4px; }
@@ -11024,6 +11040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
         </div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
         <div class="settings-actions voice-next-row">
           <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
           <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
@@ -11033,21 +11050,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
           <button type="button" id="btnTranscripts" data-ui="subs.open"></button>
         </div>
-        <details class="settings-fold">
-          <summary data-ui="settings.captionsMore"></summary>
-        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
-        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
         <div class="captions-translate" id="captionsTranslate" hidden>
           <h4 data-ui="settings.captionsTranslate"></h4>
           <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
           <div class="captions-targets" id="captionsTargets"></div>
           <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
         </div>
+        <details class="settings-fold">
+          <summary data-ui="settings.captionsMore"></summary>
+        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
+        <label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
+        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
         </details>
         <p class="settings-note" id="captionsTranslateReason" hidden></p>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+        <details class="settings-fold models-fold" id="modelsFold">
+          <summary data-ui="models.heading"></summary>
+          <div class="models-list" id="modelsList"></div>
+        </details>
         <div class="settings-actions speech-row" id="speechRow" hidden>
           <h4 data-ui="settings.readAloudHeading"></h4>
           <button id="btnReadAloud" data-ui="speech.readSlide"></button>
@@ -11889,6 +11910,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "download.now": "Download",
   "download.translations": "Get translations ({list})",
   "download.failedToast": "{name} could not be downloaded. The browser downloads it through its own connection: a company network or proxy may block it.",
+  "models.heading": "On-device models",
+  "models.intro": "What this browser says about each model it can run on this computer, per language. Download gets a model now: the browser downloads it once, then it works offline.",
+  "models.browserLine": "{browser} {version} · asked at {time}",
+  "models.asking": "Asking the browser…",
+  "models.askAgain": "Ask again",
+  "models.colApi": "Model",
+  "models.colFor": "For",
+  "models.colState": "State",
+  "models.apiSpeech": "Speech recognition (live captions)",
+  "models.apiTranslator": "Translation",
+  "models.apiDetector": "Language detection",
+  "models.apiPrompt": "Language model (Prompt API)",
+  "models.apiSummarizer": "Summaries",
+  "models.apiWriter": "Writing",
+  "models.apiRewriter": "Rewriting",
+  "models.apiProofreader": "Proofreading",
+  "models.ready": "Ready",
+  "models.download": "Can be downloaded",
+  "models.downloadSize": "Can be downloaded ({size})",
+  "models.downloading": "Downloading…",
+  "models.downloadingShare": "Downloading {percent}%",
+  "models.downloadingBrowser": "The browser says it is downloading (perhaps an earlier try that got stuck)",
+  "models.unavailable": "Not available in this browser",
+  "models.missing": "Not in this browser",
+  "models.blocked": "Not allowed in a local file",
+  "models.unknown": "State unknown: the browser gave no clear answer",
+  "models.failed": "The last download did not work",
+  "models.tryDownload": "Try to download",
+  "models.tryDownloadName": "Try to download {name}",
+  "models.says": "{browser} says: {answers}",
+  "models.forList": "for {list}",
+  "models.noAnswer": "no answer",
+  "models.theBrowser": "The browser",
+  "models.noSpeechApi": "{browser} cannot recognise speech on this computer (it has no SpeechRecognition.available): captions use its speech service on the internet.",
+  "models.refused": "the browser answered no",
+  "models.outcomeReady": "Downloaded: ready on this computer.",
+  "models.outcomeAsked": "Done. The browser now says: {answer}.",
+  "models.outcomeFailed": "Did not work: {reason}",
+  "captions.state.unknown": "Needs internet now. The browser gave no clear answer about {language} on this computer: try the download.",
+  "captions.translate.unknown": "The browser gave no clear answer: try the download.",
+  "ai.downloadEnglish": "Download (English)",
+  "ai.onlyEnglish": "The model is not available for {language} yet, but it can be downloaded for English.",
+  "ai.allModels": "Every on-device model, by language",
+  "editor.transModel": "Translator {pair}: {state}",
   "readview.captionLanguage": "Captions",
   "readview.captionAll": "All languages",
   "tech.step.captionsOffline": "Captions offline",
@@ -17445,6 +17510,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.now": "Downloaden",
 "download.translations": "Vertalingen ophalen ({list})",
 "download.failedToast": "{name} kon niet gedownload worden. De browser downloadt via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren.",
+"models.heading": "Modellen op deze computer",
+"models.intro": "Wat deze browser zegt over elk model dat hij op deze computer kan draaien, per taal. Met Downloaden haal je een model nu op: de browser downloadt het één keer, daarna werkt het offline.",
+"models.browserLine": "{browser} {version} · gevraagd om {time}",
+"models.asking": "De browser wordt gevraagd…",
+"models.askAgain": "Opnieuw vragen",
+"models.colApi": "Model",
+"models.colFor": "Voor",
+"models.colState": "Stand",
+"models.apiSpeech": "Spraakherkenning (live ondertitels)",
+"models.apiTranslator": "Vertaling",
+"models.apiDetector": "Taalherkenning",
+"models.apiPrompt": "Taalmodel (Prompt API)",
+"models.apiSummarizer": "Samenvattingen",
+"models.apiWriter": "Schrijven",
+"models.apiRewriter": "Herschrijven",
+"models.apiProofreader": "Nalezen",
+"models.ready": "Klaar",
+"models.download": "Kan gedownload worden",
+"models.downloadSize": "Kan gedownload worden ({size})",
+"models.downloading": "Wordt gedownload…",
+"models.downloadingShare": "Downloaden {percent}%",
+"models.downloadingBrowser": "De browser zegt dat hij aan het downloaden is (misschien een eerdere poging die vastzit)",
+"models.unavailable": "Niet beschikbaar in deze browser",
+"models.missing": "Niet in deze browser",
+"models.blocked": "Niet toegestaan in een lokaal bestand",
+"models.unknown": "Stand onbekend: de browser gaf geen duidelijk antwoord",
+"models.failed": "De laatste download lukte niet",
+"models.tryDownload": "Proberen te downloaden",
+"models.tryDownloadName": "{name} proberen te downloaden",
+"models.says": "{browser} zegt: {answers}",
+"models.forList": "voor {list}",
+"models.noAnswer": "geen antwoord",
+"models.theBrowser": "De browser",
+"models.noSpeechApi": "{browser} kan geen spraak herkennen op deze computer (hij heeft geen SpeechRecognition.available): ondertitels gebruiken zijn spraakdienst op internet.",
+"models.refused": "de browser antwoordde nee",
+"models.outcomeReady": "Gedownload: klaar op deze computer.",
+"models.outcomeAsked": "Klaar. De browser zegt nu: {answer}.",
+"models.outcomeFailed": "Lukte niet: {reason}",
+"captions.state.unknown": "Heeft nu internet nodig. De browser gaf geen duidelijk antwoord over {language} op deze computer: probeer de download.",
+"captions.translate.unknown": "De browser gaf geen duidelijk antwoord: probeer de download.",
 "readview.captionLanguage": "Ondertitels",
 "readview.captionAll": "Alle talen",
 "tech.step.captionsOffline": "Ondertitels offline",
@@ -19130,6 +19235,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.now": "Télécharger",
 "download.translations": "Obtenir les traductions ({list})",
 "download.failedToast": "{name} n’a pas pu être téléchargé. Le navigateur télécharge par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer.",
+"models.heading": "Modèles sur cet ordinateur",
+"models.intro": "Ce que ce navigateur dit de chaque modèle qu’il peut faire tourner sur cet ordinateur, par langue. Télécharger récupère un modèle maintenant : le navigateur le télécharge une fois, puis il fonctionne hors ligne.",
+"models.browserLine": "{browser} {version} · demandé à {time}",
+"models.asking": "Question posée au navigateur…",
+"models.askAgain": "Redemander",
+"models.colApi": "Modèle",
+"models.colFor": "Pour",
+"models.colState": "État",
+"models.apiSpeech": "Reconnaissance vocale (sous-titres en direct)",
+"models.apiTranslator": "Traduction",
+"models.apiDetector": "Détection de la langue",
+"models.apiPrompt": "Modèle de langage (Prompt API)",
+"models.apiSummarizer": "Résumés",
+"models.apiWriter": "Rédaction",
+"models.apiRewriter": "Réécriture",
+"models.apiProofreader": "Relecture",
+"models.ready": "Prêt",
+"models.download": "Peut être téléchargé",
+"models.downloadSize": "Peut être téléchargé ({size})",
+"models.downloading": "Téléchargement…",
+"models.downloadingShare": "Téléchargement {percent} %",
+"models.downloadingBrowser": "Le navigateur dit qu’il télécharge (peut-être un essai précédent bloqué)",
+"models.unavailable": "Pas disponible dans ce navigateur",
+"models.missing": "Absent de ce navigateur",
+"models.blocked": "Non autorisé dans un fichier local",
+"models.unknown": "État inconnu : le navigateur n’a pas donné de réponse claire",
+"models.failed": "Le dernier téléchargement n’a pas abouti",
+"models.tryDownload": "Essayer de télécharger",
+"models.tryDownloadName": "Essayer de télécharger {name}",
+"models.says": "{browser} répond : {answers}",
+"models.forList": "pour {list}",
+"models.noAnswer": "pas de réponse",
+"models.theBrowser": "Le navigateur",
+"models.noSpeechApi": "{browser} ne peut pas reconnaître la parole sur cet ordinateur (il n’a pas SpeechRecognition.available) : les sous-titres utilisent son service vocal sur internet.",
+"models.refused": "le navigateur a répondu non",
+"models.outcomeReady": "Téléchargé : prêt sur cet ordinateur.",
+"models.outcomeAsked": "Terminé. Le navigateur répond maintenant : {answer}.",
+"models.outcomeFailed": "N’a pas abouti : {reason}",
+"captions.state.unknown": "Internet nécessaire pour l’instant. Le navigateur n’a pas répondu clairement pour {language} sur cet ordinateur : essayez le téléchargement.",
+"captions.translate.unknown": "Le navigateur n’a pas répondu clairement : essayez le téléchargement.",
 "readview.captionLanguage": "Sous-titres",
 "readview.captionAll": "Toutes les langues",
 "tech.step.captionsOffline": "Sous-titres hors ligne",
@@ -37769,7 +37914,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { best } = await onDeviceLocale(Recognition, lang);
       if (ticket !== this.asking || !rehearsals.run) return;
       if (!best || best.state !== 'available') {
-        const download = best && best.state === 'downloadable' ? { label: ui('captions.download', { language }), run: () => this.install(Recognition, best.locale, language) } : null;
+        const download = best && ['downloadable', 'downloading', 'unknown'].includes(best.state) ? { label: ui(best.state === 'unknown' ? 'models.tryDownloadName' : 'captions.download', { language, name: language }), run: () => this.install(Recognition, best.locale, language) } : null;
         showToast(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), null, download);
         return;
       }
@@ -37794,7 +37939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Downloads the language for this computer (a press on the message's button). */
     async install(Recognition, locale, language) {
       let done = false;
-      try { done = await Recognition.install({ langs: [locale], processLocally: true }); } catch (error) { done = false; }
+      try { done = (await speechModelApi(Recognition).install(locale)) !== false; } catch (error) { done = false; }   // (new or old names: speechModelApi)
       showToast(authorUi(done ? 'coach.downloaded' : 'coach.downloadFailed', { language }));
     },
     /** (Re)starts the recognition on this computer; it stops by itself after a silence and starts again. */
@@ -37802,7 +37947,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.quiet();
       const recognition = this.recognition = new (liveCaptions.Recognition())();
       recognition.lang = this.locale;
-      recognition.processLocally = true;
+      speechModelApi(liveCaptions.Recognition()).setLocal(recognition, true);
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = event => {
@@ -40832,14 +40977,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }) : [];
         return [speech].concat(pairs);
       };
-      let missing = parts().filter(part => part.state === 'downloadable');
+      let missing = parts().filter(part => part.state === 'downloadable' || part.state === 'unknown');   // (unknown: the browser gave no clear answer, so the download is tried)
       if (missing.length && !isOffline()) {   // (offline nothing can be downloaded: the result lists what is missing)
         const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
         if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
         if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }
       }
       const all = parts(), ready = all.filter(part => part.state === 'available').map(part => part.name), cannot = all.filter(part => !['available', 'downloadable', 'downloading'].includes(part.state)).map(part => part.name);
-      missing = all.filter(part => ['downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      missing = all.filter(part => ['downloadable', 'downloading', 'unknown'].includes(part.state)).map(part => part.name);
       const detail = [ready.length ? ui('tech.offlineReady', { list: ready.join(', ') }) : '', missing.length ? ui('tech.offlineMissing', { list: missing.join(', ') }) : '', cannot.length ? ui('tech.offlineCannot', { list: cannot.join(', ') }) : ''].filter(Boolean).join(' ');
       return { status: missing.length ? 'fail' : ready.length ? 'pass' : 'skip', detail };
     },
@@ -48663,15 +48808,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
   /** The captions' language when none is saved: the entry of `languages` ([{ code }]) with the base of `lang` (the slides' <html lang>), else the first. */
   function captionDefaultLanguage(languages, lang) { return (languages.find(entry => captionBase(entry.code) === captionBase(lang)) || languages[0]).code; }
-  /** The locales to try for on-device recognition of `code`: itself first, then the usual ones of its language (one may be downloadable when the other is not). */
+  /** The locales to try for on-device recognition of `code` (written the usual way, 'nl_be' is 'nl-BE'): itself first (the speaker's region), then
+      the usual ones of its language (one may be downloadable when the other is not), then the base code alone. */
   function captionLocales(code) {
     const SIBLINGS = { nl: ['nl-NL', 'nl-BE'], fr: ['fr-FR', 'fr-BE', 'fr-CA', 'fr-CH'], en: ['en-US', 'en-GB'], de: ['de-DE'], es: ['es-ES'], it: ['it-IT'] };
-    const base = captionBase(code);
-    return [code, ...(SIBLINGS[base] || [base])].filter((value, i, all) => value && all.indexOf(value) === i);
+    const tag = modelLanguageTag(code) || String(code || ''), base = captionBase(tag);
+    return [tag, ...(SIBLINGS[base] || []), base].filter((value, i, all) => value && all.indexOf(value) === i);
   }
-  /** The best of [{ locale, state }] for on-device use: available, then downloading, then downloadable; null when none can be. */
+  /** The best of [{ locale, state }] for on-device use: available, then downloading, then downloadable, then unknown (a try may work); null when none can be. */
   function bestCaptionLocale(results) {
-    const RANK = { available: 3, downloading: 2, downloadable: 1 };
+    const RANK = { available: 4, downloading: 3, downloadable: 2, unknown: 1 };
     return results.filter(item => RANK[item.state]).sort((a, b) => RANK[b.state] - RANK[a.state])[0] || null;
   }
   /** The languages captions may be translated to: nl, fr, en and the deck's languages, without the one spoken. */
@@ -48742,7 +48888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
       state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
-      downloading, unavailable, unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
+      downloading, unavailable, unknown (the browser gave no clear answer: Try to download), unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
       event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick, away } · result · retry (the wait after a failing server is over).
       The answer may also carry `later` (start the recognition again after a short wait: it was stopped while the window was away).
       `retries` counts the server failures in a row (liveCaptions waits longer each time: captionRetryMs; a result sets it back to 0).
@@ -48828,7 +48974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state.mode === 'on-device') return state.online ? 'captions.state.onDevice' : 'captions.state.offline';
     if (state.mode === 'server') return 'captions.state.server';
     if (state.mode === 'none') return 'captions.state.waiting';
-    return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
+    return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading', unknown: 'captions.state.unknown' }[state.local] || 'captions.state.needsInternet';
   }
   /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
   function captionNetKind(state) {
@@ -48913,6 +49059,160 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const brands = (info && info.brands) || [];
     const chromium = brands.find(item => /^(Chromium|Google Chrome|Microsoft Edge)$/.test(item.brand));
     return !!chromium && parseInt(chromium.version, 10) >= 135;
+  }
+  /* ---- On-device models: pure helpers (tests/on-device-models.test.mjs, tests/on-device-ai.test.mjs) ----
+     Chrome and Edge renamed their on-device APIs between versions (window.ai.languageModel, translation.createTranslator, then the
+     globals LanguageModel, Translator, …) and their answers ('readily', 'after-download', 'no', then 'available', 'downloadable',
+     'unavailable'). modelApiOf finds whichever this browser has and gives one shape: { name, legacy, availability(options), create(options) };
+     modelAnswerState reads any answer (an unknown one, or a throw, is 'unknown': a Try to download is offered); modelStateView says what
+     the person sees and which button. The live captions, the Tech check, the coach, the editor's AI and the On-device models list use them. */
+  /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
+  function aiBrowserOf(userAgent) {
+    const text = String(userAgent || '');
+    const mobile = /Mobi|Android|iPhone|iPad/i.test(text);
+    const rules = [['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+)[^ ]* (?:Mobile\/\S+ )?Safari/]];
+    for (const [name, pattern] of rules) {
+      const found = pattern.exec(text);
+      if (found) return { name, version: found[1], mobile };
+    }
+    return { name: '', version: '', mobile };
+  }
+  /** 'nl-BE' gives 'nl', '' gives 'en' (the APIs take a base language code). */
+  function aiBaseLanguage(code) { return String(code || '').toLowerCase().split(/[-_]/)[0].replace(/[^a-z]/g, '') || 'en'; }
+  /** The options of create() and availability() of one API (`api`: an id of AI_APIS) for text in `language`. `want`: { type, tone, length, format, context,
+      image (the Prompt API also takes a picture), source and target (Translator), languages (LanguageDetector) }. The instructions are English, so 'en' is an expected context language too. */
+  function aiOptionsFor(api, language, want = {}) {
+    const lang = aiBaseLanguage(language), withEnglish = lang === 'en' ? ['en'] : [lang, 'en'];
+    if (api === 'prompt') {
+      const inputs = [{ type: 'text', languages: withEnglish }];
+      if (want.image) inputs.push({ type: 'image' });
+      return { expectedInputs: inputs, expectedOutputs: [{ type: 'text', languages: [lang] }] };
+    }
+    if (api === 'translator') return { sourceLanguage: aiBaseLanguage(want.source || language), targetLanguage: aiBaseLanguage(want.target || 'en') };
+    if (api === 'detector') return want.languages ? { expectedInputLanguages: want.languages.map(aiBaseLanguage) } : {};
+    if (api === 'proofreader') return { expectedInputLanguages: [lang], includeCorrectionTypes: true, includeCorrectionExplanations: true, correctionExplanationLanguage: lang };
+    const options = { expectedInputLanguages: [lang], expectedContextLanguages: withEnglish, outputLanguage: lang };
+    if (api === 'summarizer') Object.assign(options, { type: want.type || 'key-points', length: want.length || 'medium', format: want.format || 'plain-text' });
+    if (api === 'writer') Object.assign(options, { tone: want.tone || 'neutral', length: want.length || 'short', format: want.format || 'plain-text' });
+    if (api === 'rewriter') Object.assign(options, { tone: want.tone || 'as-is', length: want.length || 'as-is', format: want.format || 'plain-text' });
+    if (want.context) options.sharedContext = want.context;
+    return options;
+  }
+  /** A language code in the usual form: 'nl_be' and 'NL-be' give 'nl-BE', 'zh-hant-tw' gives 'zh-Hant-TW'; '' when it is no code. */
+  function modelLanguageTag(code) {
+    const parts = String(code || '').trim().replace(/_/g, '-').split('-').filter(Boolean);
+    if (!parts.length || !/^[a-z]{2,3}$/i.test(parts[0])) return '';
+    return [parts[0].toLowerCase()].concat(parts.slice(1).map(part => (/^[a-z]{2}$/i.test(part) ? part.toUpperCase() : part.length === 4 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part.toLowerCase()))).join('-');
+  }
+  /** The codes to ask a model API about for `code`: the base code first ('nl'), then the full one ('nl-BE') when it differs. */
+  function modelLanguageTries(code) {
+    const tag = modelLanguageTag(code), base = tag.split('-')[0];
+    return [base, tag].filter((value, i, all) => value && all.indexOf(value) === i);
+  }
+  /** Any answer of availability() as 'available', 'downloadable', 'downloading', 'unavailable', 'blocked' (a file page the browser will not
+      ask from: `filePage`) or 'unknown' (no answer, a word it does not know, false, or a throw: a download may still work). */
+  function modelAnswerState(raw, filePage) {
+    if (raw && typeof raw === 'object' && 'name' in raw && 'message' in raw) return filePage && ['SecurityError', 'NotAllowedError'].includes(raw.name) ? 'blocked' : 'unknown';
+    if (raw === true) return 'available';
+    const known = { available: 'available', readily: 'available', downloadable: 'downloadable', 'after-download': 'downloadable', downloading: 'downloading', unavailable: 'unavailable', no: 'unavailable' };
+    return known[String(raw == null ? '' : raw).trim().toLowerCase()] || 'unknown';
+  }
+  /** The browser's own answer as a short text for the detail line ('unavailable', 'RangeError: Invalid language tag'); '' when it gave none. */
+  function modelAnswerText(raw) {
+    if (raw == null) return '';
+    if (typeof raw === 'object' && 'name' in raw && 'message' in raw) return String(raw.name || 'Error') + ': ' + String(raw.message || '').slice(0, 120);
+    if (typeof raw === 'object') { try { return JSON.stringify(raw).slice(0, 120); } catch (error) { return String(raw); } }
+    return String(raw);
+  }
+  /** What the browser said, grouped by answer in the order first met: [{ answer (its own words, '' none), subjects (['nl-BE', 'nl-NL']) }]. items: [{ subject, raw }]. */
+  function modelSaysGroups(items) {
+    const groups = [];
+    (Array.isArray(items) ? items : []).forEach(item => {
+      const answer = modelAnswerText(item && item.raw);
+      let group = groups.find(entry => entry.answer === answer);
+      if (!group) groups.push(group = { answer, subjects: [] });
+      if (item && item.subject && !group.subjects.includes(item.subject)) group.subjects.push(item.subject);
+    });
+    return groups;
+  }
+  /** A size in bytes as '850 MB' or '1.2 GB' ('' when it is not known). */
+  function modelSizeText(bytes) {
+    const size = Number(bytes);
+    if (!(size > 1)) return '';
+    if (size >= 1e9) return (Math.round(size / 1e8) / 10) + ' GB';
+    return Math.max(1, Math.round(size / 1e6)) + ' MB';
+  }
+  /** How one model shows: { key (its state in plain words, an interface text), button ('' none, 'download', 'try' when the state is unknown, 'retry'), tone }.
+      item: { state (available, downloadable, downloading, unavailable, unknown, missing, blocked), following (this page follows its download now),
+      share (0 to 1 when that download tells its progress), failed (the last try stalled or failed), size (bytes, when known) }. The browser's own "downloading" keeps Download: an earlier try may be stuck. */
+  function modelStateView(item) {
+    const state = (item && item.state) || 'unknown', share = item && typeof item.share === 'number' ? item.share : null;
+    if (state === 'available') return { key: 'models.ready', button: '', tone: 'ready' };
+    if (item && item.failed) return { key: 'models.failed', button: 'retry', tone: 'no' };
+    if (share !== null || (item && item.following)) return { key: share !== null ? 'models.downloadingShare' : 'models.downloading', button: '', tone: 'busy' };
+    if (state === 'downloadable') return { key: item.size ? 'models.downloadSize' : 'models.download', button: 'download', tone: 'download' };
+    if (state === 'downloading') return { key: 'models.downloadingBrowser', button: 'download', tone: 'busy' };
+    if (state === 'unavailable') return { key: 'models.unavailable', button: '', tone: 'no' };
+    if (state === 'missing') return { key: 'models.missing', button: '', tone: 'no' };
+    if (state === 'blocked') return { key: 'models.blocked', button: '', tone: 'no' };
+    return { key: 'models.unknown', button: 'try', tone: 'unknown' };
+  }
+  /** The interface text of a model's button ('download', 'try', 'retry'; '' none). */
+  function modelButtonKey(button) { return { download: 'download.now', try: 'models.tryDownload', retry: 'download.retry' }[button] || ''; }
+  /** The browser's model API `api` (prompt, summarizer, writer, rewriter, proofreader, translator, detector) under whichever name `scope` (self) has it:
+      the globals (LanguageModel, Translator, …), else window.ai.* (Chrome 127 to 137: capabilities()), else translation.* (Chrome 129 to 130).
+      Returns { name, legacy, availability(options) (a promise of the raw answer, undefined when the browser cannot say), create(options) } or null. */
+  function modelApiOf(scope, api) {
+    const s = scope || {}, ai = s.ai && typeof s.ai === 'object' ? s.ai : {};
+    const later = (ask, options) => { try { return Promise.resolve(ask(options)); } catch (error) { return Promise.reject(error); } };
+    const global = { prompt: 'LanguageModel', summarizer: 'Summarizer', writer: 'Writer', rewriter: 'Rewriter', proofreader: 'Proofreader', translator: 'Translator', detector: 'LanguageDetector' }[api];
+    const modern = global ? s[global] : null;
+    if (modern && typeof modern.create === 'function') {
+      return { name: global, legacy: false, availability: options => (typeof modern.availability === 'function' ? later(o => modern.availability(o), options) : Promise.resolve(undefined)), create: options => modern.create(options) };
+    }
+    const oldName = { prompt: 'languageModel', summarizer: 'summarizer', writer: 'writer', rewriter: 'rewriter', proofreader: 'proofreader', translator: 'translator', detector: 'languageDetector' }[api];
+    const old = oldName ? ai[oldName] : null;
+    if (old && typeof old.create === 'function') {
+      const ask = async (options = {}) => {
+        if (typeof old.availability === 'function') return old.availability(options);
+        if (typeof old.capabilities !== 'function') return undefined;
+        const can = await old.capabilities();
+        if (!can) return undefined;
+        if (api === 'translator' && typeof can.languagePairAvailable === 'function') return can.languagePairAvailable(options.sourceLanguage, options.targetLanguage);
+        const wanted = (options.expectedInputLanguages || [])[0];
+        if (wanted && typeof can.languageAvailable === 'function' && can.available !== 'no') return can.languageAvailable(wanted);
+        return can.available;
+      };
+      return { name: 'ai.' + oldName, legacy: true, availability: options => later(ask, options), create: options => old.create(options) };
+    }
+    if (api === 'prompt' && typeof ai.createTextSession === 'function') {
+      return { name: 'ai.createTextSession', legacy: true, availability: () => later(() => (typeof ai.canCreateTextSession === 'function' ? ai.canCreateTextSession() : undefined)), create: options => ai.createTextSession(options) };
+    }
+    const translation = s.translation && typeof s.translation === 'object' ? s.translation : null;
+    if (translation && api === 'translator' && typeof translation.createTranslator === 'function') {
+      return { name: 'translation.createTranslator', legacy: true, availability: options => later(o => (typeof translation.canTranslate === 'function' ? translation.canTranslate(o) : undefined), options), create: options => translation.createTranslator(options) };
+    }
+    if (translation && api === 'detector' && typeof translation.createDetector === 'function') {
+      return { name: 'translation.createDetector', legacy: true, availability: () => later(() => (typeof translation.canDetect === 'function' ? translation.canDetect() : undefined)), create: options => translation.createDetector(options) };
+    }
+    return null;
+  }
+  /** On-device speech recognition of the browser's SpeechRecognition class: { name, available(locale) (a promise of the raw answer), install(locale), setLocal(recognition, on) }
+      for available() and install() with processLocally (Chrome and Edge 139+), or the older availableOnDevice() and installOnDevice() with `mode`; null when it has neither. */
+  function speechModelApi(Recognition) {
+    if (!Recognition) return null;
+    const later = ask => { try { return Promise.resolve(ask()); } catch (error) { return Promise.reject(error); } };
+    if (typeof Recognition.available === 'function') {
+      return { name: 'SpeechRecognition.available', available: locale => later(() => Recognition.available({ langs: [locale], processLocally: true })),
+        install: locale => (typeof Recognition.install === 'function' ? Recognition.install({ langs: [locale], processLocally: true }) : Promise.reject(new Error('SpeechRecognition.install is missing'))),
+        setLocal: (recognition, on) => { if ('processLocally' in recognition) recognition.processLocally = on; else if ('mode' in recognition) recognition.mode = on ? 'ondevice-only' : 'cloud-only'; } };
+    }
+    if (typeof Recognition.availableOnDevice === 'function') {
+      return { name: 'SpeechRecognition.availableOnDevice', available: locale => later(() => Recognition.availableOnDevice(locale)),
+        install: locale => (typeof Recognition.installOnDevice === 'function' ? Recognition.installOnDevice(locale) : Promise.reject(new Error('SpeechRecognition.installOnDevice is missing'))),
+        setLocal: (recognition, on) => { if ('mode' in recognition) recognition.mode = on ? 'ondevice-only' : 'cloud-only'; else if ('processLocally' in recognition) recognition.processLocally = on; } };
+    }
+    return null;
   }
   /* ---- The microphone (one choice for every part that listens) ----
      The choice is kept by its name (the label of enumerateDevices) for this browser, not per deck: a USB receiver keeps its name when it gets
@@ -49193,16 +49493,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }));
   }
 
-  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from) }. */
+  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from),
+      answers ([{ locale, raw, state }]: what the browser said for each locale, for the detail line) }. Any answer is read (modelAnswerState), old names too (speechModelApi). */
   async function onDeviceLocale(Recognition, language) {
-    const results = [];
+    const api = speechModelApi(Recognition), results = [], answers = [], filePage = location.protocol === 'file:';
     let blocked = false;
+    if (!api) return { best: null, blocked, answers };
     for (const locale of captionLocales(language)) {
-      try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
-      catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
-      if (results.length && results[results.length - 1].state === 'available') break;
+      let raw;
+      try { raw = await api.available(locale); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, filePage);
+      answers.push({ locale, raw, state });
+      if (state === 'blocked') blocked = true;
+      else results.push({ locale, state });
+      if (state === 'available') break;
     }
-    return { best: bestCaptionLocale(results), blocked };
+    return { best: bestCaptionLocale(results), blocked, answers };
   }
 
   const liveCaptions = {
@@ -49217,6 +49523,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     heardAt: 0,           // when words were last heard (a pause starts a new line)
     machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
     locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
+    answers: [],          // what the browser said for each locale of the language ([{ locale, raw, state }]: the detail line under the state)
     checkedFor: '',       // the language whose on-device availability is known
     noticed: {},          // messages already shown (once per language)
     watching: false,
@@ -49229,8 +49536,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
     isSupported() { return !!this.Recognition(); },
-    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+). */
-    canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
+    /** The browser's on-device speech API (new or old names: speechModelApi), or null. */
+    speechApi() { return speechModelApi(this.Recognition()); },
+    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+, or the older availableOnDevice). */
+    canRunLocally() { return !!this.speechApi(); },
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
@@ -49253,9 +49562,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable. */
     async checkLocal() {
       const language = this.language();
-      if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
-      const { best, blocked } = await onDeviceLocale(this.Recognition(), language);
-      this.locale = best ? best.locale : language;
+      if (!this.canRunLocally()) { this.checkedFor = language; this.answers = []; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
+      const { best, blocked, answers } = await onDeviceLocale(this.Recognition(), language);
+      this.answers = answers;
+      this.locale = best ? best.locale : modelLanguageTag(language) || language;
       this.checkedFor = language;
       this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
       return this.machine.local;
@@ -49263,17 +49573,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Downloads the language for use on this computer: call it from a click (the browser asks for one), install() starts before anything is awaited.
         A download that gives no answer for CONFIG.captions.stallMs is said to be stuck (downloadWatch), and Download can be pressed again. */
     async install() {
-      const Recognition = this.Recognition();
-      if (!this.canRunLocally() || typeof Recognition.install !== 'function' || stopWhenOffline()) return false;
+      const api = this.speechApi();
+      if (!api || stopWhenOffline()) return false;
       const watch = downloadWatch.begin('speech', () => captionControls.render());
       let done = false, failure = null;
-      const asked = (() => { try { return Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
+      const asked = (() => { try { return api.install(this.locale || modelLanguageTag(this.language()) || this.language()); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
       this.feed({ type: 'local', local: 'downloading' });
       try { done = await asked; } catch (error) { failure = error; }
       if (!watch.current()) return false;   // (Download pressed again meanwhile: that try decides)
       await this.checkLocal();
-      if (done && this.machine.local === 'available') { watch.done(); return true; }
-      watch.fail(failure || new Error('download'));
+      if (done !== false && this.machine.local === 'available') { watch.done(); return true; }   // (an old browser answers undefined: the new state decides)
+      watch.fail(failure || new Error(done === false ? ui('models.refused') : 'download'));
       if (this.machine.local === 'downloading') this.feed({ type: 'local', local: 'downloadable' });   // (the browser still says downloading: Download may be pressed again)
       showToast(ui('download.failedToast', { name: this.languageName() }));
       return false;
@@ -49386,7 +49696,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const recognition = this.recognition = new Recognition();
       const local = this.machine.mode === 'on-device';
       recognition.lang = local ? this.locale || this.language() : this.language();
-      if ('processLocally' in recognition) recognition.processLocally = local;
+      const api = this.speechApi();
+      if (api) api.setLocal(recognition, local);
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = event => {
@@ -49548,7 +49859,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   const captionTranslation = {
-    items: {},            // code -> { state, translator, pending (the promise while it is made), waiting (it needs a click to be made), failures (translations failed in a row) }
+    items: {},            // code -> { state, raw (the browser's own answer), from (the source code it answered for), translator, pending (the promise while it is made), waiting (it needs a click to be made), failures (translations failed in a row) }
     checkedFor: '',       // the spoken language the states belong to
     checkedAt: 0,
     pair: null,           // the last round done: { source (the line it translated), lines: [{ lang, text }], at (when that line was heard) }
@@ -49559,20 +49870,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     roundTimer: 0,
     armed: false,         // the next click or key press makes the translators that wait for one
 
-    supported() { return typeof window.Translator !== 'undefined' && typeof window.Translator.create === 'function'; },
+    /** The browser's Translator under whichever name it has (Translator, ai.translator, translation.createTranslator: modelApiOf), or null. */
+    api() { return modelApiOf(typeof self !== 'undefined' ? self : window, 'translator'); },
+    supported() { return !!this.api(); },
     source() { return captionBase(liveCaptions.language()); },
     /** The languages one can pick: nl, fr, en and the deck's languages, without the one spoken. */
     choices() { return captionTargetChoices(this.source(), [deckLanguages.originalCode, ...deckLanguages.list().map(entry => entry.code)]); },
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
-    item(code) { return this.items[code] || (this.items[code] = { state: '', translator: null, waiting: false, failures: 0 }); },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', raw: undefined, from: '', translator: null, waiting: false, failures: 0 }); },
     /** The languages picked whose translator is ready (the ones a caption can wait for). */
     ready() { return this.targets().filter(code => this.item(code).translator); },
 
-    /** Asks the browser, for each language one can pick, whether the pair is on this computer (available), can be downloaded, or not at all. */
+    /** Asks the browser, for each language one can pick, whether the pair is on this computer (available), can be downloaded, or not at all
+        (base codes first, 'nl' before 'nl-BE'; an answer it does not know, or a throw, is 'unknown': Try to download is offered). */
     async check() {
-      if (!this.supported()) return;
+      const api = this.api();
+      if (!api) return;
       const source = this.source();
       if (this.checkedFor !== source) { Object.entries(this.items).forEach(([code, item]) => { if (item.translator && item.translator.destroy) item.translator.destroy(); downloadWatch.forget('tr-' + code); }); this.items = {}; }
       this.checkedFor = source;
@@ -49580,8 +49895,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await Promise.all(this.choices().map(async code => {
         const item = this.item(code);
         if (item.translator || item.pending) return;
-        try { item.state = await window.Translator.availability({ sourceLanguage: source, targetLanguage: code }); }
-        catch (error) { item.state = location.protocol === 'file:' && error && error.name === 'SecurityError' ? 'blocked' : 'unavailable'; }
+        let raw, state = '', from = source;
+        for (const tag of modelLanguageTries(liveCaptions.language())) {   // ('nl', then 'nl-BE' when the base code gets no clear yes)
+          try { raw = await api.availability({ sourceLanguage: tag, targetLanguage: code }); } catch (error) { raw = error; }
+          state = modelAnswerState(raw, location.protocol === 'file:');
+          from = tag;
+          if (state !== 'unavailable' && state !== 'unknown') break;
+        }
+        if (item.translator || item.pending) return;   // (made meanwhile, by a click)
+        Object.assign(item, { raw, state, from });
       }));
       if (this.source() !== source) return;
       this.warm();
@@ -49595,7 +49917,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const item = this.item(code);
         if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
-        else if (['downloadable', 'downloading'].includes(item.state)) {
+        else if (['downloadable', 'downloading', 'unknown'].includes(item.state)) {
           if (navigator.userActivation && navigator.userActivation.isActive) this.prepare(code);   // (a click just now, e.g. on Live captions)
           else { item.waiting = true; this.armClick(); }
         }
@@ -49615,15 +49937,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Makes the translator of a language (a download needs a click first: call it from one, create() is called before anything is awaited); shows
         the progress, a stall and a failure (downloadWatch). `again`: Try again, a stuck try is dropped. Resolves when done. */
     prepare(code, again) {
-      const item = this.item(code), source = this.source();
+      const item = this.item(code), source = this.source(), from = item.from || source;   // (the code the browser said yes to: 'nl', rarely 'nl-BE')
       if (item.translator || (item.pending && !again)) return item.pending || Promise.resolve();
-      if (!['available', 'downloadable', 'downloading'].includes(item.state) && !again) return Promise.resolve();
+      if (!['available', 'downloadable', 'downloading', 'unknown'].includes(item.state) && !again) return Promise.resolve();
       item.waiting = false;
       const downloading = item.state !== 'available', id = 'tr-' + code;
       const watch = downloading ? downloadWatch.begin(id, () => { captionControls.render(); liveCaptions.resend(); }) : null;
       let created;
       try {
-        created = window.Translator.create({ sourceLanguage: source, targetLanguage: code, signal: watch ? watch.signal : undefined, monitor(monitor) { if (watch) watch.monitor(monitor); } });
+        created = this.api().create({ sourceLanguage: from, targetLanguage: code, signal: watch ? watch.signal : undefined, monitor(monitor) { if (watch) watch.monitor(monitor); } });
       } catch (error) { created = Promise.reject(error); }
       if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
@@ -49730,6 +50052,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const note = downloadWatch.needsRetry('speech') ? downloadWatch.note('speech') : '';
       return ui(captionStatusKey(liveCaptions.machine), { language: liveCaptions.languageName() }) + (note ? ' ' + note : '');
     },
+    /** The detail line under the speech state: what the browser said, in its own words ("Chrome says: unavailable for nl-BE, nl-NL, nl"); '' when it works on this computer. */
+    detailText() {
+      const local = liveCaptions.machine.local, browser = aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser');
+      if (local === 'available' || !liveCaptions.isSupported()) return '';
+      if (!liveCaptions.canRunLocally()) return ui('models.noSpeechApi', { browser });
+      return modelSaysText(browser, liveCaptions.answers.map(answer => ({ subject: answer.locale, raw: answer.raw })));
+    },
     /** True while the speech language downloads and moves on (the button waits; a stuck or failed one offers Try again). */
     speechBusy() { const state = downloadWatch.state('speech'); return !!state && state.phase === 'downloading'; },
     /** The download button's text, or '' when there is nothing to download. The browser's own "downloading" (an earlier try, perhaps stuck) keeps the button usable. */
@@ -49737,6 +50066,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const local = liveCaptions.machine.local, language = liveCaptions.languageName();
       if (downloadWatch.needsRetry('speech') && local !== 'available') return ui('download.retryName', { name: language });
       if (this.speechBusy()) return ui('captions.downloading', { language });
+      if (local === 'unknown') return ui('models.tryDownloadName', { name: language });   // (no clear answer: the download is tried, and the outcome said)
       return local === 'downloadable' || local === 'downloading' ? ui('captions.download', { language }) : '';
     },
     /** The chosen languages whose translator is not made and needs a click: waiting for one, stuck or failed. */
@@ -49769,10 +50099,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const box = event.target.closest('input[data-target]');
         if (box) captionTranslation.choose(box.dataset.target, box.checked);
       });
-      targets.addEventListener('click', event => {   // a language's Download or Try again: made now, inside the click
+      targets.addEventListener('click', event => {   // a language's Download or Try again: made now, inside the click (a language not chosen yet is chosen when there is room)
         const button = event.target.closest('button[data-get]');
-        if (button) captionTranslation.prepare(button.dataset.get, true);
+        if (!button) return;
+        const code = button.dataset.get, chosen = captionTranslation.targets();
+        if (!chosen.includes(code) && chosen.length < CONFIG.captions.maxTargets) captionTranslation.choose(code, true);
+        else captionTranslation.prepare(code, true);
       });
+      const fold = byId('modelsFold');   // the On-device models list (16-on-device-models): asked when opened
+      fold.addEventListener('toggle', () => { if (fold.open) onDeviceModels.show(byId('modelsList')); });
     },
     /** Shows the live-caption state and the translation choices in Settings. */
     renderSettings() {
@@ -49781,6 +50116,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.hidden = !liveCaptions.isSupported();
       state.textContent = this.stateText();
       state.dataset.mode = liveCaptions.machine.mode;
+      const detail = byId('captionsDetail'), said = liveCaptions.isSupported() ? this.detailText() : '';
+      detail.hidden = !said;
+      detail.textContent = said;
       const download = byId('btnCaptionsDownload'), label = this.downloadLabel();
       download.hidden = !label;
       download.textContent = label;
@@ -49800,15 +50138,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
-      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [], notes = [], toGet = this.translationsToGet();
+      const chosen = captionTranslation.targets(), offline = isOffline(), hidden = [], said = [], notes = [], toGet = this.translationsToGet(), source = captionTranslation.source();
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
-        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); return ''; }
+        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); said.push({ subject: source + ' \u2192 ' + code, raw: item.raw }); return ''; }
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const watched = downloadWatch.note('tr-' + code);
         notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));
-        const get = on && toGet.includes(code) ? '<button type="button" data-get="' + escapeHtml(code) + '">' + escapeHtml(ui(downloadWatch.needsRetry('tr-' + code) ? 'download.retry' : 'download.now')) + '</button>' : '';
+        const retry = downloadWatch.needsRetry('tr-' + code), canGet = !item.translator && !item.pending && (retry || ['downloadable', 'downloading', 'unknown'].includes(state));   // (every pair that can be downloaded has its button, chosen or not)
+        const get = (on && toGet.includes(code)) || (canGet && !full) ? '<button type="button" data-get="' + escapeHtml(code) + '">' + escapeHtml(ui(retry ? 'download.retry' : state === 'unknown' ? 'models.tryDownload' : 'download.now')) + '</button>' : '';
         return '<div class="captions-target-row"><label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '>' +
           '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small></small></span></label>' + get + '</div>';
       }).join('');
@@ -49821,7 +50160,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       only.disabled = !chosen.length;
       const blocked = captionTranslation.choices().some(code => captionTranslation.item(code).state === 'blocked');
       reason.hidden = !hidden.length;
-      reason.textContent = blocked ? ui('captions.translate.blocked') : ui(offline ? 'captions.translate.hiddenOffline' : 'captions.translate.hidden', { list: hidden.join(', ') });
+      const browser = aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser');
+      reason.textContent = blocked ? ui('captions.translate.blocked') : ui(offline ? 'captions.translate.hiddenOffline' : 'captions.translate.hidden', { list: hidden.join(', ') }) + (offline ? '' : ' ' + modelSaysText(browser, said));
     },
 
     /** The presenter view's captions row (shown while captions are on): the state, a download button, translated languages, Stop. */
@@ -49845,11 +50185,160 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase() + mark(code)).join(', ') }) : '') +
         (stuck.length ? ' ' + downloadWatch.note('tr-' + stuck[0]) : '');
       state.dataset.mode = liveCaptions.machine.mode;
+      state.title = this.detailText();   // (what the browser itself said, e.g. "Chrome says: unavailable for nl-BE")
       setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.presenterLabel();
       download.hidden = !label;
       download.textContent = label;
       download.disabled = this.speechBusy() && !this.translationsToGet().length;
+    },
+  };
+  /* ---- On-device models: what the browser says, and a Download for each ----
+     For when a download button does not show where one is expected: each API (speech recognition, Translator, LanguageDetector,
+     the Prompt API, Summarizer, Writer, Rewriter, Proofreader) under the name this browser has it (modelApiOf, speechModelApi),
+     asked for each language (nl, fr, en and the deck's own) or language pair, with the browser's raw answer, the state in plain
+     words (modelStateView) and Download (Try to download when the answer is unclear). A download starts inside the click (the
+     browser needs one); its outcome is said in the row. Nothing is saved. */
+  /** What the browser said in one line: "Chrome says: unavailable for nl-BE, nl-NL; downloadable for fr-FR" ('' when nothing was asked). items: [{ subject, raw }]. */
+  function modelSaysText(browser, items) {
+    const groups = modelSaysGroups(items);
+    if (!groups.length) return '';
+    const answers = groups.map(group => (group.answer || ui('models.noAnswer')) + (group.subjects.length ? ' ' + ui('models.forList', { list: group.subjects.join(', ') }) : '')).join('; ');
+    return ui('models.says', { browser, answers });
+  }
+  /** The APIs of the list, in its order: their id (modelApiOf, or 'speech') and name. */
+  const MODEL_APIS = [
+    { id: 'speech', name: 'models.apiSpeech' }, { id: 'translator', name: 'models.apiTranslator' }, { id: 'detector', name: 'models.apiDetector' },
+    { id: 'prompt', name: 'models.apiPrompt' }, { id: 'summarizer', name: 'models.apiSummarizer' }, { id: 'writer', name: 'models.apiWriter' },
+    { id: 'rewriter', name: 'models.apiRewriter' }, { id: 'proofreader', name: 'models.apiProofreader' },
+  ];
+
+  const onDeviceModels = {
+    rows: [],          // the last answers: [{ id, api, apiName, subject, raw, state, ask (asks again), start (the download, called inside the click), outcome }]
+    box: null,         // the element the list is drawn in
+    asking: 0,         // counts the asks (an older one that ends late is dropped)
+    askedAt: 0,
+    sizes: {},         // row id -> bytes, when a download said its size
+
+    /** The languages asked about: nl, fr, en and the deck's own (base codes). */
+    languages() {
+      return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code)).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
+    },
+    /** The browser's name ("Chrome"), or "The browser". */
+    browserName() { return aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser'); },
+    /** The rows to ask, in order (no answers yet): one per speech locale, language pair or language, one 'missing' row for an API the browser lacks. */
+    plan() {
+      const scope = typeof self !== 'undefined' ? self : window, languages = this.languages(), rows = [];
+      const Recognition = liveCaptions.Recognition(), speech = speechModelApi(Recognition);
+      if (!speech) rows.push({ id: 'speech', api: 'speech', apiName: Recognition ? 'SpeechRecognition' : '', subject: '', state: 'missing', noApi: !!Recognition });
+      else {
+        const locales = [];
+        CONFIG.captions.languages.forEach(entry => captionLocales(entry.code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }));
+        locales.forEach(locale => rows.push({ id: 'speech ' + locale, api: 'speech', apiName: speech.name, subject: locale, ask: () => speech.available(locale), start: () => speech.install(locale) }));
+      }
+      MODEL_APIS.slice(1).forEach(entry => {
+        const api = modelApiOf(scope, entry.id);
+        if (!api) { rows.push({ id: entry.id, api: entry.id, apiName: '', subject: '', state: 'missing' }); return; }
+        const asks = entry.id === 'translator'
+          ? languages.flatMap(source => languages.filter(target => target !== source).map(target => ({ subject: source + ' → ' + target, options: { sourceLanguage: source, targetLanguage: target } })))
+          : languages.map(code => ({ subject: code, options: aiOptionsFor(entry.id, code, entry.id === 'detector' ? { languages: [code] } : {}) }));
+        asks.forEach(item => rows.push({ id: entry.id + ' ' + item.subject, api: entry.id, apiName: api.name, subject: item.subject,
+          ask: () => api.availability(Object.assign({}, item.options)),
+          start: watch => api.create(Object.assign({}, item.options, { signal: watch.signal, monitor: monitor => { watch.monitor(monitor); this.watchSize(monitor, entry.id + ' ' + item.subject); } })) }));
+      });
+      return rows;
+    },
+    /** Notes the size a download tells in bytes (older browsers sent bytes in `total`; newer ones send shares of 1). */
+    watchSize(monitor, id) { monitor.addEventListener('downloadprogress', event => { if (event.total > 1) this.sizes[id] = event.total; }); },
+    /** Asks one row's state again (no download). */
+    async askRow(row) {
+      if (!row.ask) return;
+      let raw;
+      try { raw = await row.ask(); } catch (error) { raw = error; }
+      row.raw = raw;
+      row.state = modelAnswerState(raw, location.protocol === 'file:');
+    },
+    /** Asks the browser about every API and language (no download, no click needed), then draws the list. */
+    async refresh() {
+      const ticket = ++this.asking, rows = this.plan();
+      this.draw(true);
+      await Promise.all(rows.map(row => this.askRow(row)));
+      if (ticket !== this.asking) return;
+      this.rows = rows;
+      this.askedAt = Date.now();
+      this.draw();
+    },
+    /** Shows the list in `box` (asked again when it is older than a few seconds). */
+    show(box) {
+      if (!box) return;
+      this.box = box;
+      if (!box.dataset.wired) {
+        box.dataset.wired = '1';
+        box.addEventListener('click', event => {
+          if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
+          const button = event.target.closest('[data-model-get]');
+          if (button) this.download(button.dataset.modelGet);
+        });
+      }
+      if (Date.now() - this.askedAt > 3000 || !this.rows.length) this.refresh();
+      else this.draw();
+    },
+    /** The look of one row now: its view (modelStateView), the words and the button. */
+    viewOf(row) {
+      const id = 'model ' + row.id, watched = downloadWatch.state(id), following = !!watched && watched.phase === 'downloading';
+      const share = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      const view = modelStateView({ state: row.state, following, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id] });
+      const words = ui(view.key, { percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
+      return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
+    },
+    /** Draws the list into its box (`asking`: the answers are still coming). */
+    draw(asking) {
+      const box = this.box;
+      if (!box || !box.isConnected) return;
+      const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
+      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      let last = '';
+      const body = this.rows.map(row => {
+        const { view, words, note } = this.viewOf(row), first = row.api !== last;
+        last = row.api;
+        const entry = MODEL_APIS.find(item => item.id === row.api);
+        const said = row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
+        const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
+        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') : '') + '</th>' +
+          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
+          (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
+          (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
+      }).join('');
+      box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
+        '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
+        (this.rows.length ? '<table class="models-table"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button></div>';
+    },
+    /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
+    download(id) {
+      const row = this.rows.find(item => item.id === id);
+      if (!row || !row.start) return;
+      const watch = downloadWatch.begin('model ' + id, () => this.draw());
+      row.outcome = '';
+      let asked;
+      try { asked = row.start(watch); } catch (error) { asked = Promise.reject(error); }   // (now, inside the click)
+      this.draw();
+      Promise.resolve(asked).then(async result => {
+        if (result && typeof result.destroy === 'function') runSafely('model', () => result.destroy());   // (only the download was wanted: the session goes)
+        if (!watch.current()) return;
+        if (result === false) throw new Error(ui('models.refused'));
+        watch.done();
+        await this.askRow(row);
+        row.outcome = row.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(row.raw) || ui('models.noAnswer') });
+      }).catch(error => {
+        if (!watch.current()) return;
+        watch.fail(error);
+        row.outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
+      }).finally(() => {
+        this.draw();
+        if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
+        if (row.api === 'translator') captionTranslation.check();
+      });
     },
   };
   /* ---- Keep a transcript: the pure parts (transcriptKeeper, 16-transcript-keeper, uses them) ----
@@ -63628,13 +64117,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The languages offered for the AI tools (the deck's own come first in the window). */
   const AI_LANGUAGES = ['en', 'nl', 'fr'];
 
-  /** A browser's answer to availability() as one of 'available', 'downloadable', 'downloading', 'unavailable' (older names too: readily, after-download, no). */
-  function aiAvailabilityState(value) {
-    const known = { available: 'available', readily: 'available', downloadable: 'downloadable', 'after-download': 'downloadable', downloading: 'downloading' };
-    return known[String(value || '').trim().toLowerCase()] || 'unavailable';
-  }
-  /** True for a state a tool can work with (now, or after a download). */
-  function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
+  /** True for a state a tool can work with (now, after a download, or 'unknown': the browser gave no clear answer, so a try is made and its outcome said). */
+  function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading' || state === 'unknown'; }
   /** The interface text for a browser error the person can act on, by its name ('' for any other error: its own message is shown). */
   function aiErrorKey(error) {
     return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
@@ -63653,38 +64137,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const free = Number(quota) - (Number(used) || 0);
     if (!Number.isFinite(free) || !(free > 0) || !(sampleUnits > 0) || !(sampleLetters > 0)) return fallback;
     return Math.max(200, Math.floor(free * (sampleLetters / sampleUnits) * 0.75));
-  }
-  /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
-  function aiBrowserOf(userAgent) {
-    const text = String(userAgent || '');
-    const mobile = /Mobi|Android|iPhone|iPad/i.test(text);
-    const rules = [['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+)[^ ]* (?:Mobile\/\S+ )?Safari/]];
-    for (const [name, pattern] of rules) {
-      const found = pattern.exec(text);
-      if (found) return { name, version: found[1], mobile };
-    }
-    return { name: '', version: '', mobile };
-  }
-  /** 'nl-BE' gives 'nl', '' gives 'en' (the APIs take a base language code). */
-  function aiBaseLanguage(code) { return String(code || '').toLowerCase().split(/[-_]/)[0].replace(/[^a-z]/g, '') || 'en'; }
-  /** The options of create() and availability() of one API (`api`: an id of AI_APIS) for text in `language`. `want`: { type, tone, length, format, context,
-      image (the Prompt API also takes a picture), source and target (Translator), languages (LanguageDetector) }. The instructions are English, so 'en' is an expected context language too. */
-  function aiOptionsFor(api, language, want = {}) {
-    const lang = aiBaseLanguage(language), withEnglish = lang === 'en' ? ['en'] : [lang, 'en'];
-    if (api === 'prompt') {
-      const inputs = [{ type: 'text', languages: withEnglish }];
-      if (want.image) inputs.push({ type: 'image' });
-      return { expectedInputs: inputs, expectedOutputs: [{ type: 'text', languages: [lang] }] };
-    }
-    if (api === 'translator') return { sourceLanguage: aiBaseLanguage(want.source || language), targetLanguage: aiBaseLanguage(want.target || 'en') };
-    if (api === 'detector') return want.languages ? { expectedInputLanguages: want.languages.map(aiBaseLanguage) } : {};
-    if (api === 'proofreader') return { expectedInputLanguages: [lang], includeCorrectionTypes: true, includeCorrectionExplanations: true, correctionExplanationLanguage: lang };
-    const options = { expectedInputLanguages: [lang], expectedContextLanguages: withEnglish, outputLanguage: lang };
-    if (api === 'summarizer') Object.assign(options, { type: want.type || 'key-points', length: want.length || 'medium', format: want.format || 'plain-text' });
-    if (api === 'writer') Object.assign(options, { tone: want.tone || 'neutral', length: want.length || 'short', format: want.format || 'plain-text' });
-    if (api === 'rewriter') Object.assign(options, { tone: want.tone || 'as-is', length: want.length || 'as-is', format: want.format || 'plain-text' });
-    if (want.context) options.sharedContext = want.context;
-    return options;
   }
   /** The text so far after one more streamed chunk: browsers sent the whole text so far at first, later only the new part; both work. */
   function aiJoinChunk(sofar, chunk) {
@@ -63726,18 +64178,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const onDeviceAI = {
     states: {},        // api + ' ' + options as JSON -> its state ('missing' when the browser has no such API)
+    raws: {},          // the same key -> the browser's own answer (for the detail line: "Chrome says: unavailable")
     sessions: {},      // the same key -> a created session (kept: Summarizer, Writer, Rewriter, Proofreader, Translator and LanguageDetector carry no history)
     checking: null,    // the running refresh (a promise)
     checkedAt: 0,
     chosenLanguage: '',   // a language picked in the window ('' : the language the canvas shows)
     downloads: {},     // api -> the share downloaded (0 to 1) while a download runs
 
-    /** The API's global (LanguageModel, Summarizer, …) or null. */
-    globalOf(api) {
-      const entry = AI_APIS.find(item => item.id === api);
-      const value = entry && typeof self !== 'undefined' ? self[entry.global] : null;
-      return value && typeof value.create === 'function' ? value : null;
-    },
+    /** The API under whichever name this browser has it (LanguageModel, or the older ai.languageModel, …: modelApiOf): { name, availability, create }, or null. */
+    globalOf(api) { return typeof self !== 'undefined' ? modelApiOf(self, api) : null; },
     /** True when the browser has the API at all (it may still be unavailable on this computer). */
     has(api) { return !!this.globalOf(api); },
     /** True when any of the APIs is there. */
@@ -63762,22 +64211,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const state = this.known(api, language, want);
       return state === '' || aiUsableState(state);
     },
-    /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable' or 'missing'. */
+    /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable',
+        'unknown' (no clear answer, or a throw: Try to download is offered) or 'missing'. The raw answer is kept for the detail line. */
     async check(api, language = this.language(), want = {}) {
       const global = this.globalOf(api);
       if (!global) return 'missing';
       const key = this.keyOf(api, language, want);
-      let state = 'unavailable';
-      try { state = aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(aiOptionsFor(api, language, want)) : 'available'); } catch (error) { state = 'unavailable'; }
-      this.states[key] = state;
-      return state;
+      let raw;
+      try { raw = await global.availability(aiOptionsFor(api, language, want)); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, location.protocol === 'file:');
+      this.raws[key] = raw;
+      this.states[key] = state === 'blocked' ? 'unavailable' : state;
+      return this.states[key];
     },
     /** Asks every API once (the tools' menus show what is usable); again after `maxAgeMs`. `then` runs when the answers are in. */
     refresh(then, maxAgeMs = 60000) {
       if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
         const language = this.language();
         this.checking = Promise.all(AI_APIS.map(entry => this.check(entry.id, language, this.wantFor(entry.id, language)))
-          .concat([this.check('prompt', language, { image: true })]))
+          .concat([this.check('prompt', language, { image: true })], language === 'en' ? [] : AI_APIS.map(entry => this.check(entry.id, 'en', this.wantFor(entry.id, 'en')))))   // (English too: a model not there for the language may still be downloaded for English)
           .finally(() => { this.checking = null; this.checkedAt = Date.now(); });
       }
       if (then && this.checking) this.checking.then(() => runSafely('ai refresh', then));
@@ -63788,7 +64240,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const global = this.globalOf(api);
       if (!global) return 'unavailable';
       const { onProgress, signal, monitor, ...asked } = options;
-      try { return aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(asked) : 'available'); } catch (error) { return 'unavailable'; }
+      let raw;
+      try { raw = await global.availability(asked); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, location.protocol === 'file:');
+      return state === 'blocked' ? 'unavailable' : state;
     },
     /** For a caller that builds the API's own options: a session, translator or detector, with `options.onProgress(share)` following a download (it needs the click that started it). */
     async create(api, options = {}) {
@@ -63883,18 +64338,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- The On-device AI window (AI › On-device AI…) ---- */
-    /** The state of one API in words, and its button (Download, when it can be downloaded). */
+    /** The state of one API in words (modelStateView), the browser's own answer in a detail line, and its button: Download, Try to download (no clear
+        answer), Try again, or Download (English) when the model is not there for the language but can be downloaded for English. */
     stateHtml(entry, state, language) {
-      const id = 'ai-' + entry.id;
-      if (downloadWatch.needsRetry(id)) return '<span class="ai-state is-unavailable">' + escapeHtml(downloadWatch.note(id)) + '</span><button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui('download.retry')) + '</button>';   // (stuck or failed: what to try, and Try again)
+      const id = 'ai-' + entry.id, button = (key, lang) => '<button type="button" data-ai-download="' + entry.id + '"' + (lang ? ' data-ai-lang="' + lang + '"' : '') + '>' + escapeHtml(ui(key)) + '</button>';
+      if (downloadWatch.needsRetry(id)) return '<span class="ai-state is-unavailable">' + escapeHtml(downloadWatch.note(id)) + '</span>' + button('download.retry');   // (stuck or failed: what to try, and Try again)
       const share = this.downloads[entry.id];
       if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + internetBadge(aiNetKind('downloading')) + '</span><progress max="1" value="' + share + '"></progress>';
-      const text = {
-        available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
-        unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
-      }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + internetBadge(aiNetKind(state)) + '</span>' +
-        (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
+      if (!state) return '<span class="ai-state is-asking">' + escapeHtml(ui('ai.stateAsking')) + '</span>';
+      const view = modelStateView({ state }), name = LANGUAGE_NAMES[language] || language, browser = this.browser().name || ui('models.theBrowser');
+      const words = state === 'unavailable' ? ui('ai.stateUnavailable', { language: name }) : state === 'available' ? ui('ai.stateReady') : state === 'missing' ? ui('ai.stateMissing') : ui(view.key);
+      const raw = state === 'missing' ? '' : modelSaysText(browser, [{ subject: entry.id === 'translator' ? language + ' \u2192 ' + (language === 'en' ? 'fr' : 'en') : language, raw: this.raws[this.keyOf(entry.id, language, this.wantFor(entry.id, language))] }]);
+      const english = state === 'unavailable' && language !== 'en' ? this.known(entry.id, 'en', this.wantFor(entry.id, 'en')) : '';
+      const other = ['downloadable', 'downloading', 'unknown'].includes(english) ? '<small class="ai-raw">' + escapeHtml(ui('ai.onlyEnglish', { language: name })) + '</small>' + button('ai.downloadEnglish', 'en') : '';
+      return '<span class="ai-state is-' + escapeHtml(state) + '">' + escapeHtml(words) + internetBadge(aiNetKind(state)) + '</span>' +
+        (view.button ? button(view.button === 'try' ? 'models.tryDownload' : 'ai.download') : '') + (raw ? '<small class="ai-raw">' + escapeHtml(raw) + '</small>' : '') + other;
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
     openStatus() {
@@ -63913,16 +64371,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table>' +
         '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
         (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
-        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div></div>';
+        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
+        '<details class="models-fold"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
       const box = grid.querySelector('.ai-box');
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
           const want = this.wantFor(entry.id, language);
-          return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
+          const found = this.globalOf(entry.id);
+          return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(found ? found.name : entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
         }).join('');
       };
       const ask = () => { this.checkedAt = 0; draw(); this.refresh(() => { if (box.isConnected) draw(); }, 0); };
+      const fold = box.querySelector('.models-fold');   // every model by language, with the browser's own answers (16-on-device-models)
+      fold.addEventListener('toggle', () => { if (fold.open) onDeviceModels.show(fold.querySelector('.models-list')); });
       box.addEventListener('change', event => {
         if (!event.target.matches('[data-ai-language]')) return;
         this.chosenLanguage = event.target.value === aiBaseLanguage(editorLanguages.code() || editorLanguages.originalCode()) ? '' : event.target.value;
@@ -63932,13 +64394,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.target.closest('[data-ai-recheck]')) { ask(); return; }
         const button = event.target.closest('[data-ai-download]');
         if (!button) return;
-        const api = button.dataset.aiDownload, language = this.language();
+        const api = button.dataset.aiDownload, language = button.dataset.aiLang || this.language();
         const want = this.wantFor(api, language);
         button.disabled = true;
         this.downloads[api] = 0;
         const watch = downloadWatch.begin('ai-' + api, () => { if (box.isConnected) draw(); });   // (a stall or a failure shows in plain words with Try again)
         this.session(api, language, want, { onProgress: share => { watch.progress(share); if (box.isConnected) draw(); } })   // (the click lets the browser start the download: no await before create())
-          .then(() => { watch.done(); if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
+          .then(() => { watch.done(); this.checkedAt = 0; this.refresh(() => { if (box.isConnected) draw(); }, 0); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
           .catch(error => { if (!watch.current()) return; delete this.downloads[api]; watch.fail(error); if (box.isConnected) draw(); showToast(aiFailedText(error)); });
         draw();
       });
@@ -65980,11 +66442,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderTools() {
       if (!this.box) return;
       const button = this.box.querySelector('[data-trans="machine"]');
-      if (!machineTranslation.has() || !this.target() || !editorLanguages.list().length) { button.hidden = true; return; }
+      if (!machineTranslation.has() || !this.target() || !editorLanguages.list().length) { button.hidden = true; this.renderModel(null); return; }
+      this.renderModel(button);
       if (machineTranslation.job) { button.textContent = ui('editor.aiCancel'); return; }
       const count = editorLanguages.rowList.length ? this.openRows().length : 0;
       button.textContent = ui('editor.transMachine', { count });
       button.title = ui('editor.transMachineTip', { name: editorLanguages.nameOf(this.target()) });
+    },
+    /** The translator's state for the pair next to the button ("Translator nl → fr: Can be downloaded", the browser's own answer as its tip); the browser is asked once per pair. */
+    renderModel(button) {
+      let chip = this.box.querySelector('.trans-model');
+      if (!button) { if (chip) chip.hidden = true; return; }
+      if (!chip) { chip = document.createElement('small'); chip.className = 'trans-model'; button.after(chip); }
+      const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target };
+      const state = onDeviceAI.known('translator', source, want);
+      if (!state) { onDeviceAI.check('translator', source, want).then(() => { if (this.box) this.renderModel(this.box.querySelector('[data-trans="machine"]')); }); }
+      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(modelStateView({ state }).key);
+      chip.hidden = false;
+      chip.textContent = ui('editor.transModel', { pair: source + ' \u2192 ' + target, state: words });
+      chip.title = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
     },
     /** A row's state on screen: the chip, the line's class, Checked, Translate, and the register warning. */
     decorateRow(line, row) {

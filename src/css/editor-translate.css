@@ -26,3 +26,4 @@
 .trans-only select { width: auto; max-width: 22em; }
 /* a machine translation not checked yet, on the canvas only (the class is never saved: restoreFromCanvas takes it away) */
 .editor-canvas .is-machine-translated { text-decoration: underline dotted color-mix(in srgb, var(--color-teal) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: .18em; }
+.trans-model { align-self: center; font-size: var(--fs-xs); color: var(--color-text-muted); }

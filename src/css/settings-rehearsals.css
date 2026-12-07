@@ -115,6 +115,18 @@
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
+.captions-detail { margin-top: 2px; font-size: .82rem; font-family: var(--font-mono); overflow-wrap: anywhere; }
+/* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
+.models-browser { margin: 4px 0 8px; font-size: .85rem; color: var(--color-text-muted); }
+.models-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.models-table th, .models-table td { padding: 4px 6px; text-align: start; vertical-align: top; }
+.models-table tr.is-first > * { border-top: 1px solid var(--color-line); }
+.models-table tbody th small, .models-table td small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: .78rem; }
+.models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
+.models-state.is-no { color: var(--color-text-muted); }
+.models-state.is-unknown, .models-state.is-download { font-weight: 600; }
+.models-buttons { margin-top: 8px; }
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
 .projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }

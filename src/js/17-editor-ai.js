@@ -1,5 +1,5 @@
 //@ Section 17: onDeviceAI, the browser's own AI on this computer (Chrome and Edge built-in AI): the APIs, their state, download with progress, sessions, streaming, the On-device AI window, and aiPreview (a result to accept, try again or cancel).
-//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation)
+//@ uses: editor, editorLanguages, editorCanvas, escapeHtml, ui, showToast, LANGUAGE_NAMES, runSafely, internetBadge, isOffline, downloadWatch, aiBrowserOf, aiBaseLanguage, aiOptionsFor, modelApiOf, modelAnswerState, modelStateView, modelSaysText, onDeviceModels (from 17-editor-core, 17-editor-languages, 18-editor-canvas, 03-helpers, 04-texts, 03c-interface, 04b-languages, 16-caption-translation, 16-model-helpers, 16-on-device-models)
 //@ where: editor-only
   /* ---- On-device AI (Chrome and Edge built-in AI) ----
      The browser's own small language model, on this computer: Prompt API (LanguageModel), Summarizer, Writer, Rewriter,
@@ -21,13 +21,8 @@
   /** The languages offered for the AI tools (the deck's own come first in the window). */
   const AI_LANGUAGES = ['en', 'nl', 'fr'];
 
-  /** A browser's answer to availability() as one of 'available', 'downloadable', 'downloading', 'unavailable' (older names too: readily, after-download, no). */
-  function aiAvailabilityState(value) {
-    const known = { available: 'available', readily: 'available', downloadable: 'downloadable', 'after-download': 'downloadable', downloading: 'downloading' };
-    return known[String(value || '').trim().toLowerCase()] || 'unavailable';
-  }
-  /** True for a state a tool can work with (now, or after a download). */
-  function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
+  /** True for a state a tool can work with (now, after a download, or 'unknown': the browser gave no clear answer, so a try is made and its outcome said). */
+  function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading' || state === 'unknown'; }
   /** The interface text for a browser error the person can act on, by its name ('' for any other error: its own message is shown). */
   function aiErrorKey(error) {
     return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
@@ -46,38 +41,6 @@
     const free = Number(quota) - (Number(used) || 0);
     if (!Number.isFinite(free) || !(free > 0) || !(sampleUnits > 0) || !(sampleLetters > 0)) return fallback;
     return Math.max(200, Math.floor(free * (sampleLetters / sampleUnits) * 0.75));
-  }
-  /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
-  function aiBrowserOf(userAgent) {
-    const text = String(userAgent || '');
-    const mobile = /Mobi|Android|iPhone|iPad/i.test(text);
-    const rules = [['Edge', /Edg(?:e|A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+)[^ ]* (?:Mobile\/\S+ )?Safari/]];
-    for (const [name, pattern] of rules) {
-      const found = pattern.exec(text);
-      if (found) return { name, version: found[1], mobile };
-    }
-    return { name: '', version: '', mobile };
-  }
-  /** 'nl-BE' gives 'nl', '' gives 'en' (the APIs take a base language code). */
-  function aiBaseLanguage(code) { return String(code || '').toLowerCase().split(/[-_]/)[0].replace(/[^a-z]/g, '') || 'en'; }
-  /** The options of create() and availability() of one API (`api`: an id of AI_APIS) for text in `language`. `want`: { type, tone, length, format, context,
-      image (the Prompt API also takes a picture), source and target (Translator), languages (LanguageDetector) }. The instructions are English, so 'en' is an expected context language too. */
-  function aiOptionsFor(api, language, want = {}) {
-    const lang = aiBaseLanguage(language), withEnglish = lang === 'en' ? ['en'] : [lang, 'en'];
-    if (api === 'prompt') {
-      const inputs = [{ type: 'text', languages: withEnglish }];
-      if (want.image) inputs.push({ type: 'image' });
-      return { expectedInputs: inputs, expectedOutputs: [{ type: 'text', languages: [lang] }] };
-    }
-    if (api === 'translator') return { sourceLanguage: aiBaseLanguage(want.source || language), targetLanguage: aiBaseLanguage(want.target || 'en') };
-    if (api === 'detector') return want.languages ? { expectedInputLanguages: want.languages.map(aiBaseLanguage) } : {};
-    if (api === 'proofreader') return { expectedInputLanguages: [lang], includeCorrectionTypes: true, includeCorrectionExplanations: true, correctionExplanationLanguage: lang };
-    const options = { expectedInputLanguages: [lang], expectedContextLanguages: withEnglish, outputLanguage: lang };
-    if (api === 'summarizer') Object.assign(options, { type: want.type || 'key-points', length: want.length || 'medium', format: want.format || 'plain-text' });
-    if (api === 'writer') Object.assign(options, { tone: want.tone || 'neutral', length: want.length || 'short', format: want.format || 'plain-text' });
-    if (api === 'rewriter') Object.assign(options, { tone: want.tone || 'as-is', length: want.length || 'as-is', format: want.format || 'plain-text' });
-    if (want.context) options.sharedContext = want.context;
-    return options;
   }
   /** The text so far after one more streamed chunk: browsers sent the whole text so far at first, later only the new part; both work. */
   function aiJoinChunk(sofar, chunk) {
@@ -119,18 +82,15 @@
 
   const onDeviceAI = {
     states: {},        // api + ' ' + options as JSON -> its state ('missing' when the browser has no such API)
+    raws: {},          // the same key -> the browser's own answer (for the detail line: "Chrome says: unavailable")
     sessions: {},      // the same key -> a created session (kept: Summarizer, Writer, Rewriter, Proofreader, Translator and LanguageDetector carry no history)
     checking: null,    // the running refresh (a promise)
     checkedAt: 0,
     chosenLanguage: '',   // a language picked in the window ('' : the language the canvas shows)
     downloads: {},     // api -> the share downloaded (0 to 1) while a download runs
 
-    /** The API's global (LanguageModel, Summarizer, …) or null. */
-    globalOf(api) {
-      const entry = AI_APIS.find(item => item.id === api);
-      const value = entry && typeof self !== 'undefined' ? self[entry.global] : null;
-      return value && typeof value.create === 'function' ? value : null;
-    },
+    /** The API under whichever name this browser has it (LanguageModel, or the older ai.languageModel, …: modelApiOf): { name, availability, create }, or null. */
+    globalOf(api) { return typeof self !== 'undefined' ? modelApiOf(self, api) : null; },
     /** True when the browser has the API at all (it may still be unavailable on this computer). */
     has(api) { return !!this.globalOf(api); },
     /** True when any of the APIs is there. */
@@ -155,22 +115,25 @@
       const state = this.known(api, language, want);
       return state === '' || aiUsableState(state);
     },
-    /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable' or 'missing'. */
+    /** Asks the browser for the API's state for text in `language` (no download, no click needed): 'available', 'downloadable', 'downloading', 'unavailable',
+        'unknown' (no clear answer, or a throw: Try to download is offered) or 'missing'. The raw answer is kept for the detail line. */
     async check(api, language = this.language(), want = {}) {
       const global = this.globalOf(api);
       if (!global) return 'missing';
       const key = this.keyOf(api, language, want);
-      let state = 'unavailable';
-      try { state = aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(aiOptionsFor(api, language, want)) : 'available'); } catch (error) { state = 'unavailable'; }
-      this.states[key] = state;
-      return state;
+      let raw;
+      try { raw = await global.availability(aiOptionsFor(api, language, want)); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, location.protocol === 'file:');
+      this.raws[key] = raw;
+      this.states[key] = state === 'blocked' ? 'unavailable' : state;
+      return this.states[key];
     },
     /** Asks every API once (the tools' menus show what is usable); again after `maxAgeMs`. `then` runs when the answers are in. */
     refresh(then, maxAgeMs = 60000) {
       if (!this.checking && Date.now() - this.checkedAt > maxAgeMs) {
         const language = this.language();
         this.checking = Promise.all(AI_APIS.map(entry => this.check(entry.id, language, this.wantFor(entry.id, language)))
-          .concat([this.check('prompt', language, { image: true })]))
+          .concat([this.check('prompt', language, { image: true })], language === 'en' ? [] : AI_APIS.map(entry => this.check(entry.id, 'en', this.wantFor(entry.id, 'en')))))   // (English too: a model not there for the language may still be downloaded for English)
           .finally(() => { this.checking = null; this.checkedAt = Date.now(); });
       }
       if (then && this.checking) this.checking.then(() => runSafely('ai refresh', then));
@@ -181,7 +144,10 @@
       const global = this.globalOf(api);
       if (!global) return 'unavailable';
       const { onProgress, signal, monitor, ...asked } = options;
-      try { return aiAvailabilityState(typeof global.availability === 'function' ? await global.availability(asked) : 'available'); } catch (error) { return 'unavailable'; }
+      let raw;
+      try { raw = await global.availability(asked); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, location.protocol === 'file:');
+      return state === 'blocked' ? 'unavailable' : state;
     },
     /** For a caller that builds the API's own options: a session, translator or detector, with `options.onProgress(share)` following a download (it needs the click that started it). */
     async create(api, options = {}) {
@@ -276,18 +242,21 @@
     },
 
     /* ---- The On-device AI window (AI › On-device AI…) ---- */
-    /** The state of one API in words, and its button (Download, when it can be downloaded). */
+    /** The state of one API in words (modelStateView), the browser's own answer in a detail line, and its button: Download, Try to download (no clear
+        answer), Try again, or Download (English) when the model is not there for the language but can be downloaded for English. */
     stateHtml(entry, state, language) {
-      const id = 'ai-' + entry.id;
-      if (downloadWatch.needsRetry(id)) return '<span class="ai-state is-unavailable">' + escapeHtml(downloadWatch.note(id)) + '</span><button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui('download.retry')) + '</button>';   // (stuck or failed: what to try, and Try again)
+      const id = 'ai-' + entry.id, button = (key, lang) => '<button type="button" data-ai-download="' + entry.id + '"' + (lang ? ' data-ai-lang="' + lang + '"' : '') + '>' + escapeHtml(ui(key)) + '</button>';
+      if (downloadWatch.needsRetry(id)) return '<span class="ai-state is-unavailable">' + escapeHtml(downloadWatch.note(id)) + '</span>' + button('download.retry');   // (stuck or failed: what to try, and Try again)
       const share = this.downloads[entry.id];
       if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + internetBadge(aiNetKind('downloading')) + '</span><progress max="1" value="' + share + '"></progress>';
-      const text = {
-        available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
-        unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
-      }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + internetBadge(aiNetKind(state)) + '</span>' +
-        (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
+      if (!state) return '<span class="ai-state is-asking">' + escapeHtml(ui('ai.stateAsking')) + '</span>';
+      const view = modelStateView({ state }), name = LANGUAGE_NAMES[language] || language, browser = this.browser().name || ui('models.theBrowser');
+      const words = state === 'unavailable' ? ui('ai.stateUnavailable', { language: name }) : state === 'available' ? ui('ai.stateReady') : state === 'missing' ? ui('ai.stateMissing') : ui(view.key);
+      const raw = state === 'missing' ? '' : modelSaysText(browser, [{ subject: entry.id === 'translator' ? language + ' \u2192 ' + (language === 'en' ? 'fr' : 'en') : language, raw: this.raws[this.keyOf(entry.id, language, this.wantFor(entry.id, language))] }]);
+      const english = state === 'unavailable' && language !== 'en' ? this.known(entry.id, 'en', this.wantFor(entry.id, 'en')) : '';
+      const other = ['downloadable', 'downloading', 'unknown'].includes(english) ? '<small class="ai-raw">' + escapeHtml(ui('ai.onlyEnglish', { language: name })) + '</small>' + button('ai.downloadEnglish', 'en') : '';
+      return '<span class="ai-state is-' + escapeHtml(state) + '">' + escapeHtml(words) + internetBadge(aiNetKind(state)) + '</span>' +
+        (view.button ? button(view.button === 'try' ? 'models.tryDownload' : 'ai.download') : '') + (raw ? '<small class="ai-raw">' + escapeHtml(raw) + '</small>' : '') + other;
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
     openStatus() {
@@ -306,16 +275,20 @@
         '<table class="ai-table"><thead><tr><th>' + escapeHtml(ui('ai.colApi')) + '</th><th>' + escapeHtml(ui('ai.colUse')) + '</th><th>' + escapeHtml(ui('ai.colState')) + '</th></tr></thead><tbody></tbody></table>' +
         '<p class="editor-note">' + escapeHtml(ui('ai.privacy')) + '</p><p class="editor-note">' + escapeHtml(ui('ai.sizeNote')) + '</p>' +
         (this.any() ? '' : '<p class="editor-note is-warning">' + escapeHtml(ui('ai.noneHere')) + '</p>') +
-        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div></div>';
+        '<div class="editor-buttons"><button type="button" data-ai-recheck>' + escapeHtml(ui('ai.checkAgain')) + '</button></div>' +
+        '<details class="models-fold"><summary>' + escapeHtml(ui('ai.allModels')) + '</summary><div class="models-list"></div></details></div>';
       const box = grid.querySelector('.ai-box');
       const draw = () => {
         const language = this.language();
         box.querySelector('tbody').innerHTML = AI_APIS.map(entry => {
           const want = this.wantFor(entry.id, language);
-          return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
+          const found = this.globalOf(entry.id);
+          return '<tr data-api="' + entry.id + '"><th scope="row">' + escapeHtml(ui(entry.name)) + '<small>' + escapeHtml(found ? found.name : entry.global) + '</small></th><td>' + escapeHtml(ui(entry.use)) + '</td><td>' + this.stateHtml(entry, this.known(entry.id, language, want), language) + '</td></tr>';
         }).join('');
       };
       const ask = () => { this.checkedAt = 0; draw(); this.refresh(() => { if (box.isConnected) draw(); }, 0); };
+      const fold = box.querySelector('.models-fold');   // every model by language, with the browser's own answers (16-on-device-models)
+      fold.addEventListener('toggle', () => { if (fold.open) onDeviceModels.show(fold.querySelector('.models-list')); });
       box.addEventListener('change', event => {
         if (!event.target.matches('[data-ai-language]')) return;
         this.chosenLanguage = event.target.value === aiBaseLanguage(editorLanguages.code() || editorLanguages.originalCode()) ? '' : event.target.value;
@@ -325,13 +298,13 @@
         if (event.target.closest('[data-ai-recheck]')) { ask(); return; }
         const button = event.target.closest('[data-ai-download]');
         if (!button) return;
-        const api = button.dataset.aiDownload, language = this.language();
+        const api = button.dataset.aiDownload, language = button.dataset.aiLang || this.language();
         const want = this.wantFor(api, language);
         button.disabled = true;
         this.downloads[api] = 0;
         const watch = downloadWatch.begin('ai-' + api, () => { if (box.isConnected) draw(); });   // (a stall or a failure shows in plain words with Try again)
         this.session(api, language, want, { onProgress: share => { watch.progress(share); if (box.isConnected) draw(); } })   // (the click lets the browser start the download: no await before create())
-          .then(() => { watch.done(); if (box.isConnected) draw(); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
+          .then(() => { watch.done(); this.checkedAt = 0; this.refresh(() => { if (box.isConnected) draw(); }, 0); showToast(ui('ai.downloaded', { name: ui(AI_APIS.find(entry => entry.id === api).name) })); })
           .catch(error => { if (!watch.current()) return; delete this.downloads[api]; watch.fail(error); if (box.isConnected) draw(); showToast(aiFailedText(error)); });
         draw();
       });

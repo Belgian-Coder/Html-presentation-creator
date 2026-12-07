@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -74,9 +74,15 @@ test('the Needs internet mark: none on this computer, first download, else alway
 });
 
 test('locales to try and the best one', () => {
-  assert.deepEqual(plain(h.captionLocales('nl-BE')), ['nl-BE', 'nl-NL']);
+  assert.deepEqual(plain(h.captionLocales('nl-BE')), ['nl-BE', 'nl-NL', 'nl']);
+  assert.deepEqual(plain(h.captionLocales('nl_be')), ['nl-BE', 'nl-NL', 'nl'], 'written the usual way first');
+  assert.deepEqual(plain(h.captionLocales('FR')), ['fr', 'fr-FR', 'fr-BE', 'fr-CA', 'fr-CH']);
+  assert.deepEqual(plain(h.captionLocales('pt-br')), ['pt-BR', 'pt']);
   assert.deepEqual(plain(h.bestCaptionLocale([{ locale: 'nl-BE', state: 'unavailable' }, { locale: 'nl-NL', state: 'downloadable' }])), { locale: 'nl-NL', state: 'downloadable' });
+  assert.deepEqual(plain(h.bestCaptionLocale([{ locale: 'nl-BE', state: 'unknown' }, { locale: 'nl-NL', state: 'unavailable' }])), { locale: 'nl-BE', state: 'unknown' }, 'no clear answer: still worth a try');
+  assert.equal(h.bestCaptionLocale([{ locale: 'nl-NL', state: 'unknown' }, { locale: 'nl', state: 'downloadable' }]).locale, 'nl');
   assert.equal(h.bestCaptionLocale([{ locale: 'x', state: 'unavailable' }]), null);
+  assert.equal(h.captionStatusKey({ mode: 'off', online: true, local: 'unknown' }), 'captions.state.unknown');
 });
 test('language pairing: nl, fr, en and the deck languages, never the one spoken, at most two', () => {
   assert.deepEqual(plain(h.captionTargetChoices('nl-BE', ['nl', 'de'])), ['fr', 'en', 'de']);

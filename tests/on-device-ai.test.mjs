@@ -1,20 +1,15 @@
-// Unit tests of the on-device AI helpers (17-editor-ai.js): availability words, browser names, create() options, streamed chunks, text in pieces.
+// Unit tests of the on-device AI helpers (17-editor-ai.js, 16-model-helpers.js): availability words, browser names, create() options, streamed chunks, text in pieces.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ai = load(['aiAvailabilityState', 'aiUsableState', 'aiBrowserOf', 'aiBaseLanguage', 'aiOptionsFor', 'aiJoinChunk', 'aiChunks', 'aiShrinkToFit', 'aiLettersThatFit', 'aiNetKind', 'aiErrorKey', 'aiEachPart']);
+const ai = load(['aiUsableState', 'aiBrowserOf', 'aiBaseLanguage', 'aiOptionsFor', 'aiJoinChunk', 'aiChunks', 'aiShrinkToFit', 'aiLettersThatFit', 'aiNetKind', 'aiErrorKey', 'aiEachPart']);
 
-test('aiAvailabilityState: the four words of the spec, the older names, anything else unavailable', () => {
-  for (const word of ['available', 'downloadable', 'downloading', 'unavailable']) assert.equal(ai.aiAvailabilityState(word), word);
-  assert.equal(ai.aiAvailabilityState('readily'), 'available');
-  assert.equal(ai.aiAvailabilityState('after-download'), 'downloadable');
-  assert.equal(ai.aiAvailabilityState('no'), 'unavailable');
-  assert.equal(ai.aiAvailabilityState(undefined), 'unavailable');
-  assert.equal(ai.aiAvailabilityState(' Available '), 'available');
-  assert.equal(ai.aiUsableState('downloading'), true);
+test('aiUsableState: a state a tool can work with, also unknown (a try is made)', () => {
+  for (const state of ['available', 'downloadable', 'downloading', 'unknown']) assert.equal(ai.aiUsableState(state), true, state);
   assert.equal(ai.aiUsableState('unavailable'), false);
   assert.equal(ai.aiUsableState('missing'), false);
+  assert.equal(ai.aiUsableState(''), false);
 });
 
 test('aiBrowserOf: Edge before Chrome, the major version, phones', () => {

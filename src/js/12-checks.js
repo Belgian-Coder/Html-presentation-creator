@@ -483,14 +483,14 @@
         }) : [];
         return [speech].concat(pairs);
       };
-      let missing = parts().filter(part => part.state === 'downloadable');
+      let missing = parts().filter(part => part.state === 'downloadable' || part.state === 'unknown');   // (unknown: the browser gave no clear answer, so the download is tried)
       if (missing.length && !isOffline()) {   // (offline nothing can be downloaded: the result lists what is missing)
         const answer = await this.ask(ui('tech.offlineAsk', { list: missing.map(part => part.name).join(', ') }), [{ label: ui('tech.offlineDownload'), value: 'download' }, { label: ui('tech.offlineLater'), value: 'later' }]);
         if (answer === 'stop' || this.session !== id) return { status: 'skip', detail: '' };
         if (answer === 'download') { this.setResult('captionsOffline', 'run', ui('tech.offlineDownloading')); await Promise.all(missing.map(part => part.get())); await captionTranslation.check(); }
       }
       const all = parts(), ready = all.filter(part => part.state === 'available').map(part => part.name), cannot = all.filter(part => !['available', 'downloadable', 'downloading'].includes(part.state)).map(part => part.name);
-      missing = all.filter(part => ['downloadable', 'downloading'].includes(part.state)).map(part => part.name);
+      missing = all.filter(part => ['downloadable', 'downloading', 'unknown'].includes(part.state)).map(part => part.name);
       const detail = [ready.length ? ui('tech.offlineReady', { list: ready.join(', ') }) : '', missing.length ? ui('tech.offlineMissing', { list: missing.join(', ') }) : '', cannot.length ? ui('tech.offlineCannot', { list: cannot.join(', ') }) : ''].filter(Boolean).join(' ');
       return { status: missing.length ? 'fail' : ready.length ? 'pass' : 'skip', detail };
     },

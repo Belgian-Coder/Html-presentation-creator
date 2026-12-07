@@ -171,9 +171,11 @@ js/16-booth-captions.js
 js/16-lesson-paths.js
 js/16-transcript-captions.js
 js/16-caption-helpers.js
+js/16-model-helpers.js
 js/16-microphone.js
 js/16-live-captions.js
 js/16-caption-translation.js
+js/16-on-device-models.js
 js/16-transcript-helpers.js
 js/16-transcript-keeper.js
 js/16-voice-follow.js

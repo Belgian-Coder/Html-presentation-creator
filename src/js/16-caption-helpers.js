@@ -3,15 +3,16 @@
   /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
   /** The captions' language when none is saved: the entry of `languages` ([{ code }]) with the base of `lang` (the slides' <html lang>), else the first. */
   function captionDefaultLanguage(languages, lang) { return (languages.find(entry => captionBase(entry.code) === captionBase(lang)) || languages[0]).code; }
-  /** The locales to try for on-device recognition of `code`: itself first, then the usual ones of its language (one may be downloadable when the other is not). */
+  /** The locales to try for on-device recognition of `code` (written the usual way, 'nl_be' is 'nl-BE'): itself first (the speaker's region), then
+      the usual ones of its language (one may be downloadable when the other is not), then the base code alone. */
   function captionLocales(code) {
     const SIBLINGS = { nl: ['nl-NL', 'nl-BE'], fr: ['fr-FR', 'fr-BE', 'fr-CA', 'fr-CH'], en: ['en-US', 'en-GB'], de: ['de-DE'], es: ['es-ES'], it: ['it-IT'] };
-    const base = captionBase(code);
-    return [code, ...(SIBLINGS[base] || [base])].filter((value, i, all) => value && all.indexOf(value) === i);
+    const tag = modelLanguageTag(code) || String(code || ''), base = captionBase(tag);
+    return [tag, ...(SIBLINGS[base] || []), base].filter((value, i, all) => value && all.indexOf(value) === i);
   }
-  /** The best of [{ locale, state }] for on-device use: available, then downloading, then downloadable; null when none can be. */
+  /** The best of [{ locale, state }] for on-device use: available, then downloading, then downloadable, then unknown (a try may work); null when none can be. */
   function bestCaptionLocale(results) {
-    const RANK = { available: 3, downloading: 2, downloadable: 1 };
+    const RANK = { available: 4, downloading: 3, downloadable: 2, unknown: 1 };
     return results.filter(item => RANK[item.state]).sort((a, b) => RANK[b.state] - RANK[a.state])[0] || null;
   }
   /** The languages captions may be translated to: nl, fr, en and the deck's languages, without the one spoken. */
@@ -82,7 +83,7 @@
 
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
       state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
-      downloading, unavailable, unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
+      downloading, unavailable, unknown (the browser gave no clear answer: Try to download), unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
       event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick, away } · result · retry (the wait after a failing server is over).
       The answer may also carry `later` (start the recognition again after a short wait: it was stopped while the window was away).
       `retries` counts the server failures in a row (liveCaptions waits longer each time: captionRetryMs; a result sets it back to 0).
@@ -168,7 +169,7 @@
     if (state.mode === 'on-device') return state.online ? 'captions.state.onDevice' : 'captions.state.offline';
     if (state.mode === 'server') return 'captions.state.server';
     if (state.mode === 'none') return 'captions.state.waiting';
-    return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading' }[state.local] || 'captions.state.needsInternet';
+    return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading', unknown: 'captions.state.unknown' }[state.local] || 'captions.state.needsInternet';
   }
   /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
   function captionNetKind(state) {

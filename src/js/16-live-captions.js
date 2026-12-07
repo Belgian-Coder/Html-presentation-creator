@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow, transcriptKeeper, captionLanguageLabel (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper)
+//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow, transcriptKeeper, captionLanguageLabel, speechModelApi, modelAnswerState, modelLanguageTag (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper, 16-model-helpers)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -33,16 +33,22 @@
     }));
   }
 
-  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from) }. */
+  /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from),
+      answers ([{ locale, raw, state }]: what the browser said for each locale, for the detail line) }. Any answer is read (modelAnswerState), old names too (speechModelApi). */
   async function onDeviceLocale(Recognition, language) {
-    const results = [];
+    const api = speechModelApi(Recognition), results = [], answers = [], filePage = location.protocol === 'file:';
     let blocked = false;
+    if (!api) return { best: null, blocked, answers };
     for (const locale of captionLocales(language)) {
-      try { results.push({ locale, state: await Recognition.available({ langs: [locale], processLocally: true }) }); }
-      catch (error) { blocked = blocked || (location.protocol === 'file:' && ['SecurityError', 'NotAllowedError'].includes(error && error.name)); }
-      if (results.length && results[results.length - 1].state === 'available') break;
+      let raw;
+      try { raw = await api.available(locale); } catch (error) { raw = error; }
+      const state = modelAnswerState(raw, filePage);
+      answers.push({ locale, raw, state });
+      if (state === 'blocked') blocked = true;
+      else results.push({ locale, state });
+      if (state === 'available') break;
     }
-    return { best: bestCaptionLocale(results), blocked };
+    return { best: bestCaptionLocale(results), blocked, answers };
   }
 
   const liveCaptions = {
@@ -57,6 +63,7 @@
     heardAt: 0,           // when words were last heard (a pause starts a new line)
     machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
     locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
+    answers: [],          // what the browser said for each locale of the language ([{ locale, raw, state }]: the detail line under the state)
     checkedFor: '',       // the language whose on-device availability is known
     noticed: {},          // messages already shown (once per language)
     watching: false,
@@ -69,8 +76,10 @@
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
     isSupported() { return !!this.Recognition(); },
-    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+). */
-    canRunLocally() { const Recognition = this.Recognition(); return !!Recognition && typeof Recognition.available === 'function' && 'processLocally' in Recognition.prototype; },
+    /** The browser's on-device speech API (new or old names: speechModelApi), or null. */
+    speechApi() { return speechModelApi(this.Recognition()); },
+    /** true when this browser can recognise speech on this computer (Chrome and Edge 139+, or the older availableOnDevice). */
+    canRunLocally() { return !!this.speechApi(); },
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
@@ -93,9 +102,10 @@
     /** Asks the browser whether the language can run on this computer: available (downloaded), downloadable, downloading or unavailable. */
     async checkLocal() {
       const language = this.language();
-      if (!this.canRunLocally()) { this.checkedFor = language; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
-      const { best, blocked } = await onDeviceLocale(this.Recognition(), language);
-      this.locale = best ? best.locale : language;
+      if (!this.canRunLocally()) { this.checkedFor = language; this.answers = []; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
+      const { best, blocked, answers } = await onDeviceLocale(this.Recognition(), language);
+      this.answers = answers;
+      this.locale = best ? best.locale : modelLanguageTag(language) || language;
       this.checkedFor = language;
       this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
       return this.machine.local;
@@ -103,17 +113,17 @@
     /** Downloads the language for use on this computer: call it from a click (the browser asks for one), install() starts before anything is awaited.
         A download that gives no answer for CONFIG.captions.stallMs is said to be stuck (downloadWatch), and Download can be pressed again. */
     async install() {
-      const Recognition = this.Recognition();
-      if (!this.canRunLocally() || typeof Recognition.install !== 'function' || stopWhenOffline()) return false;
+      const api = this.speechApi();
+      if (!api || stopWhenOffline()) return false;
       const watch = downloadWatch.begin('speech', () => captionControls.render());
       let done = false, failure = null;
-      const asked = (() => { try { return Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
+      const asked = (() => { try { return api.install(this.locale || modelLanguageTag(this.language()) || this.language()); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
       this.feed({ type: 'local', local: 'downloading' });
       try { done = await asked; } catch (error) { failure = error; }
       if (!watch.current()) return false;   // (Download pressed again meanwhile: that try decides)
       await this.checkLocal();
-      if (done && this.machine.local === 'available') { watch.done(); return true; }
-      watch.fail(failure || new Error('download'));
+      if (done !== false && this.machine.local === 'available') { watch.done(); return true; }   // (an old browser answers undefined: the new state decides)
+      watch.fail(failure || new Error(done === false ? ui('models.refused') : 'download'));
       if (this.machine.local === 'downloading') this.feed({ type: 'local', local: 'downloadable' });   // (the browser still says downloading: Download may be pressed again)
       showToast(ui('download.failedToast', { name: this.languageName() }));
       return false;
@@ -226,7 +236,8 @@
       const recognition = this.recognition = new Recognition();
       const local = this.machine.mode === 'on-device';
       recognition.lang = local ? this.locale || this.language() : this.language();
-      if ('processLocally' in recognition) recognition.processLocally = local;
+      const api = this.speechApi();
+      if (api) api.setLocal(recognition, local);
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = event => {
