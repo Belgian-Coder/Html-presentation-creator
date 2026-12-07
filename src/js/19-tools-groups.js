@@ -352,25 +352,14 @@
       const input = row.querySelector('input[data-tool-field]');
       const label = row.querySelector('.anim-action');
       let value = kind === 'order' ? order : start;
-      // the other bars on the same timeline (between the same headings): their starts and ends pull this one's start
-      const marks = [];
-      const collect = other => {
-        const otherTrack = other.matches && other.matches('.anim-row') && other !== row && other.querySelector('.anim-track');
-        if (!otherTrack) return;
-        const from = Number(otherTrack.dataset.from) || 0, length = otherTrack.dataset.length === '' ? null : Number(otherTrack.dataset.length) || 0;   // its real timing (a short bar is drawn wider)
-        const name = (other.querySelector('.anim-label') || {}).textContent || '';
-        marks.push({ at: from, text: ui('editor.snapStartOf', { label: name }) });
-        if (length !== null) marks.push({ at: from + length, text: ui('editor.snapEndOf', { label: name }) });   // (a loop has no end)
-      };
-      for (let other = row.previousElementSibling; other && !other.matches('h4'); other = other.previousElementSibling) collect(other);
-      for (let other = row.nextElementSibling; other && !other.matches('h4'); other = other.nextElementSibling) collect(other);
+      const marks = this.timelineMarks(row);
       const reach = Math.min(CONFIG.editor.barPullPx / width * total, CONFIG.editor.barPullMs);   // a few px on the track, never far in time (a narrow track)
       let snappedTo = '';
       row.classList.add('is-dragging');
       try { bar.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
       const onMove = moveEvent => {
         const ms = (moveEvent.clientX - x) / width * total;
-        const near = kind === 'delay' && !moveEvent.altKey ? marks.filter(mark => Math.abs(mark.at - (start + ms)) < reach).sort((a, b) => Math.abs(a.at - start - ms) - Math.abs(b.at - start - ms))[0] : null;   // Alt: no pull
+        const near = kind === 'delay' && !moveEvent.altKey ? this.nearestMark(marks, start + ms, reach) : null;   // Alt: no pull
         snappedTo = near ? near.text : '';
         value = kind === 'order' ? clamp(Math.round(order + ms / stagger), 0, 40) : near ? clamp(near.at, 0, 20000) : clamp(Math.round((start + ms) / 50) * 50, 0, 20000);
         const moved = kind === 'order' ? (value - order) * stagger : value - start;
@@ -386,21 +375,44 @@
         row.classList.remove('is-dragging', 'is-snapped');
         // cancelled (e.g. a touch that became a scroll), or nothing changed: the panel shows the old timing again
         if (upEvent.type === 'pointercancel' || !bar.isConnected || value === (kind === 'order' ? order : start)) { editor.renderPanel(); return; }
-        if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
-        const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
-        if (!element) { editor.renderPanel(); return; }
-        if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }
-        const definitions = editor.animations();
-        const definition = definitions[element.getAttribute('data-animation')];
-        if (!definition) { editor.renderPanel(); return; }
-        editor.record();
-        definition.delay = value;
-        editor.saveAnimations(definitions);
-        editor.changed(editor.selected);
-        editor.renderPanel();
+        this.writeBarDrag(track, kind, value);
       };
       bar.addEventListener('pointermove', onMove);
       bar.addEventListener('pointerup', onUp);
       bar.addEventListener('pointercancel', onUp);
+    },
+    /** The other bars on the same timeline (between the same headings) as `row`: their starts and ends, which pull a dragged start ([{ at, text }]). */
+    timelineMarks(row) {
+      const marks = [];
+      const collect = other => {
+        const otherTrack = other.matches && other.matches('.anim-row') && other !== row && other.querySelector('.anim-track');
+        if (!otherTrack) return;
+        const from = Number(otherTrack.dataset.from) || 0, length = otherTrack.dataset.length === '' ? null : Number(otherTrack.dataset.length) || 0;   // its real timing (a short bar is drawn wider)
+        const name = (other.querySelector('.anim-label') || {}).textContent || '';
+        marks.push({ at: from, text: ui('editor.snapStartOf', { label: name }) });
+        if (length !== null) marks.push({ at: from + length, text: ui('editor.snapEndOf', { label: name }) });   // (a loop has no end)
+      };
+      for (let other = row.previousElementSibling; other && !other.matches('h4'); other = other.previousElementSibling) collect(other);
+      for (let other = row.nextElementSibling; other && !other.matches('h4'); other = other.nextElementSibling) collect(other);
+      return marks;
+    },
+    /** The mark nearest to `at` (ms) within `reach`, or undefined. */
+    nearestMark(marks, at, reach) {
+      return marks.filter(mark => Math.abs(mark.at - at) < reach).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+    },
+    /** A bar dragged in the timeline: its new click order (--order) or delay (the animation's definition) is written, one undo step. */
+    writeBarDrag(track, kind, value) {
+      if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
+      const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
+      if (!element) { editor.renderPanel(); return; }
+      if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }
+      const definitions = editor.animations();
+      const definition = definitions[element.getAttribute('data-animation')];
+      if (!definition) { editor.renderPanel(); return; }
+      editor.record();
+      definition.delay = value;
+      editor.saveAnimations(definitions);
+      editor.changed(editor.selected);
+      editor.renderPanel();
     },
 

@@ -45,13 +45,7 @@
       if (this.stopBodyDrag) this.stopBodyDrag();   // a new press: an earlier one that never got its pointerup waits no longer
       this.touchFresh = false;   // (a finger on an element that was not selected: it selects, it does not move; 20f)
       if (!this.scene) return;
-      // a panel field you typed in, then clicked the slide: leave it now, so its change goes to the element it belongs to
-      // (later, the new selection would already be there: the value, or a shared animation's timing, would land on the wrong one)
-      const field = document.activeElement;
-      if (field && field.closest('.editor-panel-body') && field.matches('input:not([type="checkbox"]), textarea')) {
-        field.blur();
-        if (!event.target.isConnected) return;   // that change redrew the slide: click again
-      }
+      if (this.leavePanelField(event)) return;   // that change redrew the slide: click again
       if (editorTools.playStep >= 0 && this.stageElement.contains(event.target) && !editorMotion.recording) { editorTools.stopPlaying(); return; }   // a click on the playing slide stops it (in Record it stays, to move things)
       const handle = event.target.closest('.editor-move, .editor-handle, .editor-rotate');
       if (handle && this.selected) {
@@ -60,28 +54,65 @@
         return;
       }
       if (this.selected && event.button === 0 && editorMotion.nearPath(event)) { event.preventDefault(); return; }   // on its motion path: it stays selected (a double-click adds a keyframe there, section 20b)
-      if (!this.scene.contains(event.target)) {
-        const logo = event.target.closest('.logo');
-        if (logo && logo.parentElement === this.stageElement) { editorLayers.openLogoSettings(); return; }   // the logo: its settings (Presentation tab; not the one of a transition preview)
-        const area = event.target.matches('.editor-canvas-scroll') ? event.target : null;
-        if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
-        if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
-          if (!event.shiftKey) this.selectElement(null);
-          if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
-        }
-        return;
-      }
+      if (!this.scene.contains(event.target)) { this.pressBesideSlide(event); return; }
       // an element sent "To the back" lies under the slide's content: a click on it (not on a text) still selects it
       const behindAt = () => document.elementsFromPoint(event.clientX, event.clientY).map(node => node.closest && node.closest('.is-free'))
         .find(node => node && this.scene.contains(node) && parseInt(getComputedStyle(node).zIndex, 10) < 0);
-      if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) {   // an empty spot: a drag draws a box that selects (a click: as before)
-        event.preventDefault();   // no text cursor, no words selected on the way
-        const active = document.activeElement;
-        if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
-        this.armMarquee(event);
-        if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers)
-        return;   // (Shift: adds to the selection; the empty spot itself is not one)
+      if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) { this.pressEmptySpot(event); return; }
+      const { block, part, holder, typingHere } = this.pressedBlock(event, behindAt);
+      const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
+      if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
+      if (holder && holder === this.selected && block === part) {
+        if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
       }
+      this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
+      if (block !== this.selected) this.selectElement(block);
+      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
+        event.preventDefault();
+        this.blurTypingIn(this.scene);
+      }
+      // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
+      if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
+      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
+      else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** A panel field typed in, then a press on the slide: the field is left now, so its change goes to its own element. True when that redrew the slide. */
+    leavePanelField(event) {
+      // (later, the new selection would already be there: the value, or a shared animation's timing, would land on the wrong one)
+      const field = document.activeElement;
+      if (!field || !field.closest('.editor-panel-body') || !field.matches('input:not([type="checkbox"]), textarea')) return false;
+      field.blur();
+      return !event.target.isConnected;
+    },
+    /** A press beside the slide: the logo opens its settings, the space around the slide clears the selection and draws a box that selects. */
+    pressBesideSlide(event) {
+      const logo = event.target.closest('.logo');
+      if (logo && logo.parentElement === this.stageElement) { editorLayers.openLogoSettings(); return; }   // the logo: its settings (Presentation tab; not the one of a transition preview)
+      const area = event.target.matches('.editor-canvas-scroll') ? event.target : null;
+      if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
+      if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
+        if (!event.shiftKey) this.selectElement(null);
+        if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
+      }
+    },
+    /** A press on an empty spot of the slide: typing stops, a drag draws a box that selects, a click (without Shift) selects nothing. */
+    pressEmptySpot(event) {
+      event.preventDefault();   // no text cursor, no words selected on the way
+      const active = document.activeElement;
+      if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
+      this.armMarquee(event);
+      if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers; Shift adds to the selection)
+    },
+    /** True when `node` is a text or holds one. */
+    hasText(node) { return node.isContentEditable || !!node.querySelector('[contenteditable="true"]'); },
+    /** Stops typing in a text inside `container` (the cursor leaves it). */
+    blurTypingIn(container) {
+      const active = document.activeElement;
+      if (active && active.isContentEditable && container.contains(active)) active.blur();
+    },
+    /** What a press on the slide takes, one level per click: an element behind the content, the free element a part belongs to, a picture's frame,
+        the group around it, the item (card, step) around a text. Returns { block, part (the pressed block itself), holder (its free element), typingHere }. */
+    pressedBlock(event, behindAt) {
       let block = this.blockOf(event.target);
       const typingHere = document.activeElement && document.activeElement.isContentEditable && document.activeElement.contains(event.target);
       if (!block || !block.isContentEditable) {
@@ -90,17 +121,15 @@
       }
       // a part of a freely placed element that is no text (the image in its frame) stands for that element, so a drag moves it;
       // once the element is selected, a click (without moving) reaches the part
-      const isText = node => node.isContentEditable || !!node.querySelector('[contenteditable="true"]');
       // (a shape's text counts as a part too: the first press takes the shape, a click on the selected shape types in it)
-      const holder = block && !this.isFree(block) && (!isText(block) || block.matches('.shape > .shape-text')) && block.parentElement ? block.parentElement.closest('.is-free') : null;
-      const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
+      const holder = block && !this.isFree(block) && (!this.hasText(block) || block.matches('.shape > .shape-text')) && block.parentElement ? block.parentElement.closest('.is-free') : null;
       const part = block;
       const inShapeText = part && part.matches('.shape > .shape-text');
       if (holder && this.scene.contains(holder) && (event.shiftKey || holder !== this.selected) && !(inShapeText && typingHere)) {   // (typing in a shape's text: a click stays in it)
         block = holder;
         if (inShapeText && !event.shiftKey) {   // the press takes the shape: no cursor in its text yet (keys then move or delete the shape)
           event.preventDefault();
-          if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+          this.blurTypingIn(this.scene);
         }
       }
       const frame = block && block.matches('img, video') && block.parentElement.matches('.image-frame, .video-frame') ? block.parentElement : null;
@@ -112,29 +141,16 @@
       if (outside && !typingHere) {
         block = outside;
         event.preventDefault();   // the press takes the group: no cursor in a text of it (keys move or ungroup the group)
-        if (document.activeElement && document.activeElement.isContentEditable && outside.contains(document.activeElement)) document.activeElement.blur();
+        this.blurTypingIn(outside);
       }
       // a text in an item with several texts (a card, a step): the first click takes the item (its bar, Animate), the next one types in the text
       const item = block === part && block && block.isContentEditable && !typingHere && !event.shiftKey && event.button === 0 ? this.itemOf(block) : null;
       if (item && !(this.selected && item.contains(this.selected))) {
         block = item;
         event.preventDefault();
-        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+        this.blurTypingIn(this.scene);
       }
-      if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
-      if (holder && holder === this.selected && block === part) {
-        if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
-      }
-      this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
-      if (block !== this.selected) this.selectElement(block);
-      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
-        event.preventDefault();
-        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
-      }
-      // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
-      if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
-      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
-      else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+      return { block, part, holder, typingHere };
     },
     /** The item a text belongs to: a card, step or list line that holds several texts and has siblings like it (null for a lone text, a table cell or a slide column). */
     itemOf(text) {

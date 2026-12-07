@@ -105,39 +105,27 @@
       const input = picker.querySelector('[data-icon-search]'), scroller = picker.querySelector('.icon-results:not(.is-online)'), spacer = scroller.querySelector('.icon-spacer');
       const count = picker.querySelector('.icon-count'), recent = picker.querySelector('.icon-recent');
       const recentNames = this.recent.filter(name => this.library[name]).slice(0, 10);
-      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + recentNames.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
-      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+      this.fillRecent(recent, recentNames);
       let list = this.names, columns = 0, first = -1, last = -1, queued = false, words = [], rove = 0;
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
         if (!width || !list.length) return;   // (the tab is hidden: drawn when it is shown; nothing found: the empty-state text stays)
-        const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(list.length / wide);
-        const from = Math.max(0, Math.floor(scroller.scrollTop / this.CELL_HEIGHT) - 1) * wide;
-        const to = Math.min(list.length, Math.ceil((scroller.scrollTop + scroller.clientHeight) / this.CELL_HEIGHT + 1) * wide);
+        const { wide, cell, rows, from, to } = this.iconWindow(width, scroller.scrollTop, scroller.clientHeight, list.length);
         if (wide === columns && from === first && to === last) return;
         columns = wide; first = from; last = to;
         spacer.style.height = rows * this.CELL_HEIGHT + 'px';
         const focused = spacer.contains(document.activeElement) ? document.activeElement.dataset.iconIndex : null;   // (kept when the cells are drawn again)
-        let html = '';
-        for (let index = from; index < to; index++) {
-          const name = list[index];
-          html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
-            this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
-        }
-        spacer.innerHTML = html;
-        if (focused !== null) { const again = spacer.querySelector('[data-icon-index="' + focused + '"]'); if (again) again.focus({ preventScroll: true }); }
+        spacer.innerHTML = this.iconCellsHtml(list, { wide, cell, from, to }, rove, words);
+        if (focused !== null) this.focusIconCell(spacer, focused);
       };
       // (the keyboard: the arrows move over the grid, whatever is drawn; Up from the first row goes back to the search box)
       const goTo = index => {
         rove = clamp(index, 0, list.length - 1);
-        const top = Math.floor(rove / columns) * this.CELL_HEIGHT;
-        if (top < scroller.scrollTop) scroller.scrollTop = top;
-        else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+        this.scrollToIconRow(scroller, Math.floor(rove / columns));
         first = last = -1;
         draw();
-        const cell = spacer.querySelector('[data-icon-index="' + rove + '"]');
-        if (cell) cell.focus({ preventScroll: true });
+        this.focusIconCell(spacer, rove);
       };
       const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
       const refresh = () => {
@@ -172,6 +160,39 @@
         if (cell) this.chooseBuiltin(list[Number(cell.dataset.iconIndex)]);
       });
       refresh();
+    },
+    /** The Recent row: its label and a chip per icon name; a chip inserts its icon. */
+    fillRecent(recent, names) {
+      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + names.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
+      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+    },
+    /** The buttons of the icons `from` to `to` of `list`, placed in a grid of `wide` columns of `cell` px; only `rove` is reached by Tab. */
+    iconCellsHtml(list, { wide, cell, from, to }, rove, words) {
+      let html = '';
+      for (let index = from; index < to; index++) {
+        const name = list[index];
+        html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
+          this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
+      }
+      return html;
+    },
+    /** Scrolls the icon grid just enough to show grid row `row`. */
+    scrollToIconRow(scroller, row) {
+      const top = row * this.CELL_HEIGHT;
+      if (top < scroller.scrollTop) scroller.scrollTop = top;
+      else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+    },
+    /** Puts the keyboard on icon number `index` of the grid, when it is drawn. */
+    focusIconCell(spacer, index) {
+      const cell = spacer.querySelector('[data-icon-index="' + index + '"]');
+      if (cell) cell.focus({ preventScroll: true });
+    },
+    /** The part of the icon grid to draw for a scroll place: { wide (columns), cell (its width), rows, from, to (the icons in view, a row more on each side) }. */
+    iconWindow(width, scrollTop, height, total) {
+      const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(total / wide);
+      const from = Math.max(0, Math.floor(scrollTop / this.CELL_HEIGHT) - 1) * wide;
+      const to = Math.min(total, Math.ceil((scrollTop + height) / this.CELL_HEIGHT + 1) * wide);
+      return { wide, cell, rows, from, to };
     },
     /** A built-in icon was clicked. */
     chooseBuiltin(name) {

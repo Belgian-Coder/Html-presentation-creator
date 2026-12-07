@@ -5,7 +5,18 @@
   Object.assign(editorGrid, {
     /** The events of the window, once: typing, keys, paste, copy, ranges, buttons, drop of a file. */
     listen(state) {
-      const { box, spec } = state;
+      this.listenTyping(state);
+      if (state.spec.notes) this.noteEvents(state);
+      this.listenRanges(state);
+      this.listenClipboard(state);
+      state.box.addEventListener('click', event => {
+        const act = event.target.closest('[data-grid-act]');
+        if (act) this.gridButton(state, act);
+      });
+    },
+    /** Typing in a cell, the unit and the highlight ticks: one undo step per cell typed, a typed number read like a pasted one. */
+    listenTyping(state) {
+      const { box } = state;
       box.addEventListener('input', event => {
         const input = event.target;
         if (!input.matches('[data-c]')) return;
@@ -34,7 +45,10 @@
         }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
-      if (spec.notes) this.noteEvents(state);
+    },
+    /** The cell with the keyboard, ranges picked by Shift+click or a drag, the keys and the fill handle. */
+    listenRanges(state) {
+      const { box } = state;
       box.addEventListener('focusin', event => {
         const input = event.target.closest('[data-r][data-c]');
         if (!input) return;
@@ -54,6 +68,10 @@
       });
       box.addEventListener('keydown', event => this.onWindowKey(state, event));
       box.addEventListener('pointerdown', event => { if (event.target.closest('.grid-fill')) this.dragFill(state, event); });
+    },
+    /** Copy and paste of a range, and a file dropped on the window. */
+    listenClipboard(state) {
+      const { box } = state;
       box.addEventListener('copy', event => {
         if (!state.sel) return;
         const rows = this.range(state).map(row => row.map(cell => cell.text));
@@ -79,25 +97,24 @@
         event.preventDefault();
         this.importFile(state, file);
       });
-      box.addEventListener('click', event => {
-        const act = event.target.closest('[data-grid-act]');
-        if (!act) return;
-        const at = Number(act.dataset.r), column = Number(act.dataset.c), what = act.dataset.gridAct;
-        if (what === 'add') this.addRow(state, true);
-        else if (what === 'add-series') this.changeSeries(state, 1);
-        else if (what === 'remove-series') this.changeSeries(state, -1);
-        else if (what === 'delete') this.removeRow(state, at);
-        else if (what === 'up' || what === 'down') this.moveRow(state, at, what === 'up' ? -1 : 1);
-        else if (what === 'col-left' || what === 'col-right') this.moveColumn(state, column, what === 'col-left' ? -1 : 1);
-        else if (what === 'col-delete') this.removeColumn(state, column);
-        else if (what === 'import') state.file.click();
-        else if (what === 'export') this.exportFile(state);
-        else if (what === 'copy-all') this.copyAll(state);
-        else if (what === 'clear') this.clear(state);
-        else if (what === 'paste') this.pasteButton(state);
-        else if (what === 'sort') this.sortMenu(state, column, act);
-        else if (what === 'total') this.switchTotal(state);
-      });
+    },
+    /** A button of the window (data-grid-act): rows, series, columns, file, clipboard, sort and total. */
+    gridButton(state, act) {
+      const at = Number(act.dataset.r), column = Number(act.dataset.c), what = act.dataset.gridAct;
+      if (what === 'add') this.addRow(state, true);
+      else if (what === 'add-series') this.changeSeries(state, 1);
+      else if (what === 'remove-series') this.changeSeries(state, -1);
+      else if (what === 'delete') this.removeRow(state, at);
+      else if (what === 'up' || what === 'down') this.moveRow(state, at, what === 'up' ? -1 : 1);
+      else if (what === 'col-left' || what === 'col-right') this.moveColumn(state, column, what === 'col-left' ? -1 : 1);
+      else if (what === 'col-delete') this.removeColumn(state, column);
+      else if (what === 'import') state.file.click();
+      else if (what === 'export') this.exportFile(state);
+      else if (what === 'copy-all') this.copyAll(state);
+      else if (what === 'clear') this.clear(state);
+      else if (what === 'paste') this.pasteButton(state);
+      else if (what === 'sort') this.sortMenu(state, column, act);
+      else if (what === 'total') this.switchTotal(state);
     },
     /** Keys of the window: Ctrl+Z stays in the cell, Ctrl+Enter closes, Esc first takes back the typing in a cell, Alt+arrows move a row or series, Shift+arrows pick a range,
         Shift+Space a row, Ctrl+Space a column, Space on a picked row switches its highlight, Ctrl+− deletes and Ctrl+Shift+= inserts a row (a series when a column is picked),

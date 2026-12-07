@@ -1,5 +1,5 @@
 //@ Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders).
-//@ inside: const editorCanvas = { ... } (from 18-canvas-select-2)
+//@ inside: const editorCanvas = { ... } (from 18-canvas-drag)
 //@ uses: editor, deck, CONFIG, ui, showToast, editorLayers, agenda, emptyState, editorTools, editorEffects, editorBlocks, editorTables, aiWriting, escapeHtml, uiIcon (from 17-editor-core, 02-state, 01-config, 04-texts, 03c-interface, 20-editor-extras, 07-components-media, 20-editor-gallery, 19-tools-animations-2, 18-canvas-effects, 19c-blocks, 19c-tables, 17-editor-ai-writing, 03-helpers, 03b-icons)
 //@ where: editor-only
     /* ---- Your own guides (data-editor-guides="x640 y360" on the deck, in slide px; on every slide; the editor's only) ---- */

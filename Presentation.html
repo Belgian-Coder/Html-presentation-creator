@@ -63303,38 +63303,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (text.length > 2000) showToast(ui('editor.pasteCut'));   // (as for a slide: the first 2,000 characters)
         document.execCommand('insertText', false, text.slice(0, 2000));
       });
-      canvas.addEventListener('keydown', event => {   // Enter finishes the text; Shift+Enter makes a new line
-        if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
-        if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
-        if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
-        if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
-        if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) {   // (Backspace in an empty point: it goes, the cursor is at the end of the point above)
-          event.preventDefault();
-          const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
-          event.target.blur();
-          if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
-          const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
-          const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
-          if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
-          return;
-        }
-        if (event.key === 'Enter' && !event.shiftKey) {
-          event.preventDefault();
-          const point = event.target.closest('li'), text = event.target;
-          event.target.blur();
-          if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
-          if (!point.textContent.trim()) { this.removePoint(point); return; }   // (Enter on an empty point ends the list, as in any writing app)
-          this.newPointAfter(point, text.tagName);   // (a list: Enter makes the next point)
-          return;
-        }
-        const key = event.key.toLowerCase();
-        if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
-          event.preventDefault();
-          if (key === 'b') this.formatSelection('b');
-          if (key === 'i') this.formatSelection('i');
-          if (key === 'u') this.formatSelection('u');
-        }
-      });
+      canvas.addEventListener('keydown', event => this.onTypingKey(event));
       // the format buttons must not take the text selection away when they are pressed
       editorElement.querySelector('.editor-panel-body').addEventListener('mousedown', event => {
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
@@ -63349,6 +63318,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
         if (event.target.matches('[data-keyframe]') && event.target.dataset.key !== 'at') this.onPanelChange(event);
       });
+    },
+    /** A key in a text of the slide: Enter finishes the text (or makes the next point), Shift+Enter a new line, Tab and Backspace act on points, Ctrl+B/I/U format. */
+    onTypingKey(event) {
+      if (!event.target.isContentEditable || event.isComposing || event.keyCode === 229) return;   // typing with an input method: leave it alone
+      if (editorGrid.onTableKey(event)) return;   // (a table cell: Enter and the arrows go to the next cell)
+      if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey && this.indentPoint(event)) return;   // (a point of a list: Tab makes it a sub-point, Shift+Tab takes it out)
+      if (event.key === 'Tab' && !event.target.closest('table.data-table') && editorTools.onKey(event)) return;   // (Tab in a slide text: on to the next element)
+      if (event.key === 'Backspace' && event.target.closest('li') && !event.target.closest('li').textContent.trim() && !event.target.closest('table') && !event.target.closest('li').querySelector('li')) { this.removeEmptyPoint(event); return; }
+      if (event.key === 'Enter' && !event.shiftKey) { this.enterInText(event); return; }
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ['b', 'i', 'u'].includes(key)) {   // the browser's own formatting would add tags the editor does not know
+        event.preventDefault();
+        this.formatSelection(key);
+      }
+    },
+    /** Backspace in an empty point: it goes, and the cursor is at the end of the point above. */
+    removeEmptyPoint(event) {
+      event.preventDefault();
+      const point = event.target.closest('li'), hadAbove = !!point.previousElementSibling;
+      event.target.blur();
+      if (point.isConnected) this.removePoint(point);   // (a fresh point already went when the focus left)
+      const above = hadAbove && this.selected;   // (the point above, selected by removePoint; the slide was drawn again)
+      const text = above && above.matches('li') && (above.matches('[contenteditable="true"]') ? above : above.querySelector('[contenteditable="true"]'));
+      if (text) { text.focus(); document.getSelection().selectAllChildren(text); document.getSelection().collapseToEnd(); }
+    },
+    /** Enter in a text: the typing ends; in a point of a list the next point is made (on an empty point the list ends, as in any writing app). */
+    enterInText(event) {
+      event.preventDefault();
+      const point = event.target.closest('li'), text = event.target;
+      event.target.blur();
+      if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
+      if (!point.textContent.trim()) { this.removePoint(point); return; }
+      this.newPointAfter(point, text.tagName);
     },
 
     /* ---- Showing the slide ---- */
@@ -63867,13 +63869,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.stopBodyDrag) this.stopBodyDrag();   // a new press: an earlier one that never got its pointerup waits no longer
       this.touchFresh = false;   // (a finger on an element that was not selected: it selects, it does not move; 20f)
       if (!this.scene) return;
-      // a panel field you typed in, then clicked the slide: leave it now, so its change goes to the element it belongs to
-      // (later, the new selection would already be there: the value, or a shared animation's timing, would land on the wrong one)
-      const field = document.activeElement;
-      if (field && field.closest('.editor-panel-body') && field.matches('input:not([type="checkbox"]), textarea')) {
-        field.blur();
-        if (!event.target.isConnected) return;   // that change redrew the slide: click again
-      }
+      if (this.leavePanelField(event)) return;   // that change redrew the slide: click again
       if (editorTools.playStep >= 0 && this.stageElement.contains(event.target) && !editorMotion.recording) { editorTools.stopPlaying(); return; }   // a click on the playing slide stops it (in Record it stays, to move things)
       const handle = event.target.closest('.editor-move, .editor-handle, .editor-rotate');
       if (handle && this.selected) {
@@ -63882,28 +63878,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       if (this.selected && event.button === 0 && editorMotion.nearPath(event)) { event.preventDefault(); return; }   // on its motion path: it stays selected (a double-click adds a keyframe there, section 20b)
-      if (!this.scene.contains(event.target)) {
-        const logo = event.target.closest('.logo');
-        if (logo && logo.parentElement === this.stageElement) { editorLayers.openLogoSettings(); return; }   // the logo: its settings (Presentation tab; not the one of a transition preview)
-        const area = event.target.matches('.editor-canvas-scroll') ? event.target : null;
-        if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
-        if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
-          if (!event.shiftKey) this.selectElement(null);
-          if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
-        }
-        return;
-      }
+      if (!this.scene.contains(event.target)) { this.pressBesideSlide(event); return; }
       // an element sent "To the back" lies under the slide's content: a click on it (not on a text) still selects it
       const behindAt = () => document.elementsFromPoint(event.clientX, event.clientY).map(node => node.closest && node.closest('.is-free'))
         .find(node => node && this.scene.contains(node) && parseInt(getComputedStyle(node).zIndex, 10) < 0);
-      if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) {   // an empty spot: a drag draws a box that selects (a click: as before)
-        event.preventDefault();   // no text cursor, no words selected on the way
-        const active = document.activeElement;
-        if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
-        this.armMarquee(event);
-        if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers)
-        return;   // (Shift: adds to the selection; the empty spot itself is not one)
+      if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) { this.pressEmptySpot(event); return; }
+      const { block, part, holder, typingHere } = this.pressedBlock(event, behindAt);
+      const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
+      if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
+      if (holder && holder === this.selected && block === part) {
+        if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
       }
+      this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
+      if (block !== this.selected) this.selectElement(block);
+      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
+        event.preventDefault();
+        this.blurTypingIn(this.scene);
+      }
+      // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
+      if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
+      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
+      else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** A panel field typed in, then a press on the slide: the field is left now, so its change goes to its own element. True when that redrew the slide. */
+    leavePanelField(event) {
+      // (later, the new selection would already be there: the value, or a shared animation's timing, would land on the wrong one)
+      const field = document.activeElement;
+      if (!field || !field.closest('.editor-panel-body') || !field.matches('input:not([type="checkbox"]), textarea')) return false;
+      field.blur();
+      return !event.target.isConnected;
+    },
+    /** A press beside the slide: the logo opens its settings, the space around the slide clears the selection and draws a box that selects. */
+    pressBesideSlide(event) {
+      const logo = event.target.closest('.logo');
+      if (logo && logo.parentElement === this.stageElement) { editorLayers.openLogoSettings(); return; }   // the logo: its settings (Presentation tab; not the one of a transition preview)
+      const area = event.target.matches('.editor-canvas-scroll') ? event.target : null;
+      if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
+      if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
+        if (!event.shiftKey) this.selectElement(null);
+        if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
+      }
+    },
+    /** A press on an empty spot of the slide: typing stops, a drag draws a box that selects, a click (without Shift) selects nothing. */
+    pressEmptySpot(event) {
+      event.preventDefault();   // no text cursor, no words selected on the way
+      const active = document.activeElement;
+      if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }
+      this.armMarquee(event);
+      if (!event.shiftKey) this.selectElement(null);   // (a click on empty space: nothing chosen; the slide's box is reached by Alt+↑, Tab or Layers; Shift adds to the selection)
+    },
+    /** True when `node` is a text or holds one. */
+    hasText(node) { return node.isContentEditable || !!node.querySelector('[contenteditable="true"]'); },
+    /** Stops typing in a text inside `container` (the cursor leaves it). */
+    blurTypingIn(container) {
+      const active = document.activeElement;
+      if (active && active.isContentEditable && container.contains(active)) active.blur();
+    },
+    /** What a press on the slide takes, one level per click: an element behind the content, the free element a part belongs to, a picture's frame,
+        the group around it, the item (card, step) around a text. Returns { block, part (the pressed block itself), holder (its free element), typingHere }. */
+    pressedBlock(event, behindAt) {
       let block = this.blockOf(event.target);
       const typingHere = document.activeElement && document.activeElement.isContentEditable && document.activeElement.contains(event.target);
       if (!block || !block.isContentEditable) {
@@ -63912,17 +63945,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       // a part of a freely placed element that is no text (the image in its frame) stands for that element, so a drag moves it;
       // once the element is selected, a click (without moving) reaches the part
-      const isText = node => node.isContentEditable || !!node.querySelector('[contenteditable="true"]');
       // (a shape's text counts as a part too: the first press takes the shape, a click on the selected shape types in it)
-      const holder = block && !this.isFree(block) && (!isText(block) || block.matches('.shape > .shape-text')) && block.parentElement ? block.parentElement.closest('.is-free') : null;
-      const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
+      const holder = block && !this.isFree(block) && (!this.hasText(block) || block.matches('.shape > .shape-text')) && block.parentElement ? block.parentElement.closest('.is-free') : null;
       const part = block;
       const inShapeText = part && part.matches('.shape > .shape-text');
       if (holder && this.scene.contains(holder) && (event.shiftKey || holder !== this.selected) && !(inShapeText && typingHere)) {   // (typing in a shape's text: a click stays in it)
         block = holder;
         if (inShapeText && !event.shiftKey) {   // the press takes the shape: no cursor in its text yet (keys then move or delete the shape)
           event.preventDefault();
-          if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+          this.blurTypingIn(this.scene);
         }
       }
       const frame = block && block.matches('img, video') && block.parentElement.matches('.image-frame, .video-frame') ? block.parentElement : null;
@@ -63934,29 +63965,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (outside && !typingHere) {
         block = outside;
         event.preventDefault();   // the press takes the group: no cursor in a text of it (keys move or ungroup the group)
-        if (document.activeElement && document.activeElement.isContentEditable && outside.contains(document.activeElement)) document.activeElement.blur();
+        this.blurTypingIn(outside);
       }
       // a text in an item with several texts (a card, a step): the first click takes the item (its bar, Animate), the next one types in the text
       const item = block === part && block && block.isContentEditable && !typingHere && !event.shiftKey && event.button === 0 ? this.itemOf(block) : null;
       if (item && !(this.selected && item.contains(this.selected))) {
         block = item;
         event.preventDefault();
-        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+        this.blurTypingIn(this.scene);
       }
-      if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
-      if (holder && holder === this.selected && block === part) {
-        if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
-      }
-      this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
-      if (block !== this.selected) this.selectElement(block);
-      if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
-        event.preventDefault();
-        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
-      }
-      // a freely placed element moves when you drag it anywhere (not only by its handle); a text you are typing in selects words instead
-      if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
-      // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
-      else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+      return { block, part, holder, typingHere };
     },
     /** The item a text belongs to: a card, step or list line that holds several texts and has siblings like it (null for a lone text, a table cell or a slide column). */
     itemOf(text) {
@@ -64429,7 +64447,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const startBox = this.boxInStage(element), parentBox = this.boxInStage(parent);
       const others = Array.from(parent.children).filter(node => node !== element && !this.isFree(node) && !node.matches('.speaker-notes, [data-editor-hidden], [aria-hidden="true"]') && node.getClientRects().length)   // (a layout's drawn decoration is no place to drop)
         .map(node => ({ node, box: this.boxInStage(node) }));
-      const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
       const thickness = 4 / this.scale, reach = downEvent.pointerType === 'touch' ? Math.max(CONFIG.editor.detachPx, 64 / this.scale) : CONFIG.editor.detachPx;   /* (a finger wobbles: a wider margin before the block leaves the layout) */
       let moved = false, drop = null;   // drop: { node, before } or { free: true }
       element.classList.add('is-editor-dragged');
@@ -64448,15 +64465,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           return;
         }
         dropBox.hidden = true;
-        // the nearest block; before or after it (across for blocks side by side, else up and down)
-        const distance = box => Math.hypot(Math.max(box.left - point.x, 0, point.x - box.left - box.width), Math.max(box.top - point.y, 0, point.y - box.top - box.height));
-        const nearest = others.reduce((best, other) => (distance(other.box) < distance(best.box) ? other : best));
-        const across = others.some(other => other !== nearest && sameRow(other.box, nearest.box)) || sameRow(startBox, nearest.box);
-        const box = nearest.box;
-        const before = across ? point.x < box.left + box.width / 2 : point.y < box.top + box.height / 2;
-        drop = { node: nearest.node, before };
-        if (across) show(line, { left: (before ? box.left - thickness * 2 : box.left + box.width + thickness) + 'px', top: box.top + 'px', width: thickness + 'px', height: box.height + 'px' });
-        else show(line, { left: box.left + 'px', top: (before ? box.top - thickness * 2 : box.top + box.height + thickness) + 'px', width: box.width + 'px', height: thickness + 'px' });
+        const target = this.reorderTarget(others, startBox, point);
+        drop = { node: target.node, before: target.before };
+        show(line, this.insertLineStyle(target, thickness));
       };
       const finish = () => {
         window.removeEventListener('pointermove', onMove);
@@ -64475,34 +64486,54 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const target = drop;
         finish();
         if (!moved || !target) return;
-        if (target.free) {
-          const dx = (upEvent.clientX - downEvent.clientX) / this.scale, dy = (upEvent.clientY - downEvent.clientY) / this.scale;
-          editor.nextLabel = ui('editor.historyPlaceFreely');
-          const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
-          this.change(() => {
-            this.setFree(unit, true);   // where it was, then moved by the drag
-            unit.style.setProperty('--x', Math.round(this.freeValue(unit, '--x') + dx) + 'px');
-            unit.style.setProperty('--y', Math.round(this.freeValue(unit, '--y') + dy) + 'px');
-          }, { rerender: true });
-          editor.nextLabel = null;
-          showToast(ui('editor.placedFreelyToast'));
-          return;
-        }
-        if ((target.before ? target.node.previousElementSibling : target.node.nextElementSibling) === element) return;   // where it already was
-        editor.nextLabel = ui('editor.historyReorder');
-        this.change(() => {
-          // the first move in this row or column: each part notes its place in the layout, so Reset the layout can put the order back
-          const parent = element.parentElement;
-          if (!Array.from(parent.children).some(child => child.hasAttribute('data-editor-home'))) Array.from(parent.children).forEach((child, index) => child.setAttribute('data-editor-home', index));
-          if (target.before) target.node.before(element); else target.node.after(element);
-        });
-        editor.nextLabel = null;
+        if (target.free) this.dropFreely(element, (upEvent.clientX - downEvent.clientX) / this.scale, (upEvent.clientY - downEvent.clientY) / this.scale);
+        else this.dropInLayout(element, target);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', cancel);
       window.addEventListener('keydown', onKey, true);
       return true;
+    },
+    /** Where a block dragged in the layout goes: the nearest of `others` ({ node, box }) to `point`, before or after it
+        (across for blocks side by side, else up and down). Returns { node, box, before, across }. */
+    reorderTarget(others, startBox, point) {
+      const sameRow = (a, b) => Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+      const distance = box => Math.hypot(Math.max(box.left - point.x, 0, point.x - box.left - box.width), Math.max(box.top - point.y, 0, point.y - box.top - box.height));
+      const nearest = others.reduce((best, other) => (distance(other.box) < distance(best.box) ? other : best));
+      const across = others.some(other => other !== nearest && sameRow(other.box, nearest.box)) || sameRow(startBox, nearest.box);
+      const box = nearest.box;
+      const before = across ? point.x < box.left + box.width / 2 : point.y < box.top + box.height / 2;
+      return { node: nearest.node, box, before, across };
+    },
+    /** The place and size of the line that shows a reorder target ({ box, before, across }): beside the block, or over or under it. */
+    insertLineStyle({ box, before, across }, thickness) {
+      if (across) return { left: (before ? box.left - thickness * 2 : box.left + box.width + thickness) + 'px', top: box.top + 'px', width: thickness + 'px', height: box.height + 'px' };
+      return { left: box.left + 'px', top: (before ? box.top - thickness * 2 : box.top + box.height + thickness) + 'px', width: box.width + 'px', height: thickness + 'px' };
+    },
+    /** A block dragged out of the layout: placed freely where it was, moved by the drag (dx, dy in slide pixels), one undo step. */
+    dropFreely(element, dx, dy) {
+      editor.nextLabel = ui('editor.historyPlaceFreely');
+      const unit = element.matches('.image-frame > img, .video-frame > video') ? element.parentElement : element;   // (a framed picture: its frame goes, or the frame would cut it away)
+      this.change(() => {
+        this.setFree(unit, true);   // where it was, then moved by the drag
+        unit.style.setProperty('--x', Math.round(this.freeValue(unit, '--x') + dx) + 'px');
+        unit.style.setProperty('--y', Math.round(this.freeValue(unit, '--y') + dy) + 'px');
+      }, { rerender: true });
+      editor.nextLabel = null;
+      showToast(ui('editor.placedFreelyToast'));
+    },
+    /** A block dropped before or after another of the layout (`target`: { node, before }), one undo step; nothing when that is where it was. */
+    dropInLayout(element, target) {
+      if ((target.before ? target.node.previousElementSibling : target.node.nextElementSibling) === element) return;   // where it already was
+      editor.nextLabel = ui('editor.historyReorder');
+      this.change(() => {
+        // the first move in this row or column: each part notes its place in the layout, so Reset the layout can put the order back
+        const parent = element.parentElement;
+        if (!Array.from(parent.children).some(child => child.hasAttribute('data-editor-home'))) Array.from(parent.children).forEach((child, index) => child.setAttribute('data-editor-home', index));
+        if (target.before) target.node.before(element); else target.node.after(element);
+      });
+      editor.nextLabel = null;
     },
     /** Drags a freely placed element: 'move', 'rotate', or 'resize' by a handle (dir: n, ne, e, se, s, sw, w, nw). */
     startDrag(event, mode, dir) {
@@ -68243,28 +68274,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const numbers = [];
       matrix.forEach((line, offset) => line.forEach((value, step) => { if (this.isNumber(state, row + offset, column + step)) numbers.push(value); }));
       const comma = force && force.comma ? force.comma === ',' : dataDecimalMark(numbers, parsed.mark === ';' ? ',' : documentDecimalMark()) === ',';   // (one decision for the whole paste)
-      const lone = numbers.find(dataLoneMark), units = new Set();
-      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
-      let cutRows = 0, cutColumns = 0;
-      matrix.forEach((line, offset) => {
-        const r = row + offset;
-        if (r >= max) { cutRows++; return; }
-        while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
-        line.forEach((value, step) => {
-          const c = column + step;
-          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
-          if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
-          const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
-          if (number && number.moved) units.add(number.moved);
-          state.rows[r].cells[c] = number ? number.text : value;
-        });
-      });
+      const lone = numbers.find(dataLoneMark), units = new Set();   // (units: the short units read after the numbers, "ms")
+      const max = spec.max || 99;
+      const { cutRows, cutColumns } = this.writeCells(state, spec, matrix, { row, column }, comma, units);
       if (kept && kept.size) state.rows.forEach((each, r) => each.cells.forEach((x, c) => { const note = c && (r || !state.spec.series) && kept.get(this.noteKey(state, r, c)); if (note) (each.notes = each.notes || [])[c] = note; }));   // (callouts stay with their row and series)
-      if (replace && spec.series) {
-        const head = state.rows[0].cells;
-        oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
-        if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
-      }
+      if (replace && spec.series) this.keepSeriesMarks(state, figure, oldLead, oldCompare);
       if (figure && units.size === 1) {   // (a short unit after the numbers, "72,4 ms", becomes the chart's unit)
         const unit = dataUnitText([...units][0]);
         if (unit !== this.unitOf(state)) { state.unit = unit; state.dirtyUnit = true; notes.push(ui('grid.unitSet', { unit: unit.trim() })); }
@@ -68284,6 +68298,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (count > 1 && header) buttons.push([ui('grid.useData'), () => redo({ header: false })]);
       this.say(state, [ui('grid.pasted', { rows: this.rowsOf(count), columns: this.colsOf(width) })].concat(notes).join(' '), buttons);
       this.later(state);
+    },
+    /** Writes the rows of `matrix` into the grid from `at` ({ row, column }): rows grow as needed, numbers are written plainly (their units go into `units`),
+        the highlight column sets a row's flag. Returns how many rows and columns did not fit ({ cutRows, cutColumns }). */
+    writeCells(state, spec, matrix, { row, column }, comma, units) {
+      const flagAt = spec.flag ? state.columns : -1, max = spec.max || 99;
+      let cutRows = 0, cutColumns = 0;
+      matrix.forEach((line, offset) => {
+        const r = row + offset;
+        if (r >= max) { cutRows++; return; }
+        while (state.rows.length <= r) state.rows.push({ flag: false, cells: new Array(state.columns).fill('') });
+        line.forEach((value, step) => {
+          const c = column + step;
+          if (c === flagAt) { state.rows[r].flag = GRID_YES.test(value); return; }
+          if (c >= state.columns) { if (value) cutColumns = Math.max(cutColumns, c - state.columns + 1); return; }
+          const number = this.isNumber(state, r, c) ? dataNumber(value, comma) : null;
+          if (number && number.moved) units.add(number.moved);
+          state.rows[r].cells[c] = number ? number.text : value;
+        });
+      });
+      return { cutRows, cutColumns };
+    },
+    /** After a paste that replaced a table of series: the highlighted series (* before its name) and the one compared with stay in their columns. */
+    keepSeriesMarks(state, figure, oldLead, oldCompare) {
+      const head = state.rows[0].cells;
+      oldLead.forEach((lead, c) => { if (lead && c && head[c] && !/^\*/.test(head[c]) && !head.some(cell => /^\*/.test(cell))) head[c] = '*' + head[c]; });
+      if (figure && oldCompare > 0 && head[oldCompare]) figure.setAttribute('data-compare', this.bare(head[oldCompare])); else if (figure && oldCompare < 0) figure.removeAttribute('data-compare');
     },
     /** What the status line says after Keep: the target line is back; a target far off the numbers (10 times the largest or more) is said, with a button to drop it again. */
     keptNote(state, kept) {
@@ -68502,7 +68542,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   Object.assign(editorGrid, {
     /** The events of the window, once: typing, keys, paste, copy, ranges, buttons, drop of a file. */
     listen(state) {
-      const { box, spec } = state;
+      this.listenTyping(state);
+      if (state.spec.notes) this.noteEvents(state);
+      this.listenRanges(state);
+      this.listenClipboard(state);
+      state.box.addEventListener('click', event => {
+        const act = event.target.closest('[data-grid-act]');
+        if (act) this.gridButton(state, act);
+      });
+    },
+    /** Typing in a cell, the unit and the highlight ticks: one undo step per cell typed, a typed number read like a pasted one. */
+    listenTyping(state) {
+      const { box } = state;
       box.addEventListener('input', event => {
         const input = event.target;
         if (!input.matches('[data-c]')) return;
@@ -68531,7 +68582,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       });
       box.addEventListener('change', event => { if (event.target.matches('[data-flag]')) { this.snap(state); state.rows[event.target.dataset.flag].flag = event.target.checked; this.later(state); } });
-      if (spec.notes) this.noteEvents(state);
+    },
+    /** The cell with the keyboard, ranges picked by Shift+click or a drag, the keys and the fill handle. */
+    listenRanges(state) {
+      const { box } = state;
       box.addEventListener('focusin', event => {
         const input = event.target.closest('[data-r][data-c]');
         if (!input) return;
@@ -68551,6 +68605,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       box.addEventListener('keydown', event => this.onWindowKey(state, event));
       box.addEventListener('pointerdown', event => { if (event.target.closest('.grid-fill')) this.dragFill(state, event); });
+    },
+    /** Copy and paste of a range, and a file dropped on the window. */
+    listenClipboard(state) {
+      const { box } = state;
       box.addEventListener('copy', event => {
         if (!state.sel) return;
         const rows = this.range(state).map(row => row.map(cell => cell.text));
@@ -68576,25 +68634,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.preventDefault();
         this.importFile(state, file);
       });
-      box.addEventListener('click', event => {
-        const act = event.target.closest('[data-grid-act]');
-        if (!act) return;
-        const at = Number(act.dataset.r), column = Number(act.dataset.c), what = act.dataset.gridAct;
-        if (what === 'add') this.addRow(state, true);
-        else if (what === 'add-series') this.changeSeries(state, 1);
-        else if (what === 'remove-series') this.changeSeries(state, -1);
-        else if (what === 'delete') this.removeRow(state, at);
-        else if (what === 'up' || what === 'down') this.moveRow(state, at, what === 'up' ? -1 : 1);
-        else if (what === 'col-left' || what === 'col-right') this.moveColumn(state, column, what === 'col-left' ? -1 : 1);
-        else if (what === 'col-delete') this.removeColumn(state, column);
-        else if (what === 'import') state.file.click();
-        else if (what === 'export') this.exportFile(state);
-        else if (what === 'copy-all') this.copyAll(state);
-        else if (what === 'clear') this.clear(state);
-        else if (what === 'paste') this.pasteButton(state);
-        else if (what === 'sort') this.sortMenu(state, column, act);
-        else if (what === 'total') this.switchTotal(state);
-      });
+    },
+    /** A button of the window (data-grid-act): rows, series, columns, file, clipboard, sort and total. */
+    gridButton(state, act) {
+      const at = Number(act.dataset.r), column = Number(act.dataset.c), what = act.dataset.gridAct;
+      if (what === 'add') this.addRow(state, true);
+      else if (what === 'add-series') this.changeSeries(state, 1);
+      else if (what === 'remove-series') this.changeSeries(state, -1);
+      else if (what === 'delete') this.removeRow(state, at);
+      else if (what === 'up' || what === 'down') this.moveRow(state, at, what === 'up' ? -1 : 1);
+      else if (what === 'col-left' || what === 'col-right') this.moveColumn(state, column, what === 'col-left' ? -1 : 1);
+      else if (what === 'col-delete') this.removeColumn(state, column);
+      else if (what === 'import') state.file.click();
+      else if (what === 'export') this.exportFile(state);
+      else if (what === 'copy-all') this.copyAll(state);
+      else if (what === 'clear') this.clear(state);
+      else if (what === 'paste') this.pasteButton(state);
+      else if (what === 'sort') this.sortMenu(state, column, act);
+      else if (what === 'total') this.switchTotal(state);
     },
     /** Keys of the window: Ctrl+Z stays in the cell, Ctrl+Enter closes, Esc first takes back the typing in a cell, Alt+arrows move a row or series, Shift+arrows pick a range,
         Shift+Space a row, Ctrl+Space a column, Space on a picked row switches its highlight, Ctrl+− deletes and Ctrl+Shift+= inserts a row (a series when a column is picked),
@@ -69883,39 +69940,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const input = picker.querySelector('[data-icon-search]'), scroller = picker.querySelector('.icon-results:not(.is-online)'), spacer = scroller.querySelector('.icon-spacer');
       const count = picker.querySelector('.icon-count'), recent = picker.querySelector('.icon-recent');
       const recentNames = this.recent.filter(name => this.library[name]).slice(0, 10);
-      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + recentNames.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
-      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+      this.fillRecent(recent, recentNames);
       let list = this.names, columns = 0, first = -1, last = -1, queued = false, words = [], rove = 0;
       const draw = () => {
         queued = false;
         const width = scroller.clientWidth;
         if (!width || !list.length) return;   // (the tab is hidden: drawn when it is shown; nothing found: the empty-state text stays)
-        const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(list.length / wide);
-        const from = Math.max(0, Math.floor(scroller.scrollTop / this.CELL_HEIGHT) - 1) * wide;
-        const to = Math.min(list.length, Math.ceil((scroller.scrollTop + scroller.clientHeight) / this.CELL_HEIGHT + 1) * wide);
+        const { wide, cell, rows, from, to } = this.iconWindow(width, scroller.scrollTop, scroller.clientHeight, list.length);
         if (wide === columns && from === first && to === last) return;
         columns = wide; first = from; last = to;
         spacer.style.height = rows * this.CELL_HEIGHT + 'px';
         const focused = spacer.contains(document.activeElement) ? document.activeElement.dataset.iconIndex : null;   // (kept when the cells are drawn again)
-        let html = '';
-        for (let index = from; index < to; index++) {
-          const name = list[index];
-          html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
-            this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
-        }
-        spacer.innerHTML = html;
-        if (focused !== null) { const again = spacer.querySelector('[data-icon-index="' + focused + '"]'); if (again) again.focus({ preventScroll: true }); }
+        spacer.innerHTML = this.iconCellsHtml(list, { wide, cell, from, to }, rove, words);
+        if (focused !== null) this.focusIconCell(spacer, focused);
       };
       // (the keyboard: the arrows move over the grid, whatever is drawn; Up from the first row goes back to the search box)
       const goTo = index => {
         rove = clamp(index, 0, list.length - 1);
-        const top = Math.floor(rove / columns) * this.CELL_HEIGHT;
-        if (top < scroller.scrollTop) scroller.scrollTop = top;
-        else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+        this.scrollToIconRow(scroller, Math.floor(rove / columns));
         first = last = -1;
         draw();
-        const cell = spacer.querySelector('[data-icon-index="' + rove + '"]');
-        if (cell) cell.focus({ preventScroll: true });
+        this.focusIconCell(spacer, rove);
       };
       const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
       const refresh = () => {
@@ -69950,6 +69995,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (cell) this.chooseBuiltin(list[Number(cell.dataset.iconIndex)]);
       });
       refresh();
+    },
+    /** The Recent row: its label and a chip per icon name; a chip inserts its icon. */
+    fillRecent(recent, names) {
+      recent.innerHTML = '<span>' + escapeHtml(ui('editor.insertRecentIcons')) + '</span>' + names.map(name => '<button class="icon-chip" data-icon-name="' + name + '" title="' + name + '">' + this.lucideSvg(name) + '</button>').join('');
+      recent.addEventListener('click', event => { const chip = event.target.closest('[data-icon-name]'); if (chip) this.chooseBuiltin(chip.dataset.iconName); });
+    },
+    /** The buttons of the icons `from` to `to` of `list`, placed in a grid of `wide` columns of `cell` px; only `rove` is reached by Tab. */
+    iconCellsHtml(list, { wide, cell, from, to }, rove, words) {
+      let html = '';
+      for (let index = from; index < to; index++) {
+        const name = list[index];
+        html += '<button class="icon-cell" data-icon-index="' + index + '" tabindex="' + (index === rove ? 0 : -1) + '" title="' + name + '" style="left:' + (index % wide) * cell + 'px;top:' + Math.floor(index / wide) * this.CELL_HEIGHT + 'px;width:' + cell + 'px">' +
+          this.lucideSvg(name) + '<small>' + this.highlight(name, words) + '</small></button>';
+      }
+      return html;
+    },
+    /** Scrolls the icon grid just enough to show grid row `row`. */
+    scrollToIconRow(scroller, row) {
+      const top = row * this.CELL_HEIGHT;
+      if (top < scroller.scrollTop) scroller.scrollTop = top;
+      else if (top + this.CELL_HEIGHT > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + this.CELL_HEIGHT - scroller.clientHeight;
+    },
+    /** Puts the keyboard on icon number `index` of the grid, when it is drawn. */
+    focusIconCell(spacer, index) {
+      const cell = spacer.querySelector('[data-icon-index="' + index + '"]');
+      if (cell) cell.focus({ preventScroll: true });
+    },
+    /** The part of the icon grid to draw for a scroll place: { wide (columns), cell (its width), rows, from, to (the icons in view, a row more on each side) }. */
+    iconWindow(width, scrollTop, height, total) {
+      const wide = Math.max(1, Math.floor(width / this.CELL_WIDTH)), cell = width / wide, rows = Math.ceil(total / wide);
+      const from = Math.max(0, Math.floor(scrollTop / this.CELL_HEIGHT) - 1) * wide;
+      const to = Math.min(total, Math.ceil((scrollTop + height) / this.CELL_HEIGHT + 1) * wide);
+      return { wide, cell, rows, from, to };
     },
     /** A built-in icon was clicked. */
     chooseBuiltin(name) {
@@ -70761,59 +70839,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     styleSectionHtml(element) {
       // several selected: every field shows their common value, or "mixed" (a change gives all of them the new value)
       const members = this.group.length > 1 ? this.group : [element];
-      const MIXED = '\u0000mixed';
-      const common = (read, list = members) => { const values = list.map(read); return values.every(value => value === values[0]) ? values[0] : MIXED; };
-      const mixedOption = current => (current === MIXED ? '<option value="" selected disabled>' + escapeHtml(ui('editor.mixed')) + '</option>' : '');
-      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
-      const size = common(item => textSizeOf(editorCanvas.sizeHolderOf(item)));   // (a shape's text: its shape's size; in % of its own designed size)
-      const colour = common(item => item.style.color || '');
-      const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
+      const kit = this.styleFieldKit(element, members);
+      const { MIXED, common, mixedOption, option, choice, mixedHint } = kit;
       const align = common(item => item.style.textAlign || '');
       const shapes = members.filter(item => item.matches('.shape'));
-      // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
-      const probe = document.createElement('div');
-      const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
-      // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
-      const computed = members.length === 1 ? getComputedStyle(element) : null;
-      const pixels = value => Math.round(parseFloat(value) || 0);
-      const nowOf = field => this.styleNowOf(computed, field);
-      const choice = (field, label) => {
-        const current = common(item => item.style[field] || '');
-        const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
-        const now = current === '' ? nowOf(field) : '';
-        return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
-          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
-      };
       // a picture, a video or a QR code has no words: no text size, font, colour, alignment … for it (only what it can use)
       const textual = !members.every(item => item.matches('img, video, .image-frame, .video-frame, .qr-code'));
       // a shape without words: its colour (it draws in it) but no text size, alignment or text options
       const wordless = members.every(item => item.matches('.icon-art') || (item.matches('.shape') && !item.querySelector(':scope > .shape-text')));
-      // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box):
-      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
-      const moreTextUsed = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
-        item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
       const shadow = common(item => item.style.getPropertyValue('--element-shadow').trim());
       const opacity = common(item => item.style.getPropertyValue('--element-opacity').trim());
-      const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
-      const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
-      const holder = editorCanvas.sizeHolderOf(element);
-      // the size as a number in % of its own designed size (a size of its own, in px, from Fit the text, is shown as that %)
-      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
-      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
-      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
-      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';   // (the picker starts from the colour it has now)
-      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
-      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
-      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
-      const boxRows = shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]')) ? '' : grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
-        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
-        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]);
-      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
       return '<h4 data-ui="editor.sectionStyle"></h4>' + (members.length > 1 ? '<p class="editor-note is-tip">' + escapeHtml(ui('editor.styleForAll', { count: members.length })) + '</p>' : '') + (this.textOf(element) ? editorLayers.textStylesHtml(element) : '') +   // text styles (section 20)
-        (textual && !wordless ? editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>') : '') +
-        (textual ? editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
-          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
-          this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '') : '') +
+        (textual && !wordless ? this.styleSizeHtml(kit, element) : '') +
+        (textual ? this.styleColourHtml(kit, element) : '') +
         (textual && !wordless ? editor.field('editor.align', '<select data-tool-field="textAlign">' + mixedOption(align) + ['', 'left', 'center', 'right'].map(value => option(value, ui('editor.align' + (value || 'default').replace(/^./, c => c.toUpperCase())), align)).join('') + '</select>') : '') +
         editor.field('editor.opacity', '<input type="number" min="5" max="100" step="5" data-slider="5,100,100" data-unit="%" data-tool-field="opacity" value="' + (opacity === MIXED ? '' : opacity ? Math.round(Number(opacity) * 100) : 100) + '"' + mixedHint(opacity === MIXED ? '' : 1) + '>') +
         '<div class="editor-row">' + (shapes.length === members.length || members.every(item => item.matches('.icon-art')) ? '' : choice('borderRadius', 'editor.corners')) +   // (a shape draws itself: no corners)
@@ -70822,18 +70860,76 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (members.length === 1 && textual && !wordless ? '<div class="editor-buttons"><button data-action="stand-out" aria-pressed="' + element.hasAttribute('data-stand-out') + '" data-ui="editor.standOut" data-ui-title="editor.standOutTooltip"></button></div>' : '') +
         (members.length === 1 && this.canFitText(element) ? '<div class="editor-buttons"><button data-action="fit-text" data-ui="editor.fitText" data-ui-title="editor.fitTextTooltip"></button></div>' +
           '<label class="editor-check"><input type="checkbox" data-tool-field="keepFitting"' + (element.hasAttribute('data-fit-text') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.keepFitting')) + '</span></label>' : '') +
-        // More text options (font, weight, slant, line height, capitals, letter spacing, columns, text fill, up or down in its box): folded; open when one is used here or when it was opened last
-        (textual && !wordless ? group('text', moreTextUsed, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
-          members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
-          // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
-          members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
-          shapes.length ? '' : choice('alignContent', 'editor.valign')])) : '') +
-        (boxRows ? group('box', boxUsed, 'editor.moreBoxOptions', boxRows) : '') +   // (a box: room inside, an edge, a background)
-        (shapes.length ? this.shapeStyleHtml(element, members, shapes, { common, mixedOption, option }) : '') +
+        (textual && !wordless ? this.styleMoreTextHtml(kit, members, shapes) : '') +
+        this.styleBoxHtml(kit, members, shapes) +
+        (shapes.length ? this.shapeStyleHtml(element, members, shapes, kit) : '') +
         (members.length === 1 && element.matches('.icon-badge') ? '<p class="editor-note is-tip" data-ui="editor.iconPick"></p><div class="editor-buttons editor-icons">' +
           ICONS.map(icon => '<button data-action="set-icon" data-icon="' + icon + '"' + (element.textContent.trim() === icon ? ' class="is-current"' : '') + ' aria-label="' + icon + '">' + icon + '</button>').join('') + '</div>' : '') +
         (members.every(item => item.matches('.icon-art')) ? editorIcons.panelHtml(members) : '') +   // an icon of the library (section 19b)
         editorLayers.styleButtonsHtml();   // Copy style / Paste style (section 20)
+    },
+    /** The helpers the Style section's fields share: the common value of the selected `members` (or MIXED), options, a choice field of STYLE_CHOICES, a grid and a folded group. */
+    styleFieldKit(element, members) {
+      const MIXED = '\u0000mixed';
+      const common = (read, list = members) => { const values = list.map(read); return values.every(value => value === values[0]) ? values[0] : MIXED; };
+      const mixedOption = current => (current === MIXED ? '<option value="" selected disabled>' + escapeHtml(ui('editor.mixed')) + '</option>' : '');
+      const option = (value, label, current) => '<option value="' + escapeHtml(value) + '"' + (value === current ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      // the browser writes some values its own way ("0px none" as "0px"): each choice is compared as the browser writes it
+      const probe = document.createElement('div');
+      const written = (field, value) => { probe.style[field] = ''; probe.style[field] = value; return probe.style[field]; };
+      // "As it is" says what that is now (one element selected): "As it is (Bold)", "As it is (1.3)", "As it is (24 px)"
+      const computed = members.length === 1 ? getComputedStyle(element) : null;
+      const choice = (field, label) => {
+        const current = common(item => item.style[field] || '');
+        const chosen = current === MIXED ? MIXED : ((STYLE_CHOICES[field].find(([value]) => value === current || (value && written(field, value) === current)) || [current])[0]);
+        const now = current === '' ? this.styleNowOf(computed, field) : '';
+        return editor.field(label, '<select data-tool-field="' + field + '">' + mixedOption(current) +
+          STYLE_CHOICES[field].map(([value, text]) => option(value, value === '' && now ? now : /^editor\./.test(text) ? ui(text) : text, chosen)).join('') + '</select>');
+      };
+      const mixedHint = value => (value === '' ? ' placeholder="' + escapeHtml(ui('editor.mixed')) + '"' : '');
+      // the rows of More text options and of the box, as a quiet two-column grid (a long value never runs into the next field)
+      const grid = rows => '<div class="editor-row is-grid">' + rows.join('') + '</div>';
+      // folded under a line of its own, open when one of them is used here or when it was opened last (editorControls.moreOpen)
+      const group = (key, used, label, content) => '<details class="editor-more-text" data-more="' + key + '"' + (used || editorControls.moreOpen[key] ? ' open' : '') + '><summary>' + escapeHtml(ui(label)) + '</summary>' + content + '</details>';
+      return { MIXED, common, mixedOption, option, choice, mixedHint, grid, group, computed };
+    },
+    /** The Text size field: in % of the text's own designed size (a size of its own, in px, from Fit the text, is shown as that %). */
+    styleSizeHtml({ MIXED, common, mixedHint, computed }, element) {
+      const pixels = value => Math.round(parseFloat(value) || 0);
+      const size = common(item => textSizeOf(editorCanvas.sizeHolderOf(item)));   // (a shape's text: its shape's size; in % of its own designed size)
+      const holder = editorCanvas.sizeHolderOf(element);
+      const sizeNumber = size === MIXED ? '' : size === '' ? 100 : /^[\d.]+%$/.test(size) ? parseFloat(size) : Math.round(pixels(getComputedStyle(holder).fontSize) / designedFontPx(holder) * 100);
+      const sizeUnit = '%' + (computed ? ' · ' + pixels(getComputedStyle(holder).fontSize) + ' px' : '');
+      return editor.field('editor.textSize', '<input type="number" min="25" max="400" step="5" data-slider="50,300,100" data-unit="' + escapeHtml(sizeUnit) + '" data-tool-field="fontSize" value="' + sizeNumber + '"' + mixedHint(sizeNumber) + '>');
+    },
+    /** The Colour field: the theme's colours, a colour of its own (the picker starts from the colour it has now), the colours used in the deck and Pick from screen. */
+    styleColourHtml({ MIXED, common, mixedOption, option }, element) {
+      const colour = common(item => item.style.color || '');
+      const isOwnColour = !!colour && colour !== MIXED && !hasOwn(STYLE_COLOURS, colour);
+      const colourNow = this.toHex(isOwnColour ? colour : getComputedStyle(element).color) || '#ffffff';
+      return editor.field('editor.colour', '<select data-tool-field="color">' + mixedOption(colour) + Object.keys(STYLE_COLOURS).map(value => option(value, ui(STYLE_COLOURS[value]), colour)).join('') +
+          option('custom', ui('editor.colourCustom'), isOwnColour ? 'custom' : '') + '</select><input type="color" class="ctl-custom" data-tool-field="colorCustom" value="' + colourNow + '" title="' + escapeHtml(ui('editor.colourPick')) + '" aria-label="' + escapeHtml(ui('editor.colourPick')) + '">') +
+        this.usedColoursHtml() + (window.EyeDropper ? '<div class="editor-buttons"><button data-action="pick-colour" data-ui="editor.pickColour" data-ui-title="editor.pickColourTooltip"></button></div>' : '');
+    },
+    /** More text options, folded (font, weight, slant, line height, capitals, text fill, letter spacing, columns, up or down in its box): open when one is used here or was opened last. */
+    styleMoreTextHtml({ common, mixedOption, option, choice, grid, group }, members, shapes) {
+      const used = members.some(item => ['fontFamily', 'fontWeight', 'fontStyle', 'lineHeight', 'textTransform', 'letterSpacing', 'columnCount', 'alignContent'].some(name => item.style[name]) ||
+        item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim());
+      const gradient = common(item => item.style.getPropertyValue('--text-outline').trim() ? 'outline' : item.style.getPropertyValue('--text-gradient').trim());
+      return group('text', used, 'editor.moreTextOptions', grid([choice('fontFamily', 'editor.font'), choice('fontWeight', 'editor.weight'), choice('fontStyle', 'editor.italic'), choice('lineHeight', 'editor.lineHeight'), choice('textTransform', 'editor.case'),
+        members.every(item => this.canFillText(item)) ? editor.field('editor.textFill', '<select data-tool-field="textGradient">' + mixedOption(gradient) + TEXT_GRADIENTS.map(([value, label]) => option(value, ui(label), gradient)).join('') + '</select>') : '', choice('letterSpacing', 'editor.letterSpacing'),
+        // (Text columns: a block of text or a list; a grid or flex block lays its items out itself)
+        members.every(item => item.matches('.big-list') || !/grid|flex/.test(getComputedStyle(item).display)) && !shapes.length ? choice('columnCount', 'editor.columns') : '',
+        shapes.length ? '' : choice('alignContent', 'editor.valign')]));
+    },
+    /** More box options, folded (an edge, room inside, a background); none for a shape, an icon or a framed picture. */
+    styleBoxHtml({ common, mixedOption, option, choice, grid, group }, members, shapes) {
+      if (shapes.length || members.some(item => item.matches('.icon-badge, .icon-art, .image-frame[data-frame], .video-frame[data-frame]'))) return '';
+      const boxUsed = members.some(item => ['border', 'padding', 'backgroundColor', 'backdropFilter'].some(name => item.style[name]));
+      const boxFill = common(item => item.style.backdropFilter ? 'frosted' : item.style.backgroundColor || '');
+      return group('box', boxUsed, 'editor.moreBoxOptions', grid([choice('border', 'editor.edge'), choice('padding', 'editor.padding'),
+        // (no Box with Text fill, whose letters the background would fill, nor with the Highlight effect, whose tint it would hide)
+        members.some(item => item.style.getPropertyValue('--text-gradient').trim() || item.style.getPropertyValue('--text-outline').trim() || item.getAttribute('data-reveal-effect') === 'highlight') ? '' : editor.field('editor.box', '<select data-tool-field="boxFill">' + mixedOption(boxFill) + BOX_FILLS.map(([value, label]) => option(value, ui(label), boxFill)).join('') + '</select>')]));
     },
     /** What "As it is" stands for in the Style section's choice `field`, read from the element's `computed` style ("Bold", "1.3", "24 px"); '' without one. */
     styleNowOf(computed, field) {
@@ -72198,12 +72294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const boxShape = image.offsetWidth && image.offsetHeight ? image.offsetWidth / image.offsetHeight : natural.w / natural.h;   // (as laid out: a turned or scaled picture keeps its own shape)
       const shapes = [['box', boxShape, 'editor.cropShapeBox'], ['free', 0, 'editor.cropShapeFree'], ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9]];
       const crop = Object.assign({ shapes }, this.cropStartOf(box, natural, viewBoxSides(image), shapes));   // the picture and the frame in slide pixels; the frame stays inside the picture
-      const layer = document.createElement('div');
-      layer.className = 'crop-layer';
-      layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
-        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
-      const picElement = layer.querySelector('.crop-pic'), frameElement = layer.querySelector('.crop-frame');
-      picElement.src = own.whole;
+      const layer = this.makeCropLayer(own.whole), frameElement = layer.querySelector('.crop-frame');
       const bar = document.createElement('div');
       bar.className = 'editor-cropbar';
       bar.innerHTML = this.cropBarHtml(shapes);
@@ -72226,28 +72317,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.writeCrop(image, whole ? null : rect, natural, boxShape);
       };
       const outside = event => { if (layer.contains(event.target) || bar.contains(event.target)) return; event.preventDefault(); event.stopPropagation(); finish(false); };   // a press anywhere else crops
-      const onKey = event => {
-        if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
-        event.preventDefault(); event.stopPropagation();
-        if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
-        if (event.key === 'Escape') { end(); return; }
-        if (event.key === 'Enter') { finish(false); return; }
-        const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
-        if (!step) return;
-        crop.pic.x += step[0] * (event.shiftKey ? 20 : 4); crop.pic.y += step[1] * (event.shiftKey ? 20 : 4);
-        this.keepCropFrame(crop); crop.draw();
-      };
+      const onKey = event => this.onCropKey(event, crop, bar, frameElement, end, finish);
       layer.addEventListener('pointerdown', event => this.dragCrop(event, crop, layer, stageElement));
-      bar.addEventListener('click', event => {
-        const button = event.target.closest('[data-crop], [data-shape]');
-        if (!button) return;
-        if (button.dataset.crop === 'cancel') { end(); return; }
-        if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
-        crop.shape = shapes[button.dataset.shape];
-        if (crop.shape[1]) crop.frame = this.cropRefit(crop.frame, this.cropRoom(crop.pic), crop.shape[1]);
-        crop.draw();
-        frameElement.focus();
-      });
+      bar.addEventListener('click', event => this.onCropBarClick(event, crop, frameElement, end, finish));
       image.classList.add('is-cropping');   // (the picture itself hides while its whole shows; end puts it back before anything is written)
       stageElement.classList.add('is-cropping');
       editor.element.classList.add('is-cropping');
@@ -72260,6 +72332,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       crop.draw();
       frameElement.focus();
       announce(ui('editor.cropNote'));
+    },
+    /** The crop layer over the slide: the whole picture (`source`) and the frame with its eight edges. */
+    makeCropLayer(source) {
+      const layer = document.createElement('div');
+      layer.className = 'crop-layer';
+      layer.innerHTML = '<img class="crop-pic" alt="" draggable="false"><div class="crop-frame" tabindex="0" aria-label="' + escapeHtml(ui('editor.cropFrame')) + '">' +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(edge => '<i data-edge="' + edge + '"></i>').join('') + '</div>';
+      layer.querySelector('.crop-pic').src = source;
+      return layer;
+    },
+    /** A key in crop mode: Tab goes from the frame into the bar, Esc cancels, Enter crops, the arrows move the picture (Shift: further). */
+    onCropKey(event, crop, bar, frameElement, end, finish) {
+      if (bar.contains(event.target) && (event.key === 'Tab' || event.key === ' ' || (event.key === 'Enter' && event.target.closest('button')))) return;   // (the bar's buttons work as buttons)
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === 'Tab') { const buttons = bar.querySelectorAll('button'); (buttons[event.shiftKey ? buttons.length - 1 : 0] || frameElement).focus(); return; }   // (from the frame into the bar)
+      if (event.key === 'Escape') { end(); return; }
+      if (event.key === 'Enter') { finish(false); return; }
+      const step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[event.key];
+      if (!step) return;
+      crop.pic.x += step[0] * (event.shiftKey ? 20 : 4); crop.pic.y += step[1] * (event.shiftKey ? 20 : 4);
+      this.keepCropFrame(crop); crop.draw();
+    },
+    /** A button of the crop bar: Cancel, Whole picture, Crop, or a shape (the frame takes that shape). */
+    onCropBarClick(event, crop, frameElement, end, finish) {
+      const button = event.target.closest('[data-crop], [data-shape]');
+      if (!button) return;
+      if (button.dataset.crop === 'cancel') { end(); return; }
+      if (button.dataset.crop) { finish(button.dataset.crop === 'whole'); return; }
+      crop.shape = crop.shapes[button.dataset.shape];
+      if (crop.shape[1]) crop.frame = this.cropRefit(crop.frame, this.cropRoom(crop.pic), crop.shape[1]);
+      crop.draw();
+      frameElement.focus();
     },
     /** Where crop mode starts: no crop yet, the picture covers the box and the frame is the box; a crop or zoom already there
         (`sides`, top right bottom left in %) shows that part, in the shape it has. Returns { shape, frame, pic } in slide pixels. */
@@ -74175,25 +74279,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const input = row.querySelector('input[data-tool-field]');
       const label = row.querySelector('.anim-action');
       let value = kind === 'order' ? order : start;
-      // the other bars on the same timeline (between the same headings): their starts and ends pull this one's start
-      const marks = [];
-      const collect = other => {
-        const otherTrack = other.matches && other.matches('.anim-row') && other !== row && other.querySelector('.anim-track');
-        if (!otherTrack) return;
-        const from = Number(otherTrack.dataset.from) || 0, length = otherTrack.dataset.length === '' ? null : Number(otherTrack.dataset.length) || 0;   // its real timing (a short bar is drawn wider)
-        const name = (other.querySelector('.anim-label') || {}).textContent || '';
-        marks.push({ at: from, text: ui('editor.snapStartOf', { label: name }) });
-        if (length !== null) marks.push({ at: from + length, text: ui('editor.snapEndOf', { label: name }) });   // (a loop has no end)
-      };
-      for (let other = row.previousElementSibling; other && !other.matches('h4'); other = other.previousElementSibling) collect(other);
-      for (let other = row.nextElementSibling; other && !other.matches('h4'); other = other.nextElementSibling) collect(other);
+      const marks = this.timelineMarks(row);
       const reach = Math.min(CONFIG.editor.barPullPx / width * total, CONFIG.editor.barPullMs);   // a few px on the track, never far in time (a narrow track)
       let snappedTo = '';
       row.classList.add('is-dragging');
       try { bar.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is gone */ }
       const onMove = moveEvent => {
         const ms = (moveEvent.clientX - x) / width * total;
-        const near = kind === 'delay' && !moveEvent.altKey ? marks.filter(mark => Math.abs(mark.at - (start + ms)) < reach).sort((a, b) => Math.abs(a.at - start - ms) - Math.abs(b.at - start - ms))[0] : null;   // Alt: no pull
+        const near = kind === 'delay' && !moveEvent.altKey ? this.nearestMark(marks, start + ms, reach) : null;   // Alt: no pull
         snappedTo = near ? near.text : '';
         value = kind === 'order' ? clamp(Math.round(order + ms / stagger), 0, 40) : near ? clamp(near.at, 0, 20000) : clamp(Math.round((start + ms) / 50) * 50, 0, 20000);
         const moved = kind === 'order' ? (value - order) * stagger : value - start;
@@ -74209,22 +74302,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         row.classList.remove('is-dragging', 'is-snapped');
         // cancelled (e.g. a touch that became a scroll), or nothing changed: the panel shows the old timing again
         if (upEvent.type === 'pointercancel' || !bar.isConnected || value === (kind === 'order' ? order : start)) { editor.renderPanel(); return; }
-        if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
-        const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
-        if (!element) { editor.renderPanel(); return; }
-        if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }
-        const definitions = editor.animations();
-        const definition = definitions[element.getAttribute('data-animation')];
-        if (!definition) { editor.renderPanel(); return; }
-        editor.record();
-        definition.delay = value;
-        editor.saveAnimations(definitions);
-        editor.changed(editor.selected);
-        editor.renderPanel();
+        this.writeBarDrag(track, kind, value);
       };
       bar.addEventListener('pointermove', onMove);
       bar.addEventListener('pointerup', onUp);
       bar.addEventListener('pointercancel', onUp);
+    },
+    /** The other bars on the same timeline (between the same headings) as `row`: their starts and ends, which pull a dragged start ([{ at, text }]). */
+    timelineMarks(row) {
+      const marks = [];
+      const collect = other => {
+        const otherTrack = other.matches && other.matches('.anim-row') && other !== row && other.querySelector('.anim-track');
+        if (!otherTrack) return;
+        const from = Number(otherTrack.dataset.from) || 0, length = otherTrack.dataset.length === '' ? null : Number(otherTrack.dataset.length) || 0;   // its real timing (a short bar is drawn wider)
+        const name = (other.querySelector('.anim-label') || {}).textContent || '';
+        marks.push({ at: from, text: ui('editor.snapStartOf', { label: name }) });
+        if (length !== null) marks.push({ at: from + length, text: ui('editor.snapEndOf', { label: name }) });   // (a loop has no end)
+      };
+      for (let other = row.previousElementSibling; other && !other.matches('h4'); other = other.previousElementSibling) collect(other);
+      for (let other = row.nextElementSibling; other && !other.matches('h4'); other = other.nextElementSibling) collect(other);
+      return marks;
+    },
+    /** The mark nearest to `at` (ms) within `reach`, or undefined. */
+    nearestMark(marks, at, reach) {
+      return marks.filter(mark => Math.abs(mark.at - at) < reach).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+    },
+    /** A bar dragged in the timeline: its new click order (--order) or delay (the animation's definition) is written, one undo step. */
+    writeBarDrag(track, kind, value) {
+      if (this.playStep >= 0) this.stopPlaying();   // a new still canvas: find the element in it
+      const element = editorCanvas.elementAtPath(track.dataset.path.split('/').filter(Boolean).map(Number));
+      if (!element) { editor.renderPanel(); return; }
+      if (kind === 'order') { editorCanvas.change(() => element.style.setProperty('--order', value), { rerender: true }); return; }
+      const definitions = editor.animations();
+      const definition = definitions[element.getAttribute('data-animation')];
+      if (!definition) { editor.renderPanel(); return; }
+      editor.record();
+      definition.delay = value;
+      editor.saveAnimations(definitions);
+      editor.changed(editor.selected);
+      editor.renderPanel();
     },
 
     /* ---- Right-click menu on the slide ---- */
@@ -77256,31 +77372,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.nextLabel = null;
       const shared = definition && (hasOwn(ANIMATION_PRESETS, name.replace(/(-\d+)+$/, '')) || editor.model.querySelectorAll('[data-animation="' + CSS.escape(name) + '"]').length > 1);   // (a built-in entrance's name is reused by Animations: a recorded move gets its own)
       if (!definition || shared) {   // its own animation (a shared one stays as it is for the others)
-        let base = animationName((shared ? name : 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
-        let unique = base;
-        for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
-        definitions[unique] = definition ? JSON.parse(JSON.stringify(definition))
-          : { trigger: 'slide', duration: ms, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0 }, { at: 100 }] };
-        name = unique;
+        name = this.giveOwnAnimation(element, definitions, shared ? name : '', definition, ms);
         definition = definitions[name];
-        element.setAttribute('data-animation', name);
-        editorLayers.setSpeed(element, '');
-        editorLayers.setEase(element, '');
-        element.classList.remove('reveal');   // its own animation replaces the rise-in
-        element.style.removeProperty('--order');
-        if (!element.getAttribute('style')) element.removeAttribute('style');
       }
       // keyframes in ms from the slide's start, every value filled in (a missing one would jump to its default)
       const delay = Math.max(0, Number(definition.delay) || 0), duration = Math.max(1, Number(definition.duration) || 800);
       const used = KEYFRAME_FIELDS.filter(key => key !== 'at' && (key in change || sortedKeyframes(definition).some(frame => frame[key] !== undefined && frame[key] !== '')));
       let keys = sortedKeyframes(definition).map(frame => Object.assign({}, frame, { time: delay + frame.at / 100 * duration }));
-      const valueAt = (key, time) => {
-        const known = keys.filter(frame => frame[key] !== undefined && frame[key] !== '').map(frame => ({ time: frame.time, value: Number(frame[key]) }));
-        if (!known.length) return KEYFRAME_DEFAULTS[key];
-        if (time <= known[0].time) return known[0].value;
-        for (let i = 1; i < known.length; i++) if (time <= known[i].time) return known[i - 1].value + (known[i].value - known[i - 1].value) * (time - known[i - 1].time) / Math.max(1, known[i].time - known[i - 1].time);
-        return known[known.length - 1].value;
-      };
+      const valueAt = (key, time) => this.keyValueAt(keys, key, time);
       keys.forEach(frame => used.forEach(key => { if (frame[key] === undefined || frame[key] === '') frame[key] = valueAt(key, frame.time); }));
       let target = keys.find(frame => Math.abs(frame.time - ms) < 20);
       if (!target) {
@@ -77290,20 +77389,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the values at that moment: as shown on the slide (with the animation's easing), else worked out from the keyframes
       used.forEach(key => { target[key] = current && definition.keyframes && key in current ? current[key] : (target[key] !== undefined && target[key] !== '' ? target[key] : valueAt(key, ms)); });
       Object.keys(change).forEach(key => { target[key] = Math.round((Number(target[key]) || 0) + change[key]); });
+      Object.assign(definition, this.keyframesFromTimes(keys));
+      editor.saveAnimations(definitions);
+      editorCanvas.writeBack();
+      editor.renderAll();
+    },
+    /** A recorded move's own animation for `element`: a copy of the shared one `sharedName` (or a new one of `ms`), named after the element; its speed, ease and rise-in go. Returns the name. */
+    giveOwnAnimation(element, definitions, sharedName, definition, ms) {
+      const base = animationName((sharedName || 'motion') + '-' + (editorTools.labelOf(element) || 'element')) || 'motion';
+      let unique = base;
+      for (let n = 2; hasOwn(definitions, unique); n++) unique = base + '-' + n;
+      definitions[unique] = definition ? JSON.parse(JSON.stringify(definition))
+        : { trigger: 'slide', duration: ms, delay: 0, easing: 'ease-in-out', repeat: 1, alternate: false, keyframes: [{ at: 0 }, { at: 100 }] };
+      element.setAttribute('data-animation', unique);
+      editorLayers.setSpeed(element, '');
+      editorLayers.setEase(element, '');
+      element.classList.remove('reveal');   // its own animation replaces the rise-in
+      element.style.removeProperty('--order');
+      if (!element.getAttribute('style')) element.removeAttribute('style');
+      return unique;
+    },
+    /** The value of `key` at `time` (ms) among keyframes with times: in a straight line between the two around it, the nearest outside them, the default when none has it. */
+    keyValueAt(keys, key, time) {
+      const known = keys.filter(frame => frame[key] !== undefined && frame[key] !== '').map(frame => ({ time: frame.time, value: Number(frame[key]) }));
+      if (!known.length) return KEYFRAME_DEFAULTS[key];
+      if (time <= known[0].time) return known[0].value;
+      for (let i = 1; i < known.length; i++) if (time <= known[i].time) return known[i - 1].value + (known[i].value - known[i - 1].value) * (time - known[i - 1].time) / Math.max(1, known[i].time - known[i - 1].time);
+      return known[known.length - 1].value;
+    },
+    /** Keyframes with times in ms (sorted here) as an animation: { delay, duration, keyframes (at in %) }; two at the same moment keep the later one. */
+    keyframesFromTimes(keys) {
       keys.sort((a, b) => a.time - b.time);
       const start = keys[0].time, end = keys[keys.length - 1].time, length = Math.max(1, end - start);
-      definition.delay = Math.round(start);
-      definition.duration = Math.round(length);
-      definition.keyframes = keys.map(frame => {
+      const keyframes = keys.map(frame => {
         const copy = Object.assign({}, frame, { at: Math.round((frame.time - start) / length * 1000) / 10 });
         delete copy.time;
         return copy;
       });
-      // two keyframes at the same moment (e.g. 0 and 0): keep the later one
-      definition.keyframes = definition.keyframes.filter((frame, index, list) => index === list.length - 1 || list[index + 1].at !== frame.at);
-      editor.saveAnimations(definitions);
-      editorCanvas.writeBack();
-      editor.renderAll();
+      return { delay: Math.round(start), duration: Math.round(length), keyframes: keyframes.filter((frame, index, list) => index === list.length - 1 || list[index + 1].at !== frame.at) };
     },
 
     /* ======== EASING WINDOW ======== */
@@ -79616,6 +79739,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'link-map') { linkMap.open(); return true; }
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
+      if (this.runTextAction(action, button)) return true;   // the text bar
+      if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
+      return this.runBarAction(action, button);
+    },
+    /** The text bar's buttons: italic, link, marker, struck, underlined, raised, lowered, smaller, bigger, colours. True when handled. */
+    runTextAction(action, button) {
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }
       if (action === 'text-link') { this.openLinkField(); return true; }
       if (action === 'text-marker') { editorCanvas.formatSelection('marker'); this.hideTextBar(); return true; }
@@ -79624,7 +79753,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (action === 'text-smaller' || action === 'text-bigger') { editorCanvas.formatSelection('size', action === 'text-bigger' ? CONFIG.editor.textSizeStep : 1 / CONFIG.editor.textSizeStep); return true; }   // the words stay selected: click again
       if (action === 'text-colours') { const row = editor.element.querySelector('.editor-textbar-colours'); row.hidden = !row.hidden; this.placeTextBar(); return true; }
       if (action === 'text-colour') { editorCanvas.formatSelection('colour', button.getAttribute('data-colour')); return true; }
-      if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
+      return false;
+    },
+    /** The bar's lists and galleries: text size, Align, Appear, styles, transitions, language, pictured choices, background, themes, Animate, ⋯. True when handled. */
+    runBarAction(action, button) {
       if (action === 'bar-smaller' || action === 'bar-bigger') { editorLayers.stepTextSize(action === 'bar-bigger' ? 1 : -1); return true; }
       if (action === 'bar-align') { editorLayers.openList(button, 'editor-align-menu', this.alignListHtml(editorTools.group.length)); return true; }
       if (action === 'bar-appear') { editorLayers.openList(button, 'editor-align-menu', this.appearListHtml(editorTools.staggerStep ?? CONFIG.editor.staggerMs)); return true; }
@@ -83996,15 +84128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUpSlideList(list, axis = 'y', openMenu = null) {
       const along = this.slideListAxis(axis), { across, point, start, end, slideItem } = along;
       let hold = null, skipClick = false;
-      const clear = () => {
-        if (!hold) return;
-        clearTimeout(hold.timer);
-        clearInterval(hold.scroller);
-        hold.item.classList.remove('is-lifted');
-        hold.item.style.transform = '';
-        list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
-        hold = null;
-      };
+      const clear = () => { if (hold) { this.releaseHold(list, hold); hold = null; } };
       list.addEventListener('pointerdown', event => {
         const item = event.pointerType === 'touch' && event.target.closest(slideItem);
         clear();
@@ -84014,8 +84138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (hold !== current) return;
           current.lifted = true;
           current.from = current.pos;
-          item.classList.add('is-lifted');
-          if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
+          this.liftSlide(item);
         }, this.holdMs);
       });
       list.addEventListener('pointermove', event => {
@@ -84026,17 +84149,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const box = list.getBoundingClientRect(), edge = 56;
         hold.pos = point(event);
         // near an edge the list scrolls along, the faster the closer, while the finger stays there (a timer, not only on moves)
-        hold.speed = hold.pos < start(box) + edge ? -Math.ceil((start(box) + edge - hold.pos) / 4) : hold.pos > end(box) - edge ? Math.ceil((hold.pos - end(box) + edge) / 4) : 0;
+        hold.speed = this.edgeScrollSpeed(hold.pos, start(box), end(box), edge);
         if (hold.speed && !hold.scroller) {
           const current = hold;
-          current.scroller = setInterval(() => {
-            if (hold !== current || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
-            const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
-            list[side] += current.speed;
-            current.scrolled += list[side] - was;
-            follow(current);
-            markDrop(current);
-          }, 30);
+          this.scrollListWhileHeld(list, current, across, () => hold === current, () => { follow(current); markDrop(current); });
         }
         follow(hold);
         markDrop(hold);
@@ -84063,6 +84179,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.compact && this.isFolded('left') && event.target.closest('li[data-index]') && !(event.ctrlKey || event.metaKey || event.shiftKey)) setTimeout(() => this.closeDock('left'), 120);   // a slide picked on a phone: the drawer goes, the slide shows
       }, true);
       list.addEventListener('dragstart', event => { if (this.on) event.preventDefault(); }, true);   // (a finger reorders with a hold, not the browser's drag)
+    },
+    /** A held slide of the list is lifted: it shows lifted, and the phone gives a short buzz. */
+    liftSlide(item) {
+      item.classList.add('is-lifted');
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* no vibration */ } }
+    },
+    /** A hold on the slide list ends: its timers stop, the slide drops back and the drop marks go. */
+    releaseHold(list, hold) {
+      clearTimeout(hold.timer);
+      clearInterval(hold.scroller);
+      hold.item.classList.remove('is-lifted');
+      hold.item.style.transform = '';
+      list.querySelectorAll('.is-drop-before, .is-drop-after').forEach(item => item.classList.remove('is-drop-before', 'is-drop-after'));
+    },
+    /** How fast a list scrolls under a finger at `pos` (between `low` and `high`): within `edge` of an end, the faster the closer (minus: back); 0 elsewhere. */
+    edgeScrollSpeed(pos, low, high, edge) {
+      if (pos < low + edge) return -Math.ceil((low + edge - pos) / 4);
+      if (pos > high - edge) return Math.ceil((pos - high + edge) / 4);
+      return 0;
+    },
+    /** Scrolls `list` by `current.speed` every 30 ms while the hold is live and has a speed; `step` runs after each scroll. */
+    scrollListWhileHeld(list, current, across, isLive, step) {
+      current.scroller = setInterval(() => {
+        if (!isLive() || !current.speed) { clearInterval(current.scroller); current.scroller = 0; return; }
+        const side = across ? 'scrollLeft' : 'scrollTop', was = list[side];
+        list[side] += current.speed;
+        current.scrolled += list[side] - was;
+        step();
+      }, 30);
     },
   };
   /* ===========================================================================

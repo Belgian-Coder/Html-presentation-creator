@@ -214,6 +214,7 @@ js/18-editor-canvas-2.js
 js/18-canvas-select.js
 js/18-canvas-outline.js
 js/18-canvas-select-2.js
+js/18-canvas-drag.js
 js/18-canvas-element.js
 js/18-canvas-element-sections.js
 js/18-canvas-element-2.js

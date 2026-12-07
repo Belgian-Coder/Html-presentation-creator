@@ -108,6 +108,12 @@
       if (action === 'link-map') { linkMap.open(); return true; }
       if (action === 'pin-left' || action === 'pin-right') { this.pin(action.slice(4)); return true; }   // 📌 on a dock
       if (action === 'toggle-tips') { this.showTips(!this.tipsShown()); showToast(ui(this.tipsShown() ? 'editor.tipsOn' : 'editor.tipsOff')); return true; }
+      if (this.runTextAction(action, button)) return true;   // the text bar
+      if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
+      return this.runBarAction(action, button);
+    },
+    /** The text bar's buttons: italic, link, marker, struck, underlined, raised, lowered, smaller, bigger, colours. True when handled. */
+    runTextAction(action, button) {
       if (action === 'text-italic') { editorCanvas.formatSelection('i'); this.hideTextBar(); return true; }
       if (action === 'text-link') { this.openLinkField(); return true; }
       if (action === 'text-marker') { editorCanvas.formatSelection('marker'); this.hideTextBar(); return true; }
@@ -116,7 +122,10 @@
       if (action === 'text-smaller' || action === 'text-bigger') { editorCanvas.formatSelection('size', action === 'text-bigger' ? CONFIG.editor.textSizeStep : 1 / CONFIG.editor.textSizeStep); return true; }   // the words stay selected: click again
       if (action === 'text-colours') { const row = editor.element.querySelector('.editor-textbar-colours'); row.hidden = !row.hidden; this.placeTextBar(); return true; }
       if (action === 'text-colour') { editorCanvas.formatSelection('colour', button.getAttribute('data-colour')); return true; }
-      if (action === 'view-timeline') { editorTimeline.toggle(); return true; }
+      return false;
+    },
+    /** The bar's lists and galleries: text size, Align, Appear, styles, transitions, language, pictured choices, background, themes, Animate, ⋯. True when handled. */
+    runBarAction(action, button) {
       if (action === 'bar-smaller' || action === 'bar-bigger') { editorLayers.stepTextSize(action === 'bar-bigger' ? 1 : -1); return true; }
       if (action === 'bar-align') { editorLayers.openList(button, 'editor-align-menu', this.alignListHtml(editorTools.group.length)); return true; }
       if (action === 'bar-appear') { editorLayers.openList(button, 'editor-align-menu', this.appearListHtml(editorTools.staggerStep ?? CONFIG.editor.staggerMs)); return true; }
