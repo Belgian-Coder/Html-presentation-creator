@@ -903,6 +903,14 @@ Tips for single layouts:
 
 **Add slides from another file.** *File › Import › Add slides from another presentation file (.html)…* copies slides from a colleague's file into yours.
 
+**Slides from PowerPoint or Word.** *File › Import › Slides from a PowerPoint or Word file (.pptx, .docx)…* turns a deck or a document into slides. You can also drop the file on the slide.
+- **What comes in.** Titles, points with their level, one picture per slide with its alt text, and speaker notes. PowerPoint keeps its slide order; title and section slides become a title slide and chapter dividers.
+- **Word.** The Title style makes the title slide. Heading 1 makes chapters and Heading 2 makes slides (with only one heading level, each heading is a slide). Lists become points; long paragraphs go to the speaker notes.
+- **Choose.** A window lists every slide with a tick box. Slides hidden in PowerPoint start unticked. **Include the speaker notes** and **Include the pictures** are on. **Import** adds the slides after the selected one, as one undo step.
+- **Limits.** Animations, charts, shapes and the look of the file stay behind. So do EMF and WMF pictures. A big picture offers **Make smaller**.
+- **Old or locked files.** A `.ppt` or `.doc` file, or a file with a password, gets a message. Save it as `.pptx` or `.docx` without a password first.
+- **Private.** The file is read in this browser; nothing is sent anywhere.
+
 **Open a shared copy for editing.** *File › Import › Open a shared copy for editing…* opens a copy made without the editor here, with every font, icon and tool. Its slides replace the slides of this file and its theme is used (one undo step). *Save as* (**Ctrl+Shift+S**) then keeps it as a file of its own.
 
 ## 15. Share and export

@@ -200,6 +200,8 @@ js/17-editor-outline-pictures-2.js
 js/17-editor-outline-view.js
 js/17-editor-outline-view-2.js
 js/17-editor-pptx.js
+js/17-editor-office-read.js
+js/17-editor-office-import.js
 js/17-editor-carousel.js
 js/17-editor-export.js
 js/17-editor-reading-version.js

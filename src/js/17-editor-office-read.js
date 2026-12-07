@@ -1,0 +1,363 @@
+//@ Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
+//@ uses: (none)
+//@ where: editor-only
+  /* ---- Reading PowerPoint (.pptx) and Word (.docx) files ----
+     Both are zip packages of XML parts. zipReader finds the entries from the zip's central directory and unpacks one (stored,
+     or deflated through the browser's own DecompressionStream). xmlTree turns a part into a small tree. officeOutline reads
+     the slides of a PowerPoint file (in the order of presentation.xml) or the headings, lists and pictures of a Word file, as
+     plain records: { title, subtitle, points: [{ text, level }], pictures: [{ path, alt }], notes, hidden, layout }; plan()
+     turns those into the slides of the outline (outlineSlides.build) with a layout each. Nothing here touches the page. */
+  const zipReader = {
+    MAX_TOTAL: 600 * 1048576,   // a package that unpacks to more than this is refused (a zip bomb, or far too big to import)
+
+    /** What kind of file the bytes are: 'zip', 'ole' (an old .ppt/.doc, or an Office file with a password), or 'unknown'. */
+    kindOf(bytes) {
+      if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 3 && bytes[3] === 4) return 'zip';
+      if (bytes.length >= 8 && [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1].every((value, at) => bytes[at] === value)) return 'ole';
+      return 'unknown';
+    },
+    /** True when an OLE file holds an "EncryptionInfo" stream: an Office file saved with a password (else it is the old binary format). */
+    isEncrypted(bytes) {
+      const name = Array.from('EncryptionInfo').map(letter => letter.charCodeAt(0));
+      const limit = Math.min(bytes.length, 4 * 1048576) - name.length * 2;   // (the directory sits near the start of such a file)
+      for (let at = 0; at < limit; at++) {
+        if (bytes[at] !== name[0] || bytes[at + 1] !== 0) continue;
+        let same = true;
+        for (let k = 1; k < name.length && same; k++) same = bytes[at + k * 2] === name[k] && bytes[at + k * 2 + 1] === 0;
+        if (same) return true;
+      }
+      return false;
+    },
+    /** The entries of a zip: Map name -> { method, flags, size, compressed, offset }, from the central directory (an error when there is none). */
+    entries(bytes) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let end = -1;
+      for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 22 - 65535); at--) if (view.getUint32(at, true) === 0x06054B50) { end = at; break; }
+      if (end < 0) throw new Error('zip-broken');
+      const count = view.getUint16(end + 10, true), start = view.getUint32(end + 16, true);
+      if (start === 0xFFFFFFFF || count === 0xFFFF) throw new Error('zip-broken');   // (a zip64 package: far bigger than a slide file)
+      const names = new TextDecoder(), list = new Map();
+      let at = start, total = 0;
+      for (let n = 0; n < count; n++) {
+        if (at + 46 > bytes.length || view.getUint32(at, true) !== 0x02014B50) throw new Error('zip-broken');
+        const nameLength = view.getUint16(at + 28, true), extra = view.getUint16(at + 30, true), comment = view.getUint16(at + 32, true);
+        const entry = { flags: view.getUint16(at + 8, true), method: view.getUint16(at + 10, true), compressed: view.getUint32(at + 20, true), size: view.getUint32(at + 24, true), offset: view.getUint32(at + 42, true) };
+        total += entry.size;
+        list.set(names.decode(bytes.subarray(at + 46, at + 46 + nameLength)).replace(/\\/g, '/').replace(/^\/+/, ''), entry);
+        at += 46 + nameLength + extra + comment;
+      }
+      if (total > this.MAX_TOTAL) throw new Error('zip-too-big');
+      return list;
+    },
+    /** The unpacked bytes of one entry: stored ones as they are, deflated ones through DecompressionStream('deflate-raw'). */
+    async bytesOf(bytes, entry) {
+      if (entry.flags & 1) throw new Error('zip-encrypted');
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== 0x04034B50) throw new Error('zip-broken');
+      const from = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
+      const data = bytes.subarray(from, from + entry.compressed);
+      if (entry.method === 0) return data;
+      if (entry.method !== 8) throw new Error('zip-method');
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    },
+    /** A reader of the package: read(path) gives the text of a part (null when it is missing), read(path, true) its bytes. */
+    open(bytes) {
+      const list = this.entries(bytes), text = new TextDecoder();
+      const find = path => list.get(path) || list.get(Array.from(list.keys()).find(name => name.toLowerCase() === path.toLowerCase()));
+      const read = async (path, raw) => {
+        const entry = find(path);
+        if (!entry) return null;
+        const data = await this.bytesOf(bytes, entry);
+        return raw ? data : text.decode(data);
+      };
+      read.has = path => !!find(path);
+      read.names = () => Array.from(list.keys());
+      return read;
+    },
+  };
+
+  const xmlTree = {
+    ENTITIES: { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" },
+    /** The text with its entities (&amp; &#233; &#xE9;) written out. */
+    decode(text) {
+      return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
+        if (name[0] !== '#') return Object.prototype.hasOwnProperty.call(this.ENTITIES, name) ? this.ENTITIES[name] : whole;
+        const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+        return code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
+      });
+    },
+    /** The XML text as a tree of { name, attrs, children } (children: elements and strings); forgiving with a missing end tag. */
+    parse(text) {
+      const root = { name: '#root', attrs: {}, children: [] }, stack = [root];
+      const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<\/([^\s>]+)\s*>|<([^\s/>!?]+)([^>]*?)(\/?)>|([^<]+)/g;
+      let found;
+      while ((found = tokens.exec(String(text || '')))) {
+        const top = stack[stack.length - 1];
+        if (found[1] !== undefined) top.children.push(found[1]);
+        else if (found[2]) {
+          const at = stack.map(node => node.name).lastIndexOf(found[2]);
+          if (at > 0) stack.length = at;
+        } else if (found[3]) {
+          const node = { name: found[3], attrs: {}, children: [] };
+          const attributes = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+          let pair;
+          while ((pair = attributes.exec(found[4]))) node.attrs[pair[1]] = this.decode(pair[2] !== undefined ? pair[2] : pair[3]);
+          top.children.push(node);
+          if (!found[5]) stack.push(node);
+        } else if (found[6] !== undefined && found[6][0] !== '<') top.children.push(this.decode(found[6]));
+      }
+      return root;
+    },
+    /** The element's name without its prefix ("p:sp" -> "sp"). */
+    local(node) { return node && node.name ? node.name.slice(node.name.indexOf(':') + 1) : ''; },
+    /** An attribute by its name ("r:embed"); with another prefix for the same name too. */
+    attr(node, name) {
+      if (!node) return null;
+      if (Object.prototype.hasOwnProperty.call(node.attrs, name)) return node.attrs[name];
+      const bare = name.slice(name.indexOf(':') + 1), prefixed = name.includes(':');
+      const key = Object.keys(node.attrs).find(item => item.slice(item.indexOf(':') + 1) === bare && item.includes(':') === prefixed);
+      return key === undefined ? null : node.attrs[key];
+    },
+    /** The element children of a node, all or those of one local name. */
+    kids(node, name) { return node ? node.children.filter(child => typeof child === 'object' && (!name || this.local(child) === name)) : []; },
+    /** The first element (in document order, depth first) of one local name inside the node; null when none. */
+    first(node, name) {
+      for (const child of this.kids(node)) {
+        if (this.local(child) === name) return child;
+        const deeper = this.first(child, name);
+        if (deeper) return deeper;
+      }
+      return null;
+    },
+    /** Every element of one local name inside the node, in document order (not inside a found one, nor inside an mc:Fallback copy). */
+    all(node, name, list = []) {
+      this.kids(node).forEach(child => {
+        if (this.local(child) === name) list.push(child);
+        else if (this.local(child) !== 'Fallback') this.all(child, name, list);
+      });
+      return list;
+    },
+  };
+
+  const officeOutline = {
+    MAX_POINTS: 8,   // a slide gets at most this many points; the rest go on a next slide with the same title
+    LONG: 160,       // a Word paragraph (not a list item) longer than this is prose: it goes to the speaker notes
+    PICTURES: /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i,   // pictures a browser shows (EMF, WMF and TIFF are left out)
+
+    /** The path of a relationship's target, from the part `from` ("ppt/slides/slide1.xml" + "../media/a.png" -> "ppt/media/a.png"). */
+    resolve(from, target) {
+      if (/^\//.test(target)) return target.slice(1);
+      const parts = from.split('/').slice(0, -1);
+      String(target).split('/').forEach(piece => { if (piece === '..') parts.pop(); else if (piece && piece !== '.') parts.push(piece); });
+      return parts.map(piece => { try { return decodeURIComponent(piece); } catch (error) { return piece; } }).join('/');
+    },
+    /** The relationships part of a part ("ppt/slides/slide1.xml" -> "ppt/slides/_rels/slide1.xml.rels"). */
+    relsPath(path) { const at = path.lastIndexOf('/'); return path.slice(0, at + 1) + '_rels/' + path.slice(at + 1) + '.rels'; },
+    /** The relationships of a part: { id: { target (a full path), type (its last word, "slide", "image", "notesSlide"), external } }. */
+    rels(xml, from) {
+      const list = {};
+      xmlTree.all(xmlTree.parse(xml), 'Relationship').forEach(node => {
+        const external = xmlTree.attr(node, 'TargetMode') === 'External', target = xmlTree.attr(node, 'Target') || '';
+        list[xmlTree.attr(node, 'Id')] = { target: external ? target : this.resolve(from, target), type: (xmlTree.attr(node, 'Type') || '').split('/').pop(), external };
+      });
+      return list;
+    },
+    /** The words of a paragraph: its text runs (a:t, w:t), breaks and tabs as spaces, nothing from a drawing or a text box inside it; spaces tidied. */
+    words(node) {
+      let text = '';
+      const walk = parent => xmlTree.kids(parent).forEach(child => {
+        const name = xmlTree.local(child);
+        if (name === 't') text += child.children.filter(item => typeof item === 'string').join('');
+        else if (name === 'br' || name === 'tab' || name === 'cr') text += ' ';
+        else if (!['drawing', 'pict', 'txbxContent', 'Fallback', 'delText', 'instrText'].includes(name)) walk(child);
+      });
+      walk(node);
+      return text.replace(/\s+/g, ' ').trim();
+    },
+    /** A table's rows as points: the words of its cells joined with " · " (empty rows left out). */
+    tableRows(table) {
+      return xmlTree.all(table, 'tr').map(row => xmlTree.all(row, 'tc').map(cell => xmlTree.all(cell, 'p').map(paragraph => this.words(paragraph)).filter(Boolean).join(' ')).filter(Boolean).join(' · ')).filter(Boolean);
+    },
+    /** A picture's record { path, alt } from its blip's relationship (a missing, linked or EMF/WMF picture: null); `alt` from its description. */
+    picture(rels, id, alt) {
+      const rel = id && rels[id];
+      if (!rel || rel.external || !this.PICTURES.test(rel.target)) return null;
+      return { path: rel.target, alt: String(alt || '').replace(/\s+/g, ' ').trim() };
+    },
+
+    /** The slides of a PowerPoint package, read through read(path): { kind: 'pptx', slides, skipped } in the order of presentation.xml. */
+    async pptx(read) {
+      const main = await read('ppt/presentation.xml');
+      if (!main) throw new Error('office-empty');
+      const mainRels = this.rels(await read(this.relsPath('ppt/presentation.xml')) || '', 'ppt/presentation.xml');
+      const order = xmlTree.all(xmlTree.parse(main), 'sldId').map(node => mainRels[xmlTree.attr(node, 'r:id')]).filter(rel => rel && rel.type === 'slide');
+      const slides = [];
+      let skipped = 0;
+      for (const rel of order) {
+        const xml = await read(rel.target);
+        if (!xml) { skipped++; continue; }
+        const rels = this.rels(await read(this.relsPath(rel.target)) || '', rel.target);
+        const layoutRel = Object.values(rels).find(item => item.type === 'slideLayout'), notesRel = Object.values(rels).find(item => item.type === 'notesSlide');
+        const layoutXml = layoutRel ? await read(layoutRel.target) : '', notesXml = notesRel ? await read(notesRel.target) : '';
+        const slide = this.pptxSlide(xml, rels);
+        slide.layout = layoutXml ? xmlTree.attr(xmlTree.first(xmlTree.parse(layoutXml), 'sldLayout'), 'type') || '' : '';
+        slide.notes = notesXml ? this.pptxNotes(notesXml) : [];
+        slides.push(slide);
+      }
+      return { kind: 'pptx', slides, skipped };
+    },
+    /** One slide's XML (with its relationships) as { title, subtitle, points, pictures, hidden, dropped } (dropped: pictures a browser cannot show). */
+    pptxSlide(xml, rels) {
+      const root = xmlTree.parse(xml), sld = xmlTree.first(root, 'sld');
+      const slide = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: !!sld && xmlTree.attr(sld, 'show') === '0', layout: '', dropped: 0 };
+      const tree = xmlTree.first(root, 'spTree');
+      const walk = parent => xmlTree.kids(parent).forEach(node => {
+        const name = xmlTree.local(node);
+        if (name === 'grpSp' || name === 'AlternateContent' || name === 'Choice') walk(node);
+        else if (name === 'sp') this.pptxShape(node, slide);
+        else if (name === 'pic') {
+          const blip = xmlTree.first(node, 'blip'), info = xmlTree.first(node, 'cNvPr');
+          const found = this.picture(rels, blip && (xmlTree.attr(blip, 'r:embed') || xmlTree.attr(blip, 'r:link')), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
+          if (found) slide.pictures.push(found); else if (blip) slide.dropped++;
+        } else if (name === 'graphicFrame') {
+          const table = xmlTree.first(node, 'tbl');
+          if (table) this.tableRows(table).forEach(text => slide.points.push({ text, level: 0 }));
+        }
+      });
+      walk(tree);
+      return slide;
+    },
+    /** One shape of a slide: its paragraphs become the title, the subtitle or points (with their level); date, footer and number placeholders are left out. */
+    pptxShape(shape, slide) {
+      const holder = xmlTree.first(xmlTree.first(shape, 'nvSpPr'), 'ph'), type = holder ? xmlTree.attr(holder, 'type') || 'body' : '';
+      if (['dt', 'ftr', 'sldNum', 'hdr', 'sldImg'].includes(type)) return;
+      const body = xmlTree.first(shape, 'txBody');
+      const paragraphs = xmlTree.kids(body, 'p').map(paragraph => {
+        const props = xmlTree.first(paragraph, 'pPr');
+        return { text: this.words(paragraph), level: Math.max(0, Math.min(8, parseInt(props && xmlTree.attr(props, 'lvl'), 10) || 0)) };
+      }).filter(item => item.text);
+      if (!paragraphs.length) return;
+      if ((type === 'title' || type === 'ctrTitle') && !slide.title) slide.title = paragraphs.map(item => item.text).join(' ');
+      else if (type === 'subTitle' && !slide.subtitle) slide.subtitle = paragraphs.map(item => item.text).join(' ');
+      else slide.points.push(...paragraphs);
+    },
+    /** The speaker notes of a notes slide: the paragraphs of its body placeholder. */
+    pptxNotes(xml) {
+      const notes = [];
+      xmlTree.all(xmlTree.parse(xml), 'sp').forEach(shape => {
+        const holder = xmlTree.first(xmlTree.first(shape, 'nvSpPr'), 'ph');
+        if (!holder || (xmlTree.attr(holder, 'type') || 'body') !== 'body') return;
+        xmlTree.all(xmlTree.first(shape, 'txBody'), 'p').forEach(paragraph => { const text = this.words(paragraph); if (text) notes.push(text); });
+      });
+      return notes;
+    },
+
+    /** The styles of a Word file: styleId -> { level (0 = Heading 1, from its outline level or its name; -1 none), title, subtitle } through their basedOn chain. */
+    docxStyles(xml) {
+      const raw = {};
+      xmlTree.all(xmlTree.parse(xml || ''), 'style').forEach(node => {
+        const id = xmlTree.attr(node, 'w:styleId'), name = (xmlTree.attr(xmlTree.first(node, 'name'), 'w:val') || '').toLowerCase();
+        const outline = xmlTree.first(xmlTree.first(node, 'pPr'), 'outlineLvl'), basedOn = xmlTree.first(node, 'basedOn');
+        const heading = /^heading (\d)$/.exec(name);
+        raw[id] = { level: outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : heading ? Number(heading[1]) - 1 : null, title: name === 'title', subtitle: name === 'subtitle', basedOn: basedOn && xmlTree.attr(basedOn, 'w:val') };
+      });
+      const styles = {};
+      Object.keys(raw).forEach(id => {
+        let style = raw[id], level = style.level, seen = 0;
+        while (level === null && style.basedOn && raw[style.basedOn] && seen++ < 10) { style = raw[style.basedOn]; level = style.level; }
+        styles[id] = { level: level === null || !(level >= 0 && level < 9) ? -1 : level, title: raw[id].title, subtitle: raw[id].subtitle };
+      });
+      return styles;
+    },
+    /** The blocks of a Word body in order: [{ type: 'para', text, style, level (heading level or -1), list (list level or -1), pictures }] and [{ type: 'table', rows }]. */
+    docxBlocks(xml, styles, rels) {
+      const blocks = [];
+      const walk = parent => xmlTree.kids(parent).forEach(node => {
+        const name = xmlTree.local(node);
+        if (name === 'sdt' || name === 'sdtContent' || name === 'customXml' || name === 'ins' || name === 'smartTag') walk(node);
+        else if (name === 'tbl') blocks.push({ type: 'table', rows: this.tableRows(node) });
+        else if (name === 'p') {
+          const props = xmlTree.kids(node, 'pPr')[0], styleNode = props && xmlTree.kids(props, 'pStyle')[0], numbering = props && xmlTree.kids(props, 'numPr')[0];
+          const style = styles[styleNode && xmlTree.attr(styleNode, 'w:val')] || { level: -1 };
+          const outline = props && xmlTree.kids(props, 'outlineLvl')[0], own = outline ? parseInt(xmlTree.attr(outline, 'w:val'), 10) : NaN;
+          const listLevel = numbering ? parseInt(xmlTree.attr(xmlTree.kids(numbering, 'ilvl')[0], 'w:val'), 10) || 0 : -1;
+          const numId = numbering && xmlTree.attr(xmlTree.kids(numbering, 'numId')[0], 'w:val');
+          const pictures = [];
+          xmlTree.all(node, 'inline').concat(xmlTree.all(node, 'anchor')).forEach(frame => {
+            const blip = xmlTree.first(frame, 'blip'), info = xmlTree.first(frame, 'docPr');
+            const found = blip && this.picture(rels, xmlTree.attr(blip, 'r:embed'), info && (xmlTree.attr(info, 'descr') || xmlTree.attr(info, 'title')));
+            if (found) pictures.push(found);
+          });
+          xmlTree.all(node, 'imagedata').forEach(image => { const found = this.picture(rels, xmlTree.attr(image, 'r:id'), xmlTree.attr(image, 'o:title')); if (found) pictures.push(found); });
+          blocks.push({ type: 'para', text: this.words(node), level: own >= 0 && own < 9 ? own : style.level, title: !!style.title, subtitle: !!style.subtitle, list: numId === '0' ? -1 : listLevel, pictures });
+        }
+      });
+      walk(xmlTree.first(xmlTree.parse(xml), 'body'));
+      return blocks;
+    },
+    /** The slides of a Word package, read through read(path): the title, chapters (the top heading level, when a lower one is used too), slides (the next level), points and pictures. */
+    async docx(read) {
+      const main = await read('word/document.xml');
+      if (!main) throw new Error('office-empty');
+      const rels = this.rels(await read('word/_rels/document.xml.rels') || '', 'word/document.xml');
+      return { kind: 'docx', slides: this.docxSlides(this.docxBlocks(main, this.docxStyles(await read('word/styles.xml')), rels)), skipped: 0 };
+    },
+    /** Word blocks as slide records: Title starts the title slide, the top heading a chapter, the next heading a slide; lists and short paragraphs are points, long ones notes. */
+    docxSlides(blocks) {
+      const levels = Array.from(new Set(blocks.filter(block => block.type === 'para' && block.level >= 0 && block.text).map(block => block.level))).sort((a, b) => a - b);
+      const chapterLevel = levels.length > 1 ? levels[0] : -1, slideLevel = levels.length > 1 ? levels[1] : levels.length ? levels[0] : -1;
+      const slides = [];
+      let open = null;
+      const start = (title, extra) => { open = Object.assign({ title, subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '', dropped: 0 }, extra); slides.push(open); return open; };
+      const here = () => open || start('');
+      blocks.forEach(block => {
+        if (block.type === 'table') { block.rows.forEach(text => here().points.push({ text, level: 0 })); return; }
+        const text = block.text;
+        if (block.title && text) { start(text, { layout: 'title' }); }
+        else if (block.subtitle && text) { if (open && open.layout === 'title' && !open.subtitle) open.subtitle = text; else here().points.push({ text, level: 0 }); }
+        else if (text && block.level >= 0 && block.level === chapterLevel) start(text, { layout: 'secHead' });
+        else if (text && block.level >= 0 && block.level === slideLevel) start(text);
+        else if (text && block.level > slideLevel && slideLevel >= 0) here().points.push({ text, level: 0 });
+        else if (text && block.list >= 0) here().points.push({ text, level: Math.min(block.list, 8) });
+        else if (text && text.length > this.LONG) here().notes.push(text);
+        else if (text) here().points.push({ text, level: 0 });
+        block.pictures.forEach(picture => {
+          if (here().pictures.length) start(open.title, { layout: open.layout === 'secHead' || open.layout === 'title' ? '' : open.layout });   // (one picture a slide: the next one gets a slide with the same title)
+          open.pictures.push(picture);
+        });
+      });
+      return slides.filter(slide => slide.title || slide.subtitle || slide.points.length || slide.pictures.length || slide.notes.length);
+    },
+
+    /** Records as the outline's slides ({ kind, title, chapter, points, levels, numbers, notes, number, subtitle, picture, hidden, source }):
+        a title slide, a chapter divider, a picture with its points, else what outlineSlides.decide picks; a slide of many points goes on over more slides. */
+    plan(records, decide) {
+      const slides = [];
+      let chapter = '', chapters = 0;
+      records.forEach((record, index) => {
+        const points = record.points.map(point => point.text), levels = record.points.map(point => point.level);
+        const base = { title: record.title, chapter, points: [], levels: [], numbers: [], notes: record.notes.slice(), number: 0, subtitle: record.subtitle || '', picture: record.pictures[0] || null, hidden: !!record.hidden, source: index };
+        const bare = !points.length && !record.pictures.length;
+        if (bare && record.title && (record.layout === 'title' || (index === 0 && (record.subtitle || record.layout === '')))) { slides.push(Object.assign(base, { kind: 'title' })); return; }
+        if (bare && record.title && record.layout === 'secHead') {
+          chapter = record.title;
+          slides.push(Object.assign(base, { kind: 'chapter', chapter, number: ++chapters }));
+          return;
+        }
+        if (bare && record.subtitle) { points.push(record.subtitle); levels.push(0); }
+        if (!points.length && !record.pictures.length && !record.title) { if (record.notes.length && slides.length) slides[slides.length - 1].notes.push(...record.notes); return; }
+        for (let from = 0; from === 0 || from < points.length; from += this.MAX_POINTS) {
+          const part = Object.assign({}, base, { points: points.slice(from, from + this.MAX_POINTS), levels: levels.slice(from, from + this.MAX_POINTS), notes: from ? [] : base.notes, picture: from ? null : base.picture });
+          if (from) part.title = (record.title || points[0] || '') + ' (' + (from / this.MAX_POINTS + 1) + ')';
+          if (!part.title && part.points.length) { part.title = part.points.shift(); part.levels.shift(); }   // (no title: the first point is one)
+          if (part.picture) part.kind = 'picture';
+          else if (part.levels.some(level => level > 0)) part.kind = 'points';
+          if (!part.kind) decide(part);
+          if (part.kind === 'statement' && !part.title) continue;
+          slides.push(part);
+        }
+      });
+      return slides;
+    },
+  };

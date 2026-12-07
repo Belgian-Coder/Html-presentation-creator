@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`.
 //@ inside: const editorCommands = { ... } (from 20c-commands-palette; the object ends here)
-//@ uses: editor, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, TIPS, CONFIG, clamp, runSafely, ui (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts)
+//@ uses: editor, officeImport, editorCanvas, editorTools, editorLayers, editorEffects, editorMotion, editorTimeline, editorGallery, editorFilmstrip, editorTouch, editorLanguages, linkMap, mediaInventory, TIPS, CONFIG, clamp, runSafely, ui (from 17-editor-core, 17-editor-office-import, 18-editor-canvas, 19-tools-animations-2, 20-editor-extras, 18-canvas-buttons-2, 20b-editor-motion, 20d-editor-timeline, 20-editor-gallery, 20f-editor-touch, 17-editor-languages, 17-editor-links-media, 20c-editor-commands-2, 01-config, 03-helpers, 04-texts)
 //@ where: editor-only
     /* ======== SELECTION BAR ======== */
 
@@ -276,6 +276,8 @@
           if (file) editorCanvas.replaceMedia(target.media, file); else showToast(ui('editor.dropWrongKind'));
           return;
         }
+        const office = files.find(file => officeImport.isOfficeFile(file));   // (a PowerPoint or Word file: its import window)
+        if (office) { officeImport.read(office); return; }
         const page = files.find(file => /\.html?$/i.test(file.name));   // (another presentation: the import window)
         const media = files.find(file => /^video\/(mp4|webm)$/.test(file.type) || /^audio\//.test(file.type));
         const images = files.filter(file => /^image\//.test(file.type)).slice(0, 8);

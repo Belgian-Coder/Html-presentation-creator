@@ -1,0 +1,203 @@
+//@ Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
+//@ uses: zipReader, officeOutline, outlineSlides, editor, editorCanvas, mediaInventory, mediaShrink, addAsset, writeAssetsOf, blobToDataUrl, countText, escapeHtml, showToast, askToConfirm, slugOf, CONFIG (from 17-editor-office-read, 17-editor-outline-pictures, 17-editor-core, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 15-images, 03-helpers, 03c-interface, 01-config)
+//@ where: editor-only
+  /* ---- File › Import › Slides from a PowerPoint or Word file… ----
+     The file is read here, in this browser (zipReader, officeOutline: nothing is sent anywhere). A window lists the slides it
+     makes, each with a tick box (hidden PowerPoint slides start unticked), and Include the speaker notes / the pictures. Import
+     puts the ticked ones after the selected slide as ONE undo step: a title slide, chapter dividers, a picture with its points,
+     and the outline's own layouts for the rest (outlineSlides.build); sub-points keep their level. Pictures go into the
+     ASSETS block; a big one offers Make smaller. An old .ppt/.doc or a file with a password gets a message saying what to do. */
+  const officeImport = {
+    MAX: 150,   // at most this many slides from one file
+    MIME: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif' },
+    SECONDS: { title: 30, picture: 45 },
+
+    /** Asks for the file (File › Import › Slides from a PowerPoint or Word file…). */
+    pick() { editorCanvas.pickFile('.pptx,.docx,.ppsx,.potx,.dotx,.pptm,.docm,.ppt,.doc,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document', file => this.read(file)); },
+    /** True for a PowerPoint or Word file by its name (the old .ppt and .doc too: they get a message). */
+    isOfficeFile(file) { return /\.(pptx|ppsx|potx|pptm|docx|dotx|docm|ppt|pps|doc)$/i.test((file && file.name) || ''); },
+    /** Reads the file and opens the window; a file it cannot read gets a message that says why. */
+    async read(file) {
+      if (file.size > CONFIG.editor.largeFileBytes && !askToConfirm(ui('editor.largeFile', { size: Math.round(file.size / 1048576) }))) return;
+      const say = key => showToast(ui(key, { file: file.name }));
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const kind = zipReader.kindOf(bytes);
+        if (kind === 'ole') { say(zipReader.isEncrypted(bytes) ? 'officeImport.password' : 'officeImport.oldFormat'); return; }
+        if (kind !== 'zip') { say('officeImport.notOffice'); return; }
+        if (typeof DecompressionStream !== 'function') { say('officeImport.noBrowser'); return; }
+        const read = zipReader.open(bytes);
+        const type = read.has('ppt/presentation.xml') ? 'pptx' : read.has('word/document.xml') ? 'docx' : '';
+        if (!type) { say('officeImport.notOffice'); return; }
+        const result = await officeOutline[type](read);
+        const slides = officeOutline.plan(result.slides, slide => outlineSlides.decide(slide));
+        if (!slides.length) { say('officeImport.empty'); return; }
+        this.open(file.name, slides, read, result);
+      } catch (error) {
+        const code = error && error.message;
+        say(code === 'zip-encrypted' ? 'officeImport.password' : code === 'zip-too-big' ? 'officeImport.tooBig' : 'officeImport.unreadable');
+      }
+    },
+    /** The window: what the file holds, a tick box a slide, notes and pictures on or off, Import. */
+    open(fileName, slides, read, result) {
+      const capped = slides.length > this.MAX, list = slides.slice(0, this.MAX);
+      const dialog = editor.openDialog(ui('officeImport.title', { file: fileName }), { icon: 'download' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="reading-box office-import-box"><p class="editor-note is-tip"></p><p class="outline-summary" role="status"></p><p class="editor-note is-warning office-import-warn" hidden></p>' +
+        '<div class="editor-buttons office-import-choose"><button type="button" class="office-import-all"></button></div><ol class="outline-list office-import-list"></ol>' +
+        '<label class="editor-check"><input type="checkbox" class="office-import-notes" checked><span></span></label>' +
+        '<label class="editor-check"><input type="checkbox" class="office-import-pictures" checked><span></span></label>' +
+        '<div class="editor-buttons outline-actions"><button type="button" class="is-primary office-import-go"></button></div></div>';
+      const box = grid.querySelector('.office-import-box'), rows = box.querySelector('.office-import-list'), go = box.querySelector('.office-import-go'), all = box.querySelector('.office-import-all');
+      box.querySelector('.is-tip').textContent = ui('officeImport.intro');
+      box.querySelector('.office-import-notes').nextElementSibling.textContent = ui('officeImport.notes');
+      box.querySelector('.office-import-pictures').nextElementSibling.textContent = ui('officeImport.pictures');
+      list.forEach((slide, index) => rows.appendChild(this.row(slide, index)));
+      const pictures = list.filter(slide => slide.picture).length, dropped = result.slides.reduce((sum, record) => sum + (record.dropped || 0), 0) + result.slides.reduce((sum, record) => sum + Math.max(0, record.pictures.length - 1), 0);
+      box.querySelector('.office-import-pictures').closest('label').hidden = !pictures;
+      box.querySelector('.office-import-notes').closest('label').hidden = !list.some(slide => slide.notes.length);
+      const warnings = [];
+      if (capped) warnings.push(ui('officeImport.capped', { max: this.MAX, count: slides.length }));
+      if (dropped) warnings.push(countText(dropped, 'officeImport.droppedOne', 'officeImport.dropped'));
+      if (list.some(slide => slide.hidden)) warnings.push(ui('officeImport.hiddenNote'));
+      const warn = box.querySelector('.office-import-warn');
+      warn.textContent = warnings.join(' ');
+      warn.hidden = !warnings.length;
+      const ticked = () => Array.from(rows.querySelectorAll('input[type="checkbox"]')).filter(input => input.checked).map(input => list[Number(input.dataset.index)]);
+      const update = () => {
+        const chosen = ticked(), seconds = chosen.reduce((sum, slide) => sum + (this.SECONDS[slide.kind] || outlineSlides.SECONDS[slide.kind] || 40), 0);
+        box.querySelector('.outline-summary').textContent = countText(chosen.length, 'officeImport.summaryOne', 'officeImport.summary', { total: list.length, minutes: Math.max(1, Math.round(seconds / 60)) });
+        go.textContent = countText(chosen.length, 'officeImport.goOne', 'officeImport.go');
+        go.disabled = !chosen.length;
+        all.textContent = ui(chosen.length === list.length ? 'editor.importClear' : 'editor.importAll');
+      };
+      rows.addEventListener('change', update);
+      all.addEventListener('click', () => { const on = ticked().length !== list.length; rows.querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = on; }); update(); });
+      go.addEventListener('click', () => {
+        const chosen = ticked();
+        if (!chosen.length) return;
+        go.disabled = true;
+        this.insert(chosen, { notes: box.querySelector('.office-import-notes').checked, pictures: box.querySelector('.office-import-pictures').checked }, read, fileName)
+          .catch(() => { go.disabled = false; showToast(ui('officeImport.unreadable', { file: fileName })); });
+      });
+      update();
+    },
+    /** One line of the list: a tick box, the layout, the title, what it holds besides and its words. */
+    row(slide, index) {
+      const item = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), line = document.createElement('span');
+      label.className = 'editor-check';
+      box.type = 'checkbox';
+      box.checked = !slide.hidden;
+      box.dataset.index = String(index);
+      const kind = document.createElement('b'), title = document.createElement('bdi');
+      kind.textContent = ui(slide.kind === 'title' || slide.kind === 'picture' ? 'officeImport.kind.' + slide.kind : 'editor.outlineKind.' + slide.kind);
+      title.textContent = slide.title || (slide.picture && slide.picture.alt) || ui('editor.outlineUntitled');
+      const extras = [slide.points.length ? countText(slide.points.length, 'editor.outlinePointsOne', 'editor.outlinePoints') : '', slide.picture ? ui('officeImport.picture') : '', slide.notes.length ? ui('editor.outlineNotes') : '', slide.hidden ? ui('officeImport.hidden') : ''].filter(Boolean);
+      line.append(kind, ' ', title, extras.length ? ' · ' + extras.join(' · ') : '');
+      label.append(box, line);
+      item.appendChild(label);
+      const words = slide.kind === 'title' ? slide.subtitle : outlineSlides.contentOf(slide);
+      if (words) { const small = document.createElement('small'); small.className = 'outline-content'; small.textContent = words; item.appendChild(small); }
+      return item;
+    },
+    /** The pictures the slides use, read from the package: path -> data URL (one a browser cannot show is left out). */
+    async loadPictures(slides, read) {
+      const pictures = new Map();
+      for (const slide of slides) {
+        const path = slide.picture && slide.picture.path;
+        if (!path || pictures.has(path)) continue;
+        pictures.set(path, null);
+        const bytes = await read(path, true).catch(() => null);
+        if (!bytes || !bytes.length) continue;
+        const type = this.MIME[(path.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+        const dataUrl = await blobToDataUrl(new Blob([bytes], { type }));
+        const probe = new Image();
+        probe.src = dataUrl;
+        if (await probe.decode().then(() => probe.naturalWidth > 0, () => false)) pictures.set(path, dataUrl);
+      }
+      return pictures;
+    },
+    /** Import: the chosen slides after the selected one as ONE undo step; a big picture offers Make smaller. */
+    async insert(slides, options, read, fileName) {
+      const pictures = options.pictures ? await this.loadPictures(slides, read) : new Map();
+      if (!(await editor.whenModelFree())) { showToast(ui('officeImport.busy')); return; }
+      editorCanvas.finishTyping();
+      editor.closeDialog();
+      const inserted = [];
+      editor.nextLabel = ui('officeImport.history', { count: slides.length });
+      try {
+        editor.edit(() => {
+          const assets = editor.modelAssets();
+          let after = editor.selected;
+          slides.forEach(slide => runSafely('office slide', () => {
+            after = editor.insertSlide(this.build(slide, options, assets, pictures, fileName), after);
+            inserted.push(after);
+          }));
+          writeAssetsOf(editor.model, assets);
+        }, { render: false });
+      } finally { editor.nextLabel = null; }
+      if (inserted.length) editor.select(inserted[0]); else editor.renderAll();
+      const big = Array.from(pictures.values()).filter(dataUrl => dataUrl && dataUrl.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(dataUrl));
+      const message = countText(inserted.length, 'officeImport.importedOne', 'officeImport.imported');
+      if (big.length) showToast(message + ' ' + countText(big.length, 'officeImport.bigPicturesOne', 'officeImport.bigPictures'), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
+      else showToast(message);
+    },
+    /** One slide made from its plan: the title slide, a picture with its points, or the outline's layouts; sub-points keep their level, a hidden slide is skipped in the talk. */
+    build(plan, options, assets, pictures, fileName) {
+      const slide = Object.assign({}, plan, { notes: options.notes ? plan.notes : [], points: plan.points.slice(), levels: plan.levels.slice() });
+      const dataUrl = slide.picture && pictures.get(slide.picture.path);
+      if (slide.kind === 'picture' && !dataUrl) {   // (pictures left out, or one this browser cannot show: the words only)
+        slide.kind = '';
+        if (!slide.title) slide.title = (slide.picture && slide.picture.alt) || '';
+        if (slide.levels.some(level => level > 0)) slide.kind = 'points'; else outlineSlides.decide(slide);
+      }
+      const scene = slide.kind === 'title' ? this.buildTitle(slide) : slide.kind === 'picture' ? this.buildPicture(slide, assets, dataUrl, fileName) : outlineSlides.build(slide);
+      if (slide.kind === 'points' || slide.kind === 'picture') {
+        const items = scene.querySelectorAll('.big-list > li');
+        if (items.length === slide.levels.length) items.forEach((item, index) => { if (slide.levels[index] > 0) item.setAttribute('data-level', '2'); });
+      }
+      if (this.SECONDS[slide.kind]) scene.setAttribute('data-estimate', String(this.SECONDS[slide.kind]));
+      if (slide.hidden) scene.setAttribute('data-skip', '');
+      return scene;
+    },
+    /** A copy of a layout (by its name), or of an empty slide when this file has no such layout. */
+    layout(name) {
+      const template = editor.templateScenes().find(scene => scene.getAttribute('data-name') === name);
+      return (template || editor.blankSlide()).cloneNode(true);
+    },
+    /** The title slide: the title, the subtitle under it (no label above it). */
+    buildTitle(slide) {
+      const scene = this.layout('template-title'), heading = scene.querySelector('h1, h2'), subtitle = scene.querySelector('.subtitle'), label = scene.querySelector('.eyebrow');
+      if (label) label.remove();
+      if (heading) heading.textContent = slide.title;
+      if (subtitle && slide.subtitle) subtitle.textContent = slide.subtitle; else if (subtitle) subtitle.remove();
+      outlineSlides.finishBuilt(scene, Object.assign({}, slide, { kind: 'chapter' }));
+      return scene;
+    },
+    /** A picture with its points (the image and text layout): the picture fills the layout's picture place, its description as alt text. */
+    buildPicture(slide, assets, dataUrl, fileName) {
+      const scene = this.layout('template-image'), doc = scene.ownerDocument;
+      const label = scene.querySelector('.eyebrow'), heading = scene.querySelector('h1, h2'), list = scene.querySelector('.big-list'), holder = scene.querySelector('.image-placeholder');
+      if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove();
+      if (heading && slide.title) heading.textContent = slide.title; else if (heading) heading.remove();
+      if (list && slide.points.length) outlineSlides.refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
+      else if (list) list.remove();
+      if (holder) {
+        const base = (slide.picture.path.split('/').pop() || 'picture').replace(/\.[^.]+$/, '');
+        const name = addAsset(assets, dataUrl, slugOf(fileName.replace(/\.[^.]+$/, '')).slice(0, 24) + '-' + base);
+        const frame = doc.createElement('div');
+        frame.className = Array.from(holder.classList).filter(item => item !== 'image-placeholder').concat('image-frame').join(' ');
+        if (holder.getAttribute('style')) frame.setAttribute('style', holder.getAttribute('style'));
+        const image = doc.createElement('img');
+        image.setAttribute('alt', slide.picture.alt || '');
+        image.setAttribute('data-asset', name);
+        image.setAttribute('src', dataUrl);
+        frame.appendChild(image);
+        holder.replaceWith(frame);
+        const columns = frame.parentElement;
+        if (!slide.points.length && columns && columns.classList.contains('two-columns')) columns.replaceWith(frame);   // (a picture alone: the whole width)
+      }
+      outlineSlides.finishBuilt(scene, Object.assign({}, slide, { kind: 'points', title: slide.title || slide.picture.alt || '' }));
+      return scene;
+    },
+  };

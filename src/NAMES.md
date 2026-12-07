@@ -183,6 +183,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/17-editor-outline-view.js: OUTLINE_SKIP, outlinePlan, outlineNewStep, outlinePasteLines, editorOutline
 - js/17-editor-outline-view-2.js: Methods: editorOutline.later, editorOutline.commit, editorOutline.apply, editorOutline.cleanHtml, editorOutline.plain, editorOutline.writeTitle, editorOutline.writePoint, editorOutline.writePoints, editorOutline.newList, editorOutline.newPoint, editorOutline.place, editorOutline.removeNode, editorOutline.reorder, editorOutline.onKey, editorOutline.neighbour, editorOutline.atEdge, editorOutline.caretOffset, editorOutline.setCaret, editorOutline.caretPlace, editorOutline.restoreCaret, editorOutline.newRow, editorOutline.blockOf, editorOutline.titleEnd, editorOutline.changedRows, editorOutline.enter, editorOutline.indent, editorOutline.move, editorOutline.joinUp, editorOutline.joinDown, editorOutline.onPaste, +2 more
 - js/17-editor-pptx.js: PPTX_SMALLER, pptxExport, pptxParts
+- js/17-editor-office-read.js: zipReader, xmlTree, officeOutline
+- js/17-editor-office-import.js: officeImport
 - js/17-editor-carousel.js: CAROUSEL_SHAPES, CAROUSEL_MAX_PAGES, carouselExport, carouselLayout, carouselCrop, carouselFit, carouselPdf
 - js/17-editor-export.js: exportScope, editorShowPack
 - js/17-editor-reading-version.js: readingVersion

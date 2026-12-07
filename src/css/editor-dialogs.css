@@ -208,6 +208,13 @@
 .outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
+/* File › Import › Slides from a PowerPoint or Word file… (js 17 officeImport): the list of slides with tick boxes */
+.outline-list.office-import-list { padding: 8px; max-height: min(46vh, 420px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
+.outline-list.office-import-list li { grid-template-columns: 2ch minmax(0, 1fr); cursor: default; }
+.office-import-list .editor-check { margin: 0; cursor: pointer; }
+.office-import-list .outline-content { grid-column: 2 / -1; margin-left: 24px; }
+.office-import-warn[hidden], .office-import-box .editor-check[hidden] { display: none; }
+.office-import-choose { margin: 0; }
 /* ==== Save a reading version… and Pictures and media… (js 17 readingVersion, mediaInventory) ==== */
 .reading-box, .media-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
 .reading-box .editor-note, .media-box .editor-note { margin: 0; }
