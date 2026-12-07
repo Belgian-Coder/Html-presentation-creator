@@ -47,7 +47,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/slides.css, 191 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 118 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 196 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
-- css/review-narrated.css, 153 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
+- css/review-narrated.css, 158 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 292 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-phone-qa.css [presenter], 116 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-2.css [presenter], 180 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
@@ -95,8 +95,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 327 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5731 lines, 348 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3354 lines, 214 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5737 lines, 349 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3362 lines, 215 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -194,7 +194,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/14-texts.js, 493 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 318 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
 - js/16-booth-captions.js, 472 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
-- js/16-lesson-paths.js, 477 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
+- js/16-lesson-paths.js, 507 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 287 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
 - js/16-caption-helpers.js, 205 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition)
 - js/16-microphone.js, 250 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
@@ -244,7 +244,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-languages.js [editor], 408 lines: Section 17: editorLanguages (translations, the Slide tab's fields)
 - js/17-editor-languages-2.js [editor], 498 lines: Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages
 - js/17-editor-links-media.js [editor], 480 lines: Section 17: linkMap, mediaInventory (links between slides, pictures and media)
-- js/17-editor-review.js [editor], 110 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
+- js/17-editor-review.js [editor], 131 lines: Section 17: editorReview, review copies: Save a copy for review (the review ids) and Import review comments
 - js/17-editor-ink.js [editor], 61 lines: Section 17: editorInk, Keep drawings in the file: the lines drawn in the talk become an SVG layer in their slides (data-ink)
 - js/17-editor-narration.js [editor], 387 lines: Section 17: editorNarration, first half: the Narration window, its drawing, languages and the words spoken by the computer (the rest is in 17-editor-narration-record)
 - js/17-editor-narration-record.js [editor], 332 lines: Section 17: editorNarration, second half: recording, keeping and removing a narration, captions, the preview player, transcripts; then editorLesson (branching lessons)
@@ -303,7 +303,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20-extras-canvas-slides.js [editor], 484 lines: Section 20: editorLayers methods for grid, snap, pan, distances, every slide, overview, transition preview, logo, history, the pop-up list
 - js/20-editor-gallery.js [editor], 200 lines: Section 20: editorGallery, the one gallery pane (animations, slide transitions, text styles, themes, and the panel fields font, border, space inside, shadow, speed, progress line, footer, logo corner): tiles with a small demo, the current one marked, a preview while the pointer is on a tile (the tile and the preview are shared with Settings: js 3). Also emptyState (a small picture and one next step)
 - js/20-insert-gallery.js [editor], 198 lines: Section 20: editorInsert, the + Insert gallery: tabs (Blocks, Shapes, Icons), a tile per kind with a small live picture of the real block, a ghost on the slide where it will land, and dragging a tile onto the slide
-- js/20-editor-comments.js [editor], 197 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
+- js/20-editor-comments.js [editor], 201 lines: Section 20: editorComments, the author's side of comments: avatar pins on the canvas and the Comments tab (threads, resolve, reply, jump)
 - js/20-editor-find.js [editor], 283 lines: Section 20: editorFind, the floating Find and replace bar (Ctrl+H / Ctrl+F): a match count, the matches lit on the slide, previous and next, Replace and Replace all
 - js/20b-editor-motion.js [editor], 436 lines: Section 20b: easingFunction and the start of `editorMotion`: my animations, quick animations, Record state
 - js/20b-motion-timeline.js [editor], 164 lines: Section 20b: editorMotion methods for the timeline of the Animations tab (ruler, rows, playhead)
@@ -335,6 +335,6 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 165 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 88 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/22b-review.js, 341 lines: Section 22b: reviewMode, the comment bar of a review copy
+- js/22b-review.js, 362 lines: Section 22b: reviewMode, the comment bar of a review copy
 - js/23-startup.js, 133 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

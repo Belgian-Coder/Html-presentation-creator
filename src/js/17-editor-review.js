@@ -5,7 +5,9 @@
      Save a copy for review: a copy without editor, presenter view and speaker notes, marked data-review. Import review
      comments…: the .json a reviewer downloaded. Each comment becomes an editor note (data-editor-note, the "Comment" field
      of the Element tab) on the element it names, or on the slide's first heading when that element is gone, written
-     "[Name · when] text" after any note already there. The ids of the comments added are kept on that element (data-review-ids),
+     "[Name · when] text" after any note already there (a line break the reviewer typed is kept as U+2028, so one comment stays one line).
+     A comment whose slide was renamed or deleted is never dropped: it goes on the slide that holds its element's review id, else
+     the slide with its chapter title, else the first slide, marked as not placed. Each comment carries its own reviewer. The ids of the comments added are kept on that element (data-review-ids),
      so the same file imported again adds nothing twice. One undo step. */
   const editorReview = {
     /** Save a copy for review…: asks where to put the file, like the other copies to share. The review ids must reach this file on
@@ -62,28 +64,45 @@
     /** The element a comment is written on in the editor's slide: the one it names ({ element, placed: true }), else a slide-level
         note on the first heading or element ({ element, placed: false }: the note says so). */
     placeFor(scene, comment) {
-      const found = reviewMode.findElement(scene, comment.target);
+      const found = reviewMode.findElement(scene, comment && comment.target);
       if (found) return { element: found, placed: true };
       return { element: scene.querySelector('h1, h2, h3') || Array.from(scene.children).find(child => !/^(aside|style|script)$/i.test(child.localName)) || scene, placed: false };
+    },
+    /** The reviewer of one comment: its own name (two reviewers on one computer share a file), else the file's, else "Reviewer". */
+    nameOf(comment, data) {
+      const clean = value => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 40) : '');
+      return clean(comment && comment.reviewer) || clean(data && data.reviewer) || ui('editor.reviewAnonymous');
+    },
+    /** The slide a comment goes on ({ scene, moved }, null without slides): its own by name; else the one that holds its element's review id
+        (the slide was renamed: the comment is placed as usual); else, moved, the slide with its chapter title, else the first slide. */
+    sceneFor(scenes, comment) {
+      const own = scenes.find(scene => scene.getAttribute('data-name') === comment.slide);
+      if (own) return { scene: own, moved: false };
+      const rid = comment.target && typeof comment.target.rid === 'string' && /^[\w-]{1,20}$/.test(comment.target.rid) ? comment.target.rid : '';
+      const holder = rid && scenes.find(scene => scene.querySelector('[data-rid="' + rid + '"]'));
+      if (holder) return { scene: holder, moved: false };
+      const title = typeof comment.title === 'string' ? comment.title.trim() : '';
+      const titled = title && scenes.find(scene => (scene.getAttribute('data-title') || '').trim() === title);
+      return scenes.length ? { scene: titled || scenes[0], moved: true } : null;
     },
     /** The comments of a downloaded file are added as editor notes. Returns { added, skipped, name } (null: not a review file). */
     importText(text) {
       const data = parseJsonOr(text, null);
       if (!data || data.type !== 'deck-review-comments' || !Array.isArray(data.comments)) { showToast(ui('editor.reviewUnreadable')); return null; }
       if (data.deck && data.deck !== DECK_ID.replace(/-copy-[a-z0-9]+$/, '') && !askToConfirm(ui('editor.reviewOtherDeck', { title: String(data.title || '').slice(0, 80) }))) return null;
-      const name = String(data.reviewer || '').replace(/\s+/g, ' ').trim().slice(0, 40) || ui('editor.reviewAnonymous');
-      const byName = new Map(editor.modelScenes().map(scene => [scene.getAttribute('data-name'), scene]));
+      const name = this.nameOf(null, data), scenes = editor.modelScenes();
       const seen = new Set();
       editor.model.querySelectorAll('[data-review-ids]').forEach(element => element.getAttribute('data-review-ids').split(' ').forEach(id => seen.add(id)));
       const fresh = [];
       data.comments.slice(0, 500).forEach(comment => {
-        const text = comment && typeof comment.text === 'string' ? comment.text.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
-        const scene = comment ? byName.get(comment.slide) : null;
-        if (!text || !scene) return;
-        const id = typeof comment.id === 'string' && /^[\w-]{1,60}$/.test(comment.id) ? comment.id : 'h' + this.codeOf(name + '|' + comment.slide + '|' + text);
+        const text = comment && typeof comment.text === 'string' ? reviewMode.cleanText(comment.text) : '';
+        const where = text && typeof comment.slide === 'string' ? this.sceneFor(scenes, comment) : null;
+        if (!where) return;
+        const who = this.nameOf(comment, data);
+        const id = typeof comment.id === 'string' && /^[\w-]{1,60}$/.test(comment.id) ? comment.id : 'h' + this.codeOf(who + '|' + comment.slide + '|' + text);
         if (seen.has(id)) return;
         seen.add(id);
-        fresh.push({ id, scene, comment, text });
+        fresh.push({ id, scene: where.scene, moved: where.moved, comment, text, who });
       });
       const skipped = data.comments.length - fresh.length;
       if (!fresh.length) { showToast(ui('editor.reviewNothingNew')); return { added: 0, skipped, name }; }
@@ -91,19 +110,21 @@
       let unplaced = 0;
       const touched = new Set();   // (the elements that got a comment: the Comments tab marks them New)
       try {
-        editor.edit(() => fresh.forEach(({ id, scene, comment, text }) => {
-          const { element, placed } = this.placeFor(scene, comment);
-          if (!placed && comment.target) unplaced++;   // (a comment of the whole slide has no element to lose)
+        editor.edit(() => fresh.forEach(({ id, scene, moved, comment, text, who }) => {
+          const { element, placed } = moved ? this.placeFor(scene, null) : this.placeFor(scene, comment);
+          const mark = moved ? ui('editor.reviewSlideGone', { slide: String(comment.slide).replace(/[()\[\]\n]/g, '').slice(0, 60) }) : !placed && comment.target ? ui('editor.reviewUnplaced') : '';   // (a comment of the whole slide has no element to lose)
+          if (mark) unplaced++;
           const note = (element.getAttribute('data-editor-note') || '').trim();
           const at = new Date(comment.at), when = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[\]·]/g, '');   // (who and when: "[Ana · 2 Dec, 14:05] text")
-          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + name + (when ? ' · ' + when : '') + '] ' + (!placed && comment.target ? ui('editor.reviewUnplaced') + ' ' : '') + text);
+          element.setAttribute('data-editor-note', (note ? note + '\n' : '') + '[' + who.replace(/[\]·]/g, '') + (when ? ' · ' + when : '') + '] ' + (mark ? mark + ' ' : '') + text.replace(/\n/g, '\u2028'));
           element.setAttribute('data-review-ids', ((element.getAttribute('data-review-ids') || '') + ' ' + id).trim());
           editor.changedNodes.add(scene);
           touched.add(element);
         }));
       } finally { editor.nextLabel = null; }
       editorComments.showImported(touched);
-      showToast([ui('editor.reviewImported', { count: fresh.length, name }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
+      const names = Array.from(new Set(fresh.map(item => item.who)));
+      showToast([ui('editor.reviewImported', { count: fresh.length, name: names.length > 3 ? names.slice(0, 3).join(', ') + ', …' : names.join(', ') }), unplaced ? ui('editor.reviewUnplacedCount', { count: unplaced }) : '', skipped ? ui('editor.reviewSkipped', { count: skipped }) : ''].filter(Boolean).join(' '));
       return { added: fresh.length, skipped, unplaced, name };
     },
   };

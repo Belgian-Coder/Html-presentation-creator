@@ -76,6 +76,7 @@
     nextAt: 0,             // when Next was last pressed on an unanswered quiz (a second press within 4 s skips it)
     nextScene: null,
     toastedScene: null,    // the quiz that already showed the 'choose an answer' note on this visit
+    placeTimer: 0,         // places the feedback again once the slide has settled
     mainNames: new Set(),  // the slides of the talk (the progress counts these)
     box: null,             // the prompt ("Choose an answer"), and the feedback with its Continue button
     bar: null,             // the progress bar
@@ -190,7 +191,7 @@
       }
       this.nextAt = now;
       this.nextScene = scene;
-      if (this.toastedScene !== scene) { this.toastedScene = scene; showToast(ui('lesson.chooseOrSkip')); }
+      if (this.toastedScene !== scene) { this.toastedScene = scene; this.showPrompt(true); }   // (one note: the chip says how to skip, no message over it)
       return true;
     },
 
@@ -378,19 +379,35 @@
       more.textContent = answer.right ? '' : ui('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });
       more.hidden = answer.right;
       this.box.hidden = false;
+      this.placeBox();
+      clearTimeout(this.placeTimer);
+      this.placeTimer = setTimeout(() => this.placeBox(), 900);   // (a slide that came in moving: again when its answers have settled)
       if (focus) this.box.querySelector('button').focus();
     },
-    /** The small note on a quiz that has no answer yet. */
-    showPrompt() {
+    /** The feedback sits just under the answers when it fits there (the cards stay in view), else low on the screen (the CSS place). */
+    placeBox() {
+      const box = this.box, scene = currentScene(), quiz = scene && this.quizOf(scene);
+      if (!box || box.hidden || box.classList.contains('is-prompt')) return;
+      box.style.removeProperty('top');
+      box.style.removeProperty('bottom');
+      const list = quiz && quiz.cards[0].closest('.quiz-answers');
+      if (!list) return;
+      const under = Math.round(list.getBoundingClientRect().bottom + 14), height = box.offsetHeight;
+      if (under > 0 && under + height <= window.innerHeight - 8) { box.style.top = under + 'px'; box.style.bottom = 'auto'; }
+    },
+    /** The small note on a quiz that has no answer yet; `skip`: after a held Next, it also says how to skip. */
+    showPrompt(skip) {
       this.box.className = 'lesson-feedback is-prompt';
+      this.box.style.removeProperty('top');
+      this.box.style.removeProperty('bottom');
       const [first, more] = this.box.querySelectorAll('p');
-      first.textContent = ui('lesson.chooseAnswer');
+      first.textContent = ui(skip ? 'lesson.chooseOrSkip' : 'lesson.chooseAnswer');
       first.hidden = false;
       more.textContent = '';
       this.box.hidden = false;
     },
     /** Hides the feedback box. */
-    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; } },
+    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); } },
     /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
     proceed() {
       this.hideBox();
@@ -409,6 +426,7 @@
       box.querySelector('button').textContent = ui('lesson.continue');
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
+      window.addEventListener('resize', () => this.placeBox());
     },
     /** Builds the lesson's progress bar. */
     buildBar() {
@@ -421,7 +439,7 @@
       this.barText = bar.querySelector('.lesson-progress-text');
       this.barFill = bar.querySelector('.lesson-progress-fill');
       this.startOverButton = bar.querySelector('button');
-      this.startOverButton.textContent = ui('lesson.startOver');
+      this.labelStartOver(false);
       bar.querySelector('.lesson-progress-track').setAttribute('aria-label', ui('lesson.progressLabel'));
       this.startOverButton.addEventListener('click', () => this.onStartOverClick());
       deck.appendChild(bar);
@@ -432,12 +450,21 @@
       if (this.startOverTimer) {
         clearTimeout(this.startOverTimer);
         this.startOverTimer = 0;
-        this.startOverButton.textContent = ui('lesson.startOver');
+        this.labelStartOver(false);
         this.startOver(false);
         return;
       }
-      this.startOverButton.textContent = ui('lesson.startOverSure');
-      this.startOverTimer = setTimeout(() => { this.startOverTimer = 0; this.startOverButton.textContent = ui('lesson.startOver'); }, 4000);
+      this.labelStartOver(true);
+      this.startOverTimer = setTimeout(() => { this.startOverTimer = 0; this.labelStartOver(false); }, 4000);
+    },
+    /** Start over's words (`sure`: press again); a phone shows only its ↺ until the second press is asked for (the Transcript button stands beside the bar). */
+    labelStartOver(sure) {
+      const button = this.startOverButton, text = ui(sure ? 'lesson.startOverSure' : 'lesson.startOver');
+      button.innerHTML = '<span class="lesson-restart-icon" aria-hidden="true">↺</span><span class="lesson-restart-text"></span>';
+      button.lastChild.textContent = text;
+      button.setAttribute('aria-label', text);
+      this.bar.classList.toggle('is-sure', sure);
+      deck.classList.toggle('is-lesson-sure', sure);
     },
     /** The bar: slides seen of the slides of the talk. */
     updateBar() {
@@ -446,9 +473,12 @@
       const extra = !!this.info && this.info.remedial.has(state.currentIndex);   // (on a slide of extra help: it says so)
       this.bar.classList.toggle('is-extra', extra);
       this.barFill.style.width = Math.round(100 * Math.min(seen, total) / total) + '%';
-      this.barText.textContent = (extra ? ui('lesson.extraHelp') + ' · ' : '') + ui('lesson.progress', { seen, total });
+      const long = (extra ? ui('lesson.extraHelp') + ' · ' : '') + ui('lesson.progress', { seen, total });
+      this.barText.innerHTML = '<span class="lesson-progress-long"></span><span class="lesson-progress-short"></span>';   // (a phone shows the short one: "3/26")
+      this.barText.firstChild.textContent = long;
+      this.barText.lastChild.textContent = (extra ? ui('lesson.extraHelp') + ' · ' : '') + Math.min(seen, total) + '/' + total;
       this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(Math.round(100 * Math.min(seen, total) / total)));
-      this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuetext', this.barText.textContent);
+      this.bar.querySelector('[role="progressbar"]').setAttribute('aria-valuetext', long);
     },
 
     /** A press on an answer. */

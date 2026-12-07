@@ -845,7 +845,8 @@ Tips for single layouts:
 **Lessons.** A quiz slide in a narrated copy waits for the viewer. Next does not work and the narration does not go on until an answer is chosen. Choose with a click, a tap, Enter or Space on a focused answer, or the key 1 to 9. Then the right answer shows, with feedback and a **Continue** button.
 - **Feedback.** Write it in the editor: select an answer, then *Element › Quiz in a narrated copy › Feedback when this answer is chosen*.
 - **Progress.** The copy keeps the slides seen and answers in the viewer's browser. The next visit offers **Continue where you left off** or **Start over**. A bar shows the progress.
-- **Skip.** A viewer without a mouse can press Next twice within 4 seconds to skip a question. Skipped questions are written down.
+- **Skip.** A viewer without a mouse can press Next twice within 4 seconds to skip a question. After the first press, the note under the slide says how. Skipped questions are written down.
+- **Feedback place.** The feedback sits just under the answers when it fits, so the answers stay in view. On a phone the bar shows a short count (3/26) and a ↺ button to start over.
 - Confetti and other celebrations play only after the right answer.
 
 **Transcript.** The **Transcript** button (or **T**) lists every narration caption slide by slide, with a search box that marks the words found. A click on a line goes to that slide, shows the clicks that were showing at that moment and plays the narration from there. On a phone the transcript fills the screen.
@@ -908,11 +909,14 @@ Tips for single layouts:
 - **Commenting.** The reviewer types a name once, then writes a short comment on a slide. A click on the slide pins it to the line or picture there (a click on one word pins it to its heading or paragraph). The pin sits at that element's top right corner, beside the words. The comment window sits beside the slide when there is room, else under it.
 - **Without a mouse.** **Pick an element** makes the parts of the slide Tab stops. Tab or arrow keys move, **Enter** pins the comment, **Esc** stops.
 - **Send back.** **Download my comments** saves a small `.json` file to send back. The **Comments** button counts what is *not sent yet* until that download.
+- **Line breaks and Delete.** Line breaks in a comment are kept. **Delete** shows a message with **Undo**.
+- **Two reviewers on one computer.** Each comment keeps the name it was written under. The second reviewer chooses **Change name**. The file signs each comment with its own reviewer.
 - **Your own file.** Saving the copy also gives your own file the ids the comments use. When your file has unsaved changes, a message asks you to **Save this file** too.
 
 **Import review comments.** *File › Import › Import review comments…* reads that file. Each comment becomes a comment on the slide (the *Comment* field of the Element tab), marked with the reviewer's name, on the element it was pinned to.
 - **Stable ids.** The element is found by an id (`data-rid`) that the review copy gives every text and picture. Moved, copied or reworded elements still match.
 - **Gone.** A comment whose element is gone becomes a note on the slide's first element, marked *could not place*.
+- **Renamed or deleted slide.** A comment is never dropped. It goes on the slide that still holds its element, else on the slide with the same chapter title, else on the first slide, marked *could not place: its slide is gone*.
 - The import is one undo step. Importing the same file again adds nothing twice.
 
 **Add slides from another file.** *File › Import › Add slides from another presentation file (.html)…* copies slides from a colleague's file into yours.

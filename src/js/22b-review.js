@@ -12,7 +12,7 @@
      again in its own file, whatever the page did to it while it played.
      =========================================================================== */
   const reviewMode = {
-    comments: [],        // this reviewer's comments: { id, slide, title, x, y, target, text, at } (x, y: percent of the slide, or null)
+    comments: [],        // the comments written in this browser: { id, slide, title, x, y, target, text, reviewer, at } (x, y: percent of the slide, or null)
     reviewer: '',        // the name, asked once
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
@@ -23,6 +23,8 @@
     isOn() { return deck.hasAttribute('data-review'); },
     storageKey(part) { return DECK_ID + '-review.' + part; },
     /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
+    /** A comment's words as typed: line breaks kept (at most one empty line), other runs of spaces made one, at most 300 characters. */
+    cleanText(value) { return String(value || '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300); },
     textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
     /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
     candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
@@ -94,7 +96,15 @@
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
       window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
+      if (window.ResizeObserver) new ResizeObserver(() => this.markBarBottom()).observe(this.bar);   // (a message shows under the bar, however many rows it wraps to)
+      this.markBarBottom();
       this.refresh();
+    },
+    /** Tells the page where the bar ends (--review-bar-bottom on #deck): the messages start under it, never over the count or Download. */
+    markBarBottom() {
+      if (!this.bar) return;
+      const bottom = this.bar.getBoundingClientRect().bottom - deck.getBoundingClientRect().top;
+      if (bottom > 0) deck.style.setProperty('--review-bar-bottom', Math.round(bottom + 8) + 'px');
     },
     /** The slide on show, its comments, the comment window. */
     slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
@@ -247,11 +257,11 @@
     },
     /** A new comment on this slide (pinned where the slide was clicked, if it was). */
     add() {
-      const text = this.draft.replace(/\s+/g, ' ').trim().slice(0, 300), scene = currentScene();
+      const text = this.cleanText(this.draft), scene = currentScene();
       if (!this.reviewer) { showToast(ui('review.noName')); return; }
       if (!text || !scene) { showToast(ui('review.empty')); return; }
       const place = this.placing;
-      this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, at: new Date().toISOString() });
+      this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, reviewer: this.reviewer, at: new Date().toISOString() });   // (the name goes with each comment: two reviewers on one computer each sign their own)
       this.placing = null;
       this.draft = '';
       this.save();
@@ -260,11 +270,22 @@
       const field = this.panel.querySelector('textarea');
       if (field) field.focus();
     },
-    /** Deletes comment `id`. */
+    /** Deletes comment `id`; the message has Undo, which puts it back in its place. */
     remove(id) {
-      this.comments = this.comments.filter(item => item.id !== id);
+      const at = this.comments.findIndex(item => item.id === id);
+      if (at < 0) return;
+      const [gone] = this.comments.splice(at, 1);
       this.save();
       this.refresh();
+      showToast(ui('review.deleted'), null, { label: ui('review.undo'), run: () => this.restore(gone, at) });
+    },
+    /** Puts a deleted comment back at place `at` (Undo of Delete). */
+    restore(item, at) {
+      if (this.comments.some(other => other.id === item.id)) return;
+      this.comments.splice(Math.min(at, this.comments.length), 0, item);
+      this.save();
+      this.refresh();
+      showToast(ui('review.restored'));
     },
     /** An id no other comment has (it tells a comment apart when the same file is imported twice). */
     newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
@@ -321,12 +342,12 @@
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
         '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
-        (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +
+        (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + (item.reviewer && item.reviewer !== this.reviewer ? '<small>' + escapeHtml(ui('review.by', { name: item.reviewer })) + '</small>' : '') + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +
           (item.x === null || item.x === undefined ? '<small>' + escapeHtml(ui('review.wholeSlide')) + '</small>' : '') + '</li>').join('') + '</ul>' : '<p class="review-hint">' + escapeHtml(ui('review.none')) + '</p>');
       const field = this.panel.querySelector('textarea');
       if (field) field.value = this.draft;
     },
-    /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments }. */
+    /** The comments as a small file: { type, version, deck, title, copy, reviewer, saved, comments } (each comment has its own reviewer; the top one is who downloads). */
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
