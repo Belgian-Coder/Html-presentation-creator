@@ -79,6 +79,7 @@
 /* New round: a small button under the winner, seen when the mouse is on the wheel or it has the keyboard */
 .fx-wheel .wheel-reset { margin-top: 6px; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1.2rem; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s var(--ease-out); }
 .fx-wheel.fx-live:hover .wheel-result.is-won .wheel-reset, .fx-wheel.fx-live .wheel-result.is-won .wheel-reset:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .fx-wheel.fx-live .wheel-result.is-won .wheel-reset { opacity: 1; pointer-events: auto; } }   /* (a finger cannot hover: the button shows after a win) */
 .fx-wheel .wheel-reset:hover { border-color: var(--color-accent); }
 .still-slide .fx-wheel .wheel-reset, .editor-stage .fx-wheel .wheel-reset { display: none; }
 @media print { .fx-wheel .wheel-reset { display: none !important; } }

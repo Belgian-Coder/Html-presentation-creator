@@ -32,6 +32,7 @@
 .oview-grip { align-self: center; width: 8px; height: 14px; margin-left: 2px; cursor: grab; touch-action: none; opacity: 0; color: var(--color-text-muted);
   background-image: radial-gradient(currentColor 1.1px, transparent 1.4px); background-size: 4px 4px; transition: opacity var(--motion-quick) var(--ease-out); }
 .oview-row:hover .oview-grip, .oview-row:focus-within .oview-grip { opacity: .75; }
+@media (pointer: coarse) { .oview-row { grid-template-columns: 26px 30px minmax(0, 1fr); } .oview-grip { opacity: .75; margin-left: 0; padding: 9px; background-clip: content-box; background-origin: content-box; } }   /* (a finger: the grip is always there, 26 x 32 px to hold) */
 .oview-mark { padding: 5px 8px 0 0; text-align: right; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--color-text-muted); user-select: none; -webkit-user-select: none; }
 .oview-row[data-level="1"] .oview-mark::before { content: '•'; }
 .oview-row[data-level="2"] .oview-mark::before { content: '◦'; }

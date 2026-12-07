@@ -90,7 +90,7 @@
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
   .settings-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 4px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
   .settings-nav::-webkit-scrollbar { display: none; }
-  .settings-card .settings-nav button { white-space: nowrap; min-height: 40px; }
+  .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; }
 }
 /* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {

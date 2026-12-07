@@ -43,3 +43,16 @@ test('kept drawings stay in normal and slides-only copies, and leave a copy for 
   assert.equal(keptAfter({ review: true }), 0);
   assert.equal(keptAfter({ review: true, withInk: true }), 1);
 });
+
+test('only one pointer draws a line: no second finger, no palm while the pen writes', () => {
+  const take = load(['INK_PEN_REST_MS', 'inkTakes'], {}).inkTakes;
+  const touch = (pointerId, timeStamp = 5000, isPrimary = true) => ({ pointerId, pointerType: 'touch', isPrimary, button: 0, timeStamp });
+  assert.equal(take(touch(1), null, -Infinity), true);
+  assert.equal(take(touch(2, 5000, false), null, -Infinity), false);   // a second finger
+  assert.equal(take({ pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 2, timeStamp: 0 }, null, -Infinity), false);   // right button
+  assert.equal(take(touch(1), null, 4500), false);   // a palm while the pen wrote half a second ago
+  assert.equal(take(touch(1, 9000), null, 4500), true);   // a finger later
+  assert.equal(take({ pointerId: 7, pointerType: 'pen', isPrimary: true, button: 0, timeStamp: 5000 }, null, 5000), true);
+  assert.equal(take(touch(1), 1, -Infinity), true);   // the drawing pointer itself
+  assert.equal(take(touch(2), 1, -Infinity), false);   // another pointer during the line
+});

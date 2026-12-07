@@ -391,6 +391,7 @@
      unless the editor's Keep drawings in the file writes them there (an `svg.ink-kept[data-ink]` layer in the slide). */
   const INK_KINDS = ['pen', 'highlighter'];
   const INK_MAX_POINTS = 4000;   // per line (a very long scribble stops growing)
+  const INK_PEN_REST_MS = 1500;   // after the pen was on the glass this long ago, a finger draws again (a palm rests there while writing)
 
   /** The drawn lines of a message or of this browser's store, checked: only lines of the two kinds, points on the slide, a click step. */
   function inkLines(list) {
@@ -398,6 +399,11 @@
       .map(line => ({ kind: line.kind, step: Math.max(0, Math.round(Number(line.step)) || 0),
         points: line.points.slice(0, INK_MAX_POINTS).filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
           .map(([x, y]) => [clamp(x, 0, CONFIG.stage.width), clamp(y, 0, CONFIG.stage.height)]) }));
+  }
+  /** True when a pointer event belongs to the line: the pointer drawing it, else a first finger, mouse or pen (no second finger, no palm while the pen writes). */
+  function inkTakes(event, drawingPointer, penAt) {
+    if (drawingPointer !== null) return event.pointerId === drawingPointer;
+    return event.isPrimary !== false && !(event.button > 0) && !(event.pointerType === 'touch' && event.timeStamp - penAt < INK_PEN_REST_MS);
   }
   /** The SVG path of one drawn line: "M x y L x y …" (one point: a line of no length, so its round end shows as a dot). */
   function inkPathData(points) {
@@ -416,6 +422,8 @@
     strokes: new Map(),     // slide index -> [{ kind, step, points: [[x, y], …] }] in stage pixels
     layer: null,
     drawing: null,          // the line being drawn now
+    pointer: null,          // the pointer id that draws it (a second finger or a palm is left out)
+    penAt: -Infinity,       // when a pen last touched (event time): fingers wait a moment after it
     sendPending: false,
     db: null,               // the promise of this browser's store (null: not opened yet)
 
@@ -428,7 +436,7 @@
       stage.appendChild(layer);
       layer.addEventListener('pointerdown', event => this.start(event));
       layer.addEventListener('pointermove', event => this.move(event));
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => layer.addEventListener(type, () => this.end()));
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => layer.addEventListener(type, event => this.end(event)));
       this.restore();
     },
     /** D / H or the ✎ button: that tool on, or off again. The zoom ends, in both windows (lines go where the slide is). */
@@ -476,8 +484,11 @@
     },
     /** Starts a line where the pen or highlighter touches. */
     start(event) {
-      if (!this.mode || event.button > 0) return;
+      if (event.pointerType === 'pen') this.penAt = event.timeStamp;
+      if (!this.mode) return;
       event.preventDefault();
+      if (!inkTakes(event, this.pointer, this.penAt)) return;
+      this.pointer = event.pointerId;
       try { this.layer.setPointerCapture(event.pointerId); } catch (error) { /* a pointer that is gone already */ }
       this.drawing = { kind: this.mode, step: state.step, points: [this.point(event)] };
       if (!this.strokes.has(state.currentIndex)) this.strokes.set(state.currentIndex, []);
@@ -487,17 +498,19 @@
     },
     /** Adds a point to the line being drawn. */
     move(event) {
-      if (!this.drawing || this.drawing.points.length >= INK_MAX_POINTS) return;
+      if (event.pointerType === 'pen') this.penAt = event.timeStamp;
+      if (!this.drawing || this.drawing.points.length >= INK_MAX_POINTS || !inkTakes(event, this.pointer, this.penAt)) return;
       const next = this.point(event), last = this.drawing.points[this.drawing.points.length - 1];
       if (Math.hypot(next[0] - last[0], next[1] - last[1]) < 2) return;   // (a line, not thousands of dots)
       this.drawing.points.push(next);
       this.render();
       this.send();
     },
-    /** Ends the line being drawn, sends the lines to the other window and keeps them in this browser. */
-    end() {
-      if (!this.drawing) return;
+    /** Ends the line being drawn (by its own pointer, or Esc without one), sends the lines to the other window and keeps them in this browser. */
+    end(event) {
+      if (!this.drawing || (event && !inkTakes(event, this.pointer, this.penAt))) return;
       this.drawing = null;
+      this.pointer = null;
       this.send();
       this.keep(state.currentIndex);
     },

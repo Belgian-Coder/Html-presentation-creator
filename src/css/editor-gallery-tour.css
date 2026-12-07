@@ -161,7 +161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .welcome-tile:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: var(--shadow-pop); }
 .editor .welcome-tile:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the keyboard: the editor's one ring, no second accent edge) */
 .welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
-.welcome-tile > b { font-size: var(--fs-base); }
+.welcome-tile > b { font-size: var(--fs-base); white-space: normal; text-wrap: balance; }   /* (a long title wraps inside its tile; the button around it keeps one line) */
 .welcome-tile > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; }
 .editor-welcome .editor-tour-foot { justify-content: space-between; }
 .editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
