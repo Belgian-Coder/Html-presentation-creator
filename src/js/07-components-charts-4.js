@@ -113,7 +113,7 @@
     const { place, centre, thick, labelSet, frame } = stackFrame, height = stackFrame.height + droppedRoom;
     const box = (i, lo, hi) => (horizontal ? [lo, centre(i) - thick / 2, hi - lo, thick] : [centre(i) - thick / 2, lo, thick, hi - lo]);
     const nearTarget = value => setup.target !== null && Math.abs(place(value) - place(setup.target)) < (horizontal ? 60 : 30);
-    const stagger = chartStagger(n, .14, .7), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
+    const stagger = chartStagger(n, .04, .6), size = horizontal ? clamp(thick - 10, 12, 20) : 20, outSize = 18;
     return { stacks, hidden, ticks, tickText, tickWidth, tickRoom, textOf, cumulative, decimals, group, totalOf, headOf, legend, dropped, plotRight, place, centre, thick, labelSet, frame, height, box, nearTarget, stagger, size, outSize };
   }
   /** Stacked bars, step 2: the sections of every bar, with the numbers that fit inside and the totals; the others are kept in `outside`. */
@@ -145,7 +145,8 @@
             if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
-          words[s] += '<text class="chart-value chart-total' + (horizontal ? ' is-start' : '') + '" style="--t:' + t + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
+          const rise = place(headOf(i, s)) - place(s ? headOf(i, s - 1) : 0), ride = setup.reveal < 0 ? ' is-riding' : '';   // (all at once: the total rides the last section's end and counts up; one per click counts itself, chartTotalCount)
+          words[s] += '<text class="chart-value chart-total' + ride + (horizontal ? ' is-start' : '') + '" style="--t:' + t + (ride ? '; --ride-' + (horizontal ? 'x:' : 'y:') + (-rise).toFixed(1) + 'px' : '') + '"' + (setup.reveal >= 0 && s < count - 1 ? ' data-until="' + (setup.reveal + s + 1) + '"' : '') + (setup.reveal >= 0 && s > 0 ? ' data-count-from="' + cumulative(i, s - 1) + '" data-count-to="' + cumulative(i, s) + '" data-count-token="' + escapeHtml(setup.token(i, 0)) + '" data-count-decimals="' + decimals + '" data-count-group="' + group + '" data-count-unit="' + escapeHtml(setup.unit || '') + '"' : '') + ' x="' + at[0].toFixed(1) + '" y="' + at[1].toFixed(1) + '">' + escapeHtml(text) + '</text>';
         }
       });
       marks.push(mark);

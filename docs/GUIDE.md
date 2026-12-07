@@ -415,6 +415,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **Animations.** Pick an element and click **Animate** in its small bar for ready-made effects. Point at one to preview it.
 - **How it appears.** In the Element tab, *How it appears* sets "with the slide" or "on a click". A new "on a click" item comes on the click after the slide's last one.
 - **Animations tab.** It lists everything in playing order. While it is open, a small number on the slide shows on which click each element appears. Each part is a card: drag a row by its grip to change the order. **▶ Play slide** shows it as in the talk.
+- **Pointing at a part.** *Accent ring* swells a ring out from it twice; *Lifts with a sweep* lifts it a little while an accent line sweeps under it. Both keep their old names in the file (`shake`, `jump`).
 - **Calm by itself.** With reduced motion every effect shows its finished state at once. A slide you have left stops its animations until you come back. Endless emphasis settles after a few seconds on its own.
 
 **Timeline.** Press **T** in the editor to open it under the slide. It has one row per element that appears or moves. Drag a bar to start it earlier or later, and drag its ends to change its length. Bars are green for coming in, amber for emphasis and red for going out. A line shows where a drag snaps, and the red line glides while the slide plays.
@@ -654,12 +655,15 @@ Tips for single layouts:
 
 **Chart look.** Bar and line charts draw dashed gridlines with round numbers at the left edge (left out when a number would meet the first bar). A line has a soft field under it. While presenting, the part under the mouse stays and the others step back, and a small tip names it ("Q4: 92%"). Donut slices and line points do the same.
 
+**Chart motion.** Bar charts, benchmarks, stacked bars and the waterfall move the same way. The grid comes first, then the bars grow 40 ms apart and settle with a hair of overshoot. Each number rides the end of its bar and counts up. With *Calm motion* or reduced motion the chart is there at once, numbers final.
+
 **Charts with several series.** Give the chart's table a header row (`<thead><tr><th></th><th>Ours</th><th>Rival A</th></tr></thead>`) and one column of numbers per series. In the editor set *Series* in the Element tab (the grid has *Add a series*).
 - **Kinds.** *Bars* (grouped), *Stacked bars* (totals on top), *Horizontal bars* (one row per test, a bar per product), *Line* (each line draws in one after another and is named at its end, or a legend when the names do not fit) and *Area*.
 - **Stand out.** A series whose header has class `is-highlight` (or *Series that stands out*) takes the accent colour and the others step back.
 - **Benchmarks.** *Value labels* (`data-labels="all|last|none"`), a *Target line* (`data-target`, `data-target-label`) and *Show the difference to* (`data-compare`). The last adds "+12% vs Rival A", or "+10 pts" for percents, on the bar of the series that stands out. *Better when the number is* Lower (`data-better="lower"`) makes a drop the good news.
 - **Colours.** Up to 8 series get their own colours (on a colour slide the slide's ink in four strengths). A crowded chart leaves out value labels under 14 px and the Element tab says so.
 - **One series per click.** *Each click adds a series* (`data-reveal-series`) shows one series per Next press.
+- **Story highlight.** Write a click and a takeaway after a series name in the Rows field: `| Ours [Ahead on all four tests @1] | Rival A`. On click 1 that series comes forward. The others keep their own colour at a quarter of its strength, and the takeaway stands at its largest bar. A later focus replaces it. In the file: `data-focus-step` and `data-takeaway` on the header cell. The *Benchmark* layout shows it.
 - The table stays in the page for screen readers. Layouts: *Benchmark*, *Trends*, *Stacked*.
 
 **Stacked bars with sections.** Every value column is a section. Each section takes its colour from the theme (on a colour slide, from the slide's ink).

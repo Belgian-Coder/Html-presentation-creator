@@ -460,7 +460,20 @@
     },
   });
 
-  /* ---- fx-orbit: items circle (CSS); each click stops on the next item, grows it and shows its description ---- */
+  /** Turns the orbit's rings (--fx-orbit-turn, glided by css) the shortest way so `chosen` stands at the front (angle 0: the outer ring turns with it, the inner one against it); none: back to their own places. */
+  function orbitTurnTo(element, items, chosen) {
+    let turn = 0;
+    if (chosen) {
+      const index = items.indexOf(chosen), slots = [4, 5].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
+      const wanted = -(index < 6 ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
+      turn = now + ((((wanted - now) % 360) + 540) % 360 - 180);
+    }
+    element._orbitTurn = turn;
+    if (turn) element.style.setProperty('--fx-orbit-turn', turn.toFixed(1) + 'deg');
+    else element.style.removeProperty('--fx-orbit-turn');
+    if (!element.getAttribute('style')) element.removeAttribute('style');
+  }
+  /* ---- fx-orbit: items make one turn (CSS); each click turns the rings so the next item comes to the front, grows it and shows its description ---- */
   effects.push({
     name: 'orbit',
     selector: '.fx-orbit',
@@ -489,6 +502,7 @@
       const items = Array.from(element.querySelectorAll('.fx-items > li'));
       const chosen = step >= 1 ? items[Math.min(step, items.length) - 1] : null;
       items.forEach(item => item.classList.toggle('fx-on', item === chosen));
+      orbitTurnTo(element, items, chosen);
       element.classList.toggle('fx-paused', !!chosen);
       element.classList.toggle('is-done', step >= items.length);
       if (instant || !chosen) element.classList.toggle('fx-frozen', instant && !!chosen);   // a jump to the end stands still in fixed places

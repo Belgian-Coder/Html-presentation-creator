@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { load, plain, pageStub } from './helpers.mjs';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
-const names = ['lineFocusRange', 'lineFocusView', 'lineFocusAt', 'lineFocusNote', 'numberLanguage', 'percentText'];
+const names = ['lineFocusRange', 'lineFocusView', 'lineFocusAt', 'lineFocusNote', 'numberLanguage', 'percentText', 'cubicBezier'];
 const ctx = load(names, pageStub('en'));
 
 test('lineFocusRange: a range, one point, all, and names that hold a dash', () => {
@@ -55,4 +55,15 @@ test('lineFocusNote: the value as written, over a range with its change in the l
   assert.equal(ctx.lineFocusNote([{ value: 0, text: '0' }, { value: 5, text: '5' }], { from: 0, to: 1 }), '5', 'no change from nothing');
   const french = load(names, pageStub('fr'));
   assert.equal(french.lineFocusNote([{ value: 10, text: '10' }, { value: 12, text: '12,0' }], { from: 0, to: 1 }), '12,0 (+20 %)');
+});
+
+test('cubicBezier: the time the eased line reaches a share of its length (start, end, slow ends, the middle early), and the value at a time', () => {
+  const at = share => ctx.cubicBezier(.5, 0, .2, 1, share, true);
+  assert.ok(Math.abs(at(0)) < 1e-6 && Math.abs(at(1) - 1) < 1e-6);
+  assert.ok(at(0.05) > 0.05, 'a slow start: the first part takes longer');
+  assert.ok(at(0.5) < 0.5, 'the curve (.5, 0, .2, 1) is past half way before half the time');
+  const times = [0.1, 0.3, 0.6, 0.9].map(at);
+  assert.ok(times.every((time, k) => !k || time > times[k - 1]));
+  assert.ok(Math.abs(ctx.cubicBezier(.5, 0, .2, 1, at(0.3)) - 0.3) < 1e-4, 'there and back');
+  assert.ok(Math.max(...[0.5, 0.6, 0.7, 0.8].map(t => ctx.cubicBezier(.3, 1.16, .5, 1, t))) > 1, 'the chart curve overshoots a hair');
 });

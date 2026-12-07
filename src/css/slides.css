@@ -83,11 +83,9 @@
 .scene.is-visible .car-card { animation: pop-in var(--duration-medium) var(--ease-pop) both; animation-delay: calc(var(--order) * 220ms + 300ms); }
 .car-card svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .scene.is-visible .car-card svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * 220ms + 450ms); }
-.scene.is-visible .car-options { animation: jolt .22s ease-out 3.62s; }   /* the row shakes when the stamp lands */
-@keyframes jolt { 30% { transform: translateY(4px); } 60% { transform: translateY(-2px); } }
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
-.scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-pop) both 3.2s; }
-@keyframes stamp-in { from { transform: scale(2.4) rotate(-12deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+.scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
+@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
 .scene.is-visible .car-card.chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), choose-card .5s ease both 3.2s; }
 @keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
 .scene.is-visible .car-card.chosen svg * { animation: draw-stroke .9s var(--ease-in-out) both calc(var(--order) * 220ms + 450ms), choose-stroke .5s ease both 3.2s; }

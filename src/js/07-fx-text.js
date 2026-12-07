@@ -1,37 +1,23 @@
 //@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects).
 //@ uses: effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config)
 //@ where: shared
-  /* ---- fx-kinetic: each word hit shakes the whole line and flashes it; Back shows the finished sentence ---- */
-  /** Stops the timers and the shake animations. */
+  /* ---- fx-kinetic: the words rise one at a time out of a mask (css); Back shows the finished sentence ---- */
+  /** Stops the timer that ends the rise. */
   function kineticStop(el) {
     if (!el._fx) return;
     el._fx.timers.forEach(timer => clearTimeout(timer));
     el._fx.timers = [];
-    el._fx.anims.forEach(animation => animation.cancel());
-    el._fx.anims = [];
     el.classList.remove('fx-kinetic-playing');
-  }
-  /** One camera shake and a light flash of the line; `strength` is 1 for a word and 2 for the key word. */
-  function kineticHit(el, strength) {
-    const move = amount => (amount * strength) + 'px';
-    el._fx.anims.push(el.animate([
-      { translate: '0 0', rotate: '0deg' },
-      { translate: move(-12) + ' ' + move(6), rotate: (-0.5 * strength) + 'deg', offset: .2 },
-      { translate: move(10) + ' ' + move(-7), rotate: (0.4 * strength) + 'deg', offset: .45 },
-      { translate: move(-5) + ' ' + move(3), rotate: '0deg', offset: .7 },
-      { translate: '0 0', rotate: '0deg' },
-    ], { duration: 340, easing: CONFIG.ease.out }));
-    el._fx.anims.push(el.animate([{ filter: 'brightness(' + (1 + 0.5 * strength) + ')' }, { filter: 'none' }], { duration: 280, easing: CONFIG.ease.out }));
   }
   effects.push({
     name: 'kinetic',
     selector: '.fx-kinetic',
-    /** Starts with empty timers (an old run is stopped first). */
+    /** Starts with no timer (an old run is stopped first). */
     build(el) {
       kineticStop(el);
-      el._fx = { timers: [], anims: [] };
+      el._fx = { timers: [] };
     },
-    /** The slide comes on: a hit is timed for every word's slam; Back or less motion shows the sentence finished. */
+    /** The slide comes on: the words rise (css); Back or less motion shows the sentence finished. */
     enter(el, scene, info) {
       const state = el._fx;
       if (!state) return;
@@ -41,16 +27,9 @@
       const style = getComputedStyle(el);
       const base = (parseFloat(style.getPropertyValue('--scene-enter-delay')) || 300) + 700;
       const stagger = parseFloat(style.getPropertyValue('--split-stagger')) || 420;
-      const hits = new Map();   // word number -> is it the key word
-      el.querySelectorAll('.split-part').forEach(part => {
-        const number = Number(part.style.getPropertyValue('--i')) || 0;
-        hits.set(number, hits.get(number) || !!part.closest('.key'));
-      });
-      hits.forEach((isKey, number) => {
-        state.timers.push(setTimeout(() => kineticHit(el, isKey ? 2 : 1), base + number * stagger + 250));
-      });
-      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they slam; css)
-      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + Math.max(0, ...hits.keys()) * stagger + 800));
+      const last = Math.max(0, ...Array.from(el.querySelectorAll('.split-part')).map(part => Number(part.style.getPropertyValue('--i')) || 0));
+      el.classList.add('fx-kinetic-playing');   // (the words get layers of their own while they rise; css)
+      state.timers.push(setTimeout(() => el.classList.remove('fx-kinetic-playing'), base + last * stagger + 800));
     },
     /** The slide goes: stop everything and go back to the start state. */
     leave(el) {

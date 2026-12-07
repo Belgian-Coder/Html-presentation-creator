@@ -196,16 +196,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
 .scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; transition: background-size .5s var(--ease-out); }
 .scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
-/* underline: an accent line draws in under it; shake: it shakes once, to point at it (both there before their click) */
+/* underline: an accent line draws in under it; shake (round 183: no shaking any more): an accent ring swells out from it once and fades, to point at it (both there before their click) */
 .scene [data-reveal-step][data-reveal-effect="underline"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; padding-bottom: .08em; transition: background-size .6s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="underline"].is-revealed { background-size: 100% .12em; }
-@keyframes reveal-shake { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
-.scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .7s var(--ease-out); }
-/* pulse: it grows a little and back, once · jump: it jumps up twice (both there before their click, to point at it) */
+@keyframes reveal-shake { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent); } to { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-accent) 0%, transparent); } }
+.scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .5s var(--ease-out) 2; }
+/* pulse: it grows a little and back, once · jump (round 183: no bouncing any more): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
 @keyframes reveal-pulse { 0%, 100% { scale: 1; } 40% { scale: 1.14; } 70% { scale: .97; } }
-@keyframes reveal-jump { 0%, 100% { translate: 0 0; } 30% { translate: 0 -28px; } 55% { translate: 0 0; } 72% { translate: 0 -10px; } 88% { translate: 0 0; } }
+@keyframes reveal-jump { 0% { translate: 0 0; background-size: 0% .12em; background-position: 0 100%; } 40% { translate: 0 -6px; } 50% { background-size: 100% .12em; background-position: 0 100%; } 100% { translate: 0 0; background-size: 0% .12em; background-position: 100% 100%; } }
+.scene [data-reveal-step][data-reveal-effect="jump"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; }   /* (longhands: a card keeps its own background colour) */
 .scene [data-reveal-step][data-reveal-effect="pulse"].is-revealed:not([data-animation]) { animation: reveal-pulse .7s var(--ease-out); }
-.scene [data-reveal-step][data-reveal-effect="jump"].is-revealed:not([data-animation]) { animation: reveal-jump .8s var(--ease-out); }
+.scene [data-reveal-step][data-reveal-effect="jump"].is-revealed:not([data-animation]) { animation: reveal-jump 1.1s var(--ease-in-out); }
 /* glow: an accent glow swells around it and fades again (there before its click); its own look and shadow stay in the filter */
 /* (the same list in every keyframe, so each function eases in its own place: the look first, then the glow, then its own shadow;
    at 0% and 100% the glow is there with no strength, in the accent colour, so it never passes through black) */

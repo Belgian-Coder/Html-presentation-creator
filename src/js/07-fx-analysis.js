@@ -51,6 +51,16 @@
       }
     });
   }
+  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  function waterfallCount(item, bar) {
+    const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
+    const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    if (!shown || !growth) return;
+    const copy = chartPart('span', 'fx-waterfall-count'), text = shown.textContent;
+    shown.after(copy);
+    item.classList.add('is-counting');
+    chartCounter.run(copy, text, growth, writtenDecimalSign(text.replace(/[^\d.,]/g, '')), () => { copy.remove(); item.classList.remove('is-counting'); });
+  }
   effects.push({
     name: 'waterfall',
     selector: '.fx-waterfall',
@@ -104,12 +114,13 @@
     },
     /** The slide comes on screen: with Back or less motion nothing travels. */
     enter(el, scene, info) { chartInstant(el, info); },
-    /** A click: the bars up to this step stand, the newest one glows and its explanation shows. */
+    /** A click: the bars up to this step stand, the newest one glows (its number counts up as it grows) and its explanation shows. */
     step(el, step, scene, info) {
       chartInstant(el, info);
       const rows = waterfallRows(el);
       const shown = rows.filter(row => row.step <= step);
       const now = shown.length ? shown[shown.length - 1] : null;
+      const nowBar = now && el.querySelector('.bar[data-i="' + rows.indexOf(now) + '"]'), counts = nowBar && !nowBar.classList.contains('is-on') && !el.classList.contains('is-instant') && !isCalmMotion();
       rows.forEach((row, index) => {
         const on = row.step <= step;
         el.querySelectorAll('[data-i="' + index + '"]').forEach(part => {
@@ -118,6 +129,7 @@
         });
         row.item.classList.toggle('is-now', row === now);
       });
+      if (counts) waterfallCount(now.item, nowBar);
     },
     /** A still copy before the first click (Save slides as pictures: At the start): only the start bar. */
     first(el) {
@@ -127,6 +139,7 @@
     /** The slide goes: back to the empty start. */
     leave(el) {
       el.classList.remove('is-instant');
+      el.querySelectorAll('.fx-waterfall-count').forEach(copy => chartCounter.stop(copy));
       el.querySelectorAll('.is-on, .is-now').forEach(part => part.classList.remove('is-on', 'is-now'));
     },
   });

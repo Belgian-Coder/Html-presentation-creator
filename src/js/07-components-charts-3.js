@@ -25,6 +25,16 @@
   function chartNotesOf(rows) {
     return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
   }
+  /** The takeaways of a story highlight (round 183): a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
+  function chartTakeawaysOf(figure, rows) {
+    const series = chartSeriesOf(figure, rows);
+    if (series.length < 2) return [];
+    return series.map((item, s) => ({ item, s })).filter(({ item }) => item.focus !== null && item.takeaway).map(({ item, s }) => {
+      const i = rows.reduce((best, row, k) => (row.values[s] && row.values[s].value > rows[best].values[s].value ? k : best), 0);
+      const until = chartFocusUntil(series, s);
+      return { i, s, text: item.takeaway, step: item.focus, attrs: (until === null ? '' : ' data-until="' + until + '"') + ' style="--sc:' + chartSeriesColours(series)[s] + '"' };
+    });
+  }
   /** The place of each row in a list sorted by value, largest first (ties keep their order); no sort keeps the order of the table. */
   function chartStoryRanks(values, sort) {
     const order = values.map((value, i) => i);
@@ -68,9 +78,9 @@
     return { x: clamp(boxes[0].x, bounds.x, Math.max(bounds.x, bounds.x + bounds.w - size.w)), y: clamp(boxes[0].y, bounds.y, Math.max(bounds.y, bounds.y + bounds.h - size.h)), w: size.w, h: size.h };
   }
 
-  /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column. */
+  /** The callouts as SVG groups (empty parts: chartNotesPlace sets their places); each comes at its click, a story chart's by default with its column; a takeaway (`attrs`: its colour and end) at its focus. */
   function chartNotesSvg(items, base, story) {
-    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + '" data-series-step="' + (story ? base + item.s : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
+    return items.map(item => '<g class="chart-note' + (story ? ' is-story' : '') + (item.attrs ? ' is-takeaway' : '') + '"' + (item.attrs || '') + ' data-series-step="' + (story ? base + item.s : item.attrs ? item.step : item.step || (base < 0 ? 0 : base + item.s)) + '" data-note-row="' + item.i + '" data-note-state="' + item.s + '"><line class="chart-note-line"/><circle class="chart-note-dot" r="6"/><rect class="chart-note-pill"/><text class="chart-note-text">' + escapeHtml(item.text) + '</text></g>').join('');
   }
   /** Puts the callouts that `only` accepts (all by default) next to their marks: `anchors` are { i, s, x, y, box }; a callout avoids the plot's edges, the boxes of the numbers, the `avoid` boxes (a story chart's bars) and the callouts placed before it. */
   function chartNotesPlace(figure, svg, anchors, only, avoid = []) {
@@ -94,7 +104,7 @@
   }
   /** The callouts of a drawn chart (not a story chart): added on top of the drawing and placed (clear of the `avoid` boxes: totals, deltas, the target label, bars); `base` is the click of its first series (-1: no series click). */
   function chartNotesDraw(figure, rows, anchors, base, avoid) {
-    const svg = figure.querySelector('.chart-drawing'), items = chartNotesOf(rows);
+    const svg = figure.querySelector('.chart-drawing'), items = chartNotesOf(rows).concat(chartTakeawaysOf(figure, rows));
     if (!svg || !items.length) return;
     svg.insertAdjacentHTML('beforeend', chartNotesSvg(items, base, false));
     chartNotesPlace(figure, svg, anchors, null, avoid);

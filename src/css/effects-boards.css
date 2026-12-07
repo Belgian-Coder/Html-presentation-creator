@@ -127,9 +127,11 @@
   html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
 }
 
-/* ---- fx-orbit: items circling a central idea on two elliptical rings; a click stops on the next item ---- */
+/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (round 183: no endless spin) ---- */
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.fx-orbit { position: relative; height: 520px; }
+@property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.fx-orbit { position: relative; height: 520px; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click) */
 
 /* the two rings */
 .fx-orbit::before, .fx-orbit::after {
@@ -153,13 +155,13 @@
 .fx-orbit .fx-items:has(> li:nth-child(5):last-child) { --n: 5; }
 .fx-orbit .fx-items:has(> li:nth-child(4):last-child) { --n: 4; }
 .fx-orbit .fx-items > li {
-  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: var(--fx-orbit-a0);
+  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
   position: absolute; left: 50%; top: 240px; z-index: 1; max-width: 240px; padding: 12px 24px; text-align: center;
   translate: calc(-50% + cos(var(--fx-orbit-a)) * var(--rx)) calc(-50% + sin(var(--fx-orbit-a)) * var(--ry));
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: calc(14px * var(--radius-scale));
 }
-.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; }
+.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; --fx-orbit-dir: -1; }   /* (the inner ring turns the other way) */
 .fx-orbit .fx-items > li:nth-child(1) { --k: 0; }
 .fx-orbit .fx-items > li:nth-child(2) { --k: 1; }
 .fx-orbit .fx-items > li:nth-child(3) { --k: 2; }
@@ -169,18 +171,13 @@
 .fx-orbit .fx-items b { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
 .fx-orbit .fx-items span { display: block; margin-top: 4px; font-size: 1.4rem; line-height: 1.3; color: var(--color-text-muted); }
 
-/* playing: the items circle slowly (the description is then shown in the caption below) */
-.fx-orbit.fx-live .fx-items > li { animation: fx-orbit-spin 72s linear infinite; transition: scale .5s var(--ease-pop), opacity .4s, border-color .3s, box-shadow .4s; }
-.fx-orbit.fx-live .fx-items > li:nth-child(even) { animation-duration: 46s; animation-direction: reverse; }
-@keyframes fx-orbit-spin {
-  from { --fx-orbit-a: var(--fx-orbit-a0); }
-  to { --fx-orbit-a: calc(var(--fx-orbit-a0) + 360deg); }
-}
+/* playing: one turn that slows to a stop in the items' own places (the description is then shown in the caption below) */
+.fx-orbit.fx-live .fx-items > li { animation: fx-orbit-spin 8s var(--ease-out) both; transition: scale .5s var(--ease-out), opacity .4s, border-color .3s, box-shadow .4s; will-change: translate; }   /* (a layer each: moving items never repaint the dashed rings) */
+@keyframes fx-orbit-spin { from { --fx-orbit-spin: calc(-360deg * var(--fx-orbit-dir, 1)); } to { --fx-orbit-spin: 0deg; } }
 .fx-orbit.fx-live .fx-items span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .still-slide:not(.editor-stage) .fx-orbit .fx-items > li:nth-child(even) span { display: none; }   /* (a still copy: the inner ring shows names only, its notes would overlap the core) */
 
-/* a click: everything stops, the chosen item grows */
-.fx-orbit.fx-paused .fx-items > li { animation-play-state: paused !important; }
+/* a click: the rings turn the chosen item to the front (right), it grows */
 .fx-orbit.fx-frozen .fx-items > li { animation: none !important; }   /* a jump (Back, less motion): the same fixed places every time */
 .fx-orbit.fx-paused:not(.is-done) .fx-items > li:not(.fx-on) { opacity: var(--dim-opacity, .5); }   /* (after the last click every item is back at full strength) */
 .fx-orbit .fx-items > li.fx-on {
