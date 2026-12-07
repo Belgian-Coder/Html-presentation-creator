@@ -1,5 +1,5 @@
 //@ Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor.
-//@ uses: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, byId, root, stage, runSafely, clamp, storage, hasOwn, escapeHtml, galleryTileHtml, showToast, ui, sync, fitHeroTitles, ink, saves, editor (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 09-controls-bar, 17-editor-save-transaction, 17-editor-core)
+//@ uses: dataBlocks, CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, byId, root, stage, runSafely, clamp, storage, hasOwn, escapeHtml, galleryTileHtml, showToast, ui, sync, fitHeroTitles, ink, saves, editor (from 01b-data-blocks, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 09-controls-bar, 17-editor-save-transaction, 17-editor-core)
 //@ where: shared
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
@@ -121,15 +121,10 @@
 
     /** Reads the themes from the HTML; a broken THEMES block gives a message instead of failing silently. */
     load() {
-      let data = null;
-      try {
-        data = JSON.parse(byId('deckThemes').textContent);
-      } catch (e) {
-        console.warn('The THEMES block (deckThemes) is not valid JSON.', e);
-      }
-      if (!data || typeof data !== 'object' || !data.themes || typeof data.themes !== 'object') {
+      const data = dataBlocks.read('deckThemes', null);   // (a block that cannot be read: dataBlocks.warn names it at start-up, and every save keeps its text)
+      if (!data || !data.themes || typeof data.themes !== 'object') {
         this.builtIn = { active: null, themes: {} };
-        if (!sync.isAudience) showToast(ui('toast.themesBlockBroken'));
+        if (data && !sync.isAudience) showToast(ui('toast.themesBlockBroken'));   // (valid JSON without its "themes")
         return;
       }
       this.builtIn = { active: typeof data.active === 'string' ? data.active : null, themes: data.themes };

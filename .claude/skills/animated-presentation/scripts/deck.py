@@ -53,7 +53,7 @@ from html.parser import HTMLParser
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 BLOCKS = {   # short name -> (selector attribute, id, kind)
     'themes': ('deckThemes', 'json'), 'animations': ('deckAnimations', 'json'), 'text-styles': ('deckTextStyles', 'json'),
-    'ui-texts': ('deckUiTexts', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
+    'ui-texts': ('deckUiTexts', 'json'), 'ui-texts-lang': ('deckUiTextsLang', 'json'), 'assets': ('deckAssets', 'json'), 'custom-css': ('deckCustomCss', 'text'),
     'custom-js': ('deckCustomJs', 'text'), 'tables': ('deckTables', 'json'), 'blocks': ('deckBlocks', 'json'),
     'starters': ('deckStarters', 'json'), 'sample-words': ('deckSampleWords', 'json'), 'icon-library': ('deckIconLibrary', 'json'),
 }
@@ -795,7 +795,7 @@ def check_data_blocks(deck, slides, errors, warnings):
         if not node and short in EDITOR_BLOCKS:
             continue
         if not node:
-            (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks') else errors).append('no %s block (id="%s")' % (short, element_id))
+            (warnings if short in ('custom-css', 'custom-js', 'text-styles', 'tables', 'blocks', 'ui-texts-lang') else errors).append('no %s block (id="%s")' % (short, element_id))
             continue
         if kind == 'json':
             try:
@@ -807,7 +807,7 @@ def check_data_blocks(deck, slides, errors, warnings):
                 elif short == 'themes' and value.get('active') and value['active'] not in value['themes']:
                     errors.append('themes block: "active" names a theme that is not in "themes"')
             except ValueError as error:
-                errors.append('%s block: not valid JSON (%s)' % (short, error))
+                errors.append('%s block: not valid JSON (%s); the page runs without it and every save keeps its text as it is, so fix it here' % (short, error))
         if '</script' in deck.inner(node).lower() and node.tag == 'script':
             errors.append('%s block: contains "</script", which ends the block early' % short)
 

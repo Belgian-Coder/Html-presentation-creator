@@ -3,15 +3,15 @@
 // New presentation drops the old deck's custom JavaScript while the author's own save keeps it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './helpers.mjs';
+import { load, DATA_BLOCK_PIECES } from './helpers.mjs';
 import { parseDocument } from './minidom.mjs';
 
 const base = load(['parseJsonOr', 'hasOwn']);
 const context = load(
   ['COPY_POLICY', 'copyDestinations', 'applyCopyPolicy', 'giveNewDeckId', 'NARRATION_LANGUAGE', 'narrationLanguagesOf', 'ASSET_ATTRIBUTES', 'ASSET_SELECTOR', 'assetRefsOf', 'pruneAssetsOf',
-    'assetsParsed', 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'serialize'],
+    ...DATA_BLOCK_PIECES, 'readAssetsOf', 'assetLines', 'assetsBlockText', 'writeAssetsOf', 'buildCopy', 'serialize'],
   {
-    parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
+    parseJsonOr: base.parseJsonOr, hasOwn: base.hasOwn, document: parseDocument(''), Node: { TEXT_NODE: 3 }, DECK_ID: 'deck-1', Date, Math,
     rehearsalAudio: { keptNamesOf: () => [] },
     applyGlobalSettingsTo() {}, renumberSlideBanners() {}, editorRoutes: { writeIds() {} },
     serializeDocument: copy => copy.outerHTML, markedPart: () => /(?!)/,

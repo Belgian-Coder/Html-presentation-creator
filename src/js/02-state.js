@@ -1,5 +1,5 @@
 //@ Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page.
-//@ uses: CONFIG, parseJsonOr, hasOwn (from 01-config, 03-helpers)
+//@ uses: slideFiles, nextSlideIndex, CONFIG, dataBlocks, hasOwn (from 10-talk-routes, 01-config, 01b-data-blocks, 03-helpers)
 //@ where: shared
   /* ===========================================================================
      2. PAGE ELEMENTS AND STATE
@@ -11,7 +11,7 @@
      slides stay short and readable. An element with data-asset="img/logo.png" gets that file as its src
      (data-asset-poster: as its poster). Without the block (the _joined.html test file) the path itself
      is used, so the images load from the img folder. */
-  const deckAssets = parseJsonOr(byId('deckAssets') && byId('deckAssets').textContent, {});
+  const deckAssets = dataBlocks.read('deckAssets', {});   // (a block that cannot be read: the lines that can, see dataBlocks)
 
   /** The file for an asset path: from the ASSETS block (or `assets`), else the path itself. */
   function assetUrl(path, assets) {
@@ -65,17 +65,40 @@
     picture.src = whole;
   }
 
-  /** Puts the files of every data-asset element inside `container` in place. */
-  function resolveAssets(container, assets) {
-    container.querySelectorAll('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
-    if (!VIEW_BOX_WORKS) container.querySelectorAll('img[style*="view-box"]').forEach(showViewBox);
-    container.querySelectorAll('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
+  /** Puts the files of every data-asset element inside `container` in place (`skip`: elements to leave as they are). */
+  function resolveAssets(container, assets, skip) {
+    const all = selector => Array.from(container.querySelectorAll(selector)).filter(element => !(skip && skip(element)));
+    all('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
+    if (!VIEW_BOX_WORKS) all('img[style*="view-box"]').forEach(showViewBox);
+    all('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
     // a slide background (data-asset-background on the <section>): a CSS property the slide's style uses
-    const backgrounds = Array.from(container.querySelectorAll('[data-asset-background]'));
-    if (container.matches && container.matches('[data-asset-background]')) backgrounds.push(container);
+    const backgrounds = all('[data-asset-background]');
+    if (container.matches && container.matches('[data-asset-background]') && !(skip && skip(container))) backgrounds.push(container);
     backgrounds.forEach(element => element.style.setProperty('--asset-background', 'url("' + String(assetUrl(element.getAttribute('data-asset-background'), assets)).replace(/["\\\n]/g, '') + '")'));
   }
-  resolveAssets(document);
+
+  /* The files of the slides are put in place when they are needed (round 183): the slide on show, the one before it and the next two
+     (goToSlide), and any slide a still copy is made of (makeStillCopy: thumbnails, the presenter view's next slide, the closing grid,
+     print). A file of 52 MB with 4K pictures no longer decodes every picture at start-up. Pictures decode off the main thread
+     (decoding="async"); the warm-up decodes the next slide's ahead (slideWarmUp). Everything else of the page has its files at once. */
+  const slideFiles = {
+    done: new WeakSet(),   // the slides whose files are in place
+    /** Puts the files of slide `scene` in place, once (a picture swapped in the meantime keeps its own). */
+    put(scene) {
+      if (!scene || this.done.has(scene)) return;
+      this.done.add(scene);
+      scene.querySelectorAll('img[data-asset]').forEach(image => { image.decoding = 'async'; });
+      resolveAssets(scene, undefined, element => element.hasAttribute('data-asset') && element.hasAttribute('src'));
+    },
+    /** The files of slide `index`, the one before it and the next two (in the file and in the talk). */
+    near(index) {
+      for (let at = index - 1; at <= index + 2; at++) this.put(scenes[at]);
+      for (let at = 0, next = index; at < 2 && next >= 0; at++) this.put(scenes[next = nextSlideIndex(next)]);
+    },
+    /** The files of every slide (print, the Images tab of the Texts drawer). */
+    all() { scenes.forEach(scene => this.put(scene)); },
+  };
+  resolveAssets(document, undefined, element => !!element.closest('#stage > section.scene'));   // (the slides' own: slideFiles)
   const deck = byId('deck');
   const stage = byId('stage');
   const chapterBar = byId('chapterBar');

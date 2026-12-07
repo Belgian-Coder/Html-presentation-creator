@@ -70,6 +70,7 @@ data/fonts.html
 data/assets.html
 shell/script-open.html
 js/01-config.js
+js/01b-data-blocks.js
 js/02-state.js
 js/03-helpers.js
 js/03b-icons.js

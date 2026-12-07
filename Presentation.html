@@ -11465,6 +11465,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.open": "Open the window",
   "share.windowTitle": "Slides – share this window",
   "share.opened": "In Teams or Zoom, share the window “{title}”.",
+  "toast.dataBlockBroken": "A part of this file cannot be read: {names}. The presentation runs without it, and Save keeps that part as it is. Check it for a missing quote or an extra comma.",
   "toast.themesBlockBroken": "The THEMES block in the HTML is not valid, so the built-in themes are missing. Check it for a missing quote or an extra comma.",
   "toast.importNotRecognized": "Import failed: {file} is not a time plan, realized-times file, theme or texts file exported by this presentation.",
   "toast.imported": "Imported: {what}.",
@@ -14377,6 +14378,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.largeFile": "This file is {size} MB. It goes into the presentation file, which then becomes that much bigger. Continue?",
   "editor.pictureCannotShow": "This picture can't be read. Try saving it again as JPG or PNG.",
   "editor.notWhilePresenting": "The editor does not open while an audience window is open or booth mode runs. Close the audience window first.",
+  "editor.closeAudienceWindow": "Close it and edit",
   "editor.savedOtherFile": "Saved in the file you chose. This page is an older copy, so your work is kept here as a draft too.",
   "editor.previewCopy": "This tab is a preview made by Present from this slide. Edit in the tab of the presentation file itself.",
   "editor.newInfo": "Choose a name and place for the new presentation. This presentation and your unsaved changes here stay as they are.",
@@ -18003,6 +18005,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.presenterInPreviewButton": "Presenteren met presentatorweergave",
 "toast.presenterNeedsFile": "De presentatorweergave opent vanuit het presentatiebestand zelf (een bestand of webpagina in Chrome of Edge). Open dat bestand en druk op P.",
 "toast.sentToProjector": "Naar het andere scherm gestuurd. Kijk op de projector, klik dan in het publieksvenster en druk op F.",
+"toast.dataBlockBroken": "Een deel van dit bestand is niet leesbaar: {names}. De presentatie werkt zonder, en Opslaan laat dat deel zoals het is. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
 "toast.themesBlockBroken": "Het blok THEMES in de HTML is ongeldig, dus de ingebouwde thema's ontbreken. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
 "toast.withButton": "{message} Knop: {label}. Druk op Alt+T om erbij te komen.",
 "dialog.close": "Sluiten (Esc)",
@@ -19556,6 +19559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.presenterInPreviewButton": "Présenter avec le mode présentateur",
 "toast.presenterNeedsFile": "Le mode présentateur s’ouvre depuis le fichier de la présentation lui-même (un fichier ou une page web dans Chrome ou Edge). Ouvrez ce fichier et appuyez sur P.",
 "toast.sentToProjector": "Envoyée sur l’autre écran. Vérifiez le projecteur, puis cliquez dans la fenêtre du public et appuyez sur F.",
+"toast.dataBlockBroken": "Une partie de ce fichier est illisible : {names}. La présentation fonctionne sans elle, et Enregistrer garde cette partie telle quelle. Cherchez un guillemet manquant ou une virgule en trop.",
 "toast.themesBlockBroken": "Le bloc THEMES du HTML n’est pas valide : les thèmes intégrés manquent. Cherchez un guillemet manquant ou une virgule en trop.",
 "toast.withButton": "{message} Bouton : {label}. Appuyez sur Alt+T pour l’atteindre.",
 "dialog.close": "Fermer (Échap)",
@@ -19916,7 +19920,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     editor: {                                         // the editor (E)
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
-      undoSteps: 60,                                  // how many changes Undo can take back
+      undoSteps: 200,                                 // how many changes Undo can take back (a step keeps only what changed: small)
       outlinePauseMs: 700,                            // the Outline view writes the typed rows into the slides after this pause (one undo step)
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
@@ -20009,7 +20013,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins)
+    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
@@ -20033,8 +20037,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
       readingView: 'readingView',                     // the reading view's size, colours and Pause following
-      notebook: 'notebook',
-      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }                           // the audience notebook's notes and bookmarks
+      notebook: 'notebook',                           // the audience notebook's notes and bookmarks
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
@@ -20070,6 +20074,91 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       darker accent for small text (--color-accent-text, when --color-accent is too light to read at a small size). */
   const THEME_STYLE_TOKENS = ['--font-display', '--font-body', '--font-mono', '--font-numbers', '--radius-scale', '--title-tracking', '--display-stretch', '--title-scale', '--color-accent-text'];
 
+  /* ---- The JSON data blocks (round 183) ----
+     A block that cannot be read (a missing quote, an extra comma, a hand edit gone wrong) must never cost its data. ONE rule for all of them:
+     at start-up one toast names it; the page reads a safe default instead (for the one-entry-per-line blocks, ASSETS and INTERFACE TEXTS:
+     the lines that can still be read); and every save, copy and draft writes that block's text back exactly as it was in the file
+     (editor.buildCopy, serialize and buildPresentationCopy ask `dataBlocks`). deck.py validate reports such a block as an error. */
+  const DATA_BLOCK_IDS = ['deckAssets', 'deckUiTexts', 'deckUiTextsLang', 'deckThemes', 'deckAnimations', 'deckTextStyles', 'deckTables', 'deckBlocks'];
+  /** The names of the blocks as the file's banners and the toast call them. */
+  const DATA_BLOCK_NAMES = { deckAssets: 'ASSETS', deckUiTexts: 'INTERFACE TEXTS', deckUiTextsLang: 'INTERFACE TEXTS IN OTHER LANGUAGES', deckThemes: 'THEMES', deckAnimations: 'ANIMATIONS', deckTextStyles: 'TEXT STYLES', deckTables: 'deckTables', deckBlocks: 'deckBlocks' };
+  /** The blocks written one "name": "text" entry per line: a broken one still gives the lines that can be read. */
+  const DATA_BLOCK_LINES = ['deckAssets', 'deckUiTexts'];
+
+  /** The "key": "text" entries of the lines of `text` that can be read on their own ({} when none). */
+  function salvageJsonLines(text) {
+    const found = {};
+    String(text).split('\n').forEach(line => {
+      const entry = /^\s*("(?:[^"\\\n]|\\.)*"\s*:\s*"(?:[^"\\\n]|\\.)*")\s*,?\s*$/.exec(line);
+      if (entry) Object.assign(found, parseJsonOr('{' + entry[1] + '}', {}));
+    });
+    return found;
+  }
+
+  const dataBlocks = {
+    checked: new Map(),       // id -> { text, ok, value }: the last text read of each block, so megabytes are parsed once
+    kept: new WeakMap(),      // a document (the editor's model) -> the broken blocks it had when it was opened (id -> text)
+
+    /** Reads a block's text: { ok, value }; ok is false when there is text that is not a JSON object (an empty block is fine: value null). */
+    parse(id, text) {
+      const last = this.checked.get(id);
+      if (last && last.text === text) return last;
+      let value = null, ok = true;
+      if (text && text.trim()) {
+        try { value = JSON.parse(text); } catch (error) { ok = false; }
+        if (ok && (!value || typeof value !== 'object' || Array.isArray(value))) { ok = false; value = null; }
+        if (!ok && DATA_BLOCK_LINES.includes(id)) value = salvageJsonLines(text);
+      }
+      const result = { text, ok, value };
+      this.checked.set(id, result);
+      return result;
+    },
+    /** The text of block `id` in `documentNode` (this page when left out), or null when it is not there. */
+    textOf(id, documentNode) {
+      const block = (documentNode || document).getElementById(id);
+      return block ? block.textContent : null;
+    },
+    /** What block `id` holds (an object), or `fallback` when it is missing, empty or cannot be read (ASSETS and INTERFACE TEXTS: the lines that can). */
+    read(id, fallback, documentNode) {
+      const text = this.textOf(id, documentNode);
+      if (text === null) return fallback;
+      const { ok, value } = this.parse(id, text);
+      return value && (ok || Object.keys(value).length) ? value : fallback;
+    },
+    /** True unless block `id` of `documentNode` has text that cannot be read. */
+    readable(id, documentNode) {
+      const text = this.textOf(id, documentNode);
+      return text === null || this.parse(id, text).ok;
+    },
+    /** The blocks of `documentNode` that cannot be read: Map id -> their text as it is. */
+    brokenIn(documentNode) {
+      const broken = new Map();
+      DATA_BLOCK_IDS.forEach(id => { if (!this.readable(id, documentNode)) broken.set(id, this.textOf(id, documentNode)); });
+      return broken;
+    },
+    /** Notes the broken blocks of a document as it was opened (the editor's model), so a later change of such a block never replaces its text on save. */
+    remember(documentNode) {
+      if (!this.kept.has(documentNode)) this.kept.set(documentNode, this.brokenIn(documentNode));
+      return this.kept.get(documentNode);
+    },
+    /** The broken blocks to write back for `documentNode`: those it had when it was opened (remember), else those it has now. */
+    keptFor(documentNode) { return this.kept.get(documentNode) || this.brokenIn(documentNode); },
+    /** Writes each broken block's own text back into `copy` (`skip`: ids the caller puts back itself, such as a block held out as a marker). */
+    restore(copy, broken, skip) {
+      broken.forEach((text, id) => {
+        const block = copy.getElementById(id);
+        if (block && !(skip && skip.includes(id))) block.textContent = text;
+      });
+    },
+    /** Start-up: one toast naming the blocks of this page that cannot be read (not in the audience or an extra window). */
+    warn() {
+      const names = Array.from(this.brokenIn(document).keys()).map(id => DATA_BLOCK_NAMES[id]);
+      names.forEach(name => console.warn('The ' + name + ' block cannot be read (not valid JSON): the page runs without it and every save keeps its text as it is.'));
+      if (!names.length || sync.isAudience || sync.view) return;
+      const message = ui('toast.dataBlockBroken', { names: names.join(', ') });
+      showToast(message === 'toast.dataBlockBroken' ? 'This file has a part that cannot be read: ' + names.join(', ') + '. The presentation runs without it, and Save keeps that part as it is.' : message);   // (the interface texts themselves may be the broken part)
+    },
+  };
   /* ===========================================================================
      2. PAGE ELEMENTS AND STATE
      =========================================================================== */
@@ -20080,7 +20169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      slides stay short and readable. An element with data-asset="img/logo.png" gets that file as its src
      (data-asset-poster: as its poster). Without the block (the _joined.html test file) the path itself
      is used, so the images load from the img folder. */
-  const deckAssets = parseJsonOr(byId('deckAssets') && byId('deckAssets').textContent, {});
+  const deckAssets = dataBlocks.read('deckAssets', {});   // (a block that cannot be read: the lines that can, see dataBlocks)
 
   /** The file for an asset path: from the ASSETS block (or `assets`), else the path itself. */
   function assetUrl(path, assets) {
@@ -20134,17 +20223,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     picture.src = whole;
   }
 
-  /** Puts the files of every data-asset element inside `container` in place. */
-  function resolveAssets(container, assets) {
-    container.querySelectorAll('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
-    if (!VIEW_BOX_WORKS) container.querySelectorAll('img[style*="view-box"]').forEach(showViewBox);
-    container.querySelectorAll('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
+  /** Puts the files of every data-asset element inside `container` in place (`skip`: elements to leave as they are). */
+  function resolveAssets(container, assets, skip) {
+    const all = selector => Array.from(container.querySelectorAll(selector)).filter(element => !(skip && skip(element)));
+    all('[data-asset]').forEach(element => element.setAttribute('src', assetUrl(element.getAttribute('data-asset'), assets)));
+    if (!VIEW_BOX_WORKS) all('img[style*="view-box"]').forEach(showViewBox);
+    all('[data-asset-poster]').forEach(element => element.setAttribute('poster', assetUrl(element.getAttribute('data-asset-poster'), assets)));
     // a slide background (data-asset-background on the <section>): a CSS property the slide's style uses
-    const backgrounds = Array.from(container.querySelectorAll('[data-asset-background]'));
-    if (container.matches && container.matches('[data-asset-background]')) backgrounds.push(container);
+    const backgrounds = all('[data-asset-background]');
+    if (container.matches && container.matches('[data-asset-background]') && !(skip && skip(container))) backgrounds.push(container);
     backgrounds.forEach(element => element.style.setProperty('--asset-background', 'url("' + String(assetUrl(element.getAttribute('data-asset-background'), assets)).replace(/["\\\n]/g, '') + '")'));
   }
-  resolveAssets(document);
+
+  /* The files of the slides are put in place when they are needed (round 183): the slide on show, the one before it and the next two
+     (goToSlide), and any slide a still copy is made of (makeStillCopy: thumbnails, the presenter view's next slide, the closing grid,
+     print). A file of 52 MB with 4K pictures no longer decodes every picture at start-up. Pictures decode off the main thread
+     (decoding="async"); the warm-up decodes the next slide's ahead (slideWarmUp). Everything else of the page has its files at once. */
+  const slideFiles = {
+    done: new WeakSet(),   // the slides whose files are in place
+    /** Puts the files of slide `scene` in place, once (a picture swapped in the meantime keeps its own). */
+    put(scene) {
+      if (!scene || this.done.has(scene)) return;
+      this.done.add(scene);
+      scene.querySelectorAll('img[data-asset]').forEach(image => { image.decoding = 'async'; });
+      resolveAssets(scene, undefined, element => element.hasAttribute('data-asset') && element.hasAttribute('src'));
+    },
+    /** The files of slide `index`, the one before it and the next two (in the file and in the talk). */
+    near(index) {
+      for (let at = index - 1; at <= index + 2; at++) this.put(scenes[at]);
+      for (let at = 0, next = index; at < 2 && next >= 0; at++) this.put(scenes[next = nextSlideIndex(next)]);
+    },
+    /** The files of every slide (print, the Images tab of the Texts drawer). */
+    all() { scenes.forEach(scene => this.put(scene)); },
+  };
+  resolveAssets(document, undefined, element => !!element.closest('#stage > section.scene'));   // (the slides' own: slideFiles)
   const deck = byId('deck');
   const stage = byId('stage');
   const chapterBar = byId('chapterBar');
@@ -21083,10 +21195,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The table in the file; a broken table gives a message instead of failing silently. */
     file() {
       if (this.fromFile) return this.fromFile;
-      const block = byId('deckUiTexts');
-      this.fromFile = parseJsonOr(block && block.textContent, null);
-      if (!this.fromFile || typeof this.fromFile !== 'object') {
-        console.warn('The interface texts block (deckUiTexts) is missing or not valid JSON: keys are shown instead of texts.');
+      this.fromFile = dataBlocks.read('deckUiTexts', null);   // (a block that cannot be read: the lines that can; dataBlocks.warn says so)
+      if (!this.fromFile) {
+        console.warn('The interface texts block (deckUiTexts) is missing: keys are shown instead of texts.');
         this.fromFile = {};
       }
       return this.fromFile;
@@ -21095,8 +21206,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     translated() {
       if (this.english) return null;
       if (!this.fromLanguages) {
-        const block = byId('deckUiTextsLang'), all = parseJsonOr(block && block.textContent, null);
-        this.fromLanguages = all && typeof all === 'object' ? all : {};
+        this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
       }
       const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
       return table && typeof table === 'object' ? table : null;
@@ -24961,9 +25071,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const customAnimations = {
     /** The definitions in the file. */
     definitions() {
-      const block = byId('deckAnimations');
-      const data = parseJsonOr(block && block.textContent, {});
-      return data && typeof data === 'object' ? data : {};
+      return dataBlocks.read('deckAnimations', {});
     },
     /** Puts the CSS of the animations on the page (at start-up). */
     apply(definitions) {
@@ -32701,6 +32809,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
+    slideFiles.near(index);   // (the pictures of this slide and the ones around it: the others get theirs when they come near)
     talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
@@ -33118,8 +33227,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The end of the talk (167) ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
-     lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc zooms
-     back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
+     lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc (and Left
+     while the lit tile has the keyboard; Up moves into the grid) zooms back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
      The still pictures are made ahead, in idle moments, once the last slide is on show. The other window follows (message `talkend`).
      Never in the editor, booth mode, a narrated copy, a loop or a slide that moves on by itself: they end their own way. Made at run
      time, never saved. */
@@ -33226,11 +33335,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return view;
     },
-    /** Keys while the grid is open: the arrows move between the tiles, Enter and Space go to the focused one. True when the key is taken. */
+    /** Keys while the grid is open: the arrows move between the tiles (Left on the lit tile goes back to its slide), Enter and Space go to the focused one. True when the key is taken. */
     onKey(event) {
       const view = this.element;
       if (!view || event.ctrlKey || event.altKey || event.metaKey) return false;
       const tiles = Array.from(view.querySelectorAll('.talk-end-tile')), at = tiles.indexOf(document.activeElement);
+      if (event.key === 'ArrowLeft' && (at < 0 || tiles[at].classList.contains('is-current'))) return false;   // (Left from the lit slide, where the grid opened, is Back: it closes, as PageUp and Esc do; Up moves into the grid)
       if (event.key.startsWith('Arrow')) {
         event.preventDefault();
         tiles[endGridMove(Math.max(at, 0), event.key, tiles.length, this.built ? this.built.layout.columns : tiles.length)].focus();
@@ -36612,6 +36722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** A still, inert copy of slide `index` (next-slide preview, handout and PDF) at click `step` (none: its end state). Put it inside a .still-slide box. */
   function makeStillCopy(index, step) {
+    slideFiles.put(scenes[index]);   // (its pictures in place first: a slide not shown yet has none)
     slideComponents.settle(scenes[index]);   // (measured for the fonts first)
     const copy = scenes[index].cloneNode(true);
     copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
@@ -36684,14 +36795,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     const cleanUp = buildPrintPages(withNotes, onWhite, withInk);
     settingsPanel.close();
-    setTimeout(() => {   // a moment for the copies to lay out
+    const pictures = Array.from(document.querySelectorAll('.print-pages img[src]')).map(picture => picture.decode ? picture.decode().catch(() => {}) : null);   // (a slide's pictures were put in place just now: printed once they are ready)
+    const ready = Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, CONFIG.print.pictureWaitMs))]);
+    ready.then(() => setTimeout(() => {   // a moment for the copies to lay out
       try {
         window.print();
       } catch (e) {
         cleanUp();
         showToast(ui('toast.printNotAllowed'));
       }
-    }, 150);
+    }, 150));
   }
   /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
@@ -43153,15 +43266,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Reads the themes from the HTML; a broken THEMES block gives a message instead of failing silently. */
     load() {
-      let data = null;
-      try {
-        data = JSON.parse(byId('deckThemes').textContent);
-      } catch (e) {
-        console.warn('The THEMES block (deckThemes) is not valid JSON.', e);
-      }
-      if (!data || typeof data !== 'object' || !data.themes || typeof data.themes !== 'object') {
+      const data = dataBlocks.read('deckThemes', null);   // (a block that cannot be read: dataBlocks.warn names it at start-up, and every save keeps its text)
+      if (!data || !data.themes || typeof data.themes !== 'object') {
         this.builtIn = { active: null, themes: {} };
-        if (!sync.isAudience) showToast(ui('toast.themesBlockBroken'));
+        if (data && !sync.isAudience) showToast(ui('toast.themesBlockBroken'));   // (valid JSON without its "themes")
         return;
       }
       this.builtIn = { active: typeof data.active === 'string' ? data.active : null, themes: data.themes };
@@ -43612,9 +43720,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      block, and a new deck id, so the browser starts the copy with exactly these values instead of
      settings saved for the original. */
   function buildPresentationCopy() {
-    const copy = new DOMParser().parseFromString(originalHtml(), 'text/html');
+    const copy = new DOMParser().parseFromString(originalHtml(), 'text/html'), broken = dataBlocks.brokenIn(copy);
     applySlideSettingsTo(copy);
     applyGlobalSettingsTo(copy);
+    dataBlocks.restore(copy, broken);   // (a data block that cannot be read keeps its own text: never emptied or reduced)
     giveNewDeckId(copy);
     return serializeDocument(copy);
   }
@@ -45187,14 +45296,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The ASSETS block of a saved file: { "img/logo.png": "data:image/png;base64,..." } ----
      Used by "Save a copy" and the editor (section 17) to put new images in the copy. */
-  const assetsParsed = { text: null, assets: null };   // the block's text last read and what it holds: megabytes are parsed once, not on every redraw
-  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none). */
+  /** The pictures of the ASSETS block of a document: { path: data URL } ({} when there is none; dataBlocks parses megabytes once, not on every redraw). */
   function readAssetsOf(documentNode) {
-    const block = documentNode.getElementById('deckAssets');
-    const text = block && block.textContent;
-    if (!text) return {};
-    if (assetsParsed.text !== text) { assetsParsed.assets = parseJsonOr(text, {}) || {}; assetsParsed.text = text; }
-    return Object.assign({}, assetsParsed.assets);   // (a copy: callers add and drop files)
+    return Object.assign({}, dataBlocks.read('deckAssets', {}, documentNode));   // (a copy: callers add and drop files)
   }
 
   /** The block's text for these files: one file per line, so the rest of the file stays easy to read. A file that did not
@@ -45267,6 +45371,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Drops files from the block that nothing in the document refers to any more. */
   function pruneAssetsOf(documentNode, assets) {
+    if (!dataBlocks.readable('deckBlocks', documentNode)) return assets;   // (the masters cannot be read: what they use is not known, so nothing goes)
     const used = new Set(assetRefsOf(documentNode).map(ref => ref.name));
     Object.keys(assets).forEach(path => { if (!used.has(path)) delete assets[path]; });
     return assets;
@@ -45279,10 +45384,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return element.getAttribute('src') || '';
   }
 
+  /** The file a picture shows: its src, or (a slide not shown yet: slideFiles puts it in place later) the file its data-asset names. */
+  function pictureFileOf(element) {
+    return element.hasAttribute('data-asset') && !element.hasAttribute('src') ? String(assetUrl(element.getAttribute('data-asset'))) : element.getAttribute('src') || '';
+  }
+
   /** Every swappable image of the given stage (in this page, or in the copy "Save a copy" builds). */
   function collectImageItems(stageElement, assets) {
     const items = [];
-    const add = (key, slideName, element) => items.push({ key, slideName, element, original: imageIdentityOf(element, assets), restoreSrc: element.getAttribute('src') || '' });
+    const add = (key, slideName, element) => items.push({ key, slideName, element, original: imageIdentityOf(element, assets), restoreSrc: pictureFileOf(element) });
     const logo = stageElement.querySelector(':scope > .logo img');
     if (logo) add('logo#image', null, logo);
     stageElement.querySelectorAll('section.scene').forEach(scene => {
@@ -45453,7 +45563,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const description = (item.element.getAttribute('alt') || '') + (record ? ' · ' + record.fileName : '');
         if (search && !(where + ' ' + description).toLowerCase().includes(search)) return '';
         return '<div class="image-row' + (record ? ' is-changed' : '') + '" data-image="' + index + '">' +
-          '<img src="' + escapeHtml(item.element.getAttribute('src')) + '" alt="">' +
+          '<img src="' + escapeHtml(pictureFileOf(item.element)) + '" alt="" decoding="async">' +
           '<div><div class="text-row-where">' + escapeHtml(where) + '</div><div class="image-row-description">' + escapeHtml(description) + '</div></div>' +
           '<div class="image-row-actions"><button class="image-row-replace">' + escapeHtml(ui('images.replace')) + '</button>' +
           '<button class="text-row-reset image-row-reset" title="' + escapeHtml(ui('images.reset')) + '" aria-label="' + escapeHtml(ui('images.reset')) + '">↺</button></div></div>';
@@ -48531,6 +48641,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.box || !scene) return;
       const live = this.onLive(index);
       let source = scene;
+      slideFiles.put(scene);   // (a slide not shown yet: its pictures first)
       if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
       const reading = readingText.read(source, live);
       const page = this.box.querySelector('.rv-page');
@@ -50701,6 +50812,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['deckCustomJs', '', text => editorCode.saveDeckJs(text)],
     ['deckAssets', '', text => { editor.model.getElementById('deckAssets').textContent = text; }],
   ];
+  /** The part of a list that changed from `before` to `after` (two lists of texts): { start, endBefore, endAfter }, the same items before
+      `start` and from `endBefore` / `endAfter` to the end (Undo replaces only the slides between them). */
+  function changedRange(before, after) {
+    let start = 0, endBefore = before.length, endAfter = after.length;
+    while (start < endBefore && start < endAfter && before[start] === after[start]) start++;
+    while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) { endBefore--; endAfter--; }
+    return { start, endBefore, endAfter };
+  }
+
   const editor = {
     element: null,
     model: null,              // the document being edited
@@ -50768,6 +50888,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async open(sceneName) {
       if (sync.isAudience) return;
       if (deck.hasAttribute('data-preview-copy')) { showToast(ui('editor.previewCopy')); return; }   // "Play from here" tab
+      const audience = !boothMode.on && !narratedPlay.on && peerWindow();   // (an audience window left open after the presenter view closed: one press closes it and opens the editor)
+      if (audience) { showToast(ui('editor.notWhilePresenting'), null, { label: ui('editor.closeAudienceWindow'), run: () => { try { audience.close(); } catch (error) { /* gone already */ } setTimeout(() => { if (!peerWindow()) this.open(sceneName); }, 150); } }); return; }
       if (peerWindow() || boothMode.on || narratedPlay.on) { showToast(ui('editor.notWhilePresenting')); return; }
       if (window.top !== window) showToast(ui('editor.embeddedNote'));
       closePresenterView();
@@ -50776,6 +50898,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
+      dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
       // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
@@ -50960,9 +51083,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
       };
     },
+    /** Makes the stage's children the snapshot's `children` (HTML texts) by replacing only the run that differs: the slides that did not change
+        stay the same elements, so their slide-list pictures and kept HTML stay too (Undo on a big file redraws one slide, not all). */
+    restoreStage(children) {
+      const stage = this.modelStage(), nodes = Array.from(stage.childNodes);
+      const now = nodes.map(node => node.nodeType === Node.ELEMENT_NODE ? node.outerHTML : this.htmlOf(node));   // (read as they are, never from the cache: a change that was not marked is taken back too)
+      const { start, endBefore, endAfter } = changedRange(now, children);
+      nodes.forEach((node, at) => { if (node.nodeType === Node.ELEMENT_NODE && (at < start || at >= endBefore)) this.htmlCache.set(node, now[at]); });
+      nodes.slice(start, endBefore).forEach(node => node.remove());
+      if (endAfter > start) {
+        const range = this.model.createRange();
+        range.selectNodeContents(stage);
+        stage.insertBefore(range.createContextualFragment(children.slice(start, endAfter).join('')), nodes[endBefore] || null);
+      }
+    },
     /** Puts a snapshot back: slides, title, deck attributes, data blocks, theme; then draws everything again. */
     restore(snapshot) {
-      this.modelStage().innerHTML = snapshot.children.join('');
+      this.restoreStage(snapshot.children);
       this.model.title = snapshot.title;
       const title = this.model.querySelector('title');   // (made by the line above when the file had none)
       title.getAttributeNames().forEach(name => title.removeAttribute(name));
@@ -51151,6 +51288,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this browser's settings written in, only the slides chosen, everything private to other destinations taken out. Returns { copy, held, parts }. */
     buildCopy(options) {
       const { scope, narrated, notesTranscript, reshape } = options || {};
+      const broken = dataBlocks.keptFor(this.model);   // (data blocks that could not be read when the file was opened: written back as they were, never emptied)
       // the big texts (fonts, icons, the program, the style sheet, the files) stay out of the copy: it holds short markers
       // (not the ones the copy is read from: the themes, interface texts and block masters, whose files pruning must see)
       // that are put back in the written text, so a draft does not clone, write and join megabytes on every change
@@ -51168,26 +51306,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyGlobalSettingsTo(copy, options && options.theme);
       if (scope) narrowToSlides(copy, scope.names, !!scope.version);   // only the slides chosen (Save a copy with the slides only…); their pictures stay, the others' go with the pruning
       if (narrated && notesTranscript) editorNarration.bakeTranscripts(copy);   // (a slide with a narration but no captions keeps its notes as its transcript, before the notes go)
+      dataBlocks.restore(copy, broken, held.map(item => item.element.id));   // (before the policy: a private block still leaves a shared copy; a block held out as a marker comes back with its own text)
       const destinations = copyDestinations(options);
       applyCopyPolicy(copy, destinations);
       editorRoutes.writeIds(copy.getElementById('deck'));   // talk versions from before ids get theirs
       renumberSlideBanners(copy);
-      return { copy, held, parts, destinations };
+      return { copy, held, parts, destinations, broken };
     },
     /** The model as an HTML file for a destination (buildCopy), unused files dropped. */
     serialize(options) {
       const { newFile, savedAt, previewCopy, review, narrated, showPack } = options || {};
-      const { copy, held, parts, destinations } = this.buildCopy(options);
+      const { copy, held, parts, destinations, broken } = this.buildCopy(options);
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
       if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
-      const assetsBlock = copy.getElementById('deckAssets');
-      if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
-        const marker = held.find(item => item.element.id === 'deckAssets').marker;
-        parts.push([marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);
-      } else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
+      const assetsBlock = copy.getElementById('deckAssets'), heldAssets = held.find(item => item.element.id === 'deckAssets');
+      if (assetsBlock && broken.has('deckAssets')) {   // (an ASSETS block that could not be read: its own text, every picture in it kept)
+        if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
+      } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
+      else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
       if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy);
       if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');
@@ -84117,6 +84256,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
+    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */

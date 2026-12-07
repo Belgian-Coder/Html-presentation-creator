@@ -3,8 +3,8 @@
 //@ where: shared
   /* ---- The end of the talk (167) ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
-     lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc zooms
-     back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
+     lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc (and Left
+     while the lit tile has the keyboard; Up moves into the grid) zooms back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
      The still pictures are made ahead, in idle moments, once the last slide is on show. The other window follows (message `talkend`).
      Never in the editor, booth mode, a narrated copy, a loop or a slide that moves on by itself: they end their own way. Made at run
      time, never saved. */
@@ -111,11 +111,12 @@
       });
       return view;
     },
-    /** Keys while the grid is open: the arrows move between the tiles, Enter and Space go to the focused one. True when the key is taken. */
+    /** Keys while the grid is open: the arrows move between the tiles (Left on the lit tile goes back to its slide), Enter and Space go to the focused one. True when the key is taken. */
     onKey(event) {
       const view = this.element;
       if (!view || event.ctrlKey || event.altKey || event.metaKey) return false;
       const tiles = Array.from(view.querySelectorAll('.talk-end-tile')), at = tiles.indexOf(document.activeElement);
+      if (event.key === 'ArrowLeft' && (at < 0 || tiles[at].classList.contains('is-current'))) return false;   // (Left from the lit slide, where the grid opened, is Back: it closes, as PageUp and Esc do; Up moves into the grid)
       if (event.key.startsWith('Arrow')) {
         event.preventDefault();
         tiles[endGridMove(Math.max(at, 0), event.key, tiles.length, this.built ? this.built.layout.columns : tiles.length)].focus();

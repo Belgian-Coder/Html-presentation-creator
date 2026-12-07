@@ -50,7 +50,7 @@
     },
     editor: {                                         // the editor (E)
       escapeAgainMs: 3000,                            // Esc with nothing left to close: a second Esc within this time closes the editor
-      undoSteps: 60,                                  // how many changes Undo can take back
+      undoSteps: 200,                                 // how many changes Undo can take back (a step keeps only what changed: small)
       outlinePauseMs: 700,                            // the Outline view writes the typed rows into the slides after this pause (one undo step)
       storageWaitMs: 3000,                            // a browser database that does not answer is given up on after this long (the editor opens without drafts)
       storageRetryMs: 30000,                          // ... and not asked again for this long
@@ -143,7 +143,7 @@
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins)
+    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
@@ -167,8 +167,8 @@
       letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
       readingView: 'readingView',                     // the reading view's size, colours and Pause following
-      notebook: 'notebook',
-      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }                           // the audience notebook's notes and bookmarks
+      notebook: 'notebook',                           // the audience notebook's notes and bookmarks
+      speech: 'speech',                               // Read aloud: { rate, voices: { nl: 'voice name' } }
       lesson: 'lesson',                               // a narrated copy: slides seen and quiz answers, to continue where the viewer left off
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view

@@ -1,7 +1,7 @@
 // Unit tests of core helpers (round 158): minutes and seconds, the slides' languages, ui() and its shortcut hints, count-up text, the kept talk place.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, plain, pageStub } from './helpers.mjs';
+import { load, plain, pageStub, DATA_BLOCK_PIECES } from './helpers.mjs';
 
 test('formatMinutesSeconds: rounds to whole seconds', () => {
   const { formatMinutesSeconds } = load(['formatMinutesSeconds']);
@@ -41,8 +41,9 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
 /** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
 function texts({ touch = false, file = {}, translated = null, changed = {} } = {}) {
   const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
-  return load(['hasOwn', 'parseJsonOr', 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
+  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
     byId: id => ({ textContent: blocks[id] }),
+    document: { getElementById: id => ({ textContent: blocks[id] }) },
     root: { getAttribute: () => (translated ? 'nl' : 'en') },
     storage: { read: () => changed },
     CONFIG: { storageKeys: { interfaceTexts: 'texts' } },

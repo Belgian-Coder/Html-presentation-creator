@@ -61,7 +61,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 ![Slide 7](slide-07-road.png)
 
-**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 
@@ -1291,7 +1291,8 @@ Extra windows and copies:
 
 ## 20. Troubleshooting
 
-- **The editor does not open.** Close the audience window first. The editor does not open while it is open.
+- **The editor does not open.** Close the audience window first. The editor does not open while it is open. The message has a button, *Close it and edit*, that does both.
+- **A message says a part of the file cannot be read.** A hand edit broke one of the file's data blocks (pictures, interface texts, themes, animations, text styles, tables or blocks), for example a missing quote or an extra comma. The presentation runs without it, and every save keeps that part exactly as it is, so nothing is lost. Fix it in a text editor; `deck.py validate` names the block and the place.
 - **Save asks for a file every time.** Pick **this same file** the first time. In other browsers than Chrome and Edge, Save downloads the file.
 - **Save says the file changed.** Another copy or tool changed it. Choose the file, replace it, or save a new file.
 - **Animations do not play.** If Windows has animation effects turned off, press **M** to turn them on.

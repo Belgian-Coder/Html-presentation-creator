@@ -1,5 +1,5 @@
 //@ Section 8: slide list, goNext / goBack, steps, transitions, routes through the talk.
-//@ uses: editorIsOpen, sync, deck, isBackupSlide, ui, titleOf, mainSlideCount, slideNumberText, scenes, talkLength, CONFIG (from 03-helpers, 05-sync, 02-state, 04-texts, 10-stills-print, 10-talk-routes, 01-config)
+//@ uses: slideFiles, editorIsOpen, sync, deck, isBackupSlide, ui, titleOf, mainSlideCount, slideNumberText, scenes, talkLength, CONFIG (from 02-state, 03-helpers, 05-sync, 02-state, 04-texts, 10-stills-print, 10-talk-routes, 01-config)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -141,6 +141,7 @@
       back to a cue left earlier (Q&A's Back to where I was): that click and the media's places, nothing played again. */
   function goToSlide(index, showEndState, restore) {
     index = clamp(index, 0, scenes.length - 1);
+    slideFiles.near(index);   // (the pictures of this slide and the ones around it: the others get theirs when they come near)
     talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
