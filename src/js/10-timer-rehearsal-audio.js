@@ -290,11 +290,25 @@
     },
     /** The player, the cards, bars and click times that press to hear, and the list, once the recordings are read. */
     drawRecordings(box, inEditor, items) {
+      if (!items.length) return;
       const say = inEditor ? editorUi : ui;   // (for the texts made later, at a press)
       const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
       const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
-      const hear = (item, startMs, name) => this.playAt(item, startMs, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
-      if (!items.length) return;
+      const hear = (card, item, startMs, name) => {   // (plays from startMs and marks the card as the one heard)
+        box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard'));
+        card.classList.add('is-heard');
+        this.playAt(item, startMs, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
+      };
+      this.addPlayer(box);
+      box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
+        const name = card.dataset.name;
+        const voiced = runs.filter(run => run.audio && byId.has(run.audio) && hasOwn(run.slides, name) && this.slideStart(byId.get(run.audio), name) >= 0);
+        if (voiced.length) this.voiceCard(card, voiced, byId, hear);
+      });
+      this.renderList(box, items, inEditor);
+    },
+    /** The player with its title and status line, under the view's note. */
+    addPlayer(box) {
       const holder = document.createElement('div');
       holder.className = 'rehearsal-player';
       const heading = document.createElement('b');
@@ -305,56 +319,53 @@
       holder.append(heading, this.ensurePlayer(), status);
       const note = box.querySelector(':scope > p');
       if (note) note.after(holder); else box.prepend(holder);
-      const press = (node, title, action) => {   // (a card, a bar or a click time: pressed or Enter)
-        node.tabIndex = 0;
-        node.setAttribute('role', 'button');
-        node.title = title;
-        node.addEventListener('click', event => { event.stopPropagation(); action(); });
-        node.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === node) { event.preventDefault(); event.stopPropagation(); action(); } });
-      };
-      box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
-        const name = card.dataset.name;
-        const voiced = runs.filter(run => run.audio && byId.has(run.audio) && hasOwn(run.slides, name) && this.slideStart(byId.get(run.audio), name) >= 0);
-        if (!voiced.length) return;
-        const latest = byId.get(voiced[voiced.length - 1].audio);
-        card.classList.add('has-voice');
-        const hearCard = () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(latest, this.slideStart(latest, name), name); };
-        card.title = ui('rehearse.hear');
-        card.addEventListener('click', hearCard);   // (a press anywhere on the card; the Hear button is for the keyboard)
-        const hearButton = document.createElement('button');
-        hearButton.type = 'button';
-        hearButton.className = 'rehearsal-hear';
-        hearButton.textContent = ui('rehearse.hearButton');
-        hearButton.title = ui('rehearse.hear');
-        hearButton.addEventListener('click', event => { event.stopPropagation(); hearCard(); });
-        const head = card.querySelector('.rehearsal-head');
-        if (head) head.appendChild(hearButton);
-        card.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => {
-          const run = voiced.find(one => String(one.at) === bar.dataset.run);
-          if (!run) return;
-          const item = byId.get(run.audio);
-          bar.classList.add('has-voice');
-          press(bar, ui('rehearse.hearRun', { when: rehearsals.whenText(run.at) }), () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.slideStart(item, name), name); });
-        });
-        const clicks = card.querySelector('.rehearsal-clicks[data-run]');
-        const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
-        if (clicksRun) {
-          const item = byId.get(clicksRun.audio), steps = Array.isArray(clicksRun.slides[name].steps) ? clicksRun.slides[name].steps : [];
-          const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
-          clicks.textContent = parts[0];
-          steps.forEach((ms, click) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'rehearsal-click';
-            button.title = ui('rehearse.hearClick');
-            button.textContent = (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + rehearsals.shortTime(Number(ms) || 0);
-            button.addEventListener('click', event => { event.stopPropagation(); box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.clickStart(item, name, click), name); });
-            clicks.appendChild(button);
-          });
-          if (parts[1]) clicks.appendChild(document.createTextNode(parts[1]));
-        }
+    },
+    /** Makes a slide card with recorded runs pressable: the card and its Hear button play the latest run, each run bar its own run, each click time that click. */
+    voiceCard(card, voiced, byId, hear) {
+      const name = card.dataset.name, latest = byId.get(voiced[voiced.length - 1].audio);
+      const hearCard = () => hear(card, latest, this.slideStart(latest, name), name);
+      card.classList.add('has-voice');
+      card.title = ui('rehearse.hear');
+      card.addEventListener('click', hearCard);   // (a press anywhere on the card; the Hear button is for the keyboard)
+      const hearButton = document.createElement('button');
+      hearButton.type = 'button';
+      hearButton.className = 'rehearsal-hear';
+      hearButton.textContent = ui('rehearse.hearButton');
+      hearButton.title = ui('rehearse.hear');
+      hearButton.addEventListener('click', event => { event.stopPropagation(); hearCard(); });
+      const head = card.querySelector('.rehearsal-head');
+      if (head) head.appendChild(hearButton);
+      card.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => {
+        const run = voiced.find(one => String(one.at) === bar.dataset.run);
+        if (!run) return;
+        const item = byId.get(run.audio);
+        bar.classList.add('has-voice');
+        this.makePressable(bar, ui('rehearse.hearRun', { when: rehearsals.whenText(run.at) }), () => hear(card, item, this.slideStart(item, name), name));
       });
-      this.renderList(box, items, inEditor);
+      const clicks = card.querySelector('.rehearsal-clicks[data-run]');
+      const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
+      if (!clicksRun) return;
+      const item = byId.get(clicksRun.audio), steps = Array.isArray(clicksRun.slides[name].steps) ? clicksRun.slides[name].steps : [];
+      const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
+      clicks.textContent = parts[0];
+      steps.forEach((ms, click) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rehearsal-click';
+        button.title = ui('rehearse.hearClick');
+        button.textContent = (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + rehearsals.shortTime(Number(ms) || 0);
+        button.addEventListener('click', event => { event.stopPropagation(); hear(card, item, this.clickStart(item, name, click), name); });
+        clicks.appendChild(button);
+      });
+      if (parts[1]) clicks.appendChild(document.createTextNode(parts[1]));
+    },
+    /** Makes a node act as a button (a press or Enter / Space runs `action`) with a tooltip. */
+    makePressable(node, title, action) {
+      node.tabIndex = 0;
+      node.setAttribute('role', 'button');
+      node.title = title;
+      node.addEventListener('click', event => { event.stopPropagation(); action(); });
+      node.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === node) { event.preventDefault(); event.stopPropagation(); action(); } });
     },
     /** The list of recordings with their sizes: play, delete (this browser) and, in the editor, keep in the file. */
     renderList(box, items, inEditor) {

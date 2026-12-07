@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionMode', 'captionStatusKey', 'captionNetKind']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];

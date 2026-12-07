@@ -382,6 +382,16 @@
       const other = this.comparedAt === 0 ? null : runs.find(one => one.at === this.comparedAt && one !== run) || before || null;   // (the run before it, until another is chosen)
       this.pickedAt = run.at;
       holder.innerHTML = '';
+      const redraw = () => this.drawPicked(holder, runs, slides, box);
+      this.drawRunChips(holder, runs, run, slides, redraw);
+      const mine = this.drawRunTotal(holder, run, slides);
+      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
+      this.drawStrips(holder, run, other, mine, box);
+      if (runs.length > 1) this.drawCompareChoice(holder, runs, run, other, redraw);
+      if (box) this.markPicked(box);
+    },
+    /** The runs as buttons, newest first; a press picks that run. */
+    drawRunChips(holder, runs, run, slides, redraw) {
       const chips = addNode(holder, 'div', 'rehearsal-runs');
       runs.slice().reverse().forEach(one => {
         const result = this.runStatus(one, slides), chip = addNode(chips, 'button', 'rehearsal-run' + (result.status ? ' is-' + result.status : ''));
@@ -390,15 +400,21 @@
         chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
         addNode(chip, 'b', '', this.whenText(one.at));
         addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
-        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; redraw(); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
       });
+    },
+    /** The picked run's total time, against the plan when there is one; gives back its runStatus. */
+    drawRunTotal(holder, run, slides) {
       const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
       if (mine.status) {
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
         addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
       }
-      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
+      return mine;
+    },
+    /** The timelines: the plan, the picked run (coloured against the plan) and the compared run with the difference; a block press shows its slide's card. */
+    drawStrips(holder, run, other, mine, box) {
       const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
       const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
       const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
@@ -424,20 +440,21 @@
       };
       if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false);
       strip(this.whenText(run.at), slide => msOf(run, slide), true);
-      if (other) strip(this.whenText(other.at), slide => msOf(other, slide), false);
-      if (other) addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
-      if (runs.length > 1) {
-        const label = addNode(holder, 'label', 'rehearsal-compare');
-        addNode(label, 'span', '', ui('rehearse.compareWith'));
-        const select = addNode(label, 'select');
-        [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
-          const option = addNode(select, 'option', '', item.text);
-          option.value = String(item.at);
-          option.selected = item.at === (other ? other.at : 0);
-        });
-        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-compare select').focus(); });
-      }
-      if (box) this.markPicked(box);
+      if (!other) return;
+      strip(this.whenText(other.at), slide => msOf(other, slide), false);
+      addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
+    },
+    /** The "Compare with" choice of another run (or none). */
+    drawCompareChoice(holder, runs, run, other, redraw) {
+      const label = addNode(holder, 'label', 'rehearsal-compare');
+      addNode(label, 'span', '', ui('rehearse.compareWith'));
+      const select = addNode(label, 'select');
+      [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
+        const option = addNode(select, 'option', '', item.text);
+        option.value = String(item.at);
+        option.selected = item.at === (other ? other.at : 0);
+      });
+      select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */

@@ -35754,6 +35754,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const other = this.comparedAt === 0 ? null : runs.find(one => one.at === this.comparedAt && one !== run) || before || null;   // (the run before it, until another is chosen)
       this.pickedAt = run.at;
       holder.innerHTML = '';
+      const redraw = () => this.drawPicked(holder, runs, slides, box);
+      this.drawRunChips(holder, runs, run, slides, redraw);
+      const mine = this.drawRunTotal(holder, run, slides);
+      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
+      this.drawStrips(holder, run, other, mine, box);
+      if (runs.length > 1) this.drawCompareChoice(holder, runs, run, other, redraw);
+      if (box) this.markPicked(box);
+    },
+    /** The runs as buttons, newest first; a press picks that run. */
+    drawRunChips(holder, runs, run, slides, redraw) {
       const chips = addNode(holder, 'div', 'rehearsal-runs');
       runs.slice().reverse().forEach(one => {
         const result = this.runStatus(one, slides), chip = addNode(chips, 'button', 'rehearsal-run' + (result.status ? ' is-' + result.status : ''));
@@ -35762,15 +35772,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
         addNode(chip, 'b', '', this.whenText(one.at));
         addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
-        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
+        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; redraw(); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
       });
+    },
+    /** The picked run's total time, against the plan when there is one; gives back its runStatus. */
+    drawRunTotal(holder, run, slides) {
       const mine = this.runStatus(run, slides), total = addNode(holder, 'p', 'rehearsal-total');
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
       if (mine.status) {
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
         addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
       }
-      rehearsalCoach.renderRun(holder, run);   // (the coach's summary of this run)
+      return mine;
+    },
+    /** The timelines: the plan, the picked run (coloured against the plan) and the compared run with the difference; a block press shows its slide's card. */
+    drawStrips(holder, run, other, mine, box) {
       const reached = mine.reached, margin = CONFIG.pace.slideMarginMs;
       const sum = list => list.reduce((all, ms) => all + ms, 0), msOf = (source, slide) => Number(source.slides[slide.name] && source.slides[slide.name].ms) || 0;
       const widest = Math.max(1, mine.planMs, mine.ms, other ? sum(reached.map(slide => msOf(other, slide))) : 0);
@@ -35796,20 +35812,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       if (mine.planMs) strip(ui('rehearse.legendPlan'), slide => slide.planSeconds * 1000, false);
       strip(this.whenText(run.at), slide => msOf(run, slide), true);
-      if (other) strip(this.whenText(other.at), slide => msOf(other, slide), false);
-      if (other) addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
-      if (runs.length > 1) {
-        const label = addNode(holder, 'label', 'rehearsal-compare');
-        addNode(label, 'span', '', ui('rehearse.compareWith'));
-        const select = addNode(label, 'select');
-        [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
-          const option = addNode(select, 'option', '', item.text);
-          option.value = String(item.at);
-          option.selected = item.at === (other ? other.at : 0);
-        });
-        select.addEventListener('change', () => { this.comparedAt = Number(select.value); this.drawPicked(holder, runs, slides, box); holder.querySelector('.rehearsal-compare select').focus(); });
-      }
-      if (box) this.markPicked(box);
+      if (!other) return;
+      strip(this.whenText(other.at), slide => msOf(other, slide), false);
+      addNode(holder, 'p', 'rehearsal-compare-total', ui('rehearse.compareTotal', { diff: this.deltaText(mine.ms - sum(reached.map(slide => msOf(other, slide)))), when: this.whenText(other.at) }));
+    },
+    /** The "Compare with" choice of another run (or none). */
+    drawCompareChoice(holder, runs, run, other, redraw) {
+      const label = addNode(holder, 'label', 'rehearsal-compare');
+      addNode(label, 'span', '', ui('rehearse.compareWith'));
+      const select = addNode(label, 'select');
+      [{ at: 0, text: ui('rehearse.compareNone') }].concat(runs.filter(one => one !== run).map(one => ({ at: one.at, text: this.whenText(one.at) }))).forEach(item => {
+        const option = addNode(select, 'option', '', item.text);
+        option.value = String(item.at);
+        option.selected = item.at === (other ? other.at : 0);
+      });
+      select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
     /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
@@ -36144,11 +36161,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The player, the cards, bars and click times that press to hear, and the list, once the recordings are read. */
     drawRecordings(box, inEditor, items) {
+      if (!items.length) return;
       const say = inEditor ? editorUi : ui;   // (for the texts made later, at a press)
       const runs = rehearsals.saved(), byId = new Map(items.map(item => [item.id, item]));
       const slideText = name => { const found = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(name) + '"] .rehearsal-head span'); return found ? found.textContent : name; };
-      const hear = (item, startMs, name) => this.playAt(item, startMs, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
-      if (!items.length) return;
+      const hear = (card, item, startMs, name) => {   // (plays from startMs and marks the card as the one heard)
+        box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard'));
+        card.classList.add('is-heard');
+        this.playAt(item, startMs, say('rehearse.playing', { when: rehearsals.whenText(item.at), slide: slideText(name), time: formatMinutesSeconds(startMs / 1000) }), inEditor);
+      };
+      this.addPlayer(box);
+      box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
+        const name = card.dataset.name;
+        const voiced = runs.filter(run => run.audio && byId.has(run.audio) && hasOwn(run.slides, name) && this.slideStart(byId.get(run.audio), name) >= 0);
+        if (voiced.length) this.voiceCard(card, voiced, byId, hear);
+      });
+      this.renderList(box, items, inEditor);
+    },
+    /** The player with its title and status line, under the view's note. */
+    addPlayer(box) {
       const holder = document.createElement('div');
       holder.className = 'rehearsal-player';
       const heading = document.createElement('b');
@@ -36159,56 +36190,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       holder.append(heading, this.ensurePlayer(), status);
       const note = box.querySelector(':scope > p');
       if (note) note.after(holder); else box.prepend(holder);
-      const press = (node, title, action) => {   // (a card, a bar or a click time: pressed or Enter)
-        node.tabIndex = 0;
-        node.setAttribute('role', 'button');
-        node.title = title;
-        node.addEventListener('click', event => { event.stopPropagation(); action(); });
-        node.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === node) { event.preventDefault(); event.stopPropagation(); action(); } });
-      };
-      box.querySelectorAll('.rehearsal-slide[data-name]').forEach(card => {
-        const name = card.dataset.name;
-        const voiced = runs.filter(run => run.audio && byId.has(run.audio) && hasOwn(run.slides, name) && this.slideStart(byId.get(run.audio), name) >= 0);
-        if (!voiced.length) return;
-        const latest = byId.get(voiced[voiced.length - 1].audio);
-        card.classList.add('has-voice');
-        const hearCard = () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(latest, this.slideStart(latest, name), name); };
-        card.title = ui('rehearse.hear');
-        card.addEventListener('click', hearCard);   // (a press anywhere on the card; the Hear button is for the keyboard)
-        const hearButton = document.createElement('button');
-        hearButton.type = 'button';
-        hearButton.className = 'rehearsal-hear';
-        hearButton.textContent = ui('rehearse.hearButton');
-        hearButton.title = ui('rehearse.hear');
-        hearButton.addEventListener('click', event => { event.stopPropagation(); hearCard(); });
-        const head = card.querySelector('.rehearsal-head');
-        if (head) head.appendChild(hearButton);
-        card.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => {
-          const run = voiced.find(one => String(one.at) === bar.dataset.run);
-          if (!run) return;
-          const item = byId.get(run.audio);
-          bar.classList.add('has-voice');
-          press(bar, ui('rehearse.hearRun', { when: rehearsals.whenText(run.at) }), () => { box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.slideStart(item, name), name); });
-        });
-        const clicks = card.querySelector('.rehearsal-clicks[data-run]');
-        const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
-        if (clicksRun) {
-          const item = byId.get(clicksRun.audio), steps = Array.isArray(clicksRun.slides[name].steps) ? clicksRun.slides[name].steps : [];
-          const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
-          clicks.textContent = parts[0];
-          steps.forEach((ms, click) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'rehearsal-click';
-            button.title = ui('rehearse.hearClick');
-            button.textContent = (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + rehearsals.shortTime(Number(ms) || 0);
-            button.addEventListener('click', event => { event.stopPropagation(); box.querySelectorAll('.is-heard').forEach(other => other.classList.remove('is-heard')); card.classList.add('is-heard'); hear(item, this.clickStart(item, name, click), name); });
-            clicks.appendChild(button);
-          });
-          if (parts[1]) clicks.appendChild(document.createTextNode(parts[1]));
-        }
+    },
+    /** Makes a slide card with recorded runs pressable: the card and its Hear button play the latest run, each run bar its own run, each click time that click. */
+    voiceCard(card, voiced, byId, hear) {
+      const name = card.dataset.name, latest = byId.get(voiced[voiced.length - 1].audio);
+      const hearCard = () => hear(card, latest, this.slideStart(latest, name), name);
+      card.classList.add('has-voice');
+      card.title = ui('rehearse.hear');
+      card.addEventListener('click', hearCard);   // (a press anywhere on the card; the Hear button is for the keyboard)
+      const hearButton = document.createElement('button');
+      hearButton.type = 'button';
+      hearButton.className = 'rehearsal-hear';
+      hearButton.textContent = ui('rehearse.hearButton');
+      hearButton.title = ui('rehearse.hear');
+      hearButton.addEventListener('click', event => { event.stopPropagation(); hearCard(); });
+      const head = card.querySelector('.rehearsal-head');
+      if (head) head.appendChild(hearButton);
+      card.querySelectorAll('.rehearsal-bar[data-run]').forEach(bar => {
+        const run = voiced.find(one => String(one.at) === bar.dataset.run);
+        if (!run) return;
+        const item = byId.get(run.audio);
+        bar.classList.add('has-voice');
+        this.makePressable(bar, ui('rehearse.hearRun', { when: rehearsals.whenText(run.at) }), () => hear(card, item, this.slideStart(item, name), name));
       });
-      this.renderList(box, items, inEditor);
+      const clicks = card.querySelector('.rehearsal-clicks[data-run]');
+      const clicksRun = clicks && voiced.find(one => String(one.at) === clicks.dataset.run);
+      if (!clicksRun) return;
+      const item = byId.get(clicksRun.audio), steps = Array.isArray(clicksRun.slides[name].steps) ? clicksRun.slides[name].steps : [];
+      const parts = ui('rehearse.clicks', { times: '\u0000' }).split('\u0000');
+      clicks.textContent = parts[0];
+      steps.forEach((ms, click) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rehearsal-click';
+        button.title = ui('rehearse.hearClick');
+        button.textContent = (click ? click + ': ' : ui('rehearse.clickStart') + ' ') + rehearsals.shortTime(Number(ms) || 0);
+        button.addEventListener('click', event => { event.stopPropagation(); hear(card, item, this.clickStart(item, name, click), name); });
+        clicks.appendChild(button);
+      });
+      if (parts[1]) clicks.appendChild(document.createTextNode(parts[1]));
+    },
+    /** Makes a node act as a button (a press or Enter / Space runs `action`) with a tooltip. */
+    makePressable(node, title, action) {
+      node.tabIndex = 0;
+      node.setAttribute('role', 'button');
+      node.title = title;
+      node.addEventListener('click', event => { event.stopPropagation(); action(); });
+      node.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === node) { event.preventDefault(); event.stopPropagation(); action(); } });
     },
     /** The list of recordings with their sizes: play, delete (this browser) and, in the editor, keep in the file. */
     renderList(box, items, inEditor) {
@@ -40284,7 +40312,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         part.hidden = !name;
         part.querySelector('b').textContent = name;
       });
-      // the clock
+      this.refreshClock(box);
+      // what the audience sees
+      this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
+      // the message to the speaker
+      const message = this.data ? this.data.message : '';
+      this.put('message', message, text => {
+        const part = box.querySelector('.conf-message');
+        part.hidden = !text;
+        part.textContent = text;
+        part.classList.remove('is-new');
+        if (text) { forceReflow(part); part.classList.add('is-new'); }
+        this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
+      });
+      this.refreshNext(box, index, scene);
+    },
+    /** The clock: time spent and, with a plan, the time left (red when over, amber in the last minute). */
+    refreshClock(box) {
       const elapsed = this.data && this.data.elapsed !== null ? Math.max(0, this.now(this.data.elapsed, 1)) : performance.now() - this.openedAt;
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
@@ -40300,20 +40345,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         part.classList.toggle('is-over', over);
         part.classList.toggle('is-low', !over && left < 60000);
       });
-      // what the audience sees
-      this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
-      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
-      // the message to the speaker
-      const message = this.data ? this.data.message : '';
-      this.put('message', message, text => {
-        const part = box.querySelector('.conf-message');
-        part.hidden = !text;
-        part.textContent = text;
-        part.classList.remove('is-new');
-        if (text) { forceReflow(part); part.classList.add('is-new'); }
-        this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
-      });
-      // the next click and the next slide
+    },
+    /** The next click, the next slide's picture and, when the presenter ticked "Show notes on the confidence monitor", the notes. */
+    refreshNext(box, index, scene) {
       const stepsToCome = stepsLeft();
       const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
       const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
@@ -47299,21 +47333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
         break;
       case 'result': next.quickEnds = 0; break;
-      case 'error': {
-        const code = event.code;
-        if (['not-allowed', 'audio-capture'].includes(code)) { next.mode = 'off'; next.notice = 'no-microphone'; break; }
-        if (!listening) break;
-        if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
-          if (code === 'service-not-allowed') next.serverFailed = true;
-          leaveServer();
-          if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
-        } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
-          next.local = 'unavailable';
-          if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
-          else { next.mode = 'none'; next.notice = 'no-offline'; }
-        } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
-        break;
-      }
+      case 'error': captionModeError(next, event.code, listening, leaveServer); break;
       case 'end':
         if (!listening) break;
         next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
@@ -47327,6 +47347,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       default: break;
     }
     return next;
+  }
+  /** captionMode's answer to a recognition error `code`: no microphone stops, a failing server moves to on-device, a failing on-device to the server (changes `next`). */
+  function captionModeError(next, code, listening, leaveServer) {
+    if (['not-allowed', 'audio-capture'].includes(code)) { next.mode = 'off'; next.notice = 'no-microphone'; return; }
+    if (!listening) return;
+    if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
+      if (code === 'service-not-allowed') next.serverFailed = true;
+      leaveServer();
+      if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
+    } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
+      next.local = 'unavailable';
+      if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
+      else { next.mode = 'none'; next.notice = 'no-offline'; }
+    } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
   }
   /** The status line of the captions control for a captionMode state (an interface text key). */
   function captionStatusKey(state) {
@@ -49520,8 +49554,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'reading-view';
       box.setAttribute('role', 'region');
       box.setAttribute('aria-label', ui('readview.title'));
-      box.innerHTML =
-        '<header class="rv-bar">' +
+      box.innerHTML = this.windowHtml();
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      markInterface(box.querySelector('.rv-bar'));
+      box.querySelector('.rv-deck').textContent = shownTitle();
+      const select = box.querySelector('.rv-theme');
+      this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
+      select.value = this.theme;
+      select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
+      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
+      const captionSelect = box.querySelector('.rv-caplang');
+      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
+      this.wireControls(box);
+      this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
+      this.apply();
+      this.update();
+      setInterval(() => this.updateStatus(), 1500);
+    },
+    /** The reading window's HTML: the bar with its buttons and look menu, the page and the captions. */
+    windowHtml() {
+      return '<header class="rv-bar">' +
           '<div class="rv-names"><h1 class="rv-deck"></h1><span class="rv-lang"></span></div>' +
           '<div class="rv-row">' +
             '<button type="button" class="rv-pause" data-ui="readview.pause"></button>' +
@@ -49542,17 +49595,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '</header>' +
         '<main class="rv-page" tabindex="-1"></main>' +
         '<div class="rv-captions" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
-      deck.appendChild(box);
-      applyInterfaceTexts(box);
-      markInterface(box.querySelector('.rv-bar'));
-      box.querySelector('.rv-deck').textContent = shownTitle();
-      const select = box.querySelector('.rv-theme');
-      this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
-      select.value = this.theme;
-      select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
-      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
-      const captionSelect = box.querySelector('.rv-caplang');
-      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
+    },
+    /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
+    wireControls(box) {
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
@@ -49565,10 +49610,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
-      this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
-      this.apply();
-      this.update();
-      setInterval(() => this.updateStatus(), 1500);
     },
     /** Size and colours of the page. */
     apply() {

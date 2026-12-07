@@ -106,7 +106,24 @@
         part.hidden = !name;
         part.querySelector('b').textContent = name;
       });
-      // the clock
+      this.refreshClock(box);
+      // what the audience sees
+      this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
+      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
+      // the message to the speaker
+      const message = this.data ? this.data.message : '';
+      this.put('message', message, text => {
+        const part = box.querySelector('.conf-message');
+        part.hidden = !text;
+        part.textContent = text;
+        part.classList.remove('is-new');
+        if (text) { forceReflow(part); part.classList.add('is-new'); }
+        this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
+      });
+      this.refreshNext(box, index, scene);
+    },
+    /** The clock: time spent and, with a plan, the time left (red when over, amber in the last minute). */
+    refreshClock(box) {
       const elapsed = this.data && this.data.elapsed !== null ? Math.max(0, this.now(this.data.elapsed, 1)) : performance.now() - this.openedAt;
       this.put('elapsed', formatDuration(elapsed), text => { box.querySelector('.conf-elapsed b').textContent = text; });
       const hasPlan = !!(this.data && this.data.hasPlan && this.data.leftMs !== null);
@@ -122,20 +139,9 @@
         part.classList.toggle('is-over', over);
         part.classList.toggle('is-low', !over && left < 60000);
       });
-      // what the audience sees
-      this.put('lost', this.stale(), lost => { box.querySelector('.conf-flag-lost').hidden = !lost; box.classList.toggle('is-stale', lost); });
-      this.put('audience', audienceFlag.state(this.data && this.data.held), value => audienceFlag.render(box, value));
-      // the message to the speaker
-      const message = this.data ? this.data.message : '';
-      this.put('message', message, text => {
-        const part = box.querySelector('.conf-message');
-        part.hidden = !text;
-        part.textContent = text;
-        part.classList.remove('is-new');
-        if (text) { forceReflow(part); part.classList.add('is-new'); }
-        this.shown.title = null;   // (the room for the title changed: it fits again at the next look)
-      });
-      // the next click and the next slide
+    },
+    /** The next click, the next slide's picture and, when the presenter ticked "Show notes on the confidence monitor", the notes. */
+    refreshNext(box, index, scene) {
       const stepsToCome = stepsLeft();
       const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
       const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));

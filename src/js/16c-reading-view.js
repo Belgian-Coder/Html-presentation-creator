@@ -61,8 +61,27 @@
       box.className = 'reading-view';
       box.setAttribute('role', 'region');
       box.setAttribute('aria-label', ui('readview.title'));
-      box.innerHTML =
-        '<header class="rv-bar">' +
+      box.innerHTML = this.windowHtml();
+      deck.appendChild(box);
+      applyInterfaceTexts(box);
+      markInterface(box.querySelector('.rv-bar'));
+      box.querySelector('.rv-deck').textContent = shownTitle();
+      const select = box.querySelector('.rv-theme');
+      this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
+      select.value = this.theme;
+      select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
+      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
+      const captionSelect = box.querySelector('.rv-caplang');
+      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
+      this.wireControls(box);
+      this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
+      this.apply();
+      this.update();
+      setInterval(() => this.updateStatus(), 1500);
+    },
+    /** The reading window's HTML: the bar with its buttons and look menu, the page and the captions. */
+    windowHtml() {
+      return '<header class="rv-bar">' +
           '<div class="rv-names"><h1 class="rv-deck"></h1><span class="rv-lang"></span></div>' +
           '<div class="rv-row">' +
             '<button type="button" class="rv-pause" data-ui="readview.pause"></button>' +
@@ -83,17 +102,9 @@
         '</header>' +
         '<main class="rv-page" tabindex="-1"></main>' +
         '<div class="rv-captions" aria-live="polite" data-ui-aria-label="readview.captions"></div>';
-      deck.appendChild(box);
-      applyInterfaceTexts(box);
-      markInterface(box.querySelector('.rv-bar'));
-      box.querySelector('.rv-deck').textContent = shownTitle();
-      const select = box.querySelector('.rv-theme');
-      this.THEMES.forEach(name => select.appendChild(new Option(ui('readview.theme' + name[0].toUpperCase() + name.slice(1)), name)));
-      select.value = this.theme;
-      select.addEventListener('change', () => { this.theme = select.value; this.apply(); this.save(); });
-      this.captionOnly = typeof prefs.captionOnly === 'string' ? prefs.captionOnly : '';
-      const captionSelect = box.querySelector('.rv-caplang');
-      captionSelect.addEventListener('change', () => { this.captionOnly = captionSelect.value; this.save(); this.paintCaption(); });
+    },
+    /** The bar's buttons: pause and back to live, previous and next, size, bookmark, notebook and read aloud; the look menu closes by a press elsewhere or Escape. */
+    wireControls(box) {
       box.querySelector('.rv-pause').addEventListener('click', () => this.pause());
       box.querySelector('.rv-live').addEventListener('click', () => this.backToLive());
       box.querySelector('.rv-previous').addEventListener('click', () => this.move(-1));
@@ -106,10 +117,6 @@
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
-      this.following = !!peerWindow();   // (opened by hand, no window behind it: it reads on its own, from the slide in the address)
-      this.apply();
-      this.update();
-      setInterval(() => this.updateStatus(), 1500);
     },
     /** Size and colours of the page. */
     apply() {

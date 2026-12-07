@@ -124,21 +124,7 @@
         if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
         break;
       case 'result': next.quickEnds = 0; break;
-      case 'error': {
-        const code = event.code;
-        if (['not-allowed', 'audio-capture'].includes(code)) { next.mode = 'off'; next.notice = 'no-microphone'; break; }
-        if (!listening) break;
-        if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
-          if (code === 'service-not-allowed') next.serverFailed = true;
-          leaveServer();
-          if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
-        } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
-          next.local = 'unavailable';
-          if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
-          else { next.mode = 'none'; next.notice = 'no-offline'; }
-        } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
-        break;
-      }
+      case 'error': captionModeError(next, event.code, listening, leaveServer); break;
       case 'end':
         if (!listening) break;
         next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
@@ -152,6 +138,20 @@
       default: break;
     }
     return next;
+  }
+  /** captionMode's answer to a recognition error `code`: no microphone stops, a failing server moves to on-device, a failing on-device to the server (changes `next`). */
+  function captionModeError(next, code, listening, leaveServer) {
+    if (['not-allowed', 'audio-capture'].includes(code)) { next.mode = 'off'; next.notice = 'no-microphone'; return; }
+    if (!listening) return;
+    if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
+      if (code === 'service-not-allowed') next.serverFailed = true;
+      leaveServer();
+      if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
+    } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
+      next.local = 'unavailable';
+      if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
+      else { next.mode = 'none'; next.notice = 'no-offline'; }
+    } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
   }
   /** The status line of the captions control for a captionMode state (an interface text key). */
   function captionStatusKey(state) {
