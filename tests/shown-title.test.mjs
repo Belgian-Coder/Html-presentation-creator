@@ -6,7 +6,7 @@ import { parseDocument } from './minidom.mjs';
 
 const titleWith = (pageTitle, slideHtml) => {
   const scenes = slideHtml ? [parseDocument('<section>' + slideHtml + '</section>').children[0]] : [];
-  return load(['shownTitle'], { DEFAULT_TITLE: pageTitle, scenes, ui: key => '[' + key + ']' }).shownTitle();
+  return load(['outputTitle', 'shownTitle'], { DEFAULT_TITLE: pageTitle, scenes, ui: key => '[' + key + ']' }).shownTitle();
 };
 
 test('shownTitle: the page title of its own', () => {

@@ -154,8 +154,8 @@
     grid: null,        // the window's content while it is open
     observer: null,    // draws the thumbnails that come into view
 
-    /** "34 KB" (a file), "4.2 MB" (the whole file). */
-    kilobytes(size) { return Math.max(1, Math.round(size / 1024)).toLocaleString() + ' KB'; },
+    /** "34 KB" or "0.4 KB" (a small file, one decimal under 10 KB, so a list's rows add up to its total). */
+    kilobytes(size) { return size < 10240 ? (Math.max(1, Math.round(size / 102.4)) / 10).toLocaleString() + ' KB' : Math.round(size / 1024).toLocaleString() + ' KB'; },
     /** A size in MB (from 1 MB) or else in KB. */
     megabytes(size) { return size >= 1048576 ? (Math.round(size / 104857.6) / 10).toLocaleString() + ' MB' : this.kilobytes(size); },
     /** 'image', 'video', 'audio' or 'other', and the format ("PNG"), from a data: URL. */

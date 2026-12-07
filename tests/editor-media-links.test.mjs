@@ -39,8 +39,10 @@ test('mediaInventory.kindOf: the kind and the format of a data: URL', () => {
   assert.deepEqual(plain(media.kindOf('not a data url')), { kind: 'other', format: '' });
 });
 
-test('mediaInventory sizes: at least 1 KB, MB from 1 MB', () => {
-  assert.equal(media.kilobytes(10), '1 KB');
+test('mediaInventory sizes: one decimal under 10 KB (at least 0.1), MB from 1 MB', () => {
+  assert.equal(media.kilobytes(10), (0.1).toLocaleString() + ' KB');
+  assert.equal(media.kilobytes(2662), (2.6).toLocaleString() + ' KB');
+  assert.equal(media.kilobytes(10240), '10 KB');
   assert.equal(media.kilobytes(512 * 1024), '512 KB');
   assert.equal(media.megabytes(900 * 1024), '900 KB');
   assert.equal(media.megabytes(1048576), (1).toLocaleString() + ' MB');

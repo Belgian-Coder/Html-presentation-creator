@@ -68,7 +68,7 @@
     async save(picked, options, job, onProgress) {
       const scenes = picked.scenes, [width, height] = CAROUSEL_SHAPES[options.shape], scale = options.pdf ? 2 : 1;
       const layout = carouselLayout(width, height, options.numbers);
-      const base = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
+      const base = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
       const zip = options.png && scenes.length > 1 ? slidePictures.zipStart() : null, pages = [];
       const digits = String(scenes.length).length > 2 ? 3 : 2;
       slidePictures.cssCache = null;
@@ -90,7 +90,7 @@
       } finally { slidePictures.cssCache = null; }
       if (job.stopped) return false;
       if (zip) downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
-      if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, shownTitle()), { type: 'application/pdf' }), 'application/pdf');
+      if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },
 

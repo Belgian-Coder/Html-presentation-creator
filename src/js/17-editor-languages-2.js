@@ -326,7 +326,7 @@
     /** Downloads the translations of the chosen language as CSV or XLIFF. */
     exportFile(format) {
       if (!this.target) return;
-      const rows = this.fileRows(), base = currentFileName().replace(/\.html?$/i, '') + '-' + this.target;
+      const rows = this.fileRows(), base = exportStem() + '-' + this.target;
       let text, name, type;
       if (format === 'csv') {
         text = '﻿' + [['slide', 'id', 'kind', 'original', this.target]].concat(rows.map(row => [row.slide, row.id, row.kind, row.original, row.translation])).map(line => line.map(cell => this.csvCell(cell)).join(',')).join('\r\n') + '\r\n';
@@ -447,10 +447,10 @@
         this.saveOne(code, viewOnly);
       });
     },
-    /** Writes the copy: the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
+    /** Writes the copy (P-nl.html, view only P-nl-view.html): the slides in `code` ('' the original), no other language, as a new file (with its own deck id); view only: also no presenter view or notes. */
     async saveOne(code, viewOnly) {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-' + (code || this.originalCode()) + '.html';
+      const name = exportStem() + '-' + (code || this.originalCode()) + (viewOnly ? '-view' : '') + '.html';   // (the view-only copy and the editable one never share a name)
       await editor.writeNewFile(name, editor.serialize(Object.assign({ newFile: true, language: code || this.originalCode() }, viewOnly ? { withoutEditor: true, withoutPresenter: true, withoutNotes: true } : {})), viewOnly);
     },
   };

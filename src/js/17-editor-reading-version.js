@@ -29,7 +29,7 @@
         go.disabled = true;
         go.textContent = ui('reading.saving');
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
+          const fileName = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));
@@ -70,7 +70,7 @@
         if (last && last.title === title && last.backup === backup) last.slides.push([scene, index]);
         else chapters.push({ title, backup, slides: [[scene, index]] });
       });
-      const ownTitle = (model.title || '').trim(), deckTitle = ownTitle === 'Presentation' ? ui('deck.untitled') : ownTitle || currentFileName().replace(/\.html?$/i, '');   // (the untouched default title: in the language of the texts)
+      const deckTitle = editorTitle();   // (the same title as every other output)
       const lang = editorLanguages.code() || model.documentElement.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'en';
       const contents = chapters.map((chapter, number) => '<li><a href="#chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</a>' +
         (chapter.slides.length > 1 ? ' <span class="count">(' + escapeHtml(ui('reading.slideCount', { count: chapter.slides.length })) + ')</span>' : '') + '</li>').join('\n');

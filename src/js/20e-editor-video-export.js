@@ -140,9 +140,11 @@
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
-        const slides = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip') && !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
-        const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total;
-        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) });
+        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')), breaks = talk.filter(isBreakSlide);
+        const slides = talk.filter(scene => !isBreakSlide(scene)).map(scene => videoSlideInfo(scene, code));
+        const total = videoTimeline(slides, videoPace(this.choice.pace, narrated)).total, breakSeconds = breaks.reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+        estimate.textContent = ui('video.estimate', { length: formatMinutesSeconds(total), mb: Math.max(1, Math.round(total / 60 * videoMegabytesPerMinute(this.choice.height))) }) +
+          (breaks.length ? ' ' + ui(breaks.length === 1 ? 'video.breaksLeftOne' : 'video.breaksLeft', { count: breaks.length, length: formatMinutesSeconds(breakSeconds) }) : '');   // (the time plan counts the breaks: say why the video is shorter)
       };
       [size, format, pace].forEach(field => { if (field) field.addEventListener('change', update); });
       update();
@@ -212,7 +214,7 @@
       box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
-        start: [shownTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
+        start: [editorTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
         denied: [ui('video.deniedTitle'), ui('video.denied')],
         wrongSurface: [ui('video.deniedTitle'), ui('video.wrongSurface')],
         unsupported: [ui('video.unsupportedTitle'), ui('video.unsupported')],
@@ -375,7 +377,7 @@
       if (this.cancelled || !this.chunks.length) { this.chunks = []; this.showCard('cancelled'); return; }
       this.blob = new Blob(this.chunks, { type: this.choice.type.split(';')[0] });
       this.chunks = [];
-      this.fileName = exportFileName('video', this.choice.extension);
+      this.fileName = exportFileName('video', this.choice.extension, exportStem());
       downloadFile(this.fileName, this.blob, this.blob.type);
       const words = [ui('video.done', { name: this.fileName, mb: (this.blob.size / 1e6).toFixed(1), length: formatMinutesSeconds(seconds) })];
       if (!this.choice.asked) words.push(ui('video.otherFormat', { format: this.choice.extension.toUpperCase() }));

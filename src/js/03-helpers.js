@@ -148,6 +148,30 @@
   /** A file-name slug of `text`: ASCII lower case, every run of other characters one dash, no dash at either end ("My Talk!" -> "my-talk"). */
   function fileSlug(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
+  /** The title every output shows: the page title of its own (not the untouched default "Presentation"), else the first heading's words, else `fallback`. */
+  function outputTitle(pageTitle, heading, fallback) {
+    const own = String(pageTitle || '').replace(/\s+/g, ' ').trim();
+    if (own && own !== 'Presentation') return own;
+    return String(heading || '').replace(/\s+/g, ' ').trim() || fallback || '';
+  }
+
+  /** A short file-name stem that every system accepts: accents dropped, spaces and characters Windows forbids made dashes, at most `max` characters (cut at a dash), never a reserved name ("Café: Q1 / Q2" -> "Cafe-Q1-Q2"). */
+  function fileStem(text, max = 40) {
+    let stem = String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\s]+/g, '-').replace(/[^\p{L}\p{N}._()-]+/gu, '-');
+    stem = stem.replace(/-{2,}/g, '-').replace(/^[-.\s]+|[-.\s]+$/g, '');
+    if (stem.length > max) { const cut = stem.slice(0, max), dash = cut.lastIndexOf('-'); stem = (dash > max / 2 ? cut.slice(0, dash) : cut).replace(/[-.\s]+$/, ''); }
+    return /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(stem) ? stem + '-' : stem;
+  }
+
+  /** The bytes a data: URL holds once decoded (base64: three bytes for four characters, less the padding; else the URL-decoded text). */
+  function dataUrlBytes(dataUrl) {
+    const text = String(dataUrl || ''), comma = text.indexOf(',');
+    if (comma < 0) return 0;
+    const body = text.slice(comma + 1);
+    if (/;base64$/i.test(text.slice(0, comma))) { const clean = body.replace(/\s+/g, ''); return Math.max(0, Math.floor(clean.length * 3 / 4) - (clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0)); }
+    try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch (error) { return body.length; }
+  }
+
   /** The djb2 hash of `text` as an unsigned number; `stride` reads only every stride-th character (quicker for a long text). */
   function djb2(text, stride = 1) {
     let hash = 5381;

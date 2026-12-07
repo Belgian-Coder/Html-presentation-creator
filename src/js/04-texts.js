@@ -119,11 +119,13 @@
 
   /** The presentation's title on a viewer's screen: the page title, else the first slide's main heading, else "Presentation" in the slides' language. */
   function shownTitle() {
-    const title = String(DEFAULT_TITLE || '').trim();
-    if (title && title !== 'Presentation') return title;
     const heading = scenes[0] && scenes[0].querySelector('h1');
-    const words = heading ? (heading.getAttribute('aria-label') || heading.textContent).replace(/\s+/g, ' ').trim() : '';
-    return words || ui('deck.untitled');
+    return outputTitle(DEFAULT_TITLE, heading ? heading.getAttribute('aria-label') || heading.textContent : '', ui('deck.untitled'));
+  }
+  /** At start-up, once the slides show their language: the browser tab (and DEFAULT_TITLE, which the other windows' titles use) gets the shown title, so every output and window names the talk alike. */
+  function settleTitle() {
+    DEFAULT_TITLE = document.title;   // (the <title> as the language shows it)
+    DEFAULT_TITLE = document.title = shownTitle();
   }
 
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */

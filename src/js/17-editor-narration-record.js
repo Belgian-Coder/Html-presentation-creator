@@ -262,7 +262,7 @@
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
-      const name = currentFileName().replace(/\.html?$/i, '') + '-narrated.html';
+      const name = exportStem() + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
       const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
       let notesTranscript = false;

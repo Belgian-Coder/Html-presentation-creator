@@ -158,7 +158,7 @@
       const picker = document.createElement('div');
       picker.className = 'take-mic';
       if (canRecordSound()) picker.appendChild(microphone.picker(true));
-      this.showCard(problem ? ui('take.problemTitle') : shownTitle(), problem ? ui(problem, { error: detail || '' }) : ui('take.cardNote'), picker,
+      this.showCard(problem ? ui('take.problemTitle') : editorTitle(), problem ? ui(problem, { error: detail || '' }) : ui('take.cardNote'), picker,
         [['take.start', () => this.begin(firstSlideOfTalk()), false, 'video'], ['take.closeTab', () => window.close(), true]]);
     },
     /** The take so far: every slide visit with its time and Retake from here, then Save video, Discard and Close. */
@@ -299,7 +299,7 @@
       const mime = this.segments[0].mime, extension = /mp4/.test(mime) ? 'mp4' : 'webm';
       const blob = takeIsWhole(this.segments) ? await this.blobOf(this.segments[0]) : await this.join(takeJoinPlan(this.segments), mime);
       if (!blob || !blob.size) { this.showList(); return; }   // (Esc while joining: the take stays)
-      const name = exportFileName('take', extension), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
+      const name = exportFileName('take', extension, exportStem()), length = formatMinutesSeconds(takeJoinPlan(this.segments).total / 1000);
       downloadFile(name, blob, blob.type);
       await this.forget(this.segments.map(segment => segment.id));
       this.segments = [];

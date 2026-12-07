@@ -66,7 +66,7 @@
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
-      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);
+      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + dataUrlBytes(assets[name]), 0);   // (the files' own sizes, as the media checklist counts them)
       return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept) };
     },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
@@ -136,7 +136,7 @@
     },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
-      const deckName = currentFileName().replace(/\.html?$/i, '').replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'presentation';
+      const deckName = exportStem();
       const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
       return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
     },
@@ -176,9 +176,9 @@
     printLauncher(audience) {
       const link = encodeURI(audience) + '#print-pdf';
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-        '<title>' + escapeHtml(shownTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
+        '<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.printTitle')) + '</title>\n<meta http-equiv="refresh" content="0; url=' + escapeHtml(link) + '">\n' +
         '<style>body { font: 18px/1.5 system-ui, sans-serif; max-width: 30em; margin: 12vh auto; padding: 2em; border: 1px solid #d7d8de; border-radius: 16px; box-shadow: 0 12px 40px rgb(0 0 0 / .08); } h1 { margin-top: 0; letter-spacing: -.02em; } a { display: inline-block; padding: .5em 1.2em; border-radius: 99px; background: #0b57d0; color: #fff; text-decoration: none; }</style>\n</head>\n<body>\n' +
-        '<h1>' + escapeHtml(shownTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
+        '<h1>' + escapeHtml(editorTitle()) + '</h1>\n<p>' + escapeHtml(ui('editor.pack.printNote')) + '</p>\n<p><a href="' + escapeHtml(link) + '">' + escapeHtml(ui('editor.pack.printLink')) + '</a></p>\n</body>\n</html>\n';
     },
 
     /** The version's name for the files' words. */
@@ -212,11 +212,11 @@
       });
       const total = rows.reduce((sum, row) => sum + row.seconds, 0);
       const summary = [this.versionName(picked), ui(rows.length === 1 ? 'route.oneSlide' : 'route.slides', { count: rows.length }), ui('cuesheet.planned', { time: formatMinutesSeconds(total) }), formatDay(now) + ' ' + formatClockTime(now)];
-      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(shownTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
+      return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
         'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n</style>\n</head>\n<body>\n' +
-        '<header><h1>' + escapeHtml(shownTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
+        '<header><h1>' + escapeHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
 
@@ -228,8 +228,7 @@
           const data = assets[name];
           const info = data ? mediaInventory.kindOf(data) : { kind: 'other', format: '' };
           const vtt = data && /^data:text\/vtt/i.test(String(data));
-          const base64 = data ? String(data).replace(/^data:[^,]*,/, '') : '';
-          found.set(name, { name, kind: vtt ? 'captions' : info.kind, format: vtt ? 'VTT' : info.format, bytes: Math.floor(base64.length * 3 / 4), places: [], missing: !data });
+          found.set(name, { name, kind: vtt ? 'captions' : info.kind, format: vtt ? 'VTT' : info.format, bytes: data ? dataUrlBytes(data) : 0, places: [], missing: !data });
         }
         const places = found.get(name).places;
         if (!places.includes(place)) places.push(place);
@@ -251,7 +250,7 @@
     mediaChecklist(picked, now) {
       const list = this.mediaOf(picked);
       const groups = [['video', 'editor.pack.mediaVideos'], ['audio', 'editor.pack.mediaSounds'], ['image', 'editor.pack.mediaPictures'], ['captions', 'editor.pack.mediaCaptions'], ['other', 'editor.pack.mediaOthers']];
-      const lines = [ui('editor.pack.mediaTitle', { title: shownTitle(), version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
+      const lines = [ui('editor.pack.mediaTitle', { title: editorTitle(), version: this.versionName(picked) }), ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }), '', ui('editor.pack.mediaIntro'), ''];
       if (!list.length) lines.push(ui('editor.pack.mediaNone'));
       groups.forEach(([kind, key]) => {
         const some = list.filter(item => item.kind === kind);
@@ -271,7 +270,7 @@
       const lists = this.slideLists(picked), talk = lists.talk.length, backups = lists.backups.length;
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
-        ui('editor.pack.readmeTitle', { title: shownTitle() }), '',
+        ui('editor.pack.readmeTitle', { title: editorTitle() }), '',
         ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
         saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),

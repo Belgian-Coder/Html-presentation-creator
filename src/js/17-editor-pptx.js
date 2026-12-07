@@ -69,11 +69,11 @@
         }
       } finally { slidePictures.cssCache = null; }
       const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
-      for (const part of pptxParts(shownTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (const part of pptxParts(editorTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
         if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
       }
-      const name = currentFileName().replace(/\.html?$/i, '') + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
+      const name = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
       downloadFile(name, slidePictures.zipFinish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
       return true;
     },

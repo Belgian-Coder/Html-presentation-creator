@@ -13,7 +13,7 @@
     async exportCopy(withInk) {
       editorCanvas.finishTyping();
       editor.asOneStep(ui('cmd.reviewCopy').replace(/…$/, ''), () => this.ensureIds());   // (the ids it writes are one undo step: Undo takes them off again)
-      const name = currentFileName().replace(/\.html?$/i, '') + '-review.html';
+      const name = exportStem() + '-review.html';
       if (!(await editor.writeNewFile(name, editor.serialize({ review: true, withInk: !!withInk }), true))) return;
       if (editor.dirty) showToast(ui('editor.reviewCopySaveFile'), null, { label: ui('editor.reviewCopySaveNow'), run: () => editor.save() });   // (the button's click lets the browser ask where to save, when it must)
       else showToast(ui('editor.reviewCopyNext'));

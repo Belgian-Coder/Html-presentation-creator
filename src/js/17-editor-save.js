@@ -37,7 +37,7 @@
       const bakedLanguage = options && options.language !== undefined ? options.language : previewCopy ? editorLanguages.code() : '';   // (Save one language…, and a preview, a PDF or a cue sheet in the language shown)
       const copyDeck = copy.getElementById('deck'), view = destinations.has('view'), noPresenter = destinations.has('noPresenter');
       if (savedAt) copyDeck.setAttribute('data-saved-at', savedAt);   // to check after the reload
-      if (previewCopy) copyDeck.setAttribute('data-preview-copy', '');   // "Play from here": no editor there
+      if (previewCopy) copyDeck.setAttribute('data-preview-copy', exportStem());   // "Play from here": no editor there; its value names the files it saves (a video, a take)
       if (bakedLanguage) editorLanguages.bake(copy, bakedLanguage);   // one language written into the slides, the others and the list taken out (before the unused files go)
       const assetsBlock = copy.getElementById('deckAssets');
       if (assetsBlock && held.some(item => item.element.id === 'deckAssets')) {   // (unused files dropped; the text is built from the saved lines)
@@ -394,7 +394,7 @@
     /** Export without editor: a copy to share or send; only this file keeps the editor. */
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
-      const name = currentFileName().replace(/\.html?$/i, '') + '-presentation.html';
+      const name = exportStem() + '-presentation.html';
       await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.
@@ -402,13 +402,13 @@
     async exportWithout(parts) {
       editorCanvas.finishTyping();
       const slidesOnly = parts.editor && parts.presenter;
-      const name = currentFileName().replace(/\.html?$/i, '') + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
+      const name = exportStem() + (parts.scope && parts.scope.label ? '-' + parts.scope.label : '') + (slidesOnly ? '-slides.html' : '-without-presenter.html');
       await this.writeNewFile(name, this.serialize({ withoutEditor: !!parts.editor, withoutPresenter: !!parts.presenter, withoutNotes: slidesOnly, scope: parts.scope }), !!parts.editor);
     },
     /** Save as new file: a separate presentation with its own deck id. */
     async saveAs() {
       editorCanvas.finishTyping();
-      const name = (editor.sharedName || currentFileName()).replace(/\.html?$/i, '') + '-copy.html';
+      const name = (editor.sharedName ? editor.sharedName.replace(/\.html?$/i, '') : exportStem()) + '-copy.html';
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
