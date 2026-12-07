@@ -211,7 +211,7 @@
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
-      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
+      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !scenes.some(scene => notesOf(scene));   // (a handout with notes needs a note of the speaker's own somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -221,6 +221,7 @@
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
       if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
+      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();

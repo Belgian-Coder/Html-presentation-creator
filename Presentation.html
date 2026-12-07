@@ -87,7 +87,8 @@
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving:not(.scene) { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 .scene :is(h1, h2, h3, h4, p, li, b, strong, figcaption, dt, dd, td, th, .subtitle) { hyphens: auto; overflow-wrap: break-word; }   /* long Dutch and French words break with a hyphen (by <html lang>) instead of running off the slide */
-.scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(h1, h2, h3, h4, p, li, b, strong, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort */
+.scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(p, li, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort (a card's heading is made smaller instead: fitWordHead, js/07) */
+.is-word-measure { overflow-wrap: normal !important; hyphens: manual !important; }   /* (for a moment, while fitWordHead measures its longest word) */
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
    shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }
@@ -495,7 +496,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
     radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ph-c) 18%, transparent), transparent 70%); }
 /* a person's picture (a team card): an abstract portrait in a disc, one theme colour per card; its hint word stays for the editor, not the eye */
 .card > .image-placeholder { --ph-tone: var(--color-accent); font-size: 0; }
-.card > :is(.image-placeholder, .image-frame) + b { min-height: 2.3em; display: grid; align-content: end; hyphens: auto; overflow-wrap: anywhere; }   /* (room for a name of two lines: the roles of a row start at the same height; a long name such as Dubois-Vandenberghe breaks inside the card, at a syllable first) */
+.card > :is(.image-placeholder, .image-frame) + b { min-height: 2.3em; display: grid; align-content: end; hyphens: auto; overflow-wrap: break-word; }   /* (room for a name of two lines: the roles of a row start at the same height; a long name such as Dubois-Vandenberghe breaks inside the card, at a syllable first) */
 .card > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
 .card > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 .card:nth-child(4n+2) > .image-placeholder { --ph-tone: var(--color-teal); }
@@ -3655,9 +3656,11 @@ h1, h2 { line-height: 1.04; }
 .fx-zoom-detail .zd-picture { height: 420px; }
 h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
 .card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
-/* a long word (a Dutch or German compound) in a narrow box: hyphenated where the browser knows the language (base rule), else broken (anywhere: the box never grows for it) */
-.scene :is(.card, .agenda-item, .process-steps, .roadmap, .fx-waterfall li) :is(b, span, small), .scene :is(.fx-kanban .fx-card, .fx-cycle .cy-center, .fx-mind-map .mm-bubble, .fx-timer .timer-label, .fx-equation li) { overflow-wrap: anywhere; }   /* (.scene: before the base rule for every text) */
+/* a long word (a Dutch or German compound) in a narrow box: hyphenated where the browser knows the language (base rule), else broken (anywhere: the box never grows for it);
+   a box's heading (b) is not broken: it gets smaller until its longest word fits (--word-fit, js fitWordHead), and only below that it breaks (with a hyphen where it can) */
+.scene :is(.card, .agenda-item, .process-steps, .roadmap) :is(span, small), .scene .fx-waterfall li :is(b, span, small), .scene :is(.fx-kanban .fx-card, .fx-cycle .cy-center, .fx-mind-map .mm-bubble, .fx-timer .timer-label, .fx-equation li) { overflow-wrap: anywhere; }   /* (.scene: before the base rule for every text) */
 .fx-poll .poll-label, .fx-wheel .wheel-name { hyphens: auto; }
+.scene :is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b { min-width: 0; zoom: var(--word-fit, 1); }   /* (no wider than its box, whatever its longest word; the fitted size: run time only, never saved) */
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
 .stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room, round 181) */
@@ -4121,6 +4124,8 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; }
 .presenter-notes ul { padding-left: 1.2em; }
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
+.presenter-notes [data-sample] { color: var(--color-text-muted); font-style: italic; opacity: .75; }   /* (a starter's example tip: not the speaker's own words) */
+.presenter-notes .notes-sample-label { margin-bottom: 2px; color: var(--color-text-muted); font-size: .72em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
 /* the slides follow your voice (16-voice-follow): the sentence being said, and a quiet "Next?" after the last one */
@@ -4490,7 +4495,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
 /* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog; round 23A) ==== */
 .hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
-.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: anywhere; }
+.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
@@ -4551,7 +4556,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .conf-message.is-new { animation: conf-flash .6s ease 3; }
 @keyframes conf-flash { 50% { background: var(--conf-fg); } }
 .conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
-.conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: anywhere; }
+.conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: break-word; hyphens: auto; }
 .conf-notes { flex: 1 1 0; min-height: 0; overflow: auto; font-size: clamp(1.3rem, 3.6vmin, 2.8rem); line-height: 1.3; color: var(--conf-fg); border-top: .3vmin solid var(--conf-line); padding-top: 1.4vmin; }
 .conf-notes p { margin: 0 0 .6em; }
 .conf-notes .is-current-step { color: var(--conf-accent); font-weight: 700; }
@@ -4805,7 +4810,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-third.is-in .ov-plate { clip-path: inset(0 0 0 0); }
 .ov-plate::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1vmin; background: var(--color-accent); }
 .overlay[data-align="right"] .ov-plate::before { left: auto; right: 0; }
-.ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: anywhere; }
+.ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 .ov-role { font-size: clamp(1rem, 3.1vmin, 2.4rem); line-height: 1.2; color: var(--color-text-muted); }
 .ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: 1.2vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .ov-start { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); max-width: 80vw; padding: 1.2vmin 2.4vmin; border-radius: 1vmin; background: rgb(0 0 0 / .7); color: #fff; font-size: clamp(.85rem, 2vmin, 1.3rem); text-align: center; }
@@ -4862,7 +4867,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .reading-view.is-contrast button[aria-pressed="true"] { background: #ffe94d; color: #000; border-color: #ffe94d; }
 .rv-bar { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px clamp(16px, 4vw, 40px) 14px; border-bottom: 1px solid var(--rv-line); background: color-mix(in srgb, var(--rv-bg) 90%, transparent); backdrop-filter: blur(14px); font: 1rem/1.3 system-ui, sans-serif; }
 .rv-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; flex: 1 1 260px; }
-.rv-deck { margin: 0; font: 700 1.2rem/1.3 var(--font-display, system-ui, sans-serif); letter-spacing: var(--title-tracking, 0); overflow-wrap: anywhere; }
+.rv-deck { margin: 0; font: 700 1.2rem/1.3 var(--font-display, system-ui, sans-serif); letter-spacing: var(--title-tracking, 0); overflow-wrap: break-word; hyphens: auto; }
 .rv-lang { padding: 2px 10px; border-radius: 99px; background: var(--rv-soft); font-size: .8rem; }
 .rv-lang, .rv-state { color: var(--rv-muted); }
 .rv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -4889,7 +4894,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-page.is-new-slide > * { animation: ui-in var(--motion-slow) var(--ease-out) both; }   /* (only a new slide comes in; a click step on the same slide does not flash) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
-.rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: anywhere; }
+.rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
 .rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--color-background); color: var(--color-text); box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
 .rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
@@ -4924,7 +4929,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook-card { box-sizing: border-box; width: min(640px, 100%); max-height: 100%; overflow: auto; padding: 20px 24px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-surface); box-shadow: 0 24px 64px rgb(0 0 0 / .45); animation: ui-in var(--motion-base) var(--ease-out); color: var(--color-text); font: 1rem/1.5 var(--font-body, system-ui, sans-serif); outline: none; user-select: text; -webkit-user-select: text; }
 .notebook-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notebook-bar h2, .notebook-card h3 { margin: 0; }
-.notebook-card h3 { font-size: 1.05rem; margin: 18px 0 6px; overflow-wrap: anywhere; }
+.notebook-card h3 { font-size: 1.05rem; margin: 18px 0 6px; overflow-wrap: break-word; hyphens: auto; }
 .notebook-note, .notebook-none { color: var(--color-text-muted); margin: 8px 0; }
 .notebook-warn { margin: 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-rose); }
 .notebook-field { display: grid; gap: 4px; }
@@ -5559,6 +5564,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-notes { margin-top: 5mm; padding-left: 4mm; border-left: .8mm solid #c8c9d0; font-size: 11.5pt; line-height: 1.5; }
 .print-notes p, .print-notes ul { margin: 0 0 2.5mm; }
 .print-notes .notes-empty { color: #777; font-style: italic; }
+.print-lines { height: 58mm; margin-top: 4mm; background: repeating-linear-gradient(to bottom, transparent 0 8.6mm, #9a9ca6 8.6mm 8.9mm); }   /* (the handout with writing lines: six lines under each slide, two slides a page) */
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
@@ -8850,7 +8856,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <template id="slideTemplates">
 
     <!-- TEMPLATE · title slide -->
-    <section class="scene hero-art" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro logo closing thank you" data-title="Template: title slide" data-estimate="30">
+    <section class="scene hero-art" data-name="template-title" data-category="basics" data-keywords="start opening cover welcome intro logo closing thank you titel opening welkom begin titre accueil ouverture" data-title="Template: title slide" data-estimate="30">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
         <h1 class="template-title reveal" style="--order:1">Big title of the talk</h1>
@@ -8860,7 +8866,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · section divider -->
-    <section class="scene hero-art" data-name="template-section" data-category="basics" data-keywords="chapter divider part new topic" data-title="Template: section divider" data-estimate="15">
+    <section class="scene hero-art" data-name="template-section" data-category="basics" data-keywords="chapter divider part new topic hoofdstuk deel onderwerp chapitre partie" data-title="Template: section divider" data-estimate="15">
       <div class="content">
         <div class="section-number reveal" style="--order:0">02</div>
         <h2 class="reveal" style="--order:1">Name of the next <span class="highlight">chapter</span></h2>
@@ -8868,7 +8874,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · title and bullet points (all on screen with the slide) -->
-    <section class="scene" data-name="template-title-bullets" data-category="basics" data-keywords="list points bullets summary text goals contact" data-title="Template: title and bullet points" data-estimate="40">
+    <section class="scene" data-name="template-title-bullets" data-category="basics" data-keywords="list points bullets summary text goals contact opsomming punten lijst doelen samenvatting liste points objectifs résumé" data-title="Template: title and bullet points" data-estimate="40">
       <div class="content">
         <h2 class="reveal" style="--order:0">Title of this slide</h2>
         <ul class="big-list reveal" style="--order:1">
@@ -8883,7 +8889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · bullet points, one per click (click-reveal helper) -->
-    <section class="scene" data-name="template-bullets" data-category="basics" data-keywords="list points bullets one by one build" data-title="Template: bullet points, one per click" data-estimate="40">
+    <section class="scene" data-name="template-bullets" data-category="basics" data-keywords="list points bullets one by one build opsomming punten lijst liste points énumération" data-title="Template: bullet points, one per click" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Key points</div>
         <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
@@ -8904,7 +8910,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · cards with icons (use cards cols-4 or cols-5 for more) -->
-    <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons compare" data-title="Template: cards" data-estimate="40">
+    <section class="scene" data-name="template-cards" data-category="basics" data-keywords="three options points features benefits icons compare kaarten kaartjes drie voordelen cartes avantages" data-title="Template: cards" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Essentials</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-cards">Three things to know</h2>
@@ -8917,7 +8923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · numbers that count up (key-figure = amber and flashes) -->
-    <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data table" data-title="Template: numbers" data-estimate="40">
+    <section class="scene" data-name="template-stats" data-category="numbers" data-keywords="numbers kpi figures metrics results data table cijfers getallen resultaten chiffres résultats" data-title="Template: numbers" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">At a glance</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-stats">The numbers</h2>
@@ -8932,7 +8938,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · image and text side by side
          Replace the placeholder with a div of class "image-frame" holding your image
          (put the file in the img folder; the README shows the exact code). -->
-    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot narrative logo bullets list points" data-title="Template: image and text" data-estimate="45">
+    <section class="scene" data-name="template-image" data-category="media" data-keywords="picture photo screenshot narrative logo bullets list points afbeelding foto beeld prent image photo" data-title="Template: image and text" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">In the field</div>
         <h2 class="reveal" style="--order:1">Image with a story</h2>
@@ -8948,7 +8954,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · big quote or statement -->
-    <section class="scene" data-name="template-quote" data-category="text" data-keywords="quote statement saying testimonial" data-title="Template: quote" data-estimate="20">
+    <section class="scene" data-name="template-quote" data-category="text" data-keywords="quote statement saying testimonial citaat uitspraak citation" data-title="Template: quote" data-estimate="20">
       <div class="content">
         <blockquote class="quote reveal" style="--order:0">One sentence the audience should remember.</blockquote>
         <div class="quote-source reveal" style="--order:2">Name, role</div>
@@ -8956,7 +8962,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · before and after -->
-    <section class="scene" data-name="template-compare" data-category="compare" data-keywords="before after compare change difference" data-title="Template: before and after" data-estimate="45">
+    <section class="scene" data-name="template-compare" data-category="compare" data-keywords="before after compare change difference vergelijken voor na verschil comparer avant après différence" data-title="Template: before and after" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">What changed</div>
         <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
@@ -8968,7 +8974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · a question, its answer on a click (a quiz, a check for the class) -->
-    <section class="scene" data-name="template-question" data-category="audience" data-keywords="question answer quiz ask" data-title="Template: question, answer on a click" data-estimate="40">
+    <section class="scene" data-name="template-question" data-category="audience" data-keywords="question answer quiz ask vraag antwoord toets question réponse" data-title="Template: question, answer on a click" data-estimate="40">
       <div class="content statement">
         <div class="eyebrow reveal" style="--order:0">Question</div>
         <h2 class="reveal" style="--order:1">What do you think happens next?</h2>
@@ -8977,7 +8983,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · a multiple-choice quiz: three answers, the right one lights up on a click -->
-    <section class="scene" data-name="template-quiz" data-category="audience" data-keywords="quiz test multiple choice answers question" data-title="Template: multiple-choice quiz" data-estimate="45">
+    <section class="scene" data-name="template-quiz" data-category="audience" data-keywords="quiz test multiple choice answers question toets test vraag meerkeuze overhoring contrôle questionnaire choix multiple" data-title="Template: multiple-choice quiz" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Quick quiz</div>
         <h2 class="reveal" style="--order:1">Which answer is <span class="highlight">right</span>?</h2>
@@ -8990,7 +8996,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · process in steps, one per click -->
-    <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline roadmap milestones" data-title="Template: steps, one per click" data-estimate="45">
+    <section class="scene" data-name="template-process" data-category="diagrams" data-keywords="steps process how flow stages timeline roadmap milestones stappen proces stappenplan étapes processus" data-title="Template: steps, one per click" data-estimate="45">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Step by step</div>
         <h2 class="reveal" style="--order:1">How it works</h2>
@@ -9008,7 +9014,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
          (data-until, or the same slide) comes back here, and the chapter gets a tick.
          data-morph: the chapter title glides from its button to the title of the chapter slide,
          which has the same data-morph name. data-transition="zoom": this slide zooms in. -->
-    <section class="scene" data-name="template-agenda" data-category="basics" data-keywords="agenda contents overview topics menu" data-title="Template: clickable agenda" data-estimate="30" data-transition="zoom">
+    <section class="scene" data-name="template-agenda" data-category="basics" data-keywords="agenda contents overview topics menu agenda inhoud overzicht programma sommaire programme" data-title="Template: clickable agenda" data-estimate="30" data-transition="zoom">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Agenda · click a chapter</div>
         <h2 class="reveal" style="--order:1">What this talk <span class="highlight">covers</span></h2>
@@ -9042,7 +9048,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · chart from a table. data-chart="bar", "hbar" (horizontal bars) or "line"; data-unit is added after each value. Several value columns (and a header row) make several series: see the benchmark, trends and stacked layouts.
          Change the rows of the table (or the numbers in the Texts drawer); class="is-highlight" = amber. -->
-    <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth excel spreadsheet csv table kpi" data-title="Template: chart" data-estimate="40">
+    <section class="scene" data-name="template-chart" data-category="numbers" data-keywords="chart bars graph data trend growth excel spreadsheet csv table kpi grafiek diagram staafdiagram graphique diagramme barres" data-title="Template: chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Growth</div>
         <h2 class="reveal" style="--order:1" data-morph="agenda-chart">A chart</h2>
@@ -9060,7 +9066,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · table: a heading row, then one row per item (table.data-table; Element tab › Table: + Row, + Column, Header row, Style).
          data-table-numbers sets the columns after the first to the right, in even figures; class="is-highlight" makes a row stand out. -->
-    <section class="scene" data-name="template-table" data-category="numbers" data-keywords="table rows columns grid spreadsheet cells data figures excel overview results" data-title="Template: table" data-estimate="45">
+    <section class="scene" data-name="template-table" data-category="numbers" data-keywords="table rows columns grid spreadsheet cells data figures excel overview results tabel rijen kolommen tableau lignes colonnes" data-title="Template: table" data-estimate="45">
       <div class="content wide">
         <div class="eyebrow reveal" style="--order:0">Results by region</div>
         <h2 class="reveal" style="--order:1">Where we <span class="highlight">grew</span></h2>
@@ -9213,7 +9219,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <!-- TEMPLATE · video. Put a short .webm or .mp4 in img/ (it is embedded in the file, so keep it small).
          Without data-play-step it plays when the slide comes on; data-play-step="1" plays it on the first click.
          muted: no sound; remove it for sound (the audience window plays the sound, the presenter view stays quiet). -->
-    <section class="scene" data-name="template-video" data-category="media" data-keywords="video movie clip film demo" data-title="Template: video" data-estimate="40">
+    <section class="scene" data-name="template-video" data-category="media" data-keywords="video movie clip film demo video filmpje film vidéo" data-title="Template: video" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Topic</div>
         <h2 class="reveal" style="--order:1">A short <span class="highlight">screen recording</span></h2>
@@ -9224,7 +9230,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · QR code. Put the link in data-qr (up to 213 characters); it is drawn offline.
          Change the link in the Texts drawer too ("QR code link"). -->
-    <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url contact" data-title="Template: QR code" data-estimate="20">
+    <section class="scene" data-name="template-qr" data-category="audience" data-keywords="qr code link scan phone url contact qr-code link scannen lien scanner" data-title="Template: QR code" data-estimate="20">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Slides and links</div>
         <h2 class="reveal" style="--order:1">Scan for the <span class="highlight">slides</span></h2>
@@ -9237,7 +9243,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · break timer. data-minutes on the <time> is the length of the break (also in the Texts drawer).
          "Back at" shows the end time; the countdown runs in both windows. -->
-    <section class="scene" data-name="template-break" data-category="audience" data-keywords="break pause coffee lunch countdown timer" data-title="Template: break" data-estimate="0" data-transition="fade">
+    <section class="scene" data-name="template-break" data-category="audience" data-keywords="break pause coffee lunch countdown timer pauze koffie aftellen klok pause café chrono minuteur" data-title="Template: break" data-estimate="0" data-transition="fade">
       <div class="content">
         <div class="break-timer">
           <div class="eyebrow reveal" style="--order:0">Short break</div>
@@ -9249,7 +9255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     <!-- TEMPLATE · backup slide: data-backup puts it after the end of the talk. Next never goes there;
          open it with the Slides drawer (G) or the chapter list, Back returns to where you were. -->
-    <section class="scene" data-name="template-backup" data-category="basics" data-keywords="backup appendix spare extra" data-title="Template: backup slide" data-estimate="0" data-backup>
+    <section class="scene" data-name="template-backup" data-category="basics" data-keywords="backup appendix spare extra reserve extra réserve annexe" data-title="Template: backup slide" data-estimate="0" data-backup>
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Backup</div>
         <h2 class="reveal" style="--order:1">Details for <span class="highlight">questions</span></h2>
@@ -9267,7 +9273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · odometer: type the number (with its commas), an optional prefix or suffix, and the label; the digits roll on click 1 -->
-    <section class="scene" data-name="template-odometer" data-category="numbers" data-keywords="big number counter stat wow" data-title="Template: Odometer" data-estimate="40">
+    <section class="scene" data-name="template-odometer" data-category="numbers" data-keywords="big number counter stat wow teller getal compteur nombre" data-title="Template: Odometer" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The big number</div>
         <h2 class="reveal" style="--order:1">Visitors this year</h2>
@@ -9281,7 +9287,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · donut chart: change the labels and numbers in the list (2 to 6 items); the ring and the total are made from them -->
-    <section class="scene" data-name="template-donut" data-category="numbers" data-keywords="donut pie share percent parts" data-title="Template: Donut chart" data-estimate="40">
+    <section class="scene" data-name="template-donut" data-category="numbers" data-keywords="donut pie share percent parts taart cirkeldiagram aandeel procent camembert part pourcentage" data-title="Template: Donut chart" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Share of the total</div>
         <h2 class="reveal" style="--order:1">Where the budget goes</h2>
@@ -9299,7 +9305,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · one big number -->
-    <section class="scene" data-name="template-big-number" data-category="numbers" data-keywords="big number kpi stat statistic percent figure highlight" data-title="Template: one big number" data-estimate="25">
+    <section class="scene" data-name="template-big-number" data-category="numbers" data-keywords="big number kpi stat statistic percent figure highlight groot getal cijfer grand chiffre nombre" data-title="Template: one big number" data-estimate="25">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">The one number to remember</div>
         <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87" data-unit="%">87%</span></div>
@@ -9310,7 +9316,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · roadmap: one milestone per click -->
-    <section class="scene" data-name="template-roadmap" data-category="diagrams" data-keywords="roadmap timeline milestones plan quarters schedule phases" data-title="Template: roadmap" data-estimate="40">
+    <section class="scene" data-name="template-roadmap" data-category="diagrams" data-keywords="roadmap timeline milestones plan quarters schedule phases tijdlijn planning mijlpalen chronologie calendrier jalons" data-title="Template: roadmap" data-estimate="40">
       <div class="content wide">
         <div class="eyebrow reveal" style="--order:0">Roadmap</div>
         <h2 class="reveal" style="--order:1">The road <span class="highlight">ahead</span></h2>
@@ -9325,7 +9331,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · thank you and questions, with contact and a QR code -->
-    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye" data-title="Template: thank you" data-estimate="30">
+    <section class="scene" data-name="template-thanks" data-category="basics" data-keywords="thank you closing end last final questions contact qr code finish goodbye bedankt dank einde vragen merci fin questions" data-title="Template: thank you" data-estimate="30">
       <div class="content wide closing thanks-contact">
         <div>
           <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
@@ -9704,7 +9710,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
 <!-- TEMPLATE · kanban: type the lane names and the cards; each card's data-path says where it ends up (todo, doing, done) and the clicks move the cards -->
-    <section class="scene" data-name="template-kanban" data-category="diagrams" data-keywords="kanban board tasks status roadmap" data-title="Template: Kanban board" data-estimate="40">
+    <section class="scene" data-name="template-kanban" data-category="diagrams" data-keywords="kanban board tasks status roadmap kanban taken bord tâches tableau" data-title="Template: Kanban board" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Workflow</div>
         <h2 class="reveal" style="--order:1">Work moves <span class="highlight">left to right</span></h2>
@@ -10418,7 +10424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · exercise countdown: change the number in the ring (minutes, 1 to 60) and the label under it -->
-    <section class="scene" data-name="template-timer" data-category="audience" data-keywords="timer countdown exercise clock" data-title="Template: Exercise countdown" data-estimate="40">
+    <section class="scene" data-name="template-timer" data-category="audience" data-keywords="timer countdown exercise clock klok aftellen oefening stopwatch tijd chrono minuteur exercice compte à rebours" data-title="Template: Exercise countdown" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Exercise</div>
         <h2 class="reveal" style="--order:1">Try it <span class="highlight">yourself</span></h2>
@@ -10441,7 +10447,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · spin the wheel: edit the names in the list (6 to 10); each click is one spin, add a spin by adding a marker line -->
-    <section class="scene" data-name="template-wheel" data-category="audience" data-keywords="wheel spin random game" data-title="Template: Spin the wheel" data-estimate="40">
+    <section class="scene" data-name="template-wheel" data-category="audience" data-keywords="wheel spin random game rad draaien loterij roue hasard tirage" data-title="Template: Spin the wheel" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Your turn</div>
         <h2 class="reveal" style="--order:1">Spin the <span class="highlight">wheel</span></h2>
@@ -10488,7 +10494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · poll results: edit the question and answers; type the vote counts live (hover a row) or in the numbers -->
-    <section class="scene" data-name="template-poll" data-category="audience" data-keywords="poll vote results survey" data-title="Template: Poll results" data-estimate="40">
+    <section class="scene" data-name="template-poll" data-category="audience" data-keywords="poll vote results survey peiling stemmen enquête sondage vote" data-title="Template: Poll results" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Live poll</div>
         <h2 class="reveal" style="--order:1">What do you use <span class="highlight">most</span>?</h2>
@@ -10528,7 +10534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     </section>
 
     <!-- TEMPLATE · self-ticking checklist: one item per click; add or remove list items freely (keep data-reveal-step 1, 2, 3 …) -->
-    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks goals" data-title="Template: Checklist" data-estimate="40">
+    <section class="scene" data-name="template-checklist" data-category="audience" data-keywords="checklist tick done tasks goals checklist afvinken lijst taken liste contrôle cocher tâches" data-title="Template: Checklist" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Before launch</div>
         <h2 class="reveal" style="--order:1">Ready to <span class="highlight">go</span>?</h2>
@@ -10720,16 +10726,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- STARTER PRESENTATIONS (File > New presentation). One list per starter; each slide is
        "layout": the layout in the template list above (its name without "template-"),
        "title": the chapter title (data-title), "secs": planned seconds (data-estimate), "tip": the speaker note,
+       "allAtOnce": true shows every part of the slide at once (an agenda: no click per item),
        "texts": pairs ["text now in the layout", "text to show instead"]. A pair finds the first text of the layout that is
        exactly the first string (repeated texts: one pair each, in order) and replaces it. A text that is not found is
        reported in the console, so after changing a layout check the starters. To add a starter: add a list here and a
        text "editor.starter.<name>" in the INTERFACE TEXTS. -->
-  <script type="application/x-gzip-base64" id="deckStarters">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</script>
+  <script type="application/x-gzip-base64" id="deckStarters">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</script>
   <!-- SAMPLE WORDS: the English texts of the starters and the layouts in other slide languages. "words": "English text":
        [one text per language in "languages"]. A starter, New presentation's title and a layout added with + Slide use them when
        the slides are written in that language (<html lang>); a text node is matched whole (spaces trimmed). A key
        "previous text|text" is used before "text" when the text node before it in the same heading or paragraph is "previous text". -->
-  <script type="application/x-gzip-base64" id="deckSampleWords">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</script>
+  <script type="application/x-gzip-base64" id="deckSampleWords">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</script>
   <!-- ==================== ICON LIBRARY (editor only) ====================
        The icons of Insert > Icon from the library: Lucide, 2124 icons, inline SVG of a 24 x 24 box.
        Lucide is under the ISC licence (https://lucide.dev); its notice must stay with these icons:
@@ -11016,6 +11023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
           <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
+          <button id="btnPrintLines" data-ui="settings.printLines"></button>
           <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
           <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
           <!-- PRESENTER-ONLY-START -->
@@ -11348,6 +11356,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.blankScreen": "Audience screen is black · press B to show it",
   "presenter.blankScreenTouch": "Audience screen is black · press B or Next to show it",
   "notes.none": "No notes for this slide. Add them in the editor: {tab} tab › {field}.",
+  "notes.sampleTip": "Example tip from the starter (not your own notes yet)",
   "notes.noneHere": "No notes for this slide.",
   "cue.shows": "shows {what}",
   "cue.goesTo": "goes to {number}. {title}",
@@ -11742,6 +11751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.printNote": "Every slide in its final state. In the print window, choose \"Save as PDF\" as the printer to get a PDF.",
   "settings.printSlides": "Print or save as PDF: slides",
   "settings.printHandout": "Print or save as PDF: handout with notes",
+  "settings.printLines": "Print or save as PDF: handout with writing lines (no notes)",
   "settings.printWhiteSlides": "Print slides on white",
   "settings.printWhiteHandout": "Print the handout on white",
   "settings.printWhiteHint": "Light colours on a white page, so a dark theme uses much less ink. Kept in this browser.",
@@ -13433,6 +13443,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.kindLine": "Line",
   "editor.chartUnit": "After each value (e.g. %)",
   "editor.chartRows": "Rows",
+  "editor.chartMax": "Axis up to",
+  "editor.chartMaxAuto": "automatic",
+  "editor.chartMaxNote": "The highest value the axis shows, such as 20 for marks out of 20. Empty: the highest row.",
   "editor.chartRowsNote": "One row per line: label: value. A * in front makes the row amber. A note in brackets after a value adds a callout: 12 [launch @2] shows it at click 2.",
   "editor.sectionQr": "QR code",
   "editor.qrLink": "Link (at most 213 characters)",
@@ -13552,6 +13565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.print.text": "Paper or PDF: one slide a page, or a handout.",
   "share.print.slides": "Slides",
   "share.print.handout": "Handout",
+  "share.print.lines": "Handout with writing lines",
   "share.print.cues": "Cue sheet",
   "share.images.name": "Images",
   "share.images.text": "Each slide as a picture (PNG), for documents and social media, as a carousel of square or portrait pages for one post, or as a PowerPoint file (a picture per slide, with its speaker notes).",
@@ -13777,7 +13791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "notebook.edit": "Edit note",
   "notebook.remove": "Delete",
   "notebook.click": "click {number}",
-  "notebook.downloadMd": "Download as Markdown",
+  "notebook.downloadMd": "Download as a text file",
   "notebook.downloadHtml": "Download as web page",
   "notebook.exportNone": "There is nothing to download yet.",
   "notebook.exported": "Saved {file}.",
@@ -15705,6 +15719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.insertSlideNumber": "Slide number (on every slide)",
   "cmd.insertFooter": "Footer text (on every slide)…",
   "cmd.printHandout": "Print a handout with notes…",
+  "cmd.printLines": "Print a handout with writing lines…",
   "editor.statusWords": "{count} words",
   "editor.statusWordsAll": "{count} words on all slides (without the speaker notes)",
   "editor.tableStyle": "Table style",
@@ -16042,6 +16057,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "scope.skipTag": "marked Skip",
   "scope.skippedLeft": "Slides marked Skip are left out: {count}.",
   "scope.media": "Pictures, videos and sounds kept: {kept} of {total} ({size}). A file that only left-out slides use is removed.",
+  "scope.fileSize": "The copy will be about {size}.",
   "scope.linksCut": "Links to slides that are left out are cut: {count}.",
   "scope.titleSlides": "Save a copy with the slides only",
   "scope.introSlides": "A copy for an audience: no editor, no presenter view, no speaker notes. Check the slides it holds, then save.",
@@ -17036,6 +17052,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printNote": "Elke dia in zijn eindtoestand. Kies in het afdrukvenster \"Opslaan als pdf\" als printer om een pdf te krijgen.",
 "settings.printSlides": "Afdrukken of opslaan als pdf: dia's",
 "settings.printHandout": "Afdrukken of opslaan als pdf: hand-out met notities",
+"settings.printLines": "Afdrukken of opslaan als pdf: hand-out met schrijflijnen (zonder notities)",
 "settings.fileHeading": "Presentatiebestand",
 "settings.fileNote": "Bewaar een kopie van deze presentatie met het huidige thema, alle thema's, de tijdsplanning en de gewijzigde teksten in het bestand zelf. Gebruik die kopie op elke computer.",
 "settings.saveCopy": "Kopie bewaren met deze instellingen",
@@ -17295,7 +17312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.edit": "Notitie bewerken",
 "notebook.remove": "Verwijderen",
 "notebook.click": "klik {number}",
-"notebook.downloadMd": "Downloaden als Markdown",
+"notebook.downloadMd": "Downloaden als tekstbestand",
 "notebook.downloadHtml": "Downloaden als webpagina",
 "notebook.exportNone": "Er is nog niets om te downloaden.",
 "notebook.exported": "{file} bewaard.",
@@ -17718,6 +17735,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.viewOpen": "Geopend op dia {number}",
 "notes.none": "Geen notities bij deze dia. Voeg ze toe in de editor, op het tabblad ‘{tab}’ bij ‘{field}’.",
 "notes.noneHere": "Geen notities bij deze dia.",
+"notes.sampleTip": "Voorbeeldtip van het startbestand (nog niet je eigen notities)",
 "operator.beep": "Piep",
 "operator.button": "Operatorvenster…",
 "operator.copied": "Het logboek is gekopieerd.",
@@ -18098,6 +18116,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.where.bottom": "onderaan",
 "tech.where.top": "bovenaan",
 "texts.title": "Teksten",
+"texts.hint": "houd de muis hier, of T om open te houden",
+"texts.tabThisSlide": "Deze dia",
+"texts.tabAllSlides": "Alle dia's",
+"texts.tabInterface": "Bediening",
+"texts.tabImages": "Afbeeldingen",
+"texts.tabsLabel": "Lijsten met teksten",
+"texts.search": "Teksten zoeken",
+"texts.note": "Wijzigingen zie je meteen (ook op de projector) en worden in deze browser bewaard. Een kopie bewaren schrijft ze in een nieuw presentatiebestand. Laat {name}-delen in bedieningsteksten zoals ze zijn.",
+"texts.saveCopy": "Een kopie met deze wijzigingen bewaren",
+"texts.export": "Teksten exporteren",
+"texts.import": "Importeren…",
+"texts.resetAll": "Alle tekstwijzigingen ongedaan maken",
+"texts.resetOne": "Terug naar de tekst in het bestand",
+"texts.nothingFound": "Geen teksten gevonden.",
+"texts.kindTitle": "Hoofdstuktitel",
+"texts.kindNotes": "Notities",
+"texts.kindNumber": "Getal (telt op)",
+"texts.kindAnimated": "Getypte woorden",
+"texts.kindStepText": "Tekst van een klikstap",
+"texts.kindQrLink": "Link van de QR-code",
+"texts.kindBreakMinutes": "Lengte van de pauze (minuten)",
+"texts.kindAttribute": "Attribuut {attribute}",
 "toast.audienceDidNotConnect": "Het publieksvenster maakte geen verbinding. Open het gedownloade bestand rechtstreeks in Chrome of Edge en druk op P.",
 "toast.audienceNotOpen": "Het publieksvenster is niet open. Druk eerst op P.",
 "toast.imageNotSaved": "Afbeelding vervangen door {file}, maar deze browser kon ze niet bewaren: na herladen is ze weg. Een kopie bewaren houdt ze bij.",
@@ -18618,6 +18658,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printNote": "Chaque diapositive dans son état final. Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF.",
 "settings.printSlides": "Imprimer ou enregistrer en PDF : diapositives",
 "settings.printHandout": "Imprimer ou enregistrer en PDF : document avec notes",
+"settings.printLines": "Imprimer ou enregistrer en PDF : document avec lignes pour écrire (sans notes)",
 "settings.fileHeading": "Fichier de la présentation",
 "settings.fileNote": "Enregistrez une copie de cette présentation avec le thème actuel, tous les thèmes, le plan de temps et les textes modifiés écrits dans le fichier même. Utilisez cette copie sur n’importe quel ordinateur.",
 "settings.saveCopy": "Enregistrer une copie avec ces réglages",
@@ -18877,7 +18918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.edit": "Modifier la note",
 "notebook.remove": "Supprimer",
 "notebook.click": "clic {number}",
-"notebook.downloadMd": "Télécharger en Markdown",
+"notebook.downloadMd": "Télécharger en fichier texte",
 "notebook.downloadHtml": "Télécharger en page web",
 "notebook.exportNone": "Il n’y a encore rien à télécharger.",
 "notebook.exported": "{file} enregistré.",
@@ -19300,6 +19341,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.viewOpen": "Ouvert sur la diapositive {number}",
 "notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « {tab} », champ « {field} ».",
 "notes.noneHere": "Pas de notes pour cette diapositive.",
+"notes.sampleTip": "Conseil d’exemple du modèle de départ (pas encore vos propres notes)",
 "operator.beep": "Bip",
 "operator.button": "Fenêtre régie…",
 "operator.copied": "Le journal est copié.",
@@ -19680,6 +19722,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.where.bottom": "en bas",
 "tech.where.top": "en haut",
 "texts.title": "Textes",
+"texts.hint": "survolez ici, ou T pour garder ouvert",
+"texts.tabThisSlide": "Cette diapositive",
+"texts.tabAllSlides": "Toutes les diapositives",
+"texts.tabInterface": "Interface",
+"texts.tabImages": "Images",
+"texts.tabsLabel": "Listes de textes",
+"texts.search": "Rechercher des textes",
+"texts.note": "Les changements s’affichent tout de suite (aussi sur le projecteur) et sont gardés dans ce navigateur. Enregistrer une copie les écrit dans un nouveau fichier de présentation. Laissez les parties {name} des textes de l’interface telles quelles.",
+"texts.saveCopy": "Enregistrer une copie avec ces changements",
+"texts.export": "Exporter les textes",
+"texts.import": "Importer…",
+"texts.resetAll": "Annuler tous les changements de texte",
+"texts.resetOne": "Revenir au texte du fichier",
+"texts.nothingFound": "Aucun texte trouvé.",
+"texts.kindTitle": "Titre du chapitre",
+"texts.kindNotes": "Notes",
+"texts.kindNumber": "Nombre (qui compte)",
+"texts.kindAnimated": "Mots tapés",
+"texts.kindStepText": "Texte d’une étape de clic",
+"texts.kindQrLink": "Lien du code QR",
+"texts.kindBreakMinutes": "Durée de la pause (minutes)",
+"texts.kindAttribute": "Attribut {attribute}",
 "toast.audienceDidNotConnect": "La fenêtre du public ne s’est pas connectée. Ouvrez directement le fichier téléchargé dans Chrome ou Edge et appuyez sur P.",
 "toast.audienceNotOpen": "La fenêtre du public n’est pas ouverte. Appuyez d’abord sur P.",
 "toast.imageNotSaved": "Image remplacée par {file}, mais ce navigateur n’a pas pu l’enregistrer : elle disparaîtra au rechargement. Enregistrer une copie la conserve.",
@@ -23141,7 +23205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const goal = chartOneTarget(figure, unit), reach = (goal ? [goal.value] : []).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
@@ -23194,6 +23258,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The axis end the author asked for (data-max, e.g. 20 for marks out of 20) as a list of one number, or none: the axis reaches at least that far. */
+  function chartAxisTop(figure) {
+    const top = parseFloat(figure.getAttribute('data-max'));
+    return Number.isFinite(top) && top > 0 && figure.getAttribute('data-stack') !== 'percent' ? [top] : [];
+  }
   /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
@@ -23212,7 +23281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const isLine = kind === 'line';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const goal = chartOneTarget(figure, unit), reach = (goal ? [goal.value] : []).concat(chartAxisTop(figure));
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     chartGroupAdd([{ value: high, text: rows[0].valueText }]);
@@ -23722,7 +23791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
-    const extra = setup.target === null ? [] : [setup.target];
+    const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
     const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
@@ -23845,7 +23914,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted series' value. */
   function drawMultiHBars(figure, setup) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
-    const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = setup.target === null ? [] : [setup.target];
+    const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });
@@ -24270,7 +24339,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function stackedScale(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
-    const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
+    const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure)), hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
     const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);
@@ -32761,13 +32830,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function heroTitleFits(title, room = heroTitleRoom(title)) {
     return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
   }
-  /** Fits a cover title to its room; a slide that waits off screen is laid out just for the measuring. */
+  /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
-    if (!waiting || waiting.style.contentVisibility) return fitHeroTitleNow(title);
+    const fit = title.matches(WORD_HEADS) ? fitWordHead : fitHeroTitleNow;
+    if (!waiting || waiting.style.contentVisibility) return fit(title);
     waiting.style.contentVisibility = 'visible';
-    try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
+    try { fit(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
   /** Whether a giant gradient word (.fx-fill-word) fits: no word wider than its column, and at most two lines. */
   function fillWordFits(word) {
@@ -32801,9 +32871,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
     Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
   }
-  /** Every cover title and giant gradient word in `container` (a slide, the stage, a list of pictures) fitted again. */
+  /* ---- A box's heading (a card, an agenda chapter, a step, a roadmap point): its longest word fits ----
+     A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
+     zoom, css 7z, never saved), down to WORD_FIT_FLOOR; only a word too long even then breaks (with a hyphen where the
+     browser knows the language). */
+  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b';
+  const WORD_FIT_FLOOR = .6;
+  /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
+  function fitWordHead(head) {
+    head.style.removeProperty('--word-fit');
+    if (head.getAttribute('style') === '') head.removeAttribute('style');
+    head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
+    const room = head.clientWidth, wide = head.scrollWidth;
+    head.classList.remove('is-word-measure');
+    if (!head.classList.length) head.removeAttribute('class');
+    if (!room || wide <= room + 1) return;
+    head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+  }
+  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
-    if (container) container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+    if (!container) return;
+    container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+    container.querySelectorAll(WORD_HEADS).forEach(head => runSafely('box heading', () => fitHeroTitle(head)));
   }
 
   const slideComponents = {
@@ -33503,6 +33592,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.element) return true;   // (a second Next does nothing more)
       if (automatic || !endsTheTalk(state.currentIndex) || editorIsOpen() || boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.hasAttribute('data-loop')) return false;
       this.open();
+      if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
       return true;
     },
     /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by fill(). */
@@ -37023,15 +37113,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   window.__deckCue = cueParity;
 
-  /** The notes of a slide as HTML ('' when it has none). */
-  function notesOf(scene) {
+  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`. */
+  function notesOf(scene, withTips) {
     const notes = scene.querySelector('.speaker-notes');
-    return notes ? notes.innerHTML.trim() : '';
+    if (!notes) return '';
+    if (withTips || !notes.querySelector('[data-sample]')) return notes.innerHTML.trim();
+    const own = notes.cloneNode(true);
+    own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
+    return own.textContent.trim() ? own.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
      The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
      (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides).
-     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF). */
+     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF).
+     withNotes 'lines': the handout for the audience (students): the slides on A4 with empty writing lines, never the notes. */
   function printSlides(withNotes, onWhite, withInk) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
@@ -37050,13 +37145,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     }, 150));
   }
-  /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
+  /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
+    const withLines = withNotes === 'lines';
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
-    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
+    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '') + (withLines ? ' is-lines' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
     const paper = (typeof onWhite === 'boolean' ? onWhite : printOnWhite.isOn(withNotes ? 'handout' : 'slides')) ? printOnWhite.tokens() : null;
     if (paper) {   // (a dark theme on white: the light colours on the pages, so every slide, chart and colour fill inherits them)
@@ -37084,7 +37180,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
-      if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
+      if (withLines) {   // (room to write: lines, never the speaker's notes)
+        const lines = document.createElement('div');
+        lines.className = 'print-lines';
+        lines.setAttribute('aria-hidden', 'true');
+        page.appendChild(lines);
+      } else if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
         notes.innerHTML = notesOf(scene);
@@ -37399,7 +37500,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the notes of slide `index` (called when the slide changes). */
     show(index) {
       const box = presenter.panel.querySelector('.presenter-notes');
-      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      box.innerHTML = notesOf(scenes[index], true) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      const tip = box.querySelector('[data-sample]');   // (a starter's example tip, never edited: shown faded, said to be an example, not the speaker's own words)
+      if (tip) tip.insertAdjacentHTML('beforebegin', '<p class="notes-sample-label">' + escapeHtml(ui('notes.sampleTip')) + '</p>');
       box.scrollTop = 0;
       box.dataset.step = '';
     },
@@ -40442,8 +40545,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The words of a passage and of the whole notes: the lines said at click `step`. */
     passageOf(scene, step) {
       const notes = scene.querySelector('.speaker-notes');
-      let parts = notes ? Array.from(notes.children) : [];
-      if (notes && !parts.length && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
+      let parts = notes ? Array.from(notes.children).filter(part => !part.hasAttribute('data-sample')) : [];   // (a starter's example tip is not read out)
+      if (notes && !parts.length && !notes.querySelector('[data-sample]') && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
       let current = 0, tied = false;
       const lines = parts.map(part => {
         if (part.hasAttribute('data-note-step')) { current = parseInt(part.getAttribute('data-note-step'), 10) || 0; tied = true; }
@@ -41982,8 +42085,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     notesText(scene) {
       const notes = scene.querySelector('.speaker-notes');
       if (!notes) return [];
-      const blocks = notes.querySelectorAll('p, li');
-      return (blocks.length ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
+      const blocks = notes.querySelectorAll('p:not([data-sample]), li:not([data-sample])');   // (a starter's example tip is not the speaker's)
+      return (blocks.length || notes.querySelector('[data-sample]') ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
     },
     /** Where the talk is: slide, title, next title, click, notes, black screen and the clock; sent when it changed (the clock every few seconds). */
     sendState(force) {
@@ -44051,6 +44154,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
+    ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
@@ -44430,6 +44534,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
       if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
+      onClick('btnPrintLines', () => printFrom('lines'));   // (the handout for the audience: writing lines, no notes)
       if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -44726,7 +44831,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
-      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !deck.querySelector('.speaker-notes');   // (a handout with notes needs a note somewhere)
+      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !scenes.some(scene => notesOf(scene));   // (a handout with notes needs a note of the speaker's own somewhere)
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -44736,6 +44841,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
       if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
+      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();
@@ -52044,7 +52150,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
       const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
-      const add = (id, scenes, label, info) => {
+      const name = (id, scenes) => {   // a tile's name and its line under it, in the language chosen for the new slides (the rest of the editor stays English)
+        const label = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
+        return [label, id ? this.starterText('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo')];
+      };
+      const label = button => {   // writes a tile's name in the chosen language
+        const [text, info] = name(button.dataset.starter, button.dataset.starter ? this.starterScenes(this.model, button.dataset.starter) : [1]);
+        button.querySelector('.starter-name').textContent = text;
+        button.querySelector('.editor-starter-info').textContent = info;
+        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
+      };
+      const add = (id, scenes) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
@@ -52052,9 +52168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
         const fan = fanOf(id, scenes);
         button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
-        button.querySelector('.starter-name').textContent = label;
-        button.querySelector('.editor-starter-info').textContent = info;
-        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
+        label(button);
         grid.appendChild(button);
         show(button, fan);
       };
@@ -52063,16 +52177,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
       const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
       let blank = title ? blankScene() : null;
-      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      if (title) add('', [blank]);
       const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
+        label(tile);
         if (!id) { blank = blankScene(); show(tile, [blank]); return; }
         show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
       Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }));
+        add(id, scenes);
       }));
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
@@ -52131,9 +52246,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** New presentation: the language chips (Nederlands, Français, English); a choice sets starterLang and calls onChange. */
     starterLanguages(onChange) {
-      // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
-      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
-      this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
+      // the language of the new slides: Nederlands, Français or English (first the file's when it is Dutch or French, else this browser's)
+      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0], fileCode = String(editorLanguages.originalCode() || '').toLowerCase().split('-')[0];
+      this.starterLang = ['nl', 'fr'].includes(fileCode) ? fileCode : ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : 'en';
       const langs = document.createElement('div');
       langs.className = 'starter-themes starter-langs';
       langs.setAttribute('role', 'radiogroup');
@@ -52170,6 +52285,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return langs;
     },
+    /** An interface text of the starter tiles in the language chosen for the new slides (its English words as a sample word; {name} parts filled in). */
+    starterText(key, values) {
+      const shown = this.sampleWord(ui(key), this.starterLang);
+      return shown === null ? ui(key, values) : shown.replace(/\{(\w+)\}/g, (part, name) => (values && hasOwn(values, name) ? String(values[name]) : part));
+    },
     /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
         (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
     starterFanPicks(layouts, starters) {
@@ -52183,6 +52303,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const data = packedJsonNow('deckStarters', this.model, {});   // (a packed block: unpacked when the editor opened)
       if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
       return Object.fromEntries(Object.entries(data).filter(([, slides]) => Array.isArray(slides)));   // (a starter that is not a list of slides is left out)
+    },
+    /** Whether `title` is the chapter name a starter gave one of its slides (in English, Dutch or French): an example, so it follows the heading typed. */
+    isStarterTitle(title) {
+      const key = String(title || '').trim();
+      if (!key) return false;
+      if (!this.starterTitles || this.starterTitles.model !== this.model) {
+        const names = new Set();
+        Object.values(this.starters()).forEach(slides => slides.forEach(spec => { if (spec && spec.title) [spec.title, this.sampleWord(spec.title, 'fr'), this.sampleWord(spec.title, 'nl')].forEach(name => { if (name) names.add(name); }); }));
+        this.starterTitles = { model: this.model, names };
+      }
+      return this.starterTitles.names.has(key);
     },
     /** The planned length of a starter in minutes (its slides' times added up; Blank: 0). */
     starterMinutes(id) { return Math.round((this.starters()[id] || []).reduce((sum, spec) => sum + (Number(spec && spec.secs) || 0), 0) / 60); },
@@ -52203,6 +52334,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.setAttribute('data-name', name);   // (the name stays English: it is an id)
         scene.setAttribute('data-title', this.sampleWord(spec.title, lang) || spec.title);
         scene.setAttribute('data-estimate', String(spec.secs));
+        if (spec.allAtOnce) scene.querySelectorAll('[data-reveal-step]').forEach(item => item.removeAttribute('data-reveal-step'));   // (an agenda shows all its parts at once: no click per item)
         scene.removeAttribute('data-category');
         scene.removeAttribute('data-keywords');
         scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
@@ -52337,13 +52469,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
       if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
-      grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
-      grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
+      grid.querySelector('.new-how-name b').textContent = this.starterText(starterId ? 'editor.starter.' + starterId : 'editor.starterBlank');   // (in the language chosen for the slides, as on its tile)
+      grid.querySelector('.new-how-name small').textContent = starterId ? this.starterText('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : this.starterText('editor.starterBlankInfo');
       const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
       grid.whenClosed = () => { if (undoTrial) undoTrial(); };
       if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
       scaleThumbnails(grid.querySelector('.new-how-pick'));
-      const minutes = () => Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      const minutes = () => {   // (the talk length asked: the slides' times are scaled to it; the starter's own length left as it was is no choice, so the talk's length stays the plan's and follows its slides)
+        const asked = Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));
+        return asked === this.starterMinutes(starterId) ? 0 : asked;
+      };
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       grid.querySelector('.new-how-card').focus({ preventScroll: true });
@@ -52424,9 +52559,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** File › Export as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
-    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout)
+    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab((handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
+      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
       if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
@@ -52999,7 +53134,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Runs a button's action by its name: the editor's own actions here, the rest by the part that knows it. */
     runActionNamed(action, button) {
       const actions = {
-        undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true),
+        undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true), 'print-lines': () => this.exportPdf('lines'),
         settings: () => settingsPanel.open(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => { this.closeDialog(); this.newPresentation(button.dataset.starter); },
         close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
@@ -56367,7 +56502,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       heading.innerHTML = this.cleanHtml(html);
       [heading, ...heading.querySelectorAll('[data-sample]')].forEach(element => element.removeAttribute('data-sample'));   // (typed over: no example any more)
       const words = this.plain(heading.innerHTML).slice(0, 80);
-      if (words && (!name || name === old)) scene.setAttribute('data-title', words);
+      if (words && (!name || name === old || editor.isStarterTitle(name))) scene.setAttribute('data-title', words);   // (a starter's chapter name is an example too)
     },
     /** The words of a point (its sub-points stay). */
     writePoint(point, html) {
@@ -57073,22 +57208,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
-      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + dataUrlBytes(assets[name]), 0);   // (the files' own sizes, as the media checklist counts them)
-      return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept) };
+      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);   // (what they take in the file, as the Make smaller message and the file size count them)
+      return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept), big: kept.some(name => String(assets[name]).length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(assets[name])) };
     },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
-      const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button><button type="button" class="scope-shrink" hidden></button></div></div>';
+      const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save'), shrink = box.querySelector('.scope-shrink');
       box.querySelector('.editor-note').textContent = ui('scope.introSlides');
       go.textContent = ui('scope.saveSlides');
+      shrink.textContent = ui('editor.pictureBigShrink');
+      shrink.addEventListener('click', () => { mediaInventory.open(); mediaShrink.open(); });   // (big pictures: the Make smaller window, before the copy is saved)
       const scope = this.bind(box, { extra: picked => {
         const media = this.mediaKept(picked.scenes);
         const cut = this.linksCut(picked.scenes);
-        return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
+        shrink.hidden = !media.big;
+        const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
+        const bytes = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }).length : 0;
+        return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
       }, onChange: picked => { go.disabled = !picked.scenes.length; } });
       go.addEventListener('click', () => {
         const picked = scope.picked();
@@ -62740,9 +62880,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         element.style.removeProperty('--asset-background');   // put in by resolveAssets; the file names the asset
         if (element.getAttribute('style') === '') element.removeAttribute('style');
       });
-      copy.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => {   // a cover title's (or giant word's) fitted size: worked out where it shows (fitHeroTitle)
+      copy.querySelectorAll('.hero h1, .fx-fill-word, ' + WORD_HEADS).forEach(title => {   // a cover title's (or giant word's, or box heading's) fitted size: worked out where it shows (fitHeroTitle)
         title.style.removeProperty('--title-fit');
         title.style.removeProperty('--title-wrap');
+        title.style.removeProperty('--word-fit');
         if (title.getAttribute('style') === '') title.removeAttribute('style');
       });
       copy.querySelectorAll('[class=""]').forEach(element => element.removeAttribute('class'));
@@ -62860,7 +63001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
       const layoutNames = editor.layoutNames(editor.model.documentElement.getAttribute('lang'));
-      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start)
+      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && !editor.isStarterTitle(watch.title) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start, and a starter's chapter name such as "Training")
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));   // (a title on two lines: a space between them)
       const text = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
@@ -64226,10 +64367,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = chartRowsOf(element), series = chartSeriesOf(element, rows), type = element.getAttribute('data-chart') || 'bar', many = series.length > 1 && type !== 'pie';
       const names = [['', ui('editor.chartNoSeries')]].concat(series.map(item => [item.name, item.name]));
       return '<h4 data-ui="editor.sectionChart"></h4>' +
-        field('editor.chartType', '<select data-element-field="chartType">' + [['bar', 'chart.kindBar'], ['stacked', 'chart.kindStacked'], ['stacked100', 'chart.kindStacked100'], ['hstacked', 'chart.kindStackedH'], ['hbar', 'chart.kindBarsH'], ['line', 'chart.kindLine'], ['area', 'chart.kindArea'], ['pie', 'chart.kindPie']].map(([value, label]) => option(value, ui(label), type === 'stacked' && element.getAttribute('data-stack') === 'percent' ? 'stacked100' : type)).join('') + '</select>') +
+        field('editor.chartType', '<select data-element-field="chartType">' + [['bar', series.length > 1 ? 'chart.kindBar' : 'chart.kindBarOne'], ['stacked', 'chart.kindStacked'], ['stacked100', 'chart.kindStacked100'], ['hstacked', 'chart.kindStackedH'], ['hbar', 'chart.kindBarsH'], ['line', 'chart.kindLine'], ['area', 'chart.kindArea'], ['pie', 'chart.kindPie']].map(([value, label]) => option(value, ui(label), type === 'stacked' && element.getAttribute('data-stack') === 'percent' ? 'stacked100' : type)).join('') + '</select>') +
         field('editor.chartUnit', '<input data-element-field="chartUnit" value="' + escapeHtml(element.getAttribute('data-unit') || '') + '">') +
         (type === 'pie' ? '' : field('editor.chartSeries', '<input type="number" min="1" max="8" data-element-field="chartSeries" value="' + series.length + '">')) +
         field('editor.chartRows', '<textarea rows="6" data-element-field="chartRows">' + escapeHtml(chartRowsText(element)) + '</textarea>' + editorGrid.buttonHtml(editorGrid.chartSpec(element)), ui(many ? 'editor.chartSeriesNote' : 'editor.chartRowsNote')) +
+        (type === 'pie' || element.getAttribute('data-stack') === 'percent' ? '' : field('editor.chartMax', '<input type="number" min="0" step="any" data-element-field="chartMax" placeholder="' + escapeHtml(ui('editor.chartMaxAuto')) + '" value="' + escapeHtml(element.getAttribute('data-max') || '') + '">', ui('editor.chartMaxNote'))) +   // (the axis end: 20 for marks out of 20)
         (many && !element.hasAttribute('data-story') ? editorCanvas.chartColoursHtml(element, series) : '') +
         (many && /^h?stacked$/.test(type) ? field('editor.chartGap', '<select data-element-field="chartGap">' + [['', 'editor.chartGapNone'], ['3', 'editor.chartGapThin'], ['7', 'editor.chartGapWide']].map(([value, label]) => option(value, ui(label), element.getAttribute('data-stack-gap') || '')).join('') + '</select>') +
           '<label class="editor-check"><input type="checkbox" data-element-field="chartTotals"' + ((element.getAttribute('data-totals') ? element.getAttribute('data-totals') !== 'none' : element.getAttribute('data-stack') !== 'percent') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.chartTotals')) + '</span></label>' : '') +
@@ -64566,6 +64708,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 8)),
         chartLabels: () => this.setOrRemove(element, 'data-labels', value),
         chartTarget: () => this.setOrRemove(element, 'data-target', Number.isFinite(parseFloat(value)) ? String(parseFloat(value)) : ''),
+        chartMax: () => this.setOrRemove(element, 'data-max', parseFloat(value) > 0 ? String(parseFloat(value)) : ''),   // (the axis reaches at least this far: marks out of 20)
         chartTargetLabel: () => this.setOrRemove(element, 'data-target-label', value.trim()),
         chartCompare: () => this.setOrRemove(element, 'data-compare', value),
         chartBetter: () => this.setOrRemove(element, 'data-better', value),
@@ -77244,6 +77387,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['insert-slide-number', 'cmd.insertSlideNumber', '', () => editorCommands.showFooter('number')],
     ['insert-footer', 'cmd.insertFooter', '', () => editorCommands.showFooter('text')],
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
+    ['print-lines', 'cmd.printLines', '', { action: 'print-lines' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
     ['open-shared-copy', 'cmd.openSharedCopy', '', () => editor.openSharedCopy()],
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],
@@ -77280,7 +77424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'reading-version']],
+      ['menu.subExport', ['export-pdf', 'print-handout', 'print-lines', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
@@ -77356,6 +77500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'list-bullets': 'bullets bulleted list points dots', 'list-numbers': 'numbered list numbering 1 2 3 ordered',
     'insert-slide-number': 'page number slide number numbering footer', 'insert-footer': 'footer bottom text every slide name date',
     'print-handout': 'print handout notes paper speaker notes',
+    'print-lines': 'print handout students audience writing lines paper no notes worksheet',
     'shortcuts': 'keyboard shortcuts keys hotkeys key list', 'accent': 'accent highlight colour color amber stand out', 'bold': 'bold strong heavy thick fat', 'pen-help': 'pen draw drawing highlighter annotate mark ink write on slide presenting',
     'data-tables': 'data table tables numbers spreadsheet excel csv paste shared chart values linked update all slides', 'make-reusable': 'reusable block component symbol master instance keep reuse same everywhere', 'insert-reusable': 'reusable block component instance insert master reuse', 'reusable-blocks': 'reusable blocks components masters instances manage edit master', 'update-reusable': 'update all reusable block instances share changes master', 'detach-reusable': 'detach reusable block instance independent unlink',
     'slide-backup': 'backup extra spare slide hidden appendix only when asked questions',
@@ -77382,7 +77527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
   const COMMAND_ICONS = {
     'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
-    'export-pdf': 'printer', 'print-handout': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'export-pptx': 'image', 'export-carousel': 'image', 'export-video': 'video', 'record-take': 'video', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
+    'export-pdf': 'printer', 'print-handout': 'printer', 'print-lines': 'printer', 'print-cues': 'printer', 'reading-version': 'book', 'save-pictures': 'image', 'export-pptx': 'image', 'export-carousel': 'image', 'export-video': 'video', 'record-take': 'video', 'review-import': 'upload', 'import-slides': 'upload', 'open-shared-copy': 'file', 'media-inventory': 'image', play: 'present', 'play-narrated': 'mic',
     settings: 'settings', 'tech-check': 'check', connect: 'panel', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
@@ -81003,6 +81148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
+      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -84576,7 +84722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
-    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
+    if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }

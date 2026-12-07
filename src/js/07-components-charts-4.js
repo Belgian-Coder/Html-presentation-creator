@@ -1,5 +1,5 @@
 //@ Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click.
-//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartRowLabels, chartTextWidth, clamp, chartLabelLayout, CHART_LABEL, chartTicks, chartZeroTicks, percentText, chartLegendSvg, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 03-helpers, 05b-numbers, 07-components-charts-3, 04-texts)
+//@ uses: chartSeriesColours, chartSeriesOf, chartRowsOf, chartGroupAdd, chartAmount, chartGroupFrom, CHART_SIZE, chartRowLabels, chartTextWidth, clamp, chartLabelLayout, CHART_LABEL, chartTicks, chartAxisTop, chartZeroTicks, percentText, chartLegendSvg, chartStagger, chartGridSvg, escapeHtml, chartLabelBox, chartSpread, chartTargetSvg, chartSeriesLayers, chartLabelSvg, ui, chartCrowded, chartShow, chartNotesDraw (from 07-components-charts-2, 07-components-charts, 07-chart-helpers, 03-helpers, 05b-numbers, 07-components-charts-3, 04-texts)
 //@ where: shared
   /* ---- Stacked bars ----
      data-chart="stacked" (upright), "hstacked" or "hbar" with data-stack (in rows, a benchmark): one bar per row, one section per value column. A section's colour is on
@@ -92,7 +92,7 @@
   function stackedScale(figure, setup, horizontal) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width, height: baseHeight } = CHART_SIZE;
     const stacks = rows.map((row, i) => chartStackSpans(series.map((x, s) => setup.value(i, s)), setup.percent));
-    const extra = setup.target === null ? [] : [setup.target], hidden = setup.labels === 'none';
+    const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure)), hidden = setup.labels === 'none';
     const ticks = setup.percent ? { low: 0, high: 100, list: [0, 25, 50, 75, 100] } : chartTicks(Math.min(0, ...extra, ...stacks.map(stack => stack.low)), Math.max(0, ...extra, ...stacks.map(stack => stack.high)));
     if (!setup.percent) chartGroupAdd([{ value: ticks.high, text: setup.token(0, 0) }]);   // (the axis top and the totals: five digits there make thousands marks start at four digits in the whole chart)
     const tickTexts = chartZeroTicks(ticks.list.map(value => (setup.percent ? percentText(value) : chartAmount(value, setup.token(0, 0), setup.unit, { compact: true, post: 2, step: ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 0 }))), ticks.list);

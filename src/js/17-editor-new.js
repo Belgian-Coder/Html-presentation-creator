@@ -21,7 +21,17 @@
         if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
       const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
-      const add = (id, scenes, label, info) => {
+      const name = (id, scenes) => {   // a tile's name and its line under it, in the language chosen for the new slides (the rest of the editor stays English)
+        const label = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
+        return [label, id ? this.starterText('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo')];
+      };
+      const label = button => {   // writes a tile's name in the chosen language
+        const [text, info] = name(button.dataset.starter, button.dataset.starter ? this.starterScenes(this.model, button.dataset.starter) : [1]);
+        button.querySelector('.starter-name').textContent = text;
+        button.querySelector('.editor-starter-info').textContent = info;
+        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
+      };
+      const add = (id, scenes) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
         button.dataset.starter = id;
@@ -29,9 +39,7 @@
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
         const fan = fanOf(id, scenes);
         button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
-        button.querySelector('.starter-name').textContent = label;
-        button.querySelector('.editor-starter-info').textContent = info;
-        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: label, info }));
+        label(button);
         grid.appendChild(button);
         show(button, fan);
       };
@@ -40,16 +48,17 @@
       const title = this.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-title');
       const blankScene = () => { const scene = title.cloneNode(true); this.translateSamples(scene, this.starterLang); return scene; };   // (the title layout in the chosen language)
       let blank = title ? blankScene() : null;
-      if (title) add('', [blank], ui('editor.starterBlank'), ui('editor.starterBlankInfo'));
+      if (title) add('', [blank]);
       const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
+        label(tile);
         if (!id) { blank = blankScene(); show(tile, [blank]); return; }
         show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
       Object.keys(specs).forEach(id => runSafely('starter ' + id, () => {
         const scenes = this.starterScenes(this.model, id);
         if (!scenes.length) return;
-        add(id, scenes, ui('editor.starter.' + id), ui('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }));
+        add(id, scenes);
       }));
       scaleThumbnails(grid);
       const first = grid.querySelector('.starter-tile');
@@ -108,9 +117,9 @@
     },
     /** New presentation: the language chips (Nederlands, Français, English); a choice sets starterLang and calls onChange. */
     starterLanguages(onChange) {
-      // the language of the new slides: Nederlands, Français or English (first this browser's, else the file's)
-      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0];
-      this.starterLang = ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : ['nl', 'fr', 'en'].includes(editorLanguages.originalCode()) ? editorLanguages.originalCode() : 'en';
+      // the language of the new slides: Nederlands, Français or English (first the file's when it is Dutch or French, else this browser's)
+      const browserCode = String(navigator.language || '').toLowerCase().split('-')[0], fileCode = String(editorLanguages.originalCode() || '').toLowerCase().split('-')[0];
+      this.starterLang = ['nl', 'fr'].includes(fileCode) ? fileCode : ['nl', 'fr', 'en'].includes(browserCode) ? browserCode : 'en';
       const langs = document.createElement('div');
       langs.className = 'starter-themes starter-langs';
       langs.setAttribute('role', 'radiogroup');
@@ -147,6 +156,11 @@
       });
       return langs;
     },
+    /** An interface text of the starter tiles in the language chosen for the new slides (its English words as a sample word; {name} parts filled in). */
+    starterText(key, values) {
+      const shown = this.sampleWord(ui(key), this.starterLang);
+      return shown === null ? ui(key, values) : shown.replace(/\{(\w+)\}/g, (part, name) => (values && hasOwn(values, name) ? String(values[name]) : part));
+    },
     /** The slides of a starter's fan (indexes in `layouts`, its layouts in order): the first, then the two whose layouts the fewest starters use
         (a title, a list, a chapter page, a pause or a QR code never: every starter has those). */
     starterFanPicks(layouts, starters) {
@@ -160,6 +174,17 @@
       const data = packedJsonNow('deckStarters', this.model, {});   // (a packed block: unpacked when the editor opened)
       if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
       return Object.fromEntries(Object.entries(data).filter(([, slides]) => Array.isArray(slides)));   // (a starter that is not a list of slides is left out)
+    },
+    /** Whether `title` is the chapter name a starter gave one of its slides (in English, Dutch or French): an example, so it follows the heading typed. */
+    isStarterTitle(title) {
+      const key = String(title || '').trim();
+      if (!key) return false;
+      if (!this.starterTitles || this.starterTitles.model !== this.model) {
+        const names = new Set();
+        Object.values(this.starters()).forEach(slides => slides.forEach(spec => { if (spec && spec.title) [spec.title, this.sampleWord(spec.title, 'fr'), this.sampleWord(spec.title, 'nl')].forEach(name => { if (name) names.add(name); }); }));
+        this.starterTitles = { model: this.model, names };
+      }
+      return this.starterTitles.names.has(key);
     },
     /** The planned length of a starter in minutes (its slides' times added up; Blank: 0). */
     starterMinutes(id) { return Math.round((this.starters()[id] || []).reduce((sum, spec) => sum + (Number(spec && spec.secs) || 0), 0) / 60); },
@@ -180,6 +205,7 @@
         scene.setAttribute('data-name', name);   // (the name stays English: it is an id)
         scene.setAttribute('data-title', this.sampleWord(spec.title, lang) || spec.title);
         scene.setAttribute('data-estimate', String(spec.secs));
+        if (spec.allAtOnce) scene.querySelectorAll('[data-reveal-step]').forEach(item => item.removeAttribute('data-reveal-step'));   // (an agenda shows all its parts at once: no click per item)
         scene.removeAttribute('data-category');
         scene.removeAttribute('data-keywords');
         scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
@@ -314,13 +340,16 @@
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
       if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
-      grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
-      grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
+      grid.querySelector('.new-how-name b').textContent = this.starterText(starterId ? 'editor.starter.' + starterId : 'editor.starterBlank');   // (in the language chosen for the slides, as on its tile)
+      grid.querySelector('.new-how-name small').textContent = starterId ? this.starterText('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : this.starterText('editor.starterBlankInfo');
       const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
       grid.whenClosed = () => { if (undoTrial) undoTrial(); };
       if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
       scaleThumbnails(grid.querySelector('.new-how-pick'));
-      const minutes = () => Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      const minutes = () => {   // (the talk length asked: the slides' times are scaled to it; the starter's own length left as it was is no choice, so the talk's length stays the plan's and follows its slides)
+        const asked = Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));
+        return asked === this.starterMinutes(starterId) ? 0 : asked;
+      };
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       grid.querySelector('.new-how-card').focus({ preventScroll: true });
@@ -401,9 +430,9 @@
 
     /** File › Export as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
-    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout)
+    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab((handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
+      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
       if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },

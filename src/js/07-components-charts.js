@@ -199,7 +199,7 @@
     const widest = Math.max(0, ...rows.map(row => chartTextWidth(row.label, CHART_LABEL.size, figure)));
     const labelColumn = Math.round(Math.min(width * .36, Math.max(150, widest + 30)));
     const labels = chartLabelLayout(figure, rows.map(row => row.label), labelColumn - 22, rows.length > 8 ? 1 : CHART_LABEL.lines);
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const goal = chartOneTarget(figure, unit), reach = (goal ? [goal.value] : []).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...rows.map(row => row.value), ...reach), Math.max(...rows.map(row => row.value), ...reach));
     const { low, high } = ticks;
     const left = labelColumn + (low < 0 ? valueRoom : 0), right = width - valueRoom;
@@ -252,6 +252,11 @@
   /** Bars or a line from the table: dashed gridlines with their numbers at the left edge (left out when a number would meet the first bar), a zero line where 0 is, values above the marks. */
   /** The chart's unit (data-unit), left out when the values carry their own sign ("34 €", "$34", "60%"). */
   function chartUnitOf(figure, rows) { return rows.some(row => row.values.some(value => /[%$€£¥]/.test(value.valueText))) ? '' : figure.getAttribute('data-unit') || ''; }
+  /** The axis end the author asked for (data-max, e.g. 20 for marks out of 20) as a list of one number, or none: the axis reaches at least that far. */
+  function chartAxisTop(figure) {
+    const top = parseFloat(figure.getAttribute('data-max'));
+    return Number.isFinite(top) && top > 0 && figure.getAttribute('data-stack') !== 'percent' ? [top] : [];
+  }
   /** The target of a one-series chart (data-target, data-target-label) as { value, text }, or null. */
   function chartOneTarget(figure, unit) {
     const value = parseFloat(figure.getAttribute('data-target')), label = (figure.getAttribute('data-target-label') || '').trim();
@@ -270,7 +275,7 @@
     const isLine = kind === 'line';
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
-    const goal = chartOneTarget(figure, unit), reach = goal ? [goal.value] : [];
+    const goal = chartOneTarget(figure, unit), reach = (goal ? [goal.value] : []).concat(chartAxisTop(figure));
     const ticks = chartTicks(chartAxisStart(rows.map(row => row.value).concat(reach), isLine), Math.max(...rows.map(row => row.value), ...reach));   // (a signed domain, the zero line where 0 is; a narrow line starts near its lowest)
     const { low, high } = ticks;
     chartGroupAdd([{ value: high, text: rows[0].valueText }]);

@@ -4,6 +4,7 @@
   <!-- STARTER PRESENTATIONS (File > New presentation). One list per starter; each slide is
        "layout": the layout in the template list above (its name without "template-"),
        "title": the chapter title (data-title), "secs": planned seconds (data-estimate), "tip": the speaker note,
+       "allAtOnce": true shows every part of the slide at once (an agenda: no click per item),
        "texts": pairs ["text now in the layout", "text to show instead"]. A pair finds the first text of the layout that is
        exactly the first string (repeated texts: one pair each, in order) and replaces it. A text that is not found is
        reported in the console, so after changing a layout check the starters. To add a starter: add a list here and a
@@ -38,7 +39,7 @@
   "training": [
     {"layout": "title", "title": "Training", "secs": 60, "texts": [["Annual kickoff · Spring edition", "Training · Your name · Date"], ["Big title of the talk", "Name of the training"], ["One line that says what this is about.", "Who it is for, and what they will be able to do."]], "tip": "Say who you are and why you can teach this, in two sentences."},
     {"layout": "title-bullets", "title": "Goals", "secs": 120, "texts": [["Title of this slide", "After this training you can…"], ["First point", "Do the first thing"], ["Second point", "Explain the second thing"], ["Third point", "Avoid the usual mistake"]], "tip": "Write goals as things people can do, not as things you will talk about."},
-    {"layout": "process", "title": "Agenda", "secs": 90, "texts": [["Step by step", "Agenda"], ["How it works", "What we do today"], ["Step one", "Part 1: Basics"], ["What happens here", "Time and topic"], ["Step two", "Part 2: Practice"], ["What happens here", "Time and topic"], ["Step three", "Check"], ["What happens here", "Time and topic"], ["Step four", "Wrap-up"], ["What happens here", "Time and topic"]], "tip": "Show the plan with times, and say when the breaks are."},
+    {"layout": "process", "title": "Agenda", "secs": 90, "allAtOnce": true, "texts": [["Step by step", "Agenda"], ["How it works", "What we do today"], ["Step one", "Part 1: Basics"], ["What happens here", "Time and topic"], ["Step two", "Part 2: Practice"], ["What happens here", "Time and topic"], ["Step three", "Check"], ["What happens here", "Time and topic"], ["Step four", "Wrap-up"], ["What happens here", "Time and topic"]], "tip": "Show the plan with times, and say when the breaks are."},
     {"layout": "section", "title": "Part 1: Basics", "secs": 15, "texts": [["02", "01"], ["Name of the next", "Part 1:"], ["chapter", "The basics"]], "tip": "A short pause between parts helps people follow the structure."},
     {"layout": "cards", "title": "Key ideas", "secs": 180, "texts": [["Essentials", "Part 1"], ["Three things to know", "Three key ideas"], ["Card title", "Key idea one"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea two"], ["One short line of text", "Explain it in one line, with an example"], ["Card title", "Key idea three"], ["One short line of text", "Explain it in one line, with an example"]], "tip": "Give one example for each idea before you move on."},
     {"layout": "process", "title": "Step by step", "secs": 240, "texts": [["Step by step", "Part 1"], ["How it works", "How to do it, step by step"], ["Step one", "Start with…"], ["What happens here", "What to do, and what to watch for"], ["Step two", "Then…"], ["What happens here", "What to do, and what to watch for"], ["Step three", "Check that…"], ["What happens here", "What to do, and what to watch for"], ["Step four", "Finish with…"], ["What happens here", "What to do, and what to watch for"]], "tip": "Show it once yourself, then let people repeat each step."},
@@ -52,7 +53,7 @@
   "workshop": [
     {"layout": "title", "title": "Workshop", "secs": 60, "texts": [["Annual kickoff · Spring edition", "Workshop · Date"], ["Big title of the talk", "Name of the workshop"], ["One line that says what this is about.", "The question we answer together today."]], "tip": "Greet people as they arrive. Say this is a working session, not a lecture."},
     {"layout": "title-bullets", "title": "Goal and rules", "secs": 180, "texts": [["Title of this slide", "Our goal and how we work"], ["First point", "The result we want by the end"], ["Second point", "Everyone speaks, everyone listens"], ["Third point", "Phones away, laptops for the task"]], "tip": "Say the rules out loud and ask if anyone wants to add one."},
-    {"layout": "process", "title": "Agenda", "secs": 120, "texts": [["Step by step", "Agenda"], ["How it works", "The plan for today"], ["Step one", "Warm-up"], ["What happens here", "Time and what we do"], ["Step two", "Exercise one"], ["What happens here", "Time and what we do"], ["Step three", "Break"], ["What happens here", "Time and what we do"], ["Step four", "Exercise two"], ["What happens here", "Time and what we do"]], "tip": "Show where the break is: people relax once they know when it comes."},
+    {"layout": "process", "title": "Agenda", "secs": 120, "allAtOnce": true, "texts": [["Step by step", "Agenda"], ["How it works", "The plan for today"], ["Step one", "Warm-up"], ["What happens here", "Time and what we do"], ["Step two", "Exercise one"], ["What happens here", "Time and what we do"], ["Step three", "Break"], ["What happens here", "Time and what we do"], ["Step four", "Exercise two"], ["What happens here", "Time and what we do"]], "tip": "Show where the break is: people relax once they know when it comes."},
     {"layout": "question", "title": "Warm-up", "secs": 180, "texts": [["Question", "Warm-up"], ["What do you think happens next?", "A question everyone can answer in one sentence"], ["Answer:", "Your turn:"], ["the answer appears on the next click.", "go around the room and let everyone answer."]], "tip": "Pick a question with no wrong answer, so everyone speaks in the first 10 minutes."},
     {"layout": "timer", "title": "Exercise 1", "secs": 600, "texts": [["Exercise", "Exercise 1"], ["Try it", "Work in groups,"], ["yourself", "together"], ["5", "8"], ["minutes to try it", "minutes to work on the task"]], "tip": "Write the task, the group size and the result to hand in on the slide before the clock starts."},
     {"layout": "matrix", "title": "Sort the ideas", "secs": 300, "texts": [["Prioritising", "Sort the ideas"], ["Idea one", "An idea from the group"], ["Idea two", "An idea from the group"], ["Idea three", "An idea from the group"], ["Idea four", "An idea from the group"], ["Idea five", "An idea from the group"], ["Which ideas come", "Where does each idea"], ["first", "belong"], ["Impact", "Value"], ["Effort", "Work"], ["Quick wins", "Do first"], ["Big bets", "Plan for"], ["Fill-ins", "If time"], ["Skip", "Drop"]], "tip": "Let the groups place their own ideas and explain why."},
@@ -891,6 +892,10 @@
     "Your contact:": ["Votre contact :", "Je contact:"],
     "End on your contact details, not on a slide that says nothing.": ["Terminez sur vos coordonnées, pas sur une diapo qui ne dit rien.", "Eindig met je contactgegevens, niet met een dia die niets zegt."],
     "Team update": ["Point d’équipe", "Teamupdate"],
+    "Pitch": ["Pitch", "Pitch"],
+    "Blank": ["Vide", "Leeg"],
+    "One title slide": ["Une diapositive de titre", "Eén titeldia"],
+    "{count} slides · {minutes} min": ["{count} diapositives · {minutes} min", "{count} dia’s · {minutes} min"],
     "Team update · Month": ["Point d’équipe · Mois", "Teamupdate · Maand"],
     "What the team did, and what comes next": ["Ce que l’équipe a fait, et la suite", "Wat het team deed, en wat er komt"],
     "Prepared by your name.": ["Préparé par votre nom.", "Voorbereid door je naam."],
@@ -980,7 +985,7 @@
     "Key ideas": ["Idées clés", "Kernideeën"],
     "Part 1": ["Partie 1", "Deel 1"],
     "Three key ideas": ["Trois idées clés", "Drie kernideeën"],
-    "Key idea one": ["Idée clé un", "Kernidee een"],
+    "Key idea one": ["Idée clé un", "Kernidee één"],
     "Explain it in one line, with an example": ["Expliquez-la en une ligne, avec un exemple", "Leg het uit in één regel, met een voorbeeld"],
     "Key idea two": ["Idée clé deux", "Kernidee twee"],
     "Key idea three": ["Idée clé trois", "Kernidee drie"],

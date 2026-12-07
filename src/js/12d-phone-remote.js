@@ -319,8 +319,8 @@
     notesText(scene) {
       const notes = scene.querySelector('.speaker-notes');
       if (!notes) return [];
-      const blocks = notes.querySelectorAll('p, li');
-      return (blocks.length ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
+      const blocks = notes.querySelectorAll('p:not([data-sample]), li:not([data-sample])');   // (a starter's example tip is not the speaker's)
+      return (blocks.length || notes.querySelector('[data-sample]') ? Array.from(blocks) : [notes]).map(block => block.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 60);
     },
     /** Where the talk is: slide, title, next title, click, notes, black screen and the clock; sent when it changed (the clock every few seconds). */
     sendState(force) {

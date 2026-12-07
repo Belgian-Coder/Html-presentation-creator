@@ -242,7 +242,9 @@
     /** Shows the notes of slide `index` (called when the slide changes). */
     show(index) {
       const box = presenter.panel.querySelector('.presenter-notes');
-      box.innerHTML = notesOf(scenes[index]) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      box.innerHTML = notesOf(scenes[index], true) || '<p class="notes-empty">' + escapeHtml(hasEditor() ? ui('notes.none', { tab: editorUi('editor.tabSlide'), field: editorUi('editor.slideNotes') }) : ui('notes.noneHere')) + '</p>';
+      const tip = box.querySelector('[data-sample]');   // (a starter's example tip, never edited: shown faded, said to be an example, not the speaker's own words)
+      if (tip) tip.insertAdjacentHTML('beforebegin', '<p class="notes-sample-label">' + escapeHtml(ui('notes.sampleTip')) + '</p>');
       box.scrollTop = 0;
       box.dataset.step = '';
     },
