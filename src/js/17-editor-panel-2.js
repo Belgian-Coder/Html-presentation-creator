@@ -121,7 +121,7 @@
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (Theme and colours…: under the theme, where its note points)
+        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: under the theme, where its note points; Theme from a brand…: js 20h)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {

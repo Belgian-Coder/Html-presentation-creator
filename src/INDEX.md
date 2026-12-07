@@ -28,7 +28,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 162 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 199 lines: Section 4: slide transitions
-- css/components.css, 231 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
+- css/components.css, 232 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 124 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/picture-popout.css, 13 lines: Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open
 - css/components-2.css, 273 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
@@ -77,6 +77,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 32 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the camera bubble on the stage, the status bar, and what hides while it records
 - css/editor-outline-view.css [editor], 54 lines: Section 13: the Outline view (js 17-editor-outline-view editorOutline): every slide's title and points as one text, in the place of the slide
+- css/editor-brand.css [editor], 28 lines: Section 13: Brand kit (js 20h brandKit): Theme from a brand and Make it mine: the drop place, the three theme tiles, the start screen's Make it mine button and the canvas's reveal
 - css/editor-form.css [editor], 124 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
@@ -93,7 +94,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 327 lines: The settings panel markup (filled by the script); some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5651 lines, 344 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts.html, 5691 lines, 346 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
 - data/ui-texts-lang.html, 3310 lines, 213 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
@@ -217,7 +218,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-new-2.js [editor], 207 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 329 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 194 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
-- js/17-editor-slides-2.js [editor], 406 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
+- js/17-editor-slides-2.js [editor], 408 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
 - js/17-editor-panel.js [editor], 473 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
 - js/17-editor-panel-2.js [editor], 357 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel
 - js/17-editor-keys.js [editor], 179 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
@@ -318,13 +319,15 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code.js [editor], 450 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
 - js/20e-editor-code-2.js [editor], 313 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 159 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
-- js/20e-editor-welcome.js [editor], 138 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
+- js/20e-editor-welcome.js [editor], 153 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 141 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-video-export.js [editor], 473 lines: Section 20e: videoExport, File › Export as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20e-editor-take.js [editor], 505 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 68 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript
 - js/20f-editor-touch.js [editor], 517 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 506 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
+- js/20h-brand-kit.js [editor], 172 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)
+- js/20h-brand-kit-window.js [editor], 258 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
 - js/20g-editor-form.js [editor], 443 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
 - js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 165 lines: Section 21: the audience window (?audience=1)

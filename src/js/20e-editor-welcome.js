@@ -1,5 +1,5 @@
 //@ Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks.
-//@ uses: editor, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: editor, brandKit, editorTour, TOUR_KEY, TOUR_ART, modalWindow, uiIcon, fadeOut, clamp, escapeHtml (from 17-editor-core, 20h-brand-kit-window, 20c-editor-commands-2, 09-controls-modal, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. WELCOME (editorWelcome; css/13 "Welcome")
@@ -34,16 +34,31 @@
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
           escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +
+        // Make it mine: a logo dropped here (or picked) gives the theme, the corner logo and your name on the title slide (brandKit, js 20h)
+        '<button type="button" class="welcome-mine" data-welcome="mine">' + uiIcon('star') + '<b>' + escapeHtml(ui('welcome.mineTitle')) + '</b><small>' + escapeHtml(ui('welcome.mineHint')) + '</small></button>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog(true);
         else if (name === 'import') editor.importSlides();
         else if (name === 'tour') editorTour.start();
+        else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
       };
       layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
+      // a picture dropped anywhere on the start screen: Make it mine with it
+      const mine = layer.querySelector('.welcome-mine'), carriesFile = event => Array.from((event.dataTransfer || {}).types || []).includes('Files');
+      ['dragenter', 'dragover'].forEach(type => layer.addEventListener(type, event => { if (!carriesFile(event)) return; event.preventDefault(); event.stopPropagation(); mine.classList.add('is-over'); }));
+      layer.addEventListener('dragleave', event => { if (!layer.contains(event.relatedTarget)) mine.classList.remove('is-over'); });
+      layer.addEventListener('drop', event => {
+        if (!carriesFile(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const file = event.dataTransfer.files[0];
+        this.end();
+        brandKit.open(true, file);
+      });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
       layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)

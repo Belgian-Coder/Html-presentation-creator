@@ -27,6 +27,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    titles or steps never reach it (all: unset; its style attribute still wins) */
 .scene span.text-format.text-format { all: unset; }
 .subtitle { color: var(--color-text-muted); font-size: 1.6rem; max-width: 62ch; margin: 0; }
+.byline { margin: 1.4em 0 0; color: var(--color-text-muted); font-size: 1.5rem; letter-spacing: .02em; }   /* (who and when, on a title slide: the editor's Make it mine writes it) */
 .source-note { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 
 /* big list: large lines with an amber square in front (slides 8, 11, 15) */

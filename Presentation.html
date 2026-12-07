@@ -392,6 +392,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    titles or steps never reach it (all: unset; its style attribute still wins) */
 .scene span.text-format.text-format { all: unset; }
 .subtitle { color: var(--color-text-muted); font-size: 1.6rem; max-width: 62ch; margin: 0; }
+.byline { margin: 1.4em 0 0; color: var(--color-text-muted); font-size: 1.5rem; letter-spacing: .02em; }   /* (who and when, on a title slide: the editor's Make it mine writes it) */
 .source-note { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 
 /* big list: large lines with an amber square in front (slides 8, 11, 15) */
@@ -8115,6 +8116,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .oview-chip b { font-weight: 600; color: var(--color-text); }
 .oview-chip.is-more { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .oview-doc.is-entering { animation: none; } }
+/* ==== Brand kit: a drop place, your name, three themes as the title slide in their colours ==== */
+.brand-kit { grid-column: 1 / -1; display: grid; gap: 14px; max-width: 760px; width: 100%; margin: 0 auto; }
+.brand-kit > .editor-note { margin: 0; }
+.editor .brand-drop { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; height: auto; padding: 16px 18px; text-align: left; white-space: normal; border: 2px dashed color-mix(in srgb, var(--color-text) 28%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.brand-drop > .ic { grid-row: span 2; width: 22px; height: 22px; padding: 9px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.brand-drop > small, .welcome-mine > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; }
+.editor .brand-drop:hover, .editor .brand-drop.is-over { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 9%, transparent); }
+.brand-name-field input { width: 100%; max-width: 360px; }
+.brand-status:empty { display: none; }
+.brand-variants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.editor .brand-variant { display: grid; gap: 4px; height: auto; padding: 8px 8px 10px; text-align: left; white-space: normal; border-radius: var(--r-lg); background: transparent; animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(var(--n) * 80ms); }
+.brand-variant > small { color: var(--color-text-muted); font-size: var(--fs-sm); }
+.editor .brand-variant.is-current { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+.brand-variant-logo { position: absolute; right: 4%; top: 5%; width: 13%; height: 16%; object-fit: contain; object-position: right top; pointer-events: none; }
+@media (max-width: 620px) { .brand-variants { grid-template-columns: minmax(0, 1fr); } }
+
+/* the start screen: Make it mine under the three tiles, a drop place for a logo */
+.editor .welcome-mine { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; width: 100%; height: auto; margin: -6px 0 14px; padding: 10px 14px; text-align: left; white-space: normal; border: 2px dashed color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-accent) 6%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: .46s; }
+.welcome-mine > .ic { grid-row: span 2; width: 18px; height: 18px; padding: 7px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.editor .welcome-mine:hover, .editor .welcome-mine.is-over { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+
+/* the reveal after Make it mine: one soft glow around the slide, then calm (none with reduced motion: js leaves the class off) */
+.editor-canvas.is-brand-reveal::before { content: ""; position: absolute; inset: 10px; z-index: 40; border-radius: var(--r-lg); pointer-events: none; box-shadow: 0 0 0 2px var(--color-accent), 0 0 40px 6px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: brand-reveal 1.6s var(--ease-out) forwards; }
+@keyframes brand-reveal { 0% { opacity: 0; scale: .985; } 25% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-canvas.is-brand-reveal::before, html:not(.force-motion) .brand-variant, html:not(.force-motion) .welcome-mine { animation: none; } }
 /* ==== Form view (js 20g editorForm): the slide as simple fields, a small live picture at the top; a phone opens in it.
    Fields of 16 px text and controls of 44 px; a phone lying down (a short, wide form) shows the picture beside the fields ==== */
 .editor .editor-form { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -15375,6 +15401,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "welcome.coachHide": "Skip",
   "welcome.coachNext": "Next",
   "welcome.coachDone": "Done",
+  "welcome.mineTitle": "Make it mine",
+  "welcome.mineHint": "Drop your logo here, or click to pick it: its colours become the theme, the logo goes on every slide, your name on the title slide.",
+  "brand.button": "Theme from a brand…",
+  "brand.title": "Theme from a brand",
+  "brand.mineTitle": "Make it mine",
+  "brand.intro": "Drop a logo or a PowerPoint theme. You get three themes in its colours, each easy to read. Pick one to use it.",
+  "brand.mineIntro": "Drop your logo. Its colours become the theme, the logo goes in the corner of every slide, and the title slide gets your name and today's date. One Undo takes it all back.",
+  "brand.dropAny": "Drop a logo or a PowerPoint theme here",
+  "brand.dropAnyHint": "A picture, or a .potx, .pptx or .thmx file. Or click to pick one.",
+  "brand.dropLogo": "Drop your logo here",
+  "brand.dropLogoHint": "A PNG, JPG or SVG picture. Or click to pick one.",
+  "brand.yourName": "Your name (for the title slide)",
+  "brand.yourNamePlaceholder": "Your name",
+  "brand.variants": "Themes from your brand",
+  "brand.apply": "Use this theme",
+  "brand.mineApply": "Make it mine",
+  "brand.reading": "Reading {file}…",
+  "brand.unreadable": "{file} could not be read.",
+  "brand.unknownFile": "{file} is not a picture or a PowerPoint theme.",
+  "brand.mineNeedsLogo": "Make it mine needs a logo picture. For a PowerPoint theme, use Theme from a brand… in the All slides tab.",
+  "brand.noColours": "{file} has no colours to use (it is all transparent).",
+  "brand.noTheme": "{file} has no theme colours.",
+  "brand.noFonts": "no fonts",
+  "brand.foundColours": "Found {count} main colours in {file}.",
+  "brand.foundTheme": "Read the theme of {file}: {count} colours; fonts: {fonts}.",
+  "brand.fontFallback": "{font} is not on this computer, so {fallback} takes its place.",
+  "brand.defaultName": "My brand",
+  "brand.kindLight": "Light",
+  "brand.kindDark": "Dark",
+  "brand.kindBold": "Bold",
+  "brand.kindSuffix_light": "light",
+  "brand.kindSuffix_dark": "dark",
+  "brand.kindSuffix_bold": "bold",
+  "brand.historyTheme": "Theme from a brand: {name}",
+  "brand.historyMine": "Make it mine",
+  "brand.themeUsed": "The theme {name} is in use. Save to keep it in the file.",
+  "brand.mineDone": "It is yours now, {person}: the theme {name}, your logo on every slide, your name on the title slide. Ctrl+Z takes it back.",
+  "brand.mineDoneNoName": "It is yours now: the theme {name}, your logo on every slide, today's date on the title slide. Ctrl+Z takes it back.",
+  "brand.mineLater": "The file is being saved. Try Make it mine again in a moment.",
+  "brand.logoAlt": "Logo",
   "cmd.tourSkip": "Skip the tour",
   "cmd.tourBack": "Back",
   "cmd.tourNext": "Next",
@@ -54294,6 +54360,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
+        'brand-kit': () => brandKit.open(false),   // Theme from a brand… (a logo or a PowerPoint theme)
+        'make-it-mine': () => brandKit.open(true),   // Make it mine… (your logo, its theme, your name on the title slide)
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
@@ -55246,7 +55314,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (Theme and colours…: under the theme, where its note points)
+        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: under the theme, where its note points; Theme from a brand…: js 20h)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
@@ -83805,16 +83873,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
           escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +
+        // Make it mine: a logo dropped here (or picked) gives the theme, the corner logo and your name on the title slide (brandKit, js 20h)
+        '<button type="button" class="welcome-mine" data-welcome="mine">' + uiIcon('star') + '<b>' + escapeHtml(ui('welcome.mineTitle')) + '</b><small>' + escapeHtml(ui('welcome.mineHint')) + '</small></button>' +
         '<div class="editor-tour-foot"><button type="button" class="welcome-tour">' + escapeHtml(ui('welcome.tour')) + '</button></div></section>';
       const choose = name => {
         this.end();
         if (name === 'template') editor.openNewDialog(true);
         else if (name === 'import') editor.importSlides();
         else if (name === 'tour') editorTour.start();
+        else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
       };
       layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
+      // a picture dropped anywhere on the start screen: Make it mine with it
+      const mine = layer.querySelector('.welcome-mine'), carriesFile = event => Array.from((event.dataTransfer || {}).types || []).includes('Files');
+      ['dragenter', 'dragover'].forEach(type => layer.addEventListener(type, event => { if (!carriesFile(event)) return; event.preventDefault(); event.stopPropagation(); mine.classList.add('is-over'); }));
+      layer.addEventListener('dragleave', event => { if (!layer.contains(event.relatedTarget)) mine.classList.remove('is-over'); });
+      layer.addEventListener('drop', event => {
+        if (!carriesFile(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const file = event.dataTransfer.files[0];
+        this.end();
+        brandKit.open(true, file);
+      });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
       layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
@@ -86096,6 +86179,430 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         current.scrolled += list[side] - was;
         step();
       }, 30);
+    },
+  };
+  /* ===========================================================================
+     20h. BRAND KIT (brandKit and Make it mine: js 20h-brand-kit-window; css/13 "Brand kit")
+     A theme from a brand: from a logo picture (its main colours) or from a PowerPoint theme (.potx, .pptx, .thmx: the colour
+     scheme dk1, lt1, dk2, lt2, accent1 to accent6 and the heading and text fonts of ppt/theme/theme1.xml). Every colour
+     pair reads as the theme check asks (COLOR_SETTINGS: text 4.5:1 and more, the accent 3:1): readableFixes has the last word.
+     =========================================================================== */
+
+  /** The main colours of a picture: `pixels` RGBA bytes (a small copy of it), at most `count` colours as [{ hex, share }],
+      biggest first. Median cut: the box of colours with the most spread is cut in two at its middle, until there are 12;
+      near colours are joined; (half) transparent pixels do not count. */
+  function brandColours(pixels, count) {
+    const points = [];
+    for (let at = 0; at + 3 < pixels.length; at += 4) if (pixels[at + 3] >= 128) points.push([pixels[at], pixels[at + 1], pixels[at + 2]]);
+    if (!points.length) return [];
+    const boxes = [points];
+    const spreadOf = box => [0, 1, 2].map(channel => { let low = 255, high = 0; box.forEach(point => { low = Math.min(low, point[channel]); high = Math.max(high, point[channel]); }); return high - low; });
+    while (boxes.length < 12) {
+      let pick = -1, best = 0;
+      boxes.forEach((box, at) => { const score = Math.max(...spreadOf(box)) * Math.sqrt(box.length); if (box.length > 1 && score > best) { best = score; pick = at; } });
+      if (pick < 0 || best < 8) break;   // (every box is one colour already)
+      const box = boxes[pick], spread = spreadOf(box), channel = spread.indexOf(Math.max(...spread));
+      box.sort((a, b) => a[channel] - b[channel]);
+      boxes.splice(pick, 1, box.slice(0, box.length >> 1), box.slice(box.length >> 1));
+    }
+    let colours = boxes.map(box => ({ rgb: [0, 1, 2].map(channel => box.reduce((sum, point) => sum + point[channel], 0) / box.length), weight: box.length }));
+    const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    colours.sort((a, b) => b.weight - a.weight);
+    const joined = [];
+    colours.forEach(colour => {
+      const near = joined.find(other => distance(other.rgb, colour.rgb) < 48);
+      if (!near) { joined.push(colour); return; }
+      const total = near.weight + colour.weight;
+      near.rgb = near.rgb.map((value, channel) => (value * near.weight + colour.rgb[channel] * colour.weight) / total);
+      near.weight = total;
+    });
+    colours = joined.sort((a, b) => b.weight - a.weight);
+    return colours.slice(0, Math.max(1, count || 4)).map(colour => ({ hex: rgbToHex(colour.rgb), share: Math.round(colour.weight / points.length * 1000) / 1000 }));
+  }
+
+  /** The brand in a logo's colours ([{ hex, share }]): { accent, others, ink, paper }. The accent is the most colourful colour that
+      covers a fair part (else the darkest); others are the other colourful ones; ink a very dark colour of it, paper a very light one. */
+  function brandOfColours(colours) {
+    const list = (colours || []).filter(colour => isHexColor(colour.hex));
+    if (!list.length) return { accent: '#3b6fd8', others: [], ink: '', paper: '' };
+    const chroma = hex => { const [, saturation, value] = hexToHsv(hex); return saturation * value; };
+    const colourful = list.filter(colour => chroma(colour.hex) >= .18).sort((a, b) => chroma(b.hex) * Math.sqrt(b.share) - chroma(a.hex) * Math.sqrt(a.share));
+    const byValue = list.slice().sort((a, b) => hexToHsv(a.hex)[2] - hexToHsv(b.hex)[2]);
+    const darkest = byValue[0].hex, lightest = byValue[byValue.length - 1].hex;
+    return { accent: colourful.length ? colourful[0].hex : darkest, others: colourful.slice(1).map(colour => colour.hex),
+      ink: hexToHsv(darkest)[2] <= .3 && darkest !== (colourful[0] || {}).hex ? darkest : '', paper: hexToHsv(lightest)[2] >= .93 && hexToHsv(lightest)[1] <= .12 ? lightest : '' };
+  }
+
+  /** Three themes from a brand ({ accent, others: [hex], ink, paper, night }: ink a dark text colour, paper a light page, night a dark page; all optional but accent):
+      { light, dark, bold }, each the ten colours and --color-accent-text, every pair readable (readableFixes). */
+  function brandThemes(brand) {
+    const accent = isHexColor(brand.accent) ? brand.accent.toLowerCase() : '#3b6fd8', others = (brand.others || []).filter(isHexColor);
+    const steps = HARMONIES[2][1];   // (triadic: the colours the brand does not give)
+    /** The theme with the brand's other colours in the teal, rose and violet places; every colour readable on the page and the cards with a margin. */
+    const finish = colors => {
+      const backs = [colors['--color-background'], colors['--color-surface']], dark = isDarkColor(colors['--color-background']);
+      ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { colors[token] = readableHex(others[at] ? others[at].toLowerCase() : colors[token], backs, 5); });
+      // (a margin over the rules, as the built-in themes have: numbers and labels sit on cards and on light tints of the accent too)
+      colors['--color-accent'] = readableHex(colors['--color-accent'], backs, dark ? 4.5 : 3.6);
+      colors['--color-text-muted'] = readableHex(colors['--color-text-muted'], backs, 5);
+      Object.assign(colors, readableFixes(colors));
+      colors['--color-accent-text'] = readableHex(colors['--color-accent'], [colors['--color-background'], colors['--color-surface']], 4.5);
+      return colors;
+    };
+    const light = paletteFrom(accent, steps, false);
+    if (isHexColor(brand.paper) && !isDarkColor(brand.paper) && hexToHsv(brand.paper)[2] < .985) light['--color-background'] = brand.paper.toLowerCase();   // (a pure white page stays the soft tint: the white cards stand out on it)
+    if (isHexColor(brand.ink) && isDarkColor(brand.ink)) light['--color-text'] = readableHex(brand.ink.toLowerCase(), [light['--color-background'], light['--color-surface']], 7);
+    light['--color-accent'] = readableHex(accent, [light['--color-background']], 3);
+    const dark = paletteFrom(accent, steps, true);
+    const night = [brand.night, brand.ink].find(hex => isHexColor(hex) && hexToHsv(hex)[2] <= .25);
+    if (night) {   // (the brand's own deep colour as the page)
+      const [hue, saturation, value] = hexToHsv(night);
+      Object.assign(dark, { '--color-background': night.toLowerCase(), '--color-surface': hsvToHex(hue, saturation * .9, Math.min(1, value + .07)), '--color-line': hsvToHex(hue, saturation * .7, Math.min(1, value + .2)), '--color-presenter-background': hsvToHex(hue, saturation, value * .6) });
+      dark['--color-text'] = readableOn([dark['--color-background'], dark['--color-surface']], 7, hue, .06, .96);
+      dark['--color-text-muted'] = readableOn([dark['--color-background'], dark['--color-surface']], 4.5, hue, .2, .72);
+    }
+    dark['--color-accent'] = readableOn([dark['--color-background']], 3, ...hexToHsv(accent));
+    // bold: the brand colour is the page, deep enough for light text at 11.5:1 (tints and mock screens on it stay readable); a second brand colour (or the opposite hue) is the accent
+    const [hue, saturation] = hexToHsv(accent);
+    const page = readableOn(['#ffffff'], 11.5, hue, Math.min(Math.max(saturation, .35), .9), hexToHsv(accent)[2]);
+    const [, pageSaturation, pageValue] = hexToHsv(page);
+    const backs = () => [bold['--color-background'], bold['--color-surface']];
+    const bold = { '--color-background': page, '--color-surface': hsvToHex(hue, pageSaturation * .92, Math.min(1, pageValue + .04)), '--color-line': hsvToHex(hue, pageSaturation * .75, Math.min(1, pageValue + .2)),
+      '--color-presenter-background': hsvToHex(hue, pageSaturation, pageValue * .55) };
+    bold['--color-text'] = readableOn(backs(), 7, hue, .04, 1);
+    bold['--color-text-muted'] = readableOn(backs(), 6, hue, .18, .88);
+    const second = others.find(hex => Math.abs(((hexToHsv(hex)[0] - hue + 540) % 360) - 180) > 30);
+    bold['--color-accent'] = second ? readableOn([page], 3, ...hexToHsv(second)) : readableOn([page], 3, (hue + 180) % 360, .7, 1);
+    ['--color-teal', '--color-rose', '--color-violet'].forEach((token, at) => { bold[token] = readableOn(backs(), 4.5, (hue + steps[at] + 360) % 360, .45, .95); });
+    return { light: finish(light), dark: finish(dark), bold: finish(bold) };
+  }
+
+  /** The colours and fonts of an Office theme (the text of theme1.xml): { name, colors: { dk1, lt1, dk2, lt2, accent1 … accent6 } as #rrggbb, major, minor } (fonts '' when none). */
+  function officeThemeOf(xml) {
+    const text = String(xml || ''), colors = {};
+    const scheme = (/<(?:\w+:)?clrScheme\b[^>]*>([\s\S]*?)<\/(?:\w+:)?clrScheme>/.exec(text) || [])[1] || '';
+    ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].forEach(slot => {
+      const body = (new RegExp('<(?:\\w+:)?' + slot + '>([\\s\\S]*?)</(?:\\w+:)?' + slot + '>').exec(scheme) || [])[1] || '';
+      const srgb = /<(?:\w+:)?srgbClr\b[^>]*\bval="([0-9a-f]{6})"/i.exec(body), last = /<(?:\w+:)?sysClr\b[^>]*\blastClr="([0-9a-f]{6})"/i.exec(body), system = /<(?:\w+:)?sysClr\b[^>]*\bval="(\w+)"/i.exec(body);
+      const hex = srgb ? srgb[1] : last ? last[1] : system ? ({ windowText: '000000', window: 'ffffff' })[system[1]] : '';
+      if (hex) colors[slot] = '#' + hex.toLowerCase();
+    });
+    const font = kind => { const block = (new RegExp('<(?:\\w+:)?' + kind + 'Font>([\\s\\S]*?)</(?:\\w+:)?' + kind + 'Font>').exec(text) || [])[1] || ''; return ((/<(?:\w+:)?latin\b[^>]*\btypeface="([^"]*)"/.exec(block) || [])[1] || '').trim(); };
+    const name = ((/<(?:\w+:)?clrScheme\b[^>]*\bname="([^"]*)"/.exec(text) || [])[1] || (/<(?:\w+:)?theme\b[^>]*\bname="([^"]*)"/.exec(text) || [])[1] || '').trim();
+    return { name, colors, major: font('major'), minor: font('minor') };
+  }
+
+  /** The brand of an Office theme (officeThemeOf): accent1 leads, accent2 to accent4 follow; dk1 is the ink, lt1 the paper, dk2 (when dark) the night page. */
+  function brandOfOffice(theme) {
+    const colors = theme.colors || {}, accents = ['accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].map(slot => colors[slot]).filter(isHexColor);
+    return { accent: accents[0] || colors.dk2 || '#3b6fd8', others: accents.slice(1, 4), ink: colors.dk1 || '', paper: colors.lt1 || '', night: colors.dk2 && isDarkColor(colors.dk2) ? colors.dk2 : '' };
+  }
+
+  /** The built-in font closest to a font name: [font, generic family] (a serif, a monospace, a narrow, a geometric or a plain sans font). */
+  function brandFontFallback(name) {
+    const font = String(name || '');
+    if (/mono|courier|consolas|code|menlo/i.test(font)) return ['JetBrains Mono', 'ui-monospace, Consolas, monospace'];
+    if (/(^|\s)(serif)$|times|georgia|garamond|cambria|constantia|palatino|book antiqua|baskerville|didot|bodoni|caslon|minion|merriweather|playfair|lora|slab|fraunces|newsreader|literata|rockwell|sitka|charter|century schoolbook/i.test(font) && !/sans/i.test(font)) return ['Newsreader', 'Georgia, "Times New Roman", serif'];
+    if (/condensed|narrow|compressed|impact|bahnschrift|oswald|bebas|league gothic|din\b/i.test(font)) return ['Archivo', '"Segoe UI", system-ui, sans-serif'];
+    if (/futura|century gothic|avenir|montserrat|poppins|gotham|proxima|circular|nunito|questrial|tw cen/i.test(font)) return ['Epilogue', '"Segoe UI", system-ui, sans-serif'];
+    return ['Instrument Sans', '"Segoe UI", system-ui, sans-serif'];
+  }
+  /** A theme's font list for an Office font: { stack, fallback } — the font itself first when `usable` (built in or on this computer) and its name is plain, then the closest built-in font;
+      fallback is that built-in font's name when the font itself is left out ('' when it is used). */
+  function brandFontStack(name, usable) {
+    const [builtIn, generic] = brandFontFallback(name), plain = /^[\w .-]{1,60}$/.test(String(name || '')) && !/^\+/.test(name);
+    const own = plain && usable && name.toLowerCase() !== builtIn.toLowerCase();
+    return { stack: (own ? '"' + name + '", ' : '') + '"' + builtIn + '", ' + generic, fallback: own || !plain || name.toLowerCase() === builtIn.toLowerCase() ? '' : builtIn };
+  }
+
+  /* ---- A small zip reader: the list of files, and one file's text (stored, or deflated through the browser's DecompressionStream) ---- */
+  /** The files of a zip (bytes: a Uint8Array): [{ name, method, offset, compressedSize, size }] from its central directory; [] when it is not a zip. */
+  function zipEntriesOf(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let end = -1;
+    for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65557); at--) if (view.getUint32(at, true) === 0x06054b50) { end = at; break; }
+    if (end < 0) return [];
+    const count = view.getUint16(end + 10, true), entries = [], decoder = new TextDecoder();
+    let at = view.getUint32(end + 16, true);
+    for (let n = 0; n < count && at + 46 <= bytes.length && view.getUint32(at, true) === 0x02014b50; n++) {
+      const nameLength = view.getUint16(at + 28, true), extra = view.getUint16(at + 30, true), comment = view.getUint16(at + 32, true);
+      entries.push({ name: decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength)), method: view.getUint16(at + 10, true), compressedSize: view.getUint32(at + 20, true), size: view.getUint32(at + 24, true), offset: view.getUint32(at + 42, true) });
+      at += 46 + nameLength + extra + comment;
+    }
+    return entries;
+  }
+  /** The stored bytes of one zip entry (still deflated when its method is 8), read past its local header. */
+  function zipEntryBytes(bytes, entry) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== 0x04034b50) return null;
+    const start = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
+    return bytes.subarray(start, start + entry.compressedSize);
+  }
+  /** The text of the zip entry named `name` (bytes: a Uint8Array), or null when there is none or it cannot be read. */
+  function zipEntryText(bytes, name) {
+    const entry = zipEntriesOf(bytes).find(item => item.name === name), raw = entry && zipEntryBytes(bytes, entry);
+    if (!raw) return Promise.resolve(null);
+    if (entry.method === 0) return Promise.resolve(new TextDecoder().decode(raw));
+    if (entry.method !== 8 || typeof DecompressionStream !== 'function') return Promise.resolve(null);
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().catch(() => null);
+  }
+  /** The theme part of a PowerPoint file or Office theme (its zip entries' names): the slide master's first theme, else any theme1.xml, else any theme. */
+  function officeThemePath(names) {
+    return ['ppt/theme/theme1.xml', 'theme/theme/theme1.xml'].find(name => names.includes(name)) || names.find(name => /(^|\/)theme\/theme1\.xml$/.test(name)) || names.find(name => /(^|\/)theme\/theme\d+\.xml$/.test(name)) || '';
+  }
+  /** The three themes a brand gives, in the order shown: [kind, interface text of its name]. */
+  const BRAND_KINDS = [['light', 'brand.kindLight'], ['dark', 'brand.kindDark'], ['bold', 'brand.kindBold']];
+  /** Your name for title slides (Make it mine): kept in this browser for every presentation, never in a file. */
+  const YOUR_NAME_KEY = 'presentation-editor.yourName';
+
+  const brandKit = {
+    box: null,      // the window's content while it is open
+    found: null,    // what the dropped file gave: { name, themes: { light, dark, bold }, picked, logo: { dataUrl, fileName } | null, notes: [] }
+    mine: false,    // Make it mine (a logo, your name) rather than a theme only
+
+    /** Opens the window; `mine`: Make it mine; `file`: a file already dropped (on the start screen). */
+    open(mine, file) {
+      editorCanvas.finishTyping();
+      this.mine = !!mine;
+      this.found = null;
+      const dialog = editor.openDialog(ui(mine ? 'brand.mineTitle' : 'brand.title'), { icon: mine ? 'star' : 'palette' });
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.innerHTML = '<div class="brand-kit"><p class="editor-note is-tip"></p><button type="button" class="brand-drop">' + uiIcon('upload') + '<b></b><small></small></button>' +
+        (mine ? '<label class="editor-field brand-name-field"><span></span><input class="brand-name" autocomplete="name" maxlength="80"></label>' : '') +
+        '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-variants" role="radiogroup" hidden></div>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary brand-apply" disabled></button></div></div>';
+      const box = this.box = grid.querySelector('.brand-kit'), drop = box.querySelector('.brand-drop');
+      box.querySelector('.is-tip').textContent = ui(mine ? 'brand.mineIntro' : 'brand.intro');
+      drop.querySelector('b').textContent = ui(mine ? 'brand.dropLogo' : 'brand.dropAny');
+      drop.querySelector('small').textContent = ui(mine ? 'brand.dropLogoHint' : 'brand.dropAnyHint');
+      box.querySelector('.brand-variants').setAttribute('aria-label', ui('brand.variants'));
+      box.querySelector('.brand-apply').textContent = ui(mine ? 'brand.mineApply' : 'brand.apply');
+      if (mine) {
+        const name = box.querySelector('.brand-name');
+        box.querySelector('.brand-name-field > span').textContent = ui('brand.yourName');
+        name.value = storage.read(YOUR_NAME_KEY) || '';
+        name.placeholder = ui('brand.yourNamePlaceholder');
+      }
+      const accept = mine ? 'image/*' : 'image/*,.potx,.pptx,.thmx';
+      drop.addEventListener('click', () => editorCanvas.pickFile(accept, chosen => this.read(chosen)));
+      ['dragenter', 'dragover'].forEach(type => box.addEventListener(type, event => { if (!Array.from(event.dataTransfer.types || []).includes('Files')) return; event.preventDefault(); event.stopPropagation(); drop.classList.add('is-over'); }));
+      box.addEventListener('dragleave', event => { if (!box.contains(event.relatedTarget)) drop.classList.remove('is-over'); });
+      box.addEventListener('drop', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        drop.classList.remove('is-over');
+        const dropped = event.dataTransfer.files && event.dataTransfer.files[0];
+        if (dropped) this.read(dropped);
+      });
+      box.querySelector('.brand-variants').addEventListener('click', event => { const tile = event.target.closest('.brand-variant'); if (tile) this.pick(tile.dataset.kind); });
+      box.querySelector('.brand-variants').addEventListener('keydown', event => {   // ← → choose the next theme (a radio group)
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step || !this.found) return;
+        event.preventDefault();
+        const kinds = BRAND_KINDS.map(([kind]) => kind), next = kinds[(kinds.indexOf(this.found.picked) + step + kinds.length) % kinds.length];
+        this.pick(next);
+        box.querySelector('.brand-variant[data-kind="' + next + '"]').focus();
+      });
+      box.querySelector('.brand-apply').addEventListener('click', () => runSafely('brand kit', () => (this.mine ? this.makeItMine() : this.useTheme())));
+      if (file) this.read(file);
+    },
+    /** True while the window is open. */
+    isOpen() { return !!this.box && this.box.isConnected; },
+    /** Says `text` under the drop place. */
+    say(text) { if (this.isOpen()) this.box.querySelector('.brand-status').textContent = text; },
+
+    /** Reads a dropped or chosen file: a picture (a logo) or a PowerPoint file or Office theme. */
+    read(file) {
+      const office = /\.(potx|pptx|thmx)$/i.test(file.name || '');
+      if (this.mine && office) { this.say(ui('brand.mineNeedsLogo')); return; }
+      if (!office && !editorCanvas.isPictureFile(file)) { this.say(ui('brand.unknownFile', { file: file.name })); return; }
+      this.say(ui('brand.reading', { file: file.name }));
+      (office ? this.fromOffice(file) : this.fromPicture(file)).then(found => {
+        if (!found || !this.isOpen()) return;
+        found.picked = found.picked || 'light';
+        this.found = found;
+        this.say(found.summary + (found.notes.length ? ' ' + found.notes.join(' ') : ''));
+        this.drawVariants();
+      }).catch(() => this.say(ui('brand.unreadable', { file: file.name })));
+    },
+    /** A logo: its main colours (a copy at most 96 pixels wide, median cut) and three themes from them; the logo is kept for Make it mine. */
+    fromPicture(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const picture = new Image();
+          picture.onload = () => {
+            const width = picture.naturalWidth || 200, height = picture.naturalHeight || 200, scale = Math.min(1, 96 / Math.max(width, height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+            const colours = brandColours(context.getImageData(0, 0, canvas.width, canvas.height).data, 4);
+            if (!colours.length) { this.say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
+            const brand = brandOfColours(colours), themes = brandThemes(brand);
+            // a logo on a dark page (mostly a dark colour), or made for one (light colours on nothing): the dark theme first
+            const picked = (hexToHsv(colours[0].hex)[2] <= .35 && colours[0].share >= .4) || (!brand.paper && colours.every(colour => !isDarkColor(colour.hex))) ? 'dark' : 'light';
+            resolve({ name: editorCanvas.logoNameOf(file.name) || ui('brand.defaultName'), themes, picked, logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
+              summary: ui('brand.foundColours', { file: file.name, count: colours.length }) });
+          };
+          picture.onerror = () => { this.say(ui('editor.pictureCannotShow')); resolve(null); };
+          picture.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    },
+    /** A PowerPoint file or Office theme: the colour scheme and fonts of its theme, as three themes; a font that is neither built in nor on this computer gets the closest built-in one (said in the notes). */
+    fromOffice(file) {
+      return file.arrayBuffer().then(buffer => {
+        const bytes = new Uint8Array(buffer), path = officeThemePath(zipEntriesOf(bytes).map(entry => entry.name));
+        if (!path) { this.say(ui('brand.noTheme', { file: file.name })); return null; }
+        return zipEntryText(bytes, path).then(xml => {
+          const theme = xml && officeThemeOf(xml);
+          if (!theme || !Object.keys(theme.colors).length) { this.say(ui('brand.noTheme', { file: file.name })); return null; }
+          const themes = brandThemes(brandOfOffice(theme)), notes = [], look = {};
+          [['major', ['--font-display', '--font-numbers']], ['minor', ['--font-body']]].forEach(([kind, tokens]) => {
+            const font = theme[kind];
+            if (!font) return;
+            const { stack, fallback } = brandFontStack(font, this.fontUsable(font));
+            tokens.forEach(token => { look[token] = stack; });
+            if (fallback && !notes.some(note => note.includes(font))) notes.push(ui('brand.fontFallback', { font, fallback }));
+          });
+          Object.keys(themes).forEach(kind => Object.assign(themes[kind], look));
+          const fileName = String(file.name || '').replace(/\.(potx|pptx|thmx)$/i, '');
+          return { name: theme.name && !/^office( theme)?$/i.test(theme.name) ? theme.name : fileName || ui('brand.defaultName'), themes, picked: 'light', logo: null, notes,
+            summary: ui('brand.foundTheme', { file: file.name, count: Object.keys(theme.colors).length, fonts: [theme.major, theme.minor].filter(Boolean).filter((font, at, all) => all.indexOf(font) === at).join(', ') || ui('brand.noFonts') }) };
+        });
+      });
+    },
+    /** True when the font is one of this file's own fonts or is on this computer (it draws wider or narrower than both stand-ins). */
+    fontUsable(name) {
+      const wanted = String(name).toLowerCase();
+      if (Array.from(document.fonts || []).some(face => face.family.replace(/["']/g, '').toLowerCase() === wanted)) return true;
+      if (!/^[\w .-]{1,60}$/.test(name)) return false;
+      const context = document.createElement('canvas').getContext('2d'), sample = 'mmmmmmmmmmlli WW 0123 Ag';
+      return ['monospace', 'serif'].some(generic => {
+        context.font = '72px ' + generic;
+        const plain = context.measureText(sample).width;
+        context.font = '72px "' + name + '", ' + generic;
+        return Math.abs(context.measureText(sample).width - plain) > .5;
+      });
+    },
+    /** The name a theme of this brand gets: "Acme light"; never a built-in theme's name. */
+    themeName(kind) {
+      let name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind), ui('brand.defaultName'));
+      for (let n = 2; themeLibrary.isBuiltIn(name); n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
+      return name;
+    },
+    /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */
+    drawVariants() {
+      const row = this.box.querySelector('.brand-variants'), scene = editor.modelScenes()[0], assets = editor.modelAssets();
+      row.hidden = false;
+      row.innerHTML = BRAND_KINDS.map(([kind, label], n) => '<button type="button" class="brand-variant" role="radio" data-kind="' + kind + '" style="--n:' + n + '"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' +
+        (this.found.logo ? '<img class="brand-variant-logo" alt="">' : '') + '</div><b>' + escapeHtml(ui(label)) + '</b><small>' + escapeHtml(this.themeName(kind)) + '</small></button>').join('');
+      row.querySelectorAll('.brand-variant').forEach(tile => {
+        const colors = this.found.themes[tile.dataset.kind], thumb = tile.querySelector('.editor-thumb');
+        Object.entries(Object.assign({}, colors, inkOnFills(colors))).forEach(([token, value]) => thumb.style.setProperty(token, value));
+        // (the editor draws its slides from --deck-* and --font-theme-*: css/13 editor-core; the tile's own theme goes there too)
+        Object.keys(colors).forEach(token => { const deckToken = token.replace(/^--color-/, '--deck-').replace(/^--font-(display|body|mono)$/, '--font-theme-$1'); if (deckToken !== token) thumb.style.setProperty(deckToken, colors[token]); });
+        if (scene) runSafely('brand preview', () => tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets)));
+        const logo = tile.querySelector('.brand-variant-logo');
+        if (logo) logo.src = this.found.logo.dataUrl;
+      });
+      scaleThumbnails(row);
+      this.pick(this.found.picked);
+      const apply = this.box.querySelector('.brand-apply');
+      apply.disabled = false;
+    },
+    /** Marks theme `kind` as the chosen one. */
+    pick(kind) {
+      if (!this.found) return;
+      this.found.picked = kind;
+      this.box.querySelectorAll('.brand-variant').forEach(tile => { const on = tile.dataset.kind === kind; tile.setAttribute('aria-checked', String(on)); tile.tabIndex = on ? 0 : -1; tile.classList.toggle('is-current', on); });
+    },
+    /** The chosen theme kept (in this browser now, in the file's THEMES block at the next save) and used: one undo step. */
+    useTheme() {
+      if (!this.found) return;
+      const name = this.themeName(this.found.picked), colors = this.found.themes[this.found.picked];
+      editor.closeDialog();
+      glide(() => {
+        editor.nextLabel = ui('brand.historyTheme', { name });
+        editor.nextThemeChange = true;
+        try { editor.record(); } finally { editor.nextLabel = null; editor.nextThemeChange = false; }
+        themeLibrary.save(name, colors);
+        colorSettings.useTheme(name);
+      }).then(() => {
+        editor.changed();
+        editor.renderPanel();
+        showToast(ui('brand.themeUsed', { name }) + (this.found.notes.length ? ' ' + this.found.notes.join(' ') : ''));
+      });
+    },
+    /** Make it mine: the logo's theme, the logo in the corner of every slide and your name with today's date on the title slide, all one undo step; then the reveal. */
+    makeItMine() {
+      if (!this.found || !this.found.logo) return;
+      const input = this.box.querySelector('.brand-name'), person = input ? input.value.trim().slice(0, 80) : '';
+      if (person) storage.write(YOUR_NAME_KEY, person);   // (asked once: the next time the field is filled in)
+      const found = this.found, name = this.themeName(found.picked), colors = found.themes[found.picked];
+      editor.closeDialog();
+      editor.whenModelFree().then(free => {
+        if (!free) { showToast(ui('brand.mineLater')); return; }
+        const scene = editor.modelScenes()[0];
+        glide(() => {
+          editor.nextLabel = ui('brand.historyMine');
+          editor.nextThemeChange = true;
+          try {
+            editor.edit(() => {
+              themeLibrary.save(name, colors);
+              colorSettings.useTheme(name);
+              this.putLogo(found.logo);
+              if (scene) this.putByline(scene, person);
+            }, { node: editor.modelStage().querySelector(':scope > .logo') });
+          } finally { editor.nextLabel = null; editor.nextThemeChange = false; }
+          if (scene && editor.selected !== scene) editor.select(scene);
+        }).then(() => this.reveal(name, person));
+      });
+    },
+    /** The picture becomes the deck's logo (the asset "logo…"), shown on every slide; the file's name gives its description. */
+    putLogo(logoFile) {
+      const assets = editor.modelAssets(), asset = addAsset(assets, logoFile.dataUrl, 'logo');
+      writeAssetsOf(editor.model, assets);
+      const logo = editor.modelStage().querySelector(':scope > .logo'), picture = logo && logo.querySelector('img');
+      if (!picture) return;
+      logo.removeAttribute('hidden');
+      logo.setAttribute('data-large', 'off');   // (in the corner on every slide, the title slide too: never over a big title)
+      picture.setAttribute('data-asset', asset);
+      picture.removeAttribute('src');
+      picture.setAttribute('alt', editorCanvas.logoNameOf(logoFile.fileName) || ui('brand.logoAlt'));
+    },
+    /** Your name and today's date (in the slides' language) on the title slide: its byline line, written again or added under the title. */
+    putByline(scene, person) {
+      const lang = editorLanguages.originalCode() || 'en';
+      let date = '';
+      try { date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { date = new Date().toISOString().slice(0, 10); }
+      const text = (person ? person + ' · ' : '') + date;
+      let line = scene.querySelector('.byline');
+      if (!line) {
+        const holder = scene.querySelector('.content') || scene;
+        const orders = Array.from(holder.querySelectorAll('[style*="--order"]')).map(node => parseFloat((/--order:\s*([\d.]+)/.exec(node.getAttribute('style')) || [])[1]) || 0);
+        line = editor.model.createElement('p');
+        line.className = 'byline reveal';
+        line.setAttribute('style', '--order:' + (orders.length ? Math.max(...orders) + 1 : 0));
+        holder.appendChild(line);
+      }
+      line.textContent = text;
+      editor.changed(scene);
+    },
+    /** The calm reveal: the canvas glows once (not with reduced motion) and a message says what changed. */
+    reveal(name, person) {
+      const canvas = editor.element && editor.element.querySelector('.editor-canvas');
+      if (canvas && !motion.reduced) {
+        canvas.classList.remove('is-brand-reveal');
+        void canvas.offsetWidth;   // (the animation starts again on a second Make it mine)
+        canvas.classList.add('is-brand-reveal');
+        canvas.addEventListener('animationend', () => canvas.classList.remove('is-brand-reveal'), { once: true });
+      }
+      showToast(ui(person ? 'brand.mineDone' : 'brand.mineDoneNoName', { name, person }), 'star');
     },
   };
   /* ===========================================================================
