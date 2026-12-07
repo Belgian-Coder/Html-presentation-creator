@@ -198,6 +198,16 @@
 .icon-chip svg { width: 22px; height: 22px; color: var(--icon-colour, var(--color-text)); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .icon-cell:is(:hover, :focus-visible) svg { transform: none; } }
 .editor-template-grid .icon-cell.is-online { position: relative; width: 84px; }
+/* Formula window (Insert > Formula, script section 19e): the LaTeX, buttons that add a piece, the live preview and what could not be read */
+.formula-box { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.formula-source { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-md); resize: vertical; }
+.formula-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor-template-grid .formula-examples button { display: inline-block; min-width: 40px; padding: 4px 10px; font-family: "Cambria Math", "STIX Two Math", math, serif; }
+.formula-preview { display: grid; place-items: center; min-height: 120px; padding: 16px; overflow: auto; border: 1px solid var(--color-line); border-radius: var(--r-sm); font-size: 40px; }
+.formula-preview math { font-family: "Cambria Math", "STIX Two Math", math, serif; }
+.formula-preview merror { color: var(--color-rose); border: 1px dashed currentColor; background: none; }
+.formula-errors { margin: 0; padding-left: 20px; color: var(--color-rose); font-size: var(--fs-sm); }
+.formula-errors:empty { display: none; }
 .icon-credit-mark { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: var(--fs-xs); color: var(--color-accent-text, var(--color-accent)); }
 .icon-online-message, .icon-online-info { margin: 0; min-height: 1.2em; }
 

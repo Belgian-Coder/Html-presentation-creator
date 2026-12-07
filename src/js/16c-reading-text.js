@@ -128,6 +128,7 @@
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
       const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
       if (made !== null) return made;
+      if (element.matches('.formula')) return '<p role="math" aria-label="' + escapeHtml(element.getAttribute('aria-label') || '') + '">' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is, its words for a screen reader)
       if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
       if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element);
       if (tag === 'FIGURE') return this.figureHtml(element);

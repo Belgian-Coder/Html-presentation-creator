@@ -205,7 +205,7 @@
       const template = document.createElement('template');
       template.innerHTML = html;
       const block = template.content.firstElementChild;
-      [block, ...block.querySelectorAll('*')].forEach(element => { if (!element.children.length && !element.closest('svg') && editorTools.isSampleText(element.textContent)) element.setAttribute('data-sample', ''); });   // (its place-holders: examples, also once in the slide language)
+      [block, ...block.querySelectorAll('*')].forEach(element => { if (!element.children.length && !element.closest('svg, math') && editorTools.isSampleText(element.textContent)) element.setAttribute('data-sample', ''); });   // (its place-holders: examples, also once in the slide language)
       editor.translateSamples(template.content, editorLanguages.originalCode());
       const isFree = block.classList.contains('is-free');   // --x / --y count from the slide itself
       const anchor = isFree ? null : this.insertAnchor();
@@ -229,8 +229,9 @@
         A new text box gets the keyboard, its text selected. */
     insertBlock(kind, at, words) {
       if (kind === 'icon-art' && !editorIcons.pending) { editorIcons.open('insert'); return; }   // the library window first (section 19b); it comes back here with its pick
+      if (kind === 'formula' && !editorFormula.pending) { editorFormula.open(null); return; }   // the Formula window first (section 19e); it comes back here with the formula
       if (kind === 'image' && this.selected && this.selected.matches('.image-placeholder')) { this.fillPlaceholder(this.selected); return; }   // (a placeholder selected: the picture goes there)
-      const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art';   // placed freely: on the slide itself
+      const free = FREE_TEXTS.includes(kind) || hasOwn(SHAPES, kind) || kind === 'icon-art' || kind === 'formula';   // placed freely: on the slide itself
       if (!free && editorLayers.refusesInto(this.insertAnchor(), false)) return;
       const place = () => this.newBlock(kind, at);
       if (kind === 'video' || kind === 'sound') {
