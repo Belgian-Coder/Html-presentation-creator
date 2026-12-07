@@ -589,8 +589,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* speaker notes: <aside class="speaker-notes"> inside a slide; only the presenter view and the handout show them */
 .scene .speaker-notes { display: none; }
 
-/* small car drawing: <svg> with an amber fill (slides 3 and 15) */
-.road-car svg *, .exit-car svg * { fill: var(--color-accent); }
+/* small car drawing: <svg> with an amber fill (the closing "next steps" slide) */
+.exit-car svg * { fill: var(--color-accent); }
 
 /* ---- Building blocks of the newer templates (break timer, QR code, video, chart, agenda) ---- */
 /* break timer: "Back at 14:30" and a large countdown */
@@ -3370,27 +3370,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    The cards pop in, their drawings draw themselves, and 2 s after the last
    card lands the "Chosen" stamp hits the chosen one (the others dim).
    --------------------------------------------------------------------------- */
-.car-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.car-card { position: relative; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 40px 34px 36px; display: grid; gap: 10px; align-content: start; }
-.car-card .car-name { font-family: var(--font-display); font-size: 3.2rem; font-weight: 800; }
-.car-card .car-description { color: var(--color-text-muted); font-size: 2rem; }
-.car-card svg { width: 100%; height: 130px; margin-bottom: 10px; }
-.car-card svg * { fill: none; stroke: var(--color-text-muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.scene.is-visible .car-card { animation: pop-in var(--duration-medium) var(--ease-pop) both; animation-delay: calc(var(--order) * 220ms + 300ms); }
-.car-card svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.scene.is-visible .car-card svg * { animation: draw-stroke .9s var(--ease-in-out) both; animation-delay: calc(var(--order) * 220ms + 450ms); }
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
 .scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
 @keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
-.scene.is-visible .car-card.chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), choose-card .5s ease both 3.2s; }
 @keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
-.scene.is-visible .car-card.chosen svg * { animation: draw-stroke .9s var(--ease-in-out) both calc(var(--order) * 220ms + 450ms), choose-stroke .5s ease both 3.2s; }
 @keyframes choose-stroke { to { stroke: var(--color-accent); } }
-.scene.is-visible .car-card.not-chosen { animation: pop-in var(--duration-medium) var(--ease-pop) both calc(var(--order) * 220ms + 300ms), dim-card .6s ease both 3.2s; }
 @keyframes dim-card { to { opacity: .75; } }
 /* end state (entered with Back): everything at once, the row rises in as a whole */
-.scene.is-finished .chosen-stamp, .scene.is-finished .car-card, .scene.is-finished .car-card svg * { animation-delay: 0s !important; animation-duration: 1ms !important; }
-.scene.is-returning .car-options { animation: rise-in .7s var(--ease-out) both .45s; }
+.scene.is-finished .chosen-stamp { animation-delay: 0s !important; animation-duration: 1ms !important; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 07-road · the road: planned date and actual date
@@ -3400,25 +3387,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    --------------------------------------------------------------------------- */
 .road h2 { display: grid; gap: 10px; }
 .road h2 > span { justify-self: start; }
-.road-chart { position: relative; height: 230px; }
-.road-track { position: absolute; left: 0; right: 0; top: 128px; height: 6px; border-radius: 3px; background: var(--color-line); }
-.road-progress { position: absolute; left: 27.3%; top: 128px; height: 6px; width: 28.2%; border-radius: 3px; background: var(--color-accent); }
-.month-label { position: absolute; top: 148px; translate: -50% 0; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .milestone { position: absolute; top: 0; translate: -50% 0; display: grid; justify-items: center; gap: 4px; text-align: center; }
-.milestone.milestone-first { translate: none; justify-items: start; text-align: left; }
 .milestone b { font-family: var(--font-display); font-size: 1.6rem; }
 .milestone small { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .08em; }
 .milestone i { width: 2px; height: 40px; background: var(--color-text-muted); }
-.milestone.milestone-goal b { color: var(--color-accent); }
-.milestone.milestone-goal i { background: var(--color-accent); }
-.milestone.old-deadline i { background: none; border-left: 2px dashed var(--color-rose); }
-.milestone.old-deadline b { color: var(--color-text); text-decoration-line: underline; text-decoration-style: dashed; text-decoration-color: var(--color-rose); text-decoration-thickness: 2px; text-underline-offset: .2em; }   /* (the label stays plain and readable; the dashed line and the dashed marker say it is the old plan) */
-.road-car { position: absolute; top: 102px; left: 55.5%; width: 64px; translate: -50% 0; }
-.road-saved { position: absolute; left: 55.5%; width: 26%; top: 120px; height: 22px; border-radius: 4px;
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-accent) 55%, transparent) 0 8px, color-mix(in srgb, var(--color-accent) 18%, transparent) 8px 16px); }
-.road-result { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: baseline; }
-.road-result b { font-family: var(--font-display); font-weight: 800; font-size: 3.2rem; }
-.road-result span { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-accent); }
 
 /* ---------------------------------------------------------------------------
    SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
@@ -3431,45 +3403,19 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 12-spectrum · a scale of options
-   Four option cards: each click adds the next one and dims the others; the last click shows the choice.
-   --------------------------------------------------------------------------- */
-.spectrum-ends { display: flex; align-items: center; gap: 24px; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
-.spectrum-ends::before { content: ""; order: 1; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--color-line), var(--color-accent)); }   /* (a thin line from one end to the other) */
-.spectrum-ends > :last-child { order: 2; }
-/* the option chosen (.spectrum-chosen) is marked on the last click: an accent edge and tint laid over its card (.spectrum-pick, a click item) */
-.spectrum-chosen { position: relative; }
-.spectrum-pick { position: absolute; inset: -1px; border: 3px solid var(--color-accent); border-radius: inherit; background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
-.scene.has-focus .spectrum-pick.is-focus-now.is-focus-now { outline: none; box-shadow: none; }   /* (it is its own mark: no second ring around it; the other options dim) */
-.mode-description { margin-top: 36px; min-height: 3.6em; font-family: var(--font-display); font-weight: 700; font-size: 2.8rem; line-height: 1.2; text-wrap: balance; }
-
-/* ---------------------------------------------------------------------------
    SLIDE 15-swimlanes · swimlanes: who does what
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
    the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
    are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
    --------------------------------------------------------------------------- */
-.swimlanes { margin-inline: 0 -80px; position: relative; display: grid; grid-template-columns: 160px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
-.lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
-.lane-developer { --lane-color: var(--color-violet); grid-row: 2; }
-.lane-harness { --lane-color: var(--color-teal); grid-row: 3; }
 .lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
-.lane-name { grid-column: 1; align-self: center; padding-left: 18px; font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .04em; text-transform: uppercase; color: var(--lane-color); z-index: 1; }
-.flow-step { z-index: 2; align-self: center; background: var(--color-surface); border: 2px solid var(--lane-color); border-radius: calc(14px * var(--radius-scale)); padding: 12px 4px; min-height: 100px; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.12; position: relative; }
-.flow-step .check-badge { position: absolute; top: -16px; right: -12px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--color-teal); color: var(--color-background); font-size: 1.4rem; font-weight: 800; }
-.flow-links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
-.flow-links path { fill: none; stroke: var(--color-text); stroke-opacity: .55; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.flow-links path.flow-loop { stroke: var(--color-teal); stroke-opacity: .9; stroke-dasharray: 6 8; }
-.flow-links path.flow-loop-head { stroke: var(--color-teal); stroke-opacity: .9; }
-.scene.is-visible .flow-links path { animation: fade-in .5s ease both; animation-delay: calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) - 150ms); }
 
 /* ---------------------------------------------------------------------------
    SLIDE 18-quality · checks and a dashboard card
    Six checks light up one by one; the dashboard card (.sonar) fills its ring
    and gets its "passed" stamp.
    --------------------------------------------------------------------------- */
-.quality-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .chips { display: grid; gap: 12px; }
 .chip { opacity: 0; display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-surface); font-weight: 600; font-size: 1.6rem; }
 .chip::before { content: "✓"; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; background: var(--color-line); color: var(--color-text-muted); }
@@ -3477,34 +3423,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .chip::before { animation: chip-tick .45s ease both; animation-delay: calc(var(--order) * 150ms + 750ms); }
 @keyframes chip-light-up { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); } }
 @keyframes chip-tick { to { background: var(--color-teal); color: var(--color-background); } }
-.sonar { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 26px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px 28px; }
-.sonar .sonar-header { grid-column: 1 / -1; display: grid; gap: 6px; }
-.sonar .sonar-header .sonar-title-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.sonar .sonar-header b { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; line-height: 1; }
-.sonar .sonar-header small { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
-.sonar .stat-value { font-family: var(--font-display); font-weight: 800; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.sonar .stat-label { color: var(--color-text-muted); font-size: 1.5rem; }
 .gate-badge { opacity: 0; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; background: color-mix(in srgb, var(--color-teal) 25%, transparent); color: var(--color-teal); padding: 6px 12px; border-radius: calc(6px * var(--radius-scale)); white-space: nowrap; }
 .scene.is-visible .gate-badge { animation: gate-stamp .5s var(--ease-pop) both 2s, gate-ring 1s ease-out 2.45s; }
 @keyframes gate-stamp { from { opacity: 0; transform: scale(1.9) rotate(-6deg); } to { opacity: 1; transform: none; } }
 @keyframes gate-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-teal) 70%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
-.coverage { display: flex; gap: 14px; align-items: center; }
-.coverage-ring { width: 64px; height: 64px; flex: none; transform: rotate(-90deg); }
-.coverage-ring circle { fill: none; stroke: var(--color-line); stroke-width: 6; }
-.coverage-ring .coverage-arc { stroke: var(--color-teal); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
-.scene.is-visible .coverage-ring .coverage-arc { animation: coverage-fill 1.4s var(--ease-out) both 1.12s; }
 @keyframes coverage-fill { to { stroke-dashoffset: 7.8; } }   /* 100 - 92.2 % coverage */
 
 /* ---------------------------------------------------------------------------
    SLIDE 30-principles · a statement and a list that wipes in
    The lines wipe in from the left.
    --------------------------------------------------------------------------- */
-.scene.is-visible .big-list.wipe-in li.reveal { animation: wipe-in .7s var(--ease-out) both; animation-delay: calc(var(--order) * 160ms + var(--scene-enter-delay)); }
 @keyframes wipe-in { from { clip-path: inset(-10% 100% -10% 0); opacity: .3; } to { clip-path: inset(-10% -2% -10% 0); opacity: 1; } }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 25-typing-title · a title that types itself (data-split typewriter), five cards
-   --------------------------------------------------------------------------- */
 
 /* ---------------------------------------------------------------------------
    SLIDE 10-four-cards · four cards in a frame
@@ -3542,55 +3471,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    window uses the full height */
 .scene.product .gallery { grid-template-columns: minmax(0, 1fr) 380px; align-items: center; min-height: 800px; }
 .scene.product .screenshot { height: auto; aspect-ratio: 1.6; }   /* (the cropped screenshots' own shape: they fill it) */
-.scene.product .gallery-side { gap: 14px; }
-.scene.product .gallery-side h2 { margin-bottom: 14px; }
 .scene.product .screenshot img { object-fit: cover; object-position: top; }   /* the screenshots fill the frame (their bottom rows cut) */
 .gallery { display: grid; grid-template-columns: minmax(0, 1fr) 450px; gap: 24px; align-items: stretch; }
 /* the browser window is drawn light, like the real application */
-.browser-window { border-radius: calc(14px * var(--radius-scale)); overflow: hidden; border: 1px solid #c9d3d4; background: #f3f5f5; box-shadow: 0 30px 60px -30px #000; }
-.browser-bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #e4e9ea; border-bottom: 1px solid #c9d3d4; }
-.browser-bar i { width: 12px; height: 12px; border-radius: 50%; background: #c3cccd; }
-.browser-bar i:first-child { background: #ef7d6d; } .browser-bar i:nth-child(2) { background: #f4b63f; } .browser-bar i:nth-child(3) { background: #45c1b6; }
-.browser-bar span { margin-left: 14px; flex: 1; max-width: 520px; height: 26px; border-radius: calc(13px * var(--radius-scale)); background: #fff; color: #51666a; font-family: var(--font-mono); font-size: 1rem; display: flex; align-items: center; padding: 0 14px; white-space: nowrap; overflow: hidden; }
 .screenshot { position: relative; overflow: hidden; background: #f3f5f5; height: 598px; }
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
-.gallery-side { display: grid; gap: 12px; align-content: start; }
-.screen-tabs { display: grid; gap: 12px; }
-.screen-tab { padding: 18px 20px; border-radius: calc(14px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); display: grid; gap: 4px; }
-.screen-tab b { font-family: var(--font-display); font-size: 1.6rem; }
-.screen-tab span { color: var(--color-text-muted); font-size: 1.5rem; line-height: 1.3; }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 26-result-and-screens · one big figure and two screenshots
-   A big "1 day" with a clock ring drawn around the "1", and two screenshots that show it in use.
-   --------------------------------------------------------------------------- */
-.reuse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: center; }
-.reuse-left { display: grid; gap: 22px; container-type: inline-size; }
-.reuse-tweak { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; color: var(--color-accent); }   /* "Tweak as you go" */
-.reuse-note { margin: 0; font-size: 2rem; line-height: 1.35; color: var(--color-text-muted); max-width: 22em; }
-/* the two screenshots: the second lies over the lower right corner of the first, slightly turned */
-.reuse-shots { position: relative; padding: 0 70px 80px 0; }   /* (80px: the slide still fits with a two-line heading in a wide theme font, e.g. Launch) */
-.reuse-shots .reuse-shot-side { position: absolute; right: 0; bottom: 0; width: 42%; rotate: 2.5deg; box-shadow: 0 22px 46px rgb(0 0 0 / .45); }
-.one-day-label { font-family: var(--font-display); font-weight: 700; font-size: 2.2rem; color: var(--color-text-muted); }
-.one-day { margin-top: 8px; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: min(12rem, 30cqi); line-height: .85; color: var(--color-accent); letter-spacing: calc(var(--title-tracking, -.02em) * .5); }
-.one-digit { position: relative; display: inline-block; margin: 0 .33em 0 .29em; }   /* (room for the ring on both sides) */
-.clock-ring { position: absolute; left: 50%; top: 50%; width: .82em; height: .82em; transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; pointer-events: none; }
-.clock-ring circle { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.scene.is-visible .clock-ring circle { animation: draw-stroke 1.2s var(--ease-in-out) both 1.1s; }
-.screenshot-figure { margin: 0; display: grid; gap: 10px; }
-.screenshot-figure figcaption { text-wrap: balance; }
-.screenshot-frame { border-radius: calc(14px * var(--radius-scale)); overflow: hidden; border: 1px solid var(--color-line); }
-.screenshot-frame img { display: block; width: 100%; }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 33-takeaways · six takeaways
-   Six cards in two rows of three, with larger text than the usual cards so they read from a
-   distance.
-   --------------------------------------------------------------------------- */
-.cards.takeaways { gap: 22px; }
-.takeaways .card { padding: 28px 30px; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; row-gap: 14px; align-items: center; }   /* the icon beside the title */
-.takeaways .card b { font-size: 2.4rem; min-height: 2.3em; display: flex; align-items: center; }   /* (room for two lines: the texts of a row start at the same height) */
-.takeaways .card span { grid-column: 1 / -1; font-size: 1.9rem; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 35-next · next steps and a car that leaves
@@ -3639,23 +3524,23 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :root[data-theme="High contrast"] .stat.key-figure { background-image: none; }
 :root:is([data-theme="High contrast"], [data-theme="Swiss"]) .glow { display: none; }   /* (a flat page: no coloured glow behind the slides; Swiss's red made it pink) */
 :root[data-theme="High contrast"] :is(.deck, .split-pane.is-host)::before { content: none; }   /* (and no faint grid: pure black behind the words) */
-.card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
+.card, .stat, .agenda-item, .compare-column, .process-steps li, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
 /* a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li, .car-card { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
+.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
 .stat.key-figure { background-image: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%), var(--card-sheen); }
 .agenda-item:is(:hover, :focus-visible) { box-shadow: 0 22px 40px -22px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .06); }
-.fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .screen-tab, .flow-step, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
+.fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
 /* a process step: the same corner as every card, its top bar a little softer so the numbers keep the one accent */
 .process-steps li { border-radius: calc(18px * var(--radius-scale)); border-top-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-line)); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before, .car-card:not(.chosen) { border-color: var(--card-edge); }
+.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before { border-color: var(--card-edge); }
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
 .fx-zoom-detail .zd-summary, .content > .subtitle:has(~ .cards.cols-5.draw-icons), .content > .cards.cols-5.draw-icons ~ .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
 .fx-zoom-detail .zd-picture { height: 420px; }
-h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
-.card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
+h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
+.card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 /* a long word (a Dutch or German compound) in a narrow box: hyphenated where the browser knows the language (base rule), else broken (anywhere: the box never grows for it);
    a box's heading (b) is not broken: it gets smaller until its longest word fits (--word-fit, js fitWordHead), and only below that it breaks (with a hyphen where it can) */
 .scene :is(.card, .agenda-item, .process-steps, .roadmap) :is(span, small), .scene .fx-waterfall li :is(b, span, small), .scene :is(.fx-kanban .fx-card, .fx-cycle .cy-center, .fx-mind-map .mm-bubble, .fx-timer .timer-label, .fx-equation li) { overflow-wrap: anywhere; }   /* (.scene: before the base rule for every text) */
@@ -3667,7 +3552,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
-.stat .stat-value, .sonar .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
+.stat .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
 .fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
 .fx-zoom-detail .zd-num, .fx-waterfall li span, .fx-line-draw li b, .fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll, .fx-notifications .fx-lock b { font-family: var(--font-numbers, var(--font-display)); }
 /* numbers: figures of one width wherever numbers sit under each other or change */
@@ -5016,7 +4901,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .still-slide .scene { opacity: 1; visibility: visible; transform: none; transition: none; }
 .still-slide *, .still-slide *::before, .still-slide *::after { animation: none !important; transition: none !important; }
 .still-slide svg *:not(.fx-donut-seg, .fx-gauge-zone, .fx-gauge-fill) { stroke-dashoffset: 0 !important; }   /* (the donut and the gauge place their pieces with their dash offset) */
-.still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
 /* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
 .still-slide .chip:not(.is-previewing), .still-slide .gate-badge:not(.is-previewing), .still-slide .missed .missed-word:not(.is-previewing), .still-slide .chosen-stamp:not(.is-previewing) { opacity: 1 !important; }
 .still-slide .chip { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }   /* (the end of chip-light-up and chip-tick: a lit check) */
@@ -8276,7 +8160,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5-minute version","slides":["title","three-in-one","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
@@ -8287,558 +8171,379 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <div class="spotlight" aria-hidden="true"></div><!-- spotlight (L key), drawn over the slides -->
 
   <!-- ==================== TEMPLATE SLIDE 01 · title ==================== -->
-  <section class="scene" data-name="title" data-title="Title" data-estimate="30">
+  <section class="scene" data-name="title" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="30" data-speaker="Host">
     <div class="content hero">
-      <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
-      <h1 class="template-title reveal" style="--order:1" data-split="word">Title of your talk</h1>
-      <div class="tagline reveal" style="--order:4">A promise in <span class="highlight">one line</span></div>
-      <p class="subtitle reveal" style="--order:6">Your name · your role</p>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
+      <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
+      <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s · Presentatorweergave · <span class='highlight'>Editor</span>" data-tr-fr="Diapositives · Mode présentateur · <span class='highlight'>Éditeur</span>">Slides · Presenter view · <span class="highlight">Editor</span></div>
+      <p class="subtitle reveal" style="--order:6" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
     </div>
-    <aside class="speaker-notes"><p>Welcome everyone. Say who you are and why this talk matters to them.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 02 · big-letters ==================== -->
-  <section class="scene" data-name="big-letters" data-title="Title in big letters" data-estimate="30">
-    <div class="content hero">
-      <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
-      <h1 aria-label="IDEA"><span style="--order:0">I</span><span style="--order:1">D</span><span style="--order:2">E</span><span style="--order:3">A</span></h1>
-      <div class="tagline reveal" style="--order:5">The one word <span class="missed"><span class="highlight missed-word">that matters</span></span></div>
-      <p class="subtitle reveal" style="--order:7">A short line about the talk.</p>
-    </div>
-    <aside class="speaker-notes"><p>The letters drop in one by one, then the highlighted words fade in with a soft glow. Use a short word of four or five letters.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 03 · agenda ==================== -->
-  <section class="scene" data-name="agenda" data-title="Agenda" data-estimate="30">
+  <!-- ==================== TEMPLATE SLIDE 02 · three-in-one ==================== -->
+  <section class="scene" data-name="three-in-one" data-title="Three tools in one" data-tr-nl="Drie in één" data-tr-fr="Trois en un" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Agenda · click a chapter</div>
-      <h2 class="reveal" style="--order:1">What this talk <span class="highlight">covers</span></h2>
-      <div class="agenda">
-        <button class="agenda-item reveal" style="--order:2" data-goto="chapter-1" data-until="quiz"><span class="agenda-number" data-morph="chapter-1">01</span><b>First chapter</b><small>what it covers</small></button>
-        <button class="agenda-item reveal" style="--order:3" data-goto="chapter-2" data-until="demo"><span class="agenda-number" data-morph="chapter-2">02</span><b>Second chapter</b><small>what it covers</small></button>
-        <button class="agenda-item reveal" style="--order:4" data-goto="chapter-3" data-until="takeaways"><span class="agenda-number" data-morph="chapter-3">03</span><b>Third chapter</b><small>what it covers</small></button>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>Click a chapter to jump to it; Next at its end brings you back here.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 04 · chapter-1 ==================== -->
-  <section class="scene" data-name="chapter-1" data-title="Chapter 1" data-estimate="15">
-    <div class="content">
-      <div class="section-number reveal" data-morph="chapter-1" style="--order:0">01</div>
-      <h2 class="reveal" style="--order:1" data-split="word">Name of the <span class="highlight">first chapter</span></h2>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">A chapter opener: say in one sentence what this part is about. Press → to start it.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 05 · big-number ==================== -->
-  <section class="scene" data-name="big-number" data-title="One big number" data-estimate="25">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">The one number to remember</div>
-      <div class="section-number reveal" style="--order:1"><span class="count-up" data-to="87" data-unit="%">87%</span></div>
-      <h2 class="reveal" style="--order:3">of what? Say it in <span class="highlight">one line</span></h2>
-      <p class="subtitle" data-reveal-step="1" data-reveal-effect="pop">Why it matters, on the next click.</p>
-    </div>
-    <aside class="speaker-notes"><p>Let the number land. Pause. Then click for why it matters.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 06 · three-options ==================== -->
-  <section class="scene" data-name="three-options" data-title="Three options" data-estimate="40">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">The choice</div>
-      <h2 class="reveal" style="--order:1">Three ways to do it</h2>
-      <div class="car-options">
-        <div class="car-card not-chosen" style="--order:0">
-          <svg viewBox="0 0 200 70" aria-hidden="true"><circle pathLength="1" cx="50" cy="48" r="18"/><circle pathLength="1" cx="150" cy="48" r="18"/><path pathLength="1" d="M50 48 L85 18 L125 18 L150 48 M85 18 L100 48 L125 18 M70 12 L95 12"/></svg>
-          <div class="car-name">Small</div><div class="car-description">The bare minimum</div>
-        </div>
-        <div class="car-card chosen" style="--order:1">
-          <span class="chosen-stamp">Chosen</span>
-          <svg viewBox="0 0 200 70" aria-hidden="true"><path pathLength="1" d="M18 46 L18 34 Q22 28 40 26 L62 12 L130 12 L156 26 Q182 28 184 36 L184 46 Z M66 26 L70 16 M128 26 L124 16"/><circle pathLength="1" cx="56" cy="50" r="12"/><circle pathLength="1" cx="146" cy="50" r="12"/></svg>
-          <div class="car-name">Medium</div><div class="car-description">Solid and complete</div>
-        </div>
-        <div class="car-card not-chosen" style="--order:2">
-          <svg viewBox="0 0 200 70" aria-hidden="true"><path pathLength="1" d="M8 46 L8 30 L30 26 L54 8 L140 8 L160 26 L192 30 L192 46 Z M84 8 L84 26 M54 26 L160 26"/><circle pathLength="1" cx="52" cy="50" r="13"/><circle pathLength="1" cx="150" cy="50" r="13"/><path pathLength="1" d="M186 30 L186 40"/></svg>
-          <div class="car-name">Large</div><div class="car-description">Everything, gold-plated</div>
-        </div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>The three options draw themselves; the stamp lands on the chosen one and the others dim.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 07 · timeline ==================== -->
-  <section class="scene" data-name="timeline" data-title="The road (plan and result)" data-estimate="50">
-    <div class="content road">
-      <div class="eyebrow reveal" style="--order:0">Year · the road</div>
-      <h2><span class="planned-date" data-reveal-step="2" data-reveal-effect="strike">Planned for later.</span><span class="highlight actual-date" data-reveal-step="2">Done sooner.</span></h2>
-      <div class="road-chart reveal" style="--order:2" role="img" aria-label="The road from kick-off to delivery">
-        <div class="road-track"></div><div class="road-progress" data-reveal-step="1" data-reveal-effect="wipe" style="transition-duration: 1.6s" aria-hidden="true"></div><div class="road-saved" data-reveal-step="2" data-reveal-effect="wipe" aria-hidden="true"></div>
-        <div class="milestone milestone-first" style="left:0%"><small>Month 1</small><b>Kick-off</b><i></i></div>
-        <div class="milestone" style="left:27.3%"><small>Month 4</small><b>Start</b><i></i></div>
-        <div class="milestone milestone-goal" data-reveal-step="1" style="left:55.5%"><small>Month 7</small><b>Delivered</b><i></i></div>
-        <div class="milestone old-deadline" style="left:81.5%"><small>Month 10</small><b class="milestone-eta">Planned</b><i data-reveal-step="2" data-reveal-effect="fade-out"></i></div>
-        <div class="road-car" data-reveal-step="1" data-reveal-effect="from-left" style="transition-duration: 1.6s" aria-hidden="true"><svg viewBox="0 0 64 30"><path d="M4 22 L4 15 Q6 12 14 11 L22 4 L44 4 L52 11 Q61 12 61 16 L61 22 Z"/><circle cx="17" cy="23" r="6"/><circle cx="48" cy="23" r="6"/></svg></div>
-        <span class="month-label" style="left:0%">J</span><span class="month-label" style="left:9.1%">F</span><span class="month-label" style="left:18.2%">M</span><span class="month-label" style="left:27.3%">A</span><span class="month-label" style="left:36.4%">M</span><span class="month-label" style="left:45.5%">J</span><span class="month-label" style="left:54.5%">J</span><span class="month-label" style="left:63.6%">A</span><span class="month-label" style="left:72.7%">S</span><span class="month-label" style="left:81.8%">O</span><span class="month-label" style="left:90.9%">N</span><span class="month-label" style="left:99%">D</span>
-      </div>
-      <div class="road-result" data-reveal-step="2"><b>About X months ahead of plan</b><span>About Y% of the planned time saved</span></div>
-    </div>
-    <aside class="speaker-notes"><p>First click: the car drives to the goal. Second click: the plan is struck through and the saved time shows. Change the texts and months; the positions of the milestones are fixed by the design.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 08 · product ==================== -->
-  <section class="scene product" data-name="product" data-title="Product tour" data-estimate="60" data-hide-logo>
-    <div class="content wide">
-      <div class="gallery">
-        <div class="browser-window reveal" style="--order:2"><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>Your product</span></div><div class="screenshot">
-          <img data-asset="img/placeholder-1.svg" alt="First screen of your product">
-          <img data-asset="img/placeholder-2.svg" alt="Second screen of your product" data-reveal-step="1" data-reveal-effect="from-right">
-          <img data-asset="img/placeholder-3.svg" alt="Third screen of your product" data-reveal-step="2" data-reveal-effect="from-right">
-          <img data-asset="img/placeholder-4.svg" alt="Fourth screen of your product" data-reveal-step="3" data-reveal-effect="from-right">
-        </div></div>
-        <div class="gallery-side">
-          <div class="eyebrow reveal" style="--order:0">The result</div>
-          <h2 class="reveal" style="--order:1">What users get</h2>
-          <div class="screen-tabs reveal" style="--order:3">
-            <div class="screen-tab"><b>First feature</b><span>What it lets users do</span></div>
-            <div class="screen-tab" data-reveal-step="1"><b>Second feature</b><span>What it lets users do</span></div>
-            <div class="screen-tab" data-reveal-step="2"><b>Third feature</b><span>What it lets users do</span></div>
-            <div class="screen-tab" data-reveal-step="3"><b>Fourth feature</b><span>What it lets users do</span></div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat er in het bestand zit" data-tr-fr="Ce que contient le fichier">What is inside the file</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>vier kanten</span>" data-tr-fr="Un fichier, <span class='highlight'>quatre faces</span>">One file, <span class="highlight">four sides</span></h2>
+      <div class="fx-cube">
+        <span data-reveal-step="1"></span>
+        <span data-reveal-step="2"></span>
+        <span data-reveal-step="3"></span>
+        <div class="fx-cube-stage">
+          <div class="fx-cube-box">
+            <div class="fx-cube-face"><b data-tr-nl="Dia’s" data-tr-fr="Diapositives">Slides</b><span data-tr-nl="Die bewegen, offline." data-tr-fr="Qui bougent, hors ligne.">That move, offline.</span></div>
+            <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="En een klok: druk op P." data-tr-fr="Et un minuteur : appuyez sur P.">And a timer: press P.</span></div>
+            <div class="fx-cube-face"><b>Editor</b><span data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
+            <div class="fx-cube-face"><b data-tr-nl="Eén bestand" data-tr-fr="Un fichier">One file</b><span data-tr-nl="Niets te installeren." data-tr-fr="Rien à installer.">Nothing to install.</span></div>
           </div>
         </div>
+        <div class="fx-cube-shadow" aria-hidden="true"></div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>Each Next shows the next feature and its screenshot. Replace the four pictures with your own screenshots in the editor.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Eén bestand, drie gereedschappen: de dia’s die je ziet, een presentatorweergave voor jou en een editor om alles aan te passen. En niets te installeren.</p><p>Klik drie keer: de kubus draait bij elke klik naar de volgende kant.</p>" data-tr-fr="<p>Un fichier, trois outils : les diapositives que vous voyez, un mode présentateur pour vous et un éditeur pour tout modifier. Et rien à installer.</p><p>Cliquez trois fois : le cube tourne vers la face suivante à chaque clic.</p>"><p>One file, three tools: the slides you see, a presenter view for you and an editor to change everything. And nothing to install.</p><p>Click three times: the cube turns to the next side at each click.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 09 · three-points ==================== -->
-  <section class="scene" data-name="three-points" data-title="Three points" data-estimate="40">
+  <!-- ==================== TEMPLATE SLIDE 03 · agenda ==================== -->
+  <section class="scene" data-name="agenda" data-title="Agenda" data-tr-nl="Agenda" data-tr-fr="Programme" data-estimate="20">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Topic</div>
-      <h2 class="reveal" style="--order:1">Three points, <span class="highlight">one per click</span></h2>
-      <ul class="big-list">
-        <li data-reveal-step="1"><span>First point <small>a short explanation</small></span></li>
-        <li data-reveal-step="2"><span>Second point <small>a short explanation</small></span></li>
-        <li data-reveal-step="3"><span>Third point <small>a short explanation</small></span></li>
-      </ul>
-    </div>
-    <aside class="speaker-notes"><p>Each click shows the next point.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 10 · four-cards ==================== -->
-  <section class="scene" data-name="four-cards" data-title="Four cards" data-estimate="40">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Essentials</div>
-      <h2 class="reveal" style="--order:1">Four things <span class="highlight">to know</span></h2>
-      <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line of text</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line of text</span></div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Agenda · klik op een hoofdstuk" data-tr-fr="Programme · cliquez sur un chapitre">Agenda · click a chapter</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Drie dingen <span class='highlight'>om te proberen</span>" data-tr-fr="Trois choses <span class='highlight'>à essayer</span>">Three things <span class="highlight">to try</span></h2>
+      <div class="agenda">
+        <button class="agenda-item reveal" style="--order:2" data-goto="chapter-1" data-until="quiz"><span class="agenda-number" data-morph="chapter-1">01</span><b data-tr-nl="Bekijk het" data-tr-fr="Voyez-le">See it</b><small data-tr-nl="layouts die bewegen" data-tr-fr="des mises en page qui bougent">layouts that move</small></button>
+        <button class="agenda-item reveal" style="--order:3" data-goto="chapter-2" data-until="versions"><span class="agenda-number" data-morph="chapter-2">02</span><b data-tr-nl="Presenteer het" data-tr-fr="Présentez-le">Present it</b><small data-tr-nl="jouw cockpit in de zaal" data-tr-fr="votre cockpit dans la salle">your cockpit in the room</small></button>
+        <button class="agenda-item reveal" style="--order:4" data-goto="chapter-3" data-until="myth-fact"><span class="agenda-number" data-morph="chapter-3">03</span><b data-tr-nl="Deel het" data-tr-fr="Partagez-le">Share it</b><small data-tr-nl="kopieën, PowerPoint, video" data-tr-fr="copies, PowerPoint, vidéo">copies, PowerPoint, video</small></button>
       </div>
     </div>
-    <aside class="speaker-notes"><p data-sample="">Four short ideas side by side: the cards rise in on their own. Say one sentence per card, then press → for the next slide.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Drie hoofdstukken: wat je ziet, hoe je presenteert en hoe je deelt. De agenda is klikbaar.</p><p>Klik op een hoofdstuk om erheen te springen; Volgende aan het einde ervan brengt je hier terug.</p>" data-tr-fr="<p>Trois chapitres : ce que vous voyez, comment vous présentez et comment vous partagez. Le programme est cliquable.</p><p>Cliquez sur un chapitre pour y aller ; Suivant à sa fin vous ramène ici.</p>"><p>Three chapters: what you see, how you present and how you share. The agenda is clickable.</p><p>Click a chapter to jump to it; Next at its end brings you back here.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 11 · numbers ==================== -->
-  <section class="scene" data-name="numbers" data-title="Key numbers" data-estimate="50">
+  <!-- ==================== TEMPLATE SLIDE 04 · chapter-1 ==================== -->
+  <section class="scene" data-name="chapter-1" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="10">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Period · source</div>
-      <h2 class="reveal" style="--order:1">The numbers</h2>
+      <div class="section-number reveal" data-morph="chapter-1" style="--order:0">01</div>
+      <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Layouts die <span class='highlight'>bewegen</span>" data-tr-fr="Des mises en page <span class='highlight'>qui bougent</span>">Layouts that <span class="highlight">move</span></h2>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Eerst wat je publiek ziet: getallen, grafieken en tekst die op jouw klik bewegen. Elke dia hier is een layout die je met + Dia toevoegt.</p><p>Druk op →.</p>" data-tr-fr="<p>D’abord ce que voit votre public : des nombres, des graphiques et du texte qui bougent à votre clic. Chaque diapositive ici est une mise en page à ajouter avec + Slide.</p><p>Appuyez sur →.</p>"><p>First what your audience sees: numbers, charts and words that move on your click. Every slide here is a layout you add with + Slide.</p><p>Press →.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 05 · numbers ==================== -->
+  <section class="scene" data-name="numbers" data-title="Key numbers" data-tr-nl="Kerncijfers" data-tr-fr="Chiffres clés" data-estimate="35">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="In dit ene bestand" data-tr-fr="Dans ce seul fichier">In this one file</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="De cijfers" data-tr-fr="Les chiffres">The numbers</h2>
       <div class="stats">
-        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="42">42</span></div><div class="stat-label">What this number means</div></div>
-        <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="128">128</span></div><div class="stat-label">What this number means</div></div>
-        <div class="stat key-figure reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="0.5" data-decimals="1">0.5</span></div><div class="stat-label">A number with decimals</div></div>
-        <div class="stat reveal" style="--order:5"><div class="stat-value"><span class="count-up" data-to="12">12</span><small>days</small></div><div class="stat-label">A number with a unit</div></div>
-        <div class="stat key-figure reveal" style="--order:6"><div class="stat-value"><span class="count-up" data-to="7">7</span></div><div class="stat-label">What this number means</div></div>
-        <div class="stat reveal" style="--order:7"><div class="stat-value"><span class="count-up" data-to="95" data-from="10" data-unit="%">95%</span></div><div class="stat-label">A percentage</div></div>
+        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="94">94</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
+        <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="10">10</span></div><div class="stat-label" data-tr-nl="thema’s, licht en donker" data-tr-fr="thèmes, clairs et sombres">themes, light and dark</div></div>
+        <div class="stat reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="8">8</span></div><div class="stat-label" data-tr-nl="extra vensters, zoals een teleprompter" data-tr-fr="fenêtres en plus, dont un prompteur">extra windows, such as a teleprompter</div></div>
+        <div class="stat reveal" style="--order:5"><div class="stat-value"><span class="count-up" data-to="3">3</span></div><div class="stat-label" data-tr-nl="talen voor het publiek" data-tr-fr="langues pour le public">languages for the audience</div></div>
+        <div class="stat reveal" style="--order:6"><div class="stat-value"><span class="count-up" data-to="0">0</span></div><div class="stat-label" data-tr-nl="dingen te installeren" data-tr-fr="choses à installer">things to install</div></div>
+        <div class="stat key-figure reveal" style="--order:7"><div class="stat-value"><span class="count-up" data-to="1">1</span></div><div class="stat-label" data-tr-nl="bestand om te delen" data-tr-fr="fichier à partager">file to share</div></div>
       </div>
-      <div class="source-note reveal" style="--order:9">Source: where the numbers come from</div>
+      <div class="source-note reveal" style="--order:9" data-tr-nl="Bron: dit bestand, Presentation.html" data-tr-fr="Source : ce fichier, Presentation.html">Source: this file, Presentation.html</div>
     </div>
-    <aside class="speaker-notes"><p>Key figures (amber) flash when they land.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Vierennegentig layouts, tien thema’s en acht extra vensters, en toch maar één bestand dat je mailt of op een stick zet.</p><p>De oranje sleutelcijfers lichten op als ze landen. Druk op S en kies bij Weergave een ander thema: de hele presentatie volgt.</p>" data-tr-fr="<p>Quatre-vingt-quatorze mises en page, dix thèmes et huit fenêtres en plus, et pourtant un seul fichier à envoyer par mail ou à mettre sur une clé.</p><p>Les chiffres clés orange s’allument en arrivant. Appuyez sur S et choisissez un autre thème sous Apparence : toute la présentation suit.</p>"><p>Ninety-four layouts, ten themes and eight extra windows, yet only one file that you mail or put on a stick.</p><p>The amber key figures light up as they land. Press S and pick another theme under Look: the whole talk follows.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 12 · mindset ==================== -->
-  <section class="scene" data-name="mindset" data-title="A scale of options" data-estimate="60">
+  <!-- ==================== TEMPLATE SLIDE 06 · every-word ==================== -->
+  <section class="scene" data-name="every-word" data-title="Words that land" data-tr-nl="Woorden die landen" data-tr-fr="Des mots qui frappent" data-estimate="20">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Where we stand</div>
-      <h2 class="reveal" style="--order:1">From one end <span class="highlight">to the other</span></h2>
-      <div class="spectrum-ends reveal" style="--order:2"><span>One extreme</span><span>The other extreme</span></div>
-      <div class="cards cols-4 reveal" style="--order:3">
-        <div class="card"><b>Option 1</b><span>What option 1 means, in one line.</span></div>
-        <div class="card" data-reveal-step="1" data-focus><b>Option 2</b><span>What option 2 means, in one line.</span></div>
-        <div class="card spectrum-chosen" data-reveal-step="2" data-focus><b>Option 3</b><span>What option 3 means, in one line.</span><i class="spectrum-pick" data-reveal-step="4" data-focus aria-hidden="true"></i></div>
-        <div class="card" data-reveal-step="3" data-focus><b>Option 4</b><span>What option 4 means, in one line.</span></div>
-      </div>
-      <p class="mode-description" data-reveal-step="4">Where we land, and why.</p>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Teksteffecten" data-tr-fr="Effets de texte">Text effects</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Woorden die <span class='highlight'>raken</span>" data-tr-fr="Des mots qui <span class='highlight'>frappent</span>">Words that <span class="highlight">hit</span></h2>
+      <p class="fx-kinetic" data-split="word" style="--split-stagger: 420ms" data-tr-nl="Laat elk woord <span class='key'>tellen</span>" data-tr-fr="Que chaque mot <span class='key'>compte</span>">Make every word <span class="key">count</span></p>
     </div>
-    <aside class="speaker-notes"><p>Each Next adds the next option and dims the others; the last click marks the option we chose and says where we land.</p><p data-note-step="1">Second option: what it means.</p><p data-note-step="2">Third option: what it means.</p><p data-note-step="3">Fourth option: what it means.</p><p data-note-step="4">Where we stand, and why.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Zeg de zin niet hardop: laat hem binnenkomen. Elk woord slaat in en het sleutelwoord gloeit.</p><p>Geen klik nodig. Druk op ← en → om het opnieuw te zien.</p>" data-tr-fr="<p>Ne lisez pas la phrase à voix haute : laissez-la arriver. Chaque mot frappe et le mot clé brille.</p><p>Aucun clic nécessaire. Appuyez sur ← puis → pour la revoir.</p>"><p>Do not read the line aloud: let it land. Each word hits and the key word glows.</p><p>No click needed. Press ← and → to see it again.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 13 · quiz ==================== -->
-  <section class="scene" data-name="quiz" data-title="Quiz" data-estimate="45">
+  <!-- ==================== TEMPLATE SLIDE 07 · what-if ==================== -->
+  <section class="scene" data-name="what-if" data-title="What if" data-tr-nl="Wat als" data-tr-fr="Et si" data-estimate="60">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Quick quiz · hands up</div>
-      <h2 class="reveal" style="--order:1">Which answer is <span class="highlight">right</span>?</h2>
-      <div class="cards quiz-answers reveal" style="--order:2">
-        <div class="card"><b>A</b><span>A plausible answer</span></div>
-        <div class="card" data-reveal-step="1" data-reveal-effect="highlight" data-focus data-confetti><b>B</b><span>The right answer</span><small class="quiz-correct">✓ Correct</small></div>
-        <div class="card"><b>C</b><span>A tempting answer</span></div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>Ask the room to vote with hands. The click lights up the right answer and marks it Correct, with confetti; the others stay readable while you explain.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 14 · chapter-2 ==================== -->
-  <section class="scene" data-name="chapter-2" data-title="Chapter 2" data-estimate="15">
-    <div class="content">
-      <div class="section-number reveal" data-morph="chapter-2" style="--order:0">02</div>
-      <h2 class="reveal" style="--order:1" data-split="word">Name of the <span class="highlight">second chapter</span></h2>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">A chapter opener: link back to the last part, then say what comes now. Press → to start it.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 15 · flow ==================== -->
-  <section class="scene" data-name="flow" data-title="Who does what" data-estimate="60">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">How the work flows</div>
-      <h2 class="reveal" style="--order:1">People steer. <span class="highlight">Tools do the rest.</span></h2>
-      <div class="swimlanes reveal" style="--order:2">
-        <svg class="flow-links" viewBox="0 0 1440 452" preserveAspectRatio="none" aria-hidden="true">
-          <path style="--order:3" d="M311 70H327M319 62L327 70L319 78"/>
-          <path style="--order:4" d="M452 70H518.5Q530.5 70 530.5 82V150M522.5 142L530.5 150L538.5 142"/>
-          <path style="--order:5" d="M593 210H609M601 202L609 210L601 218"/>
-          <path style="--order:6" d="M734 210H800.5Q812.5 210 812.5 222V306M804.5 298L812.5 306L820.5 298"/>
-          <path style="--order:7" d="M875 366H942.5Q954.5 366 954.5 354V270M962.5 278L954.5 270L946.5 278"/>
-          <path style="--order:8" d="M1017 210H1083.5Q1095.5 210 1095.5 222V306M1087.5 298L1095.5 306L1103.5 298"/>
-          <path style="--order:9" d="M1158 366H1174M1166 358L1174 366L1166 374"/>
-          <path style="--order:10" d="M1299 366H1365.5Q1377.5 366 1377.5 354V270M1385.5 278L1377.5 270L1369.5 278"/>
-          <path class="flow-loop" style="--order:9" d="M1236.5 426C1236.5 448 1095.5 448 1095.5 426"/>
-          <path style="--order:9" class="flow-loop-head" d="M1103.5 434L1095.5 426L1087.5 434"/>
-        </svg>
-        <div class="lane-background lane-analyst"></div><div class="lane-background lane-developer"></div><div class="lane-background lane-harness"></div>
-        <div class="lane-name lane-analyst">Role A</div><div class="lane-name lane-developer">Role B</div><div class="lane-name lane-harness">System</div>
-        <div class="flow-step lane-analyst reveal" style="grid-column:2; --order:2">Step 1</div>
-        <div class="flow-step lane-analyst reveal" style="grid-column:3; --order:3">Step 2</div>
-        <div class="flow-step lane-developer reveal" style="grid-column:4; --order:4">Step 3</div>
-        <div class="flow-step lane-developer reveal" style="grid-column:5; --order:5">Step 4</div>
-        <div class="flow-step lane-harness reveal" style="grid-column:6; --order:6">Step 5</div>
-        <div class="flow-step lane-developer reveal" style="grid-column:7; --order:7">Step 6</div>
-        <div class="flow-step lane-harness reveal" style="grid-column:8; --order:8">Step 7</div>
-        <div class="flow-step lane-harness reveal" style="grid-column:9; --order:9">Step 8</div>
-        <div class="flow-step lane-developer reveal" style="grid-column:10; --order:10">Done<span class="check-badge reveal" style="--order:12" aria-hidden="true">✓</span></div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat als · sleep de schuif" data-tr-fr="Et si · faites glisser le curseur">What if · drag the slider</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="24 dia’s: <span class='highlight'>hoe lang duurt je talk?</span>" data-tr-fr="24 diapositives : <span class='highlight'>quelle durée ?</span>">24 slides: <span class="highlight">how long is your talk?</span></h2>
+      <div class="fx-what-if reveal" style="--order:2" data-model="seconds = 20..50 step 5 base 35; talk = 24 * seconds / 60; questions = 20 - talk; words = talk * 140" data-chart="talk">
+        <p class="wi-input"><b data-tr-nl="Seconden per dia" data-tr-fr="Secondes par diapositive">Seconds per slide</b><span>35 s</span></p>
+        <ul>
+          <li data-var="talk"><b data-tr-nl="Lengte van de talk" data-tr-fr="Durée de la présentation">Length of the talk</b><span>14 min</span></li>
+          <li data-var="questions"><b data-tr-nl="Tijd voor vragen (slot van 20 min)" data-tr-fr="Temps pour les questions (créneau de 20 min)">Time for questions (20-minute slot)</b><span>6 min</span></li>
+          <li data-var="words"><b data-tr-nl="Woorden aan een rustig tempo" data-tr-fr="Mots à un rythme calme">Words at a calm pace</b><span>1,960</span></li>
+        </ul>
+        <ol>
+          <li><b data-tr-nl="Snel" data-tr-fr="Rapide">Quick</b><span>20 s</span></li>
+          <li><b data-tr-nl="Rustig" data-tr-fr="Calme">Calm</b><span>35 s</span></li>
+          <li><b data-tr-nl="Met demo’s" data-tr-fr="Avec démos">With demos</b><span>45 s</span></li>
+          <li><b data-tr-nl="Het hele slot" data-tr-fr="Tout le créneau">The whole slot</b><span>50 s</span></li>
+        </ol>
+        <span data-reveal-step="1"></span>
+        <span data-reveal-step="2"></span>
+        <span data-reveal-step="3"></span>
+        <span data-reveal-step="4"></span>
       </div>
     </div>
-    <aside class="speaker-notes"><p>Show who does which step: the steps appear one after another and the arrows follow them. Rename the lanes and steps; the arrows are a fixed drawing, so keep each step in its lane.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Een model dat je live laat bewegen: hoeveel seconden per dia geef je, en wat blijft er over voor vragen? Rekenen op het podium, zonder Excel.</p><p>Sleep de schuif of klik op een voorinstelling; elke klik van de dia zet de volgende, zodat een clicker het ook kan.</p>" data-tr-fr="<p>Un modèle que vous faites bouger en direct : combien de secondes par diapositive, et que reste-t-il pour les questions ? Calculer sur scène, sans Excel.</p><p>Faites glisser le curseur ou cliquez sur un préréglage ; chaque clic de la diapositive passe au suivant, une télécommande le peut aussi.</p>"><p>A model you move live: how many seconds per slide, and what is left for questions? Sums on stage, without Excel.</p><p>Drag the slider or click a preset; each click of the slide sets the next one, so a clicker can drive it too.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 16 · chart ==================== -->
-  <section class="scene" data-name="chart" data-title="Chart" data-estimate="40">
+  <!-- ==================== TEMPLATE SLIDE 08 · race ==================== -->
+  <section class="scene" data-name="race" data-title="Charts that tell a story" data-tr-nl="Grafieken met een verhaal" data-tr-fr="Des graphiques qui racontent" data-estimate="50">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Growth</div>
-      <h2 class="reveal" style="--order:1">A trend <span class="highlight">over time</span></h2>
-      <figure class="chart reveal" style="--order:2" data-chart="bar" data-unit="%">
-        <figcaption>What the numbers show, in one line</figcaption>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Grafieken · één jaar per klik" data-tr-fr="Graphiques · une année par clic">Charts · one year per click</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Wie haalt <span class='highlight'>wie in</span>?" data-tr-fr="Qui <span class='highlight'>dépasse</span> qui ?">Who <span class="highlight">overtakes</span> whom?</h2>
+      <figure class="chart reveal" style="--order:2" data-chart="hbar" data-unit="k" data-story data-sort="value">
+        <figcaption data-tr-nl="Voorbeeldcijfers: inschrijvingen per kanaal, in duizenden." data-tr-fr="Données d’exemple : inscriptions par canal, en milliers.">Example data: sign-ups by channel, in thousands.</figcaption>
         <table>
-          <tr><th>Q1</th><td>34</td></tr>
-          <tr><th>Q2</th><td>51</td></tr>
-          <tr><th>Q3</th><td>68</td></tr>
-          <tr class="is-highlight"><th>Q4</th><td>92</td></tr>
+          <thead><tr><th></th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+          <tr><th>Web</th><td>200</td><td>210</td><td>215</td><td>220</td><td>225</td></tr>
+          <tr class="is-highlight"><th>App</th><td>90</td><td>130</td><td data-note="New app" data-tr-nl="Nieuwe app" data-tr-fr="Nouvelle appli" data-note-step="2">190</td><td>260</td><td>340</td></tr>
+          <tr><th>E-mail</th><td>150</td><td>140</td><td>130</td><td>120</td><td>110</td></tr>
+          <tr><th>Social</th><td>60</td><td>80</td><td>120</td><td>210</td><td data-note="Went viral" data-tr-nl="Ging viraal" data-tr-fr="Devenu viral" data-note-step="4">310</td></tr>
+          <tr><th>Events</th><td>120</td><td>150</td><td>170</td><td>175</td><td>180</td></tr>
         </table>
       </figure>
     </div>
-    <aside class="speaker-notes"><p data-sample="">Name the one thing the chart shows before the bars grow; the highlighted bar is the one to talk about. Press → when you are done.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Een grafiek die het verhaal vertelt: elk jaar schuiven de balken en wisselen de rijen van plaats. De opmerkingen verschijnen precies op het moment dat het telt.</p><p>Klik vier keer, één jaar per klik. In de editor plak je je eigen cijfers uit Excel.</p>" data-tr-fr="<p>Un graphique qui raconte l’histoire : chaque année, les barres bougent et les lignes changent de place. Les notes arrivent au moment qui compte.</p><p>Cliquez quatre fois, une année par clic. Dans l’éditeur, collez vos propres chiffres depuis Excel.</p>"><p>A chart that tells the story: each year the bars move and the rows change places. The notes pop in at the moment that matters.</p><p>Click four times, one year per click. In the editor, paste your own numbers from Excel.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 17 · goals ==================== -->
-  <section class="scene" data-name="goals" data-title="Goals and progress" data-estimate="40">
+  <!-- ==================== TEMPLATE SLIDE 09 · every-screen ==================== -->
+  <section class="scene" data-name="every-screen" data-title="Every screen" data-tr-nl="Elk scherm" data-tr-fr="Tous les écrans" data-estimate="30">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Where we stand</div>
-      <h2 class="reveal" style="--order:1">Progress on our <span class="highlight">goals</span></h2>
-      <div class="cards">
-        <div class="card reveal" style="--order:2"><div class="progress-ring" style="--value: 80"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="80 100"/></svg><span class="progress-value" data-no-edit>80 %</span><span class="progress-label">First goal</span></div></div>
-        <div class="card reveal" style="--order:3"><div class="progress-ring" style="--value: 55"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="55 100"/></svg><span class="progress-value" data-no-edit>55 %</span><span class="progress-label">Second goal</span></div></div>
-        <div class="card reveal" style="--order:4"><div class="progress-ring" style="--value: 30"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="30 100"/></svg><span class="progress-value" data-no-edit>30 %</span><span class="progress-label">Third goal</span></div></div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>Set each ring in the editor: Element tab, Filled (%).</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 18 · quality ==================== -->
-  <section class="scene" data-name="quality" data-title="Status at a glance" data-estimate="45">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Status</div>
-      <h2 class="reveal" style="--order:1">Where we stand, <span class="highlight">at a glance</span></h2>
-      <div class="quality-grid">
-        <div class="chips">
-          <span class="chip" style="--order:0">First point</span>
-          <span class="chip" style="--order:1">Second point</span>
-          <span class="chip" style="--order:2">Third point</span>
-          <span class="chip" style="--order:3">Fourth point</span>
-          <span class="chip" style="--order:4">Fifth point</span>
-          <span class="chip" style="--order:5">Sixth point</span>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Laptop, tablet, telefoon" data-tr-fr="Ordinateur, tablette, téléphone">Laptop, tablet, phone</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Hetzelfde bestand, <span class='highlight'>elk scherm</span>" data-tr-fr="Le même fichier, <span class='highlight'>tous les écrans</span>">Same file, <span class="highlight">every screen</span></h2>
+      <div class="fx-device reveal" style="--order:2">
+        <i class="fx-click" data-reveal-step="1"></i>
+        <div class="fx-laptop">
+          <div class="fx-laptop-lid">
+            <div class="fx-screen">
+              <svg class="fx-page fx-app" viewBox="0 0 632 1040" aria-hidden="true" focusable="false"><rect class="fa-bg" x="0" y="0" width="632" height="1040"/><rect class="fa-card" x="-1" y="-1" width="634" height="46"/><circle class="fa-accent" cx="26" cy="22" r="9"/><rect class="fa-text" x="42" y="17" width="64" height="10" rx="5"/><rect class="fa-muted" x="300" y="18" width="44" height="8" rx="4"/><rect class="fa-muted" x="356" y="18" width="44" height="8" rx="4"/><rect class="fa-muted" x="412" y="18" width="44" height="8" rx="4"/><rect class="fa-accent" x="500" y="12" width="86" height="22" rx="11"/><circle class="fa-violet" cx="608" cy="23" r="11"/><rect class="fa-text" x="24" y="68" width="230" height="16" rx="8"/><rect class="fa-muted" x="24" y="94" width="320" height="9" rx="4.5"/><rect class="fa-card" x="24" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="40" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="40" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke" transform="translate(80 178)" points="0,30 24,22 48,26 72,12 96,16 120,4"/><rect class="fa-card" x="220" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="236" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="236" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke t" transform="translate(276 178)" points="0,24 24,28 48,16 72,20 96,8 120,10"/><rect class="fa-card" x="416" y="120" width="192" height="96" rx="12"/><rect class="fa-muted" x="432" y="136" width="60" height="8" rx="4"/><rect class="fa-text" x="432" y="154" width="88" height="18" rx="6"/><polyline class="fa-stroke r" transform="translate(472 178)" points="0,6 24,12 48,10 72,20 96,18 120,28"/><rect class="fa-card" x="24" y="232" width="584" height="230" rx="14"/><rect class="fa-text" x="40" y="252" width="130" height="10" rx="5"/><circle class="fa-accent" cx="452" cy="257" r="5"/><rect class="fa-muted" x="462" y="253" width="44" height="8" rx="4"/><circle class="fa-teal" cx="524" cy="257" r="5"/><rect class="fa-muted" x="534" y="253" width="44" height="8" rx="4"/><path class="fa-line" d="M40 300 H592"/><path class="fa-line" d="M40 340 H592"/><path class="fa-line" d="M40 380 H592"/><path class="fa-line" d="M40 420 H592"/><path class="fa-soft" d="M40 420 C100 400 130 360 190 368 S290 330 340 318 S440 290 490 296 S560 268 592 262 V440 H40 Z"/><path class="fa-stroke" d="M40 420 C100 400 130 360 190 368 S290 330 340 318 S440 290 490 296 S560 268 592 262"/><path class="fa-stroke t" d="M40 430 C110 424 150 404 210 410 S300 392 360 384 S450 372 510 360 S570 350 592 344"/><circle class="fa-accent" cx="490" cy="296" r="6"/><rect class="fa-card" x="24" y="478" width="348" height="220" rx="14"/><rect class="fa-text" x="40" y="498" width="110" height="10" rx="5"/><circle class="fa-accent" cx="56" cy="540" r="12"/><rect class="fa-text" x="78" y="532" width="150" height="8" rx="4"/><rect class="fa-muted" x="78" y="544" width="110" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="532" width="52" height="16" rx="8"/><circle class="fa-teal" cx="56" cy="580" r="12"/><rect class="fa-text" x="78" y="572" width="120" height="8" rx="4"/><rect class="fa-muted" x="78" y="584" width="80" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="572" width="52" height="16" rx="8"/><circle class="fa-violet" cx="56" cy="620" r="12"/><rect class="fa-text" x="78" y="612" width="170" height="8" rx="4"/><rect class="fa-muted" x="78" y="624" width="130" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="612" width="52" height="16" rx="8"/><circle class="fa-rose" cx="56" cy="660" r="12"/><rect class="fa-text" x="78" y="652" width="104" height="8" rx="4"/><rect class="fa-muted" x="78" y="664" width="64" height="7" rx="3.5"/><rect class="fa-soft" x="300" y="652" width="52" height="16" rx="8"/><rect class="fa-card" x="388" y="478" width="220" height="220" rx="14"/><rect class="fa-text" x="404" y="498" width="90" height="10" rx="5"/><circle class="fa-ring" cx="498" cy="592" r="56"/><circle class="fa-ring on" cx="498" cy="592" r="56" stroke-dasharray="246 352" transform="rotate(-90 498 592)"/><rect class="fa-text" x="474" y="582" width="48" height="14" rx="6"/><rect class="fa-muted" x="470" y="602" width="56" height="7" rx="3.5"/><rect class="fa-card" x="24" y="714" width="584" height="200" rx="14"/><rect class="fa-text" x="40" y="734" width="140" height="10" rx="5"/><rect class="fa-teal" x="48" y="834" width="26" height="60" rx="5"/><rect class="fa-violet" x="94" y="802" width="26" height="92" rx="5"/><rect class="fa-teal" x="140" y="820" width="26" height="74" rx="5"/><rect class="fa-violet" x="186" y="776" width="26" height="118" rx="5"/><rect class="fa-teal" x="232" y="798" width="26" height="96" rx="5"/><rect class="fa-violet" x="278" y="758" width="26" height="136" rx="5"/><rect class="fa-teal" x="324" y="784" width="26" height="110" rx="5"/><rect class="fa-violet" x="370" y="744" width="26" height="150" rx="5"/><rect class="fa-teal" x="416" y="766" width="26" height="128" rx="5"/><rect class="fa-violet" x="462" y="730" width="26" height="164" rx="5"/><rect class="fa-teal" x="508" y="752" width="26" height="142" rx="5"/><rect class="fa-violet" x="554" y="774" width="26" height="120" rx="5"/><path class="fa-line" d="M40 894 H592"/><rect class="fa-muted" x="24" y="940" width="180" height="8" rx="4"/><rect class="fa-muted" x="24" y="958" width="120" height="8" rx="4"/><rect class="fa-muted" x="440" y="940" width="168" height="8" rx="4"/></svg>
+            </div>
+          </div>
+          <div class="fx-laptop-base"></div>
         </div>
-        <div class="sonar reveal" style="--order:4">
-          <div class="sonar-header"><div class="sonar-title-row"><b>Status card</b><span class="gate-badge">On track</span></div><small>Team · this month</small></div>
-          <div class="coverage"><svg class="coverage-ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle class="coverage-arc" cx="30" cy="30" r="25" pathLength="100"/></svg><div><div class="stat-value"><span class="count-up" data-to="85" data-decimals="0" data-unit="%">85%</span></div><div class="stat-label">first measure</div></div></div>
-          <div><div class="stat-value"><span class="count-up" data-to="2.5" data-decimals="1" data-unit="%">2.5%</span></div><div class="stat-label">second measure</div></div>
-          <div><div class="stat-value">0</div><div class="stat-label">third measure</div></div>
-          <div><div class="stat-value">0</div><div class="stat-label">fourth measure</div></div>
+        <div class="fx-phone-wrap">
+          <div class="image-frame fx-phone" data-frame="phone">
+            <div class="fx-screen">
+              <svg class="fx-page fx-app" viewBox="0 0 208 900" aria-hidden="true" focusable="false"><rect class="fa-bg" x="0" y="0" width="208" height="900"/><rect class="fa-text" x="16" y="14" width="30" height="8" rx="4"/><rect class="fa-muted" x="158" y="14" width="34" height="8" rx="4"/><rect class="fa-muted" x="16" y="42" width="70" height="8" rx="4"/><rect class="fa-text" x="16" y="58" width="130" height="14" rx="7"/><circle class="fa-violet" cx="182" cy="60" r="13"/><rect class="fa-card" x="16" y="90" width="176" height="150" rx="16"/><circle class="fa-ring" cx="104" cy="158" r="42"/><circle class="fa-ring on" cx="104" cy="158" r="42" stroke-dasharray="190 264" transform="rotate(-90 104 158)"/><rect class="fa-text" x="84" y="150" width="40" height="12" rx="6"/><rect class="fa-muted" x="80" y="168" width="48" height="6" rx="3"/><rect class="fa-muted" x="58" y="218" width="92" height="7" rx="3.5"/><rect class="fa-card" x="16" y="252" width="84" height="74" rx="12"/><rect class="fa-muted" x="28" y="264" width="40" height="6" rx="3"/><rect class="fa-text" x="28" y="278" width="48" height="12" rx="6"/><polyline class="fa-stroke t" transform="translate(28 300)" points="0,14 12,8 24,11 36,3 48,6 60,0"/><rect class="fa-card" x="108" y="252" width="84" height="74" rx="12"/><rect class="fa-muted" x="120" y="264" width="40" height="6" rx="3"/><rect class="fa-text" x="120" y="278" width="48" height="12" rx="6"/><polyline class="fa-stroke r" transform="translate(120 300)" points="0,14 12,8 24,11 36,3 48,6 60,0"/><rect class="fa-text" x="16" y="346" width="90" height="10" rx="5"/><rect class="fa-card" x="16" y="370" width="176" height="44" rx="12"/><circle class="fa-accent" cx="38" cy="392" r="11"/><rect class="fa-text" x="58" y="383" width="96" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="395" width="66" height="6" rx="3"/><rect class="fa-card" x="16" y="422" width="176" height="44" rx="12"/><circle class="fa-teal" cx="38" cy="444" r="11"/><rect class="fa-text" x="58" y="435" width="80" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="447" width="50" height="6" rx="3"/><rect class="fa-card" x="16" y="474" width="176" height="44" rx="12"/><circle class="fa-rose" cx="38" cy="496" r="11"/><rect class="fa-text" x="58" y="487" width="104" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="499" width="74" height="6" rx="3"/><rect class="fa-card" x="16" y="526" width="176" height="44" rx="12"/><circle class="fa-violet" cx="38" cy="548" r="11"/><rect class="fa-text" x="58" y="539" width="72" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="551" width="42" height="6" rx="3"/><rect class="fa-card" x="16" y="578" width="176" height="44" rx="12"/><circle class="fa-accent" cx="38" cy="600" r="11"/><rect class="fa-text" x="58" y="591" width="88" height="7" rx="3.5"/><rect class="fa-muted" x="58" y="603" width="58" height="6" rx="3"/><rect class="fa-card" x="16" y="640" width="176" height="150" rx="16"/><rect class="fa-text" x="30" y="656" width="70" height="9" rx="4.5"/><rect class="fa-teal" x="30" y="732" width="14" height="40" rx="4"/><rect class="fa-teal" x="52" y="710" width="14" height="62" rx="4"/><rect class="fa-teal" x="74" y="722" width="14" height="50" rx="4"/><rect class="fa-teal" x="96" y="688" width="14" height="84" rx="4"/><rect class="fa-teal" x="118" y="702" width="14" height="70" rx="4"/><rect class="fa-accent" x="140" y="676" width="14" height="96" rx="4"/><rect class="fa-teal" x="162" y="694" width="14" height="78" rx="4"/><rect class="fa-card" x="8" y="808" width="192" height="60" rx="20"/><circle class="fa-accent" cx="38" cy="838" r="8"/><circle class="fa-muted" cx="82" cy="838" r="8"/><circle class="fa-muted" cx="126" cy="838" r="8"/><circle class="fa-muted" cx="170" cy="838" r="8"/></svg>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>Use this to show where a project stands. The points appear one by one, then the status card counts up its numbers; nothing to press until the next slide.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Stuur het bestand naar je publiek: op een telefoon die rechtop staat, vult de dia de breedte en staan de woorden er groot onder. Niets te installeren, ook daar niet.</p><p>Klik één keer om de telefoon naar voren te halen.</p>" data-tr-fr="<p>Envoyez le fichier à votre public : sur un téléphone tenu droit, la diapositive occupe la largeur et ses mots s’affichent en grand en dessous. Rien à installer, là non plus.</p><p>Cliquez une fois pour faire avancer le téléphone.</p>"><p>Send the file to your audience: on a phone held upright, the slide fills the width and its words show large below it. Nothing to install there either.</p><p>Click once to bring the phone forward.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 19 · roadmap ==================== -->
-  <section class="scene" data-name="roadmap" data-title="Roadmap" data-estimate="40">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">Roadmap</div>
-      <h2 class="reveal" style="--order:1">The road <span class="highlight">ahead</span></h2>
-      <ol class="roadmap">
-        <li data-reveal-step="1"><time>Q1</time><b>First milestone</b><span>What it delivers</span></li>
-        <li data-reveal-step="2"><time>Q2</time><b>Second milestone</b><span>What it delivers</span></li>
-        <li data-reveal-step="3"><time>Q3</time><b>Third milestone</b><span>What it delivers</span></li>
-        <li data-reveal-step="4" data-confetti="stars"><time>Q4</time><b>The launch</b><span>What it delivers</span></li>
-      </ol>
-    </div>
-    <aside class="speaker-notes"><p>One milestone per click; the last one gets stars.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 20 · process ==================== -->
-  <section class="scene" data-name="process" data-title="How it works" data-estimate="45">
+  <!-- ==================== TEMPLATE SLIDE 10 · process ==================== -->
+  <section class="scene" data-name="process" data-title="Make it yours" data-tr-nl="Maak het van jou" data-tr-fr="Faites-en la vôtre" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Step by step</div>
-      <h2 class="reveal" style="--order:1">How it works</h2>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="De editor · druk op E" data-tr-fr="L’éditeur · appuyez sur E">The editor · press E</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Een dia aanpassen in <span class='highlight'>vier stappen</span>" data-tr-fr="Modifier une diapositive en <span class='highlight'>quatre étapes</span>">Change a slide in <span class="highlight">four steps</span></h2>
       <ol class="process-steps">
-        <li data-reveal-step="1"><b>Step one</b><span>What happens here</span></li>
-        <li data-reveal-step="2"><b>Step two</b><span>What happens here</span></li>
-        <li data-reveal-step="3"><b>Step three</b><span>What happens here</span></li>
-        <li data-reveal-step="4"><b>Step four</b><span>What happens here</span></li>
+        <li data-reveal-step="1"><b data-tr-nl="Druk op E" data-tr-fr="Appuyez sur E">Press E</b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
+        <li data-reveal-step="2"><b>+ Slide</b><span data-tr-nl="Kies een van 94 layouts" data-tr-fr="Choisissez parmi 94 mises en page">Pick one of 94 layouts</span></li>
+        <li data-reveal-step="3"><b data-tr-nl="Typ eroverheen" data-tr-fr="Tapez par-dessus">Type over the words</b><span data-tr-nl="Of sleep er een foto op" data-tr-fr="Ou déposez-y une photo">Or drop a picture on it</span></li>
+        <li data-reveal-step="4"><b>Ctrl+S</b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
       </ol>
     </div>
-    <aside class="speaker-notes"><p data-sample="">Walk through a process one step at a time. Press → for each step.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>De editor zit in hetzelfde bestand: geen account, geen cloud. Wat je bewaart, blijft in dit ene bestand.</p><p>Klik vier keer voor de stappen. Wil je het echt zien, druk dan op E en daarna op Esc om terug te keren.</p>" data-tr-fr="<p>L’éditeur est dans le même fichier : pas de compte, pas de cloud. Ce que vous enregistrez reste dans ce seul fichier.</p><p>Cliquez quatre fois pour les étapes. Pour le voir en vrai, appuyez sur E, puis sur Échap pour revenir.</p>"><p>The editor is inside the same file: no account, no cloud. What you save stays in this one file.</p><p>Click four times for the steps. To see it for real, press E, then Esc to come back.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 21 · compare ==================== -->
-  <section class="scene" data-name="compare" data-title="Before and after" data-estimate="45">
+  <!-- ==================== TEMPLATE SLIDE 11 · local-ai ==================== -->
+  <section class="scene" data-name="local-ai" data-title="AI on your computer" data-tr-nl="AI op je computer" data-tr-fr="L’IA sur votre ordinateur" data-estimate="30">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">What changed</div>
-      <h2 class="reveal" style="--order:1">Before and <span class="highlight">after</span></h2>
-      <div class="compare-columns">
-        <div class="compare-column before reveal" style="--order:2"><h3>Before</h3><ul><li>How it was</li><li>What it cost</li></ul></div>
-        <div class="compare-column after" data-reveal-step="1"><h3>After</h3><ul><li>How it is now</li><li>What it saves</li></ul></div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Ingebouwde AI · Chrome en Edge" data-tr-fr="IA intégrée · Chrome et Edge">Built-in AI · Chrome and Edge</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Inkorten, vertalen, <span class='highlight'>notities schrijven</span>" data-tr-fr="Raccourcir, traduire, <span class='highlight'>rédiger les notes</span>">Shorten, translate, <span class="highlight">draft notes</span></h2>
+      <p class="fx-swap reveal" style="--order:2"><span data-tr-nl="Je woorden blijven op" data-tr-fr="Vos mots restent sur">Your words stay on</span> <span class="fx-swap-slot"><span class="fx-swap-old" data-reveal-step="1" data-reveal-effect="strike" data-tr-nl="een server" data-tr-fr="un serveur">a server</span><span class="fx-swap-new" data-reveal-step="1" data-split="letter" data-split-effect="type" style="--split-stagger: 110ms" data-tr-nl="deze computer" data-tr-fr="cet ordinateur">this computer</span></span></p>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>De editor gebruikt de AI die in Chrome en Edge zit: teksten inkorten, notities schrijven, de presentatie vertalen. Niets verlaat de computer.</p><p>Klik één keer: het oude woord wordt doorgestreept. In de editor: Slide › Languages › Translate the whole deck.</p>" data-tr-fr="<p>L’éditeur utilise l’IA intégrée à Chrome et Edge : raccourcir un texte, rédiger les notes, traduire la présentation. Rien ne quitte l’ordinateur.</p><p>Cliquez une fois : l’ancien mot est barré. Dans l’éditeur : Slide › Languages › Translate the whole deck.</p>"><p>The editor uses the AI built into Chrome and Edge: shorten a text, draft notes, translate the deck. Nothing leaves the computer.</p><p>Click once: the old word is struck out. In the editor: Slide › Languages › Translate the whole deck.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 12 · quiz ==================== -->
+  <section class="scene" data-name="quiz" data-title="Quiz" data-tr-nl="Quiz" data-tr-fr="Quiz" data-estimate="40">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Snelle quiz · handen omhoog" data-tr-fr="Petit quiz · levez la main">Quick quiz · hands up</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Hoeveel bestanden heeft deze demo <span class='highlight'>nodig</span>?" data-tr-fr="De combien de fichiers cette démo a-t-elle <span class='highlight'>besoin</span> ?">How many files does this demo <span class="highlight">need</span>?</h2>
+      <div class="cards quiz-answers reveal" style="--order:2">
+        <div class="card"><b>A</b><span data-tr-nl="Een map met 40 bestanden" data-tr-fr="Un dossier de 40 fichiers">A folder of 40 files</span></div>
+        <div class="card" data-reveal-step="1" data-reveal-effect="highlight" data-focus data-confetti><b>B</b><span data-tr-nl="Eén: dit bestand" data-tr-fr="Un seul : ce fichier">One: this file</span><small class="quiz-correct" data-tr-nl="✓ Juist" data-tr-fr="✓ Correct">✓ Correct</small></div>
+        <div class="card"><b>C</b><span data-tr-nl="Drie, plus een server" data-tr-fr="Trois, plus un serveur">Three, plus a server</span></div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>The After column comes on the first click.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Vraag de zaal om met de hand te stemmen. Lettertypen, foto’s, code en zelfs de editor zitten in dat ene bestand.</p><p>Klik één keer: het juiste antwoord licht op, met confetti.</p>" data-tr-fr="<p>Demandez à la salle de voter à main levée. Polices, images, code et même l’éditeur sont dans ce seul fichier.</p><p>Cliquez une fois : la bonne réponse s’allume, avec des confettis.</p>"><p>Ask the room to vote with hands. Fonts, pictures, code and even the editor are inside that one file.</p><p>Click once: the right answer lights up, with confetti.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 22 · feature-table ==================== -->
-  <section class="scene" data-name="feature-table" data-title="Comparison table" data-estimate="40">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">How the options compare</div>
-      <h2 class="reveal" style="--order:1">Side by side</h2>
-      <table class="data-table reveal" style="--order:2" data-table-header>
-        <thead><tr><th>Option</th><th>Speed</th><th>Cost</th><th>Effort</th></tr></thead>
-        <tbody>
-          <tr><td>First option</td><td>Slow</td><td>Low</td><td>High</td></tr>
-          <tr><td>Second option</td><td>Medium</td><td>Medium</td><td>Medium</td></tr>
-          <tr class="is-highlight" data-reveal-step="1"><td>Our choice</td><td>Fast</td><td>Medium</td><td>Low</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <aside class="speaker-notes"><p>Your choice appears, highlighted, on the click.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 23 · image ==================== -->
-  <section class="scene" data-name="image" data-title="Image and text" data-estimate="45">
+  <!-- ==================== TEMPLATE SLIDE 13 · chapter-2 ==================== -->
+  <section class="scene" data-name="chapter-2" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="10" data-speaker="Guest">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">In the field</div>
-      <h2 class="reveal" style="--order:1">Image with a story</h2>
-      <div class="two-columns">
-        <p class="subtitle reveal" style="--order:2">Two or three lines that explain what the audience sees on the right.</p>
-        <div class="image-placeholder reveal" style="--order:3">Your image here</div>
+      <div class="section-number reveal" data-morph="chapter-2" style="--order:0">02</div>
+      <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Jouw cockpit <span class='highlight'>in de zaal</span>" data-tr-fr="Votre cockpit <span class='highlight'>dans la salle</span>">Your cockpit <span class="highlight">in the room</span></h2>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Hier neemt een tweede spreker over: de presentatorweergave toont wie spreekt en hoeveel tijd die heeft. Nu: wat jij ziet terwijl het publiek de dia’s ziet.</p><p>Druk op P om de presentatorweergave te openen en kijk naar het sprekersvak.</p>" data-tr-fr="<p>Ici, un deuxième orateur prend le relais : le mode présentateur indique qui parle et combien de temps il lui reste. Maintenant : ce que vous voyez pendant que le public voit les diapositives.</p><p>Appuyez sur P pour ouvrir le mode présentateur et regardez la case de l’orateur.</p>"><p>A second speaker takes over here: the presenter view shows who speaks and how much time they have. Now: what you see while the audience sees the slides.</p><p>Press P to open the presenter view and look at the speaker box.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 14 · cockpit ==================== -->
+  <section class="scene" data-name="cockpit" data-title="The presenter view" data-tr-nl="De presentatorweergave" data-tr-fr="Le mode présentateur" data-estimate="45">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presentatorweergave · druk op P" data-tr-fr="Mode présentateur · appuyez sur P">Presenter view · press P</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Alles wat jij ziet, <span class='highlight'>en zij niet</span>" data-tr-fr="Tout ce que vous voyez, <span class='highlight'>et pas eux</span>">All you see, <span class="highlight">and they don’t</span></h2>
+      <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h6"/></svg></div><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="De zin van deze klik licht op" data-tr-fr="La phrase de ce clic s’allume">The line of this click lights up</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0z M12 10v4l3 2 M9 2h6"/></svg></div><b data-tr-nl="Klok en tempo" data-tr-fr="Minuteur et rythme">Timer and pace</b><span data-tr-nl="Voor of achter op je plan" data-tr-fr="En avance ou en retard sur le plan">Ahead of or behind your plan</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M4 12h15 M13 6l6 6-6 6"/></svg></div><b data-tr-nl="Volgende" data-tr-fr="Suivant">Next</b><span data-tr-nl="De volgende dia en klik" data-tr-fr="La diapositive et le clic suivants">The next slide and click</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 5v14 M16 5v14"/></svg></div><b data-tr-nl="Publiek vasthouden" data-tr-fr="Retenir le public">Hold the audience</b><span data-tr-nl="Pauzeer het grote scherm" data-tr-fr="Mettez le grand écran en pause">Pause the big screen</span></div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>In the editor: select the placeholder and use Insert › Image, or drop a picture on it.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Dit zie jij en het publiek niet: je notities, de klok, je tempo tegenover het plan en wat er hierna komt.</p><p>Druk op P. Met een projector zet Chrome of Edge de dia’s daar voor je.</p>" data-tr-fr="<p>Ceci, c’est pour vous et pas pour le public : vos notes, le minuteur, votre rythme par rapport au plan et la suite.</p><p>Appuyez sur P. Avec un projecteur, Chrome ou Edge y affiche les diapositives pour vous.</p>"><p>This is for you, not for the audience: your notes, the timer, your pace against the plan and what comes next.</p><p>Press P. With a projector, Chrome or Edge puts the slides there for you.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 24 · walkthrough ==================== -->
-  <section class="scene" data-name="walkthrough" data-title="Walk-through" data-estimate="50">
+  <!-- ==================== TEMPLATE SLIDE 15 · coach ==================== -->
+  <section class="scene" data-name="coach" data-title="Rehearse with a coach" data-tr-nl="Oefenen met een coach" data-tr-fr="Répéter avec un coach" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Walk-through</div>
-      <h2 class="reveal" style="--order:1">Three things to <span class="highlight">notice</span></h2>
-      <div class="two-columns">
-        <div class="image-placeholder reveal" style="--order:2">A screenshot of your product</div>
-        <ul class="big-list">
-          <li data-reveal-step="1" data-focus><span>First thing <small>where to look</small></span></li>
-          <li data-reveal-step="2" data-focus><span>Second thing <small>where to look</small></span></li>
-          <li data-reveal-step="3" data-focus><span>Third thing <small>where to look</small></span></li>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presenter Coach · tijdens het oefenen" data-tr-fr="Presenter Coach · pendant la répétition">Presenter Coach · while you rehearse</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Een coach die <span class='highlight'>meeluistert</span>" data-tr-fr="Un coach qui <span class='highlight'>écoute</span>">A coach that <span class="highlight">listens</span></h2>
+      <div class="fx-checklist reveal" style="--order:2">
+        <ul class="big-list" data-bullets="box">
+          <li data-reveal-step="1" data-reveal-effect="tick"><span data-tr-nl="Tempo: 120 tot 160 woorden per minuut" data-tr-fr="Rythme : 120 à 160 mots par minute">Pace: 120 to 160 words a minute</span></li>
+          <li data-reveal-step="2" data-reveal-effect="tick"><span data-tr-nl="Stopwoorden, zoals ‘eh’ en ‘dus’" data-tr-fr="Mots de remplissage, comme « euh » et « du coup »">Filler words, such as “um” and “you know”</span></li>
+          <li data-reveal-step="3" data-reveal-effect="tick"><span data-tr-nl="Dia’s die je voorleest" data-tr-fr="Diapositives lues à voix haute">Slides you read aloud</span></li>
+          <li data-reveal-step="4" data-reveal-effect="tick"><span data-tr-nl="Pauzes van 5 seconden of meer" data-tr-fr="Pauses de 5 secondes ou plus">Pauses of 5 seconds or more</span></li>
         </ul>
       </div>
     </div>
-    <aside class="speaker-notes"><p>Each click puts one point in the spotlight and dims the rest.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Oefen met de coach aan: je computer herkent je spraak en telt alleen. Er gaat niets naar buiten en de woorden worden niet bewaard.</p><p>Klik vier keer. In de presentatorweergave: More › Coach me, daarna een oefenronde starten.</p>" data-tr-fr="<p>Répétez avec le coach : votre ordinateur reconnaît votre voix et ne garde que les comptes. Rien ne sort, les mots ne sont pas gardés.</p><p>Cliquez quatre fois. Dans le mode présentateur : More › Coach me, puis lancez une répétition.</p>"><p>Rehearse with the coach on: your computer recognises your speech and keeps only the counts. Nothing leaves it and the words are not kept.</p><p>Click four times. In the presenter view: More › Coach me, then start a rehearsal.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 25 · docs ==================== -->
-  <section class="scene" data-name="docs" data-title="A title that types itself" data-estimate="35">
+  <!-- ==================== TEMPLATE SLIDE 16 · captions ==================== -->
+  <section class="scene" data-name="captions" data-title="Live captions" data-tr-nl="Live ondertitels" data-tr-fr="Sous-titres en direct" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Typewriter</div>
-      <h2 class="reveal" style="--order:1; --split-stagger: 60ms" data-split="letter" data-split-effect="typewriter">A title that <span class="highlight">types itself</span></h2>
-      <div class="cards cols-5 draw-icons">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M4 4h16v16H4z"/></svg></div><b>Card title</b><span>One short line</span></div>
-        <div class="card reveal" style="--order:6"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 12l5 5 9-10"/></svg></div><b>Card title</b><span>One short line</span></div>
-      </div>
-      <p class="subtitle reveal" style="--order:7">One closing line that sums it up.</p>
-    </div>
-    <aside class="speaker-notes"><p>The title types itself, letter by letter. Change its words in the editor as usual.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 26 · reuse ==================== -->
-  <section class="scene" data-name="reuse" data-title="A result with screenshots" data-estimate="45">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">Reuse · another project</div>
-      <h2 class="reveal" style="--order:1">The same approach, somewhere else</h2>
-      <div class="reuse-grid">
-        <div class="reuse-left">
-          <div class="reveal" style="--order:2"><div class="one-day-label">Up and running in</div><div class="one-day"><span class="one-digit">1<svg class="clock-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="1"/></svg></span> day</div></div>
-          <p class="reuse-note reveal" style="--order:3">One line on what was done, and what it gave.</p>
-          <p class="reuse-tweak reveal" style="--order:3">A short closing remark</p>
-        </div>
-        <figure class="screenshot-figure reveal" style="--order:4">
-          <div class="reuse-shots">
-            <div class="screenshot-frame"><img data-asset="img/placeholder-5.svg" alt="A dashboard of the other project"></div>
-            <div class="screenshot-frame reuse-shot-side reveal" style="--order:5"><img data-asset="img/placeholder-6.svg" alt="A second view of the other project"></div>
-          </div>
-          <figcaption class="source-note">What the two pictures show, in one line</figcaption>
-        </figure>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Live ondertitels · vertaald terwijl je spreekt" data-tr-fr="Sous-titres en direct · traduits pendant que vous parlez">Live captions · translated as you speak</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Jij spreekt, <span class='highlight'>de zaal leest mee</span>" data-tr-fr="Vous parlez, <span class='highlight'>la salle lit</span>">You speak, <span class="highlight">the room reads along</span></h2>
+      <div class="fx-chat reveal" style="--order:2">
+        <div class="fx-chat-head"><span class="fx-avatar" data-check-quiet>CC</span><b data-tr-nl="Live ondertitels" data-tr-fr="Sous-titres en direct">Live captions</b><small data-check-quiet data-tr-nl="op deze computer" data-tr-fr="sur cet ordinateur">on this computer</small></div>
+        <div class="fx-msg me" data-reveal-step="1"><span class="fx-avatar" data-check-quiet>EN</span><p class="fx-bubble" lang="en">Welcome! All of this runs from one file.</p></div>
+        <div class="fx-msg them" data-reveal-step="2"><span class="fx-avatar" data-check-quiet>NL</span><p class="fx-bubble" lang="nl">Welkom! Dit draait allemaal uit één bestand.</p></div>
+        <div class="fx-msg them" data-reveal-step="3"><span class="fx-avatar" data-check-quiet>FR</span><p class="fx-bubble" lang="fr">Bienvenue ! Tout ceci tient dans un seul fichier.</p></div>
       </div>
     </div>
-    <aside class="speaker-notes"><p>A clock runs round the big number. Replace the two pictures with your own screenshots.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Live ondertitels zetten je woorden op het scherm, en in Chrome of Edge ook vertaald in tot twee talen. Waar de browser het kan, gebeurt dat op je eigen computer.</p><p>Klik drie keer. Echt aanzetten: druk op S, dan Lezen en toegankelijkheid › Spraak › Live ondertitels tonen.</p>" data-tr-fr="<p>Les sous-titres en direct affichent vos paroles à l’écran et, dans Chrome ou Edge, les traduisent en deux langues au plus. Quand le navigateur le peut, tout se fait sur votre ordinateur.</p><p>Cliquez trois fois. Pour les activer : appuyez sur S, puis Lecture et accessibilité › Parole › Afficher les sous-titres en direct.</p>"><p>Live captions put your words on the screen, and in Chrome or Edge also translated into up to two languages. When the browser can, it all happens on your own computer.</p><p>Click three times. To turn them on: press S, then Reading and access › Speech › Show live captions.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 27 · demo ==================== -->
-  <section class="scene" data-name="demo" data-title="Demo" data-estimate="60">
+  <!-- ==================== TEMPLATE SLIDE 17 · languages ==================== -->
+  <section class="scene" data-name="languages" data-title="Three languages" data-tr-nl="Drie talen" data-tr-fr="Trois langues" data-estimate="35">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Demo</div>
-      <h2 class="reveal" style="--order:1">See it <span class="highlight">in action</span></h2>
-      <div class="video-frame reveal" style="--order:2; width: min(100%, 960px)" data-hint="Your video here"><video class="slide-video" data-asset="" muted playsinline preload="auto" data-play-step="1"></video></div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Instellingen › Taal van de dia’s" data-tr-fr="Réglages › Langue des diapositives">Settings › Language of the slides</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Eén talk, <span class='highlight'>drie talen</span>" data-tr-fr="Une présentation, <span class='highlight'>trois langues</span>">One talk, <span class="highlight">three languages</span></h2>
+      <div class="fx-split-flap reveal" style="--order:2">
+        <p lang="en">English · Welcome</p>
+        <p lang="nl">Nederlands · Welkom</p>
+        <p lang="fr">Français · Bienvenue</p>
+      </div>
     </div>
-    <aside class="speaker-notes"><p>The first click plays the video. Replace it in the editor: select the video, then Replace.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Deze demo zit in het Engels, Nederlands en Frans in hetzelfde bestand. Elke vertaling hangt aan haar eigen tekst, dus een gekopieerde dia neemt haar vertalingen mee.</p><p>Druk op S, dan Lezen en toegankelijkheid › Taal van de dia’s, en kies een andere taal: de pagina laadt opnieuw en het publieksvenster volgt.</p>" data-tr-fr="<p>Cette démo est en anglais, en néerlandais et en français dans le même fichier. Chaque traduction est attachée à son texte : une diapositive copiée emporte ses traductions.</p><p>Appuyez sur S, puis Lecture et accessibilité › Langue des diapositives, et choisissez une autre langue : la page se recharge et la fenêtre du public suit.</p>"><p>This demo is in English, Dutch and French in the same file. Each translation sits on its own text, so a copied slide takes its translations along.</p><p>Press S, then Reading and access › Language of the slides, and pick another language: the page reloads and the audience window follows.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 28 · chapter-3 ==================== -->
-  <section class="scene" data-name="chapter-3" data-title="Chapter 3" data-estimate="15">
+  <!-- ==================== TEMPLATE SLIDE 18 · poll ==================== -->
+  <section class="scene" data-name="poll" data-title="Poll" data-tr-nl="Peiling" data-tr-fr="Sondage" data-estimate="40">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Peiling · handen omhoog" data-tr-fr="Sondage · levez la main">Poll · hands up</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Waarmee presenteer je <span class='highlight'>vandaag</span>?" data-tr-fr="Avec quoi présentez-vous <span class='highlight'>aujourd’hui</span> ?">What do you present with <span class="highlight">today</span>?</h2>
+      <div class="fx-poll-list reveal" style="--order:2">
+        <div class="fx-poll"><span class="poll-label">PowerPoint</span><b class="poll-votes">42</b></div>
+        <div class="fx-poll"><span class="poll-label">Google Slides</span><b class="poll-votes">27</b></div>
+        <div class="fx-poll"><span class="poll-label">Keynote</span><b class="poll-votes">12</b></div>
+        <div class="fx-poll"><span class="poll-label" data-tr-nl="Een pdf" data-tr-fr="Un PDF">A PDF</span><b class="poll-votes">9</b></div>
+        <div class="fx-poll"><span class="poll-label" data-tr-nl="Iets anders" data-tr-fr="Autre chose">Something else</span><b class="poll-votes">5</b></div>
+        <span class="poll-go" data-reveal-step="1"></span>
+      </div>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Laat de zaal de handen opsteken en tel mee. De balken groeien op je klik, met de winnaar in het licht.</p><p>Klik één keer: de balken groeien. Wijs dan een rij aan en typ het echte aantal stemmen: ze groeien opnieuw.</p>" data-tr-fr="<p>Faites lever les mains et comptez. Les barres grandissent à votre clic, avec le gagnant en lumière.</p><p>Cliquez une fois : les barres grandissent. Pointez ensuite une ligne et tapez le vrai nombre de votes : elles grandissent à nouveau.</p>"><p>Ask for hands and count along. The bars grow on your click, with the winner in the light.</p><p>Click once: the bars grow. Then point at a row and type the real number of votes: they grow again.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 19 · in-the-room ==================== -->
+  <section class="scene" data-name="in-the-room" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="45">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Probeer het nu" data-tr-fr="Essayez maintenant">Try it now</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Wijs, teken, <span class='highlight'>zoom in</span>" data-tr-fr="Pointez, dessinez, <span class='highlight'>zoomez</span>">Point, draw, <span class="highlight">zoom in</span></h2>
+      <div class="cards cols-4 draw-icons">
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2"/></svg></div><b data-tr-nl="Telefoon als afstandsbediening" data-tr-fr="Téléphone télécommande">Phone as remote</b><span data-tr-nl="Koppelen met een QR-code" data-tr-fr="Couplé par un code QR">Paired with a QR code</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
+      </div>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Alles wat je in de zaal nodig hebt, zonder extra software: je telefoon als afstandsbediening, een laserpunt, een pen en een spotlicht. Het publieksvenster toont het mee.</p><p>Houd Ctrl ingedrukt en beweeg de muis, druk dan op D en teken een lijn, en op L voor het spotlicht. Esc zet alles uit.</p>" data-tr-fr="<p>Tout ce qu’il faut dans la salle, sans autre logiciel : votre téléphone en télécommande, un pointeur laser, un stylo et un projecteur. La fenêtre du public les montre aussi.</p><p>Maintenez Ctrl et bougez la souris, appuyez ensuite sur D et tracez un trait, puis sur L pour le projecteur. Échap arrête tout.</p>"><p>All you need in the room, with no other software: your phone as a remote, a laser pointer, a pen and a spotlight. The audience window shows them too.</p><p>Hold Ctrl and move the mouse, then press D and draw a line, and L for the spotlight. Esc turns it off.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 20 · versions ==================== -->
+  <section class="scene" data-name="versions" data-title="Talk versions" data-tr-nl="Versies van de talk" data-tr-fr="Versions de la présentation" data-estimate="35">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Instellingen › Tijd › Versie van de presentatie" data-tr-fr="Réglages › Temps › Version de la présentation">Settings › Time › Talk version</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>elke lengte</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les durées</span>">One file, <span class="highlight">any length</span></h2>
+      <div class="cards draw-icons">
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M12 7v5l3 3"/></svg></div><b data-tr-nl="De hele talk" data-tr-fr="La présentation entière">The full talk</b><span data-tr-nl="15 minuten, elke dia" data-tr-fr="15 minutes, toutes les diapositives">15 minutes, every slide</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><b data-tr-nl="Versie van 5 minuten" data-tr-fr="Version de 5 minutes">5-minute version</b><span data-tr-nl="Acht dia’s, in hetzelfde bestand" data-tr-fr="Huit diapositives, dans le même fichier">Eight slides, in the same file</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 9v4 M12 17h.01 M10.3 3.9L2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><b data-tr-nl="Te laat?" data-tr-fr="En retard ?">Running late?</b><span data-tr-nl="De presentatorweergave stelt voor wat je overslaat" data-tr-fr="Le mode présentateur propose quoi passer">The presenter view suggests what to skip</span></div>
+      </div>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Eén bestand houdt meerdere versies van je talk: deze demo heeft ook een versie van 5 minuten. Loop je uit, dan stelt de presentatorweergave hoofdstukken voor die je kunt overslaan.</p><p>Druk op S, dan Tijd › Versie van de presentatie, en kies de versie van 5 minuten.</p>" data-tr-fr="<p>Un seul fichier garde plusieurs versions de votre présentation : cette démo a aussi une version de 5 minutes. Si vous prenez du retard, le mode présentateur propose des chapitres à passer.</p><p>Appuyez sur S, puis Temps › Version de la présentation, et choisissez la version de 5 minutes.</p>"><p>One file holds several versions of your talk: this demo also has a 5-minute version. When you run late, the presenter view suggests chapters to leave out.</p><p>Press S, then Time › Talk version, and pick the 5-minute version.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 21 · chapter-3 ==================== -->
+  <section class="scene" data-name="chapter-3" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="10" data-speaker="Host">
     <div class="content">
       <div class="section-number reveal" data-morph="chapter-3" style="--order:0">03</div>
-      <h2 class="reveal" style="--order:1" data-split="word">Name of the <span class="highlight">third chapter</span></h2>
+      <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Eén bestand, <span class='highlight'>elke vorm</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les formes</span>">One file, <span class="highlight">every shape</span></h2>
     </div>
-    <aside class="speaker-notes"><p data-sample="">A chapter opener for the last part: tell the room this is where it all comes together. Press → to start it.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>De eerste spreker komt terug. Na de talk wil iedereen de dia’s: als kopie, in PowerPoint, als post of als video.</p><p>Druk op →.</p>" data-tr-fr="<p>Le premier orateur revient. Après la présentation, chacun veut les diapositives : en copie, dans PowerPoint, en publication ou en vidéo.</p><p>Appuyez sur →.</p>"><p>The first speaker is back. After the talk everyone wants the slides: as a copy, in PowerPoint, as a post or as a video.</p><p>Press →.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 29 · myth-fact ==================== -->
-  <section class="scene" data-name="myth-fact" data-title="Myth and fact" data-estimate="45">
+  <!-- ==================== TEMPLATE SLIDE 22 · share ==================== -->
+  <section class="scene" data-name="share" data-title="Share and export" data-tr-nl="Delen en exporteren" data-tr-fr="Partager et exporter" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Myth or fact?</div>
-      <h2 class="reveal" style="--order:1">What people <span class="highlight">think</span></h2>
+      <div class="eyebrow reveal" style="--order:0">File › Share and export…</div>
+      <h2 class="reveal" style="--order:1; --split-stagger: 50ms" data-split="letter" data-split-effect="typewriter" data-tr-nl="Eén kaart <span class='highlight'>per doel</span>" data-tr-fr="Une carte <span class='highlight'>par objectif</span>">One card <span class="highlight">per goal</span></h2>
+      <div class="cards cols-5 draw-icons">
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></div><b data-tr-nl="Kopie voor het publiek" data-tr-fr="Copie pour le public">Audience copy</b><span data-tr-nl="Alleen kijken, zonder editor" data-tr-fr="À regarder, sans éditeur">View only, no editor</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><b data-tr-nl="Kopie om na te lezen" data-tr-fr="Copie à relire">Review copy</b><span data-tr-nl="Opmerkingen op elke dia" data-tr-fr="Des remarques sur chaque diapositive">Comments on each slide</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M3 4h18v12H3z M8 20h8 M12 16v4"/></svg></div><b>PowerPoint</b><span data-tr-nl="Een .pptx met je notities" data-tr-fr="Un .pptx avec vos notes">A .pptx with your notes</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M5 5h14v14H5z M9 5v14 M15 5v14"/></svg></div><b data-tr-nl="Carrousel" data-tr-fr="Carrousel">Carousel</b><span data-tr-nl="Vierkant of staand, voor sociale media" data-tr-fr="Carré ou portrait, pour les réseaux">Square or portrait, for social media</span></div>
+        <div class="card reveal" style="--order:6"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M3 6h12v12H3z M15 10l6-3v10l-6-3"/></svg></div><b data-tr-nl="Een take opnemen" data-tr-fr="Enregistrer une prise">Record a take</b><span data-tr-nl="Je stem, klikken en camera" data-tr-fr="Votre voix, vos clics, la caméra">Your voice, clicks and camera</span></div>
+      </div>
+      <p class="subtitle reveal" style="--order:7" data-tr-nl="Alles wordt op je computer gemaakt. Er gaat niets online." data-tr-fr="Tout est fait sur votre ordinateur. Rien n’est mis en ligne.">All made on your computer. Nothing is uploaded.</p>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Na de talk wil iedereen iets anders: een kopie om te bekijken, opmerkingen, PowerPoint, een post of een video. Het zit allemaal achter één menu-item.</p><p>Druk op E en open File › Share and export… om de kaarten te zien. Esc sluit het venster.</p>" data-tr-fr="<p>Après la présentation, chacun veut autre chose : une copie à regarder, des remarques, PowerPoint, une publication ou une vidéo. Tout est derrière une seule entrée de menu.</p><p>Appuyez sur E et ouvrez File › Share and export… pour voir les cartes. Échap ferme la fenêtre.</p>"><p>After the talk everyone wants something else: a copy to watch, comments, PowerPoint, a post or a video. It is all behind one menu item.</p><p>Press E and open File › Share and export… to see the cards. Esc closes the window.</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 23 · compare ==================== -->
+  <section class="scene" data-name="compare" data-title="Review" data-tr-nl="Nalezen" data-tr-fr="Relecture" data-estimate="35">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Opmerkingen verzamelen" data-tr-fr="Recueillir les remarques">Collecting feedback</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Nalezen, <span class='highlight'>zonder mailchaos</span>" data-tr-fr="Relire <span class='highlight'>sans chaos d’e-mails</span>">Review <span class="highlight">without mail chaos</span></h2>
+      <div class="compare-columns">
+        <div class="compare-column before reveal" style="--order:2"><h3 data-tr-nl="Vroeger" data-tr-fr="Avant">Before</h3><ul><li data-tr-nl="Tien mails met schermafbeeldingen" data-tr-fr="Dix e-mails avec des captures d’écran">Ten mails with screenshots</li><li data-tr-nl="Wie zei wat, op welke dia?" data-tr-fr="Qui a dit quoi, sur quelle diapositive ?">Who said what, on which slide?</li></ul></div>
+        <div class="compare-column after" data-reveal-step="1"><h3 data-tr-nl="Nu" data-tr-fr="Maintenant">Now</h3><ul><li data-tr-nl="Eén kopie om na te lezen, met een balk voor opmerkingen" data-tr-fr="Une copie à relire, avec une barre de remarques">One review copy with a comment bar</li><li data-tr-nl="Importeer ze: elke opmerking landt op haar plek" data-tr-fr="Importez-les : chaque remarque arrive à sa place">Import them: each comment lands in its place</li></ul></div>
+      </div>
+    </div>
+    <aside class="speaker-notes" data-tr-nl="<p>Stuur een kopie om na te lezen: wie ze opent, klikt op een tekst en schrijft een opmerking. Jij importeert het bestand en elke opmerking staat bij haar dia.</p><p>Klik één keer voor de kolom Nu. In de editor: File › Save a copy › Save a copy for review…</p>" data-tr-fr="<p>Envoyez une copie à relire : la personne qui l’ouvre clique sur un texte et écrit une remarque. Vous importez le fichier et chaque remarque se place sur sa diapositive.</p><p>Cliquez une fois pour la colonne Maintenant. Dans l’éditeur : File › Save a copy › Save a copy for review…</p>"><p>Send a review copy: whoever opens it clicks a text and writes a comment. You import the file and each comment sits on its slide.</p><p>Click once for the Now column. In the editor: File › Save a copy › Save a copy for review…</p></aside>
+  </section>
+  <!-- ==================== TEMPLATE SLIDE 24 · myth-fact ==================== -->
+  <section class="scene" data-name="myth-fact" data-title="Myth and fact" data-tr-nl="Fabel en feit" data-tr-fr="Mythe et réalité" data-estimate="40">
+    <div class="content">
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Fabel of feit?" data-tr-fr="Mythe ou réalité ?">Myth or fact?</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Wat mensen <span class='highlight'>denken</span>" data-tr-fr="Ce que l’on <span class='highlight'>croit</span>">What people <span class="highlight">think</span></h2>
       <ul class="big-list">
-        <li data-reveal-step="1" data-reveal-effect="strike"><span>A common belief</span></li>
-        <li data-reveal-step="2" data-reveal-effect="pop"><span>What is really true <small>the evidence, in one line</small></span></li>
-        <li data-reveal-step="3" data-reveal-effect="strike"><span>Another common belief</span></li>
-        <li data-reveal-step="4" data-reveal-effect="pop"><span>What is really true <small>the evidence, in one line</small></span></li>
+        <li data-reveal-step="1" data-reveal-effect="strike"><span data-tr-nl="Mooie dia’s vragen een app om te installeren" data-tr-fr="De belles diapositives exigent une appli à installer">Good-looking slides need an app to install</span></li>
+        <li data-reveal-step="2" data-reveal-effect="pop"><span data-tr-nl="Eén HTML-bestand volstaat <small>open het in Chrome of Edge</small>" data-tr-fr="Un fichier HTML suffit <small>ouvrez-le dans Chrome ou Edge</small>">One HTML file is enough <small>open it in Chrome or Edge</small></span></li>
+        <li data-reveal-step="3" data-reveal-effect="strike"><span data-tr-nl="Bewegende dia’s hebben internet nodig" data-tr-fr="Des diapositives animées ont besoin d’internet">Moving slides need the internet</span></li>
+        <li data-reveal-step="4" data-reveal-effect="pop"><span data-tr-nl="Lettertypen, foto’s en code zitten erin <small>het werkt offline</small>" data-tr-fr="Polices, images et code sont dedans <small>tout fonctionne hors ligne</small>">Fonts, pictures and code are inside <small>it works offline</small></span></li>
       </ul>
     </div>
-    <aside class="speaker-notes"><p>Read the belief, click to cross it out, click again for the fact.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Twee dingen die mensen vaak denken. Lees de bewering, streep ze door en geef het feit.</p><p>Klik vier keer: doorstrepen, feit, doorstrepen, feit.</p>" data-tr-fr="<p>Deux idées reçues fréquentes. Lisez l’affirmation, barrez-la et donnez la réalité.</p><p>Cliquez quatre fois : barrer, réalité, barrer, réalité.</p>"><p>Two things people often think. Read the belief, cross it out and give the fact.</p><p>Click four times: cross out, fact, cross out, fact.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 30 · principles ==================== -->
-  <section class="scene" data-name="principles" data-title="Principles" data-estimate="35">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Our principles</div>
-      <h2 class="reveal" style="--order:1">A statement, <span class="highlight">underlined</span></h2>
-      <ul class="big-list wipe-in">
-        <li class="reveal" style="--order:2">First principle</li>
-        <li class="reveal" style="--order:3">Second principle</li>
-        <li class="reveal" style="--order:4">Third principle</li>
-        <li class="reveal" style="--order:5">Fourth principle</li>
-        <li class="reveal" style="--order:6">Fifth principle</li>
-      </ul>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">A short list of rules the team agrees on; the lines wipe in one after another. Read them slowly, then press →.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 31 · quote ==================== -->
-  <section class="scene" data-name="quote" data-title="Quote" data-estimate="20">
-    <div class="content">
-      <blockquote class="quote reveal" style="--order:0">One sentence the audience should remember.</blockquote>
-      <div class="quote-source reveal" style="--order:2">Name, role</div>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">Let the quote stand on its own: read it aloud, pause, then say why it matters. Press → when you are done.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 32 · team ==================== -->
-  <section class="scene" data-name="team" data-title="Team" data-estimate="30">
+  <!-- ==================== TEMPLATE SLIDE 25 · next ==================== -->
+  <section class="scene" data-name="next" data-title="Your turn" data-tr-nl="Jouw beurt" data-tr-fr="À vous" data-estimate="40">
     <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">The people behind it</div>
-      <h2 class="reveal" style="--order:1">Meet the <span class="highlight">team</span></h2>
-      <div class="cards cols-4">
-        <div class="card reveal" style="--order:2"><div class="image-placeholder">Photo</div><b>Lena Martens</b><span>Product lead</span></div>
-        <div class="card reveal" style="--order:3"><div class="image-placeholder">Photo</div><b>Omar Haddad</b><span>Engineering lead</span></div>
-        <div class="card reveal" style="--order:4"><div class="image-placeholder">Photo</div><b>Sofie Claes</b><span>Design lead</span></div>
-        <div class="card reveal" style="--order:5"><div class="image-placeholder">Photo</div><b>Tom Peeters</b><span>Customer success</span></div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>Introduce each person in one sentence: who they are and what they did. In the editor, click a picture place to choose a photo.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 33 · takeaways ==================== -->
-  <section class="scene" data-name="takeaways" data-title="Key takeaways" data-estimate="50">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">What we learned</div>
-      <h2 class="reveal" style="--order:1">Key takeaways</h2>
-      <div class="cards takeaways">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18 M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:6"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6 M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3 M7.5 15h9"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-        <div class="card reveal" style="--order:7"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 8a3 3 0 1 0 0-.01 M3.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5 M15.5 11.5l2 2 4-4"/></svg></div><b>Takeaway</b><span>One short line that explains it</span></div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">Sum up the talk in six points: the cards rise in on their own. Pick the two that matter most and say them out loud.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 34 · break ==================== -->
-  <section class="scene" data-name="break" data-title="Break" data-estimate="0">
-    <div class="content">
-      <div class="break-timer">
-        <div class="eyebrow reveal" style="--order:0">Short break</div>
-        <div class="break-until reveal" style="--order:1">Back at <time class="break-time" data-minutes="10" data-edit-attr="data-minutes">--:--</time></div>
-        <div class="break-countdown reveal" style="--order:2" data-no-edit>10:00</div>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>The countdown runs on both screens. Change the minutes in the editor.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 35 · next ==================== -->
-  <section class="scene" data-name="next" data-title="Next steps" data-estimate="30">
-    <div class="content wide">
-      <div class="eyebrow reveal" style="--order:0">What's next</div>
-      <h2 class="reveal" style="--order:1">Where we go <span class="highlight">from here</span></h2>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Nu jij" data-tr-fr="À vous de jouer">Now you</div>
+      <h2 class="reveal" style="--order:1" data-tr-nl="Maak er <span class='highlight'>je eigen talk</span> van" data-tr-fr="Faites-en <span class='highlight'>votre présentation</span>">Make it <span class="highlight">your own talk</span></h2>
       <ul class="big-list">
-        <li class="reveal" style="--order:2"><span>First next step</span></li>
-        <li class="reveal" style="--order:3"><span>Second next step</span></li>
-        <li class="reveal" style="--order:4"><span>Third next step</span></li>
+        <li class="reveal" style="--order:2"><span data-tr-nl="Druk op E om deze demo te bewerken" data-tr-fr="Appuyez sur E pour modifier cette démo">Press E to edit this demo</span></li>
+        <li class="reveal" style="--order:3"><span data-tr-nl="File › New presentation… voor je eigen talk" data-tr-fr="File › New presentation… pour votre présentation">File › New presentation… for your own talk</span></li>
+        <li class="reveal" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
       </ul>
       <div class="exit-road reveal" style="--order:5" aria-hidden="true"><div class="exit-car"><svg viewBox="0 0 64 30"><path d="M4 22 L4 15 Q6 12 14 11 L22 4 L44 4 L52 11 Q61 12 61 16 L61 22 Z"/><circle cx="17" cy="23" r="6"/><circle cx="48" cy="23" r="6"/></svg></div></div>
     </div>
-    <aside class="speaker-notes"><p data-sample="">End with what happens after this talk: the steps rise in on their own. Give each step an owner or a date, then press →.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
   </section>
-  <!-- ==================== TEMPLATE SLIDE 36 · question ==================== -->
-  <section class="scene" data-name="question" data-title="Question" data-estimate="40">
-    <div class="content statement">
-      <div class="eyebrow reveal" style="--order:0">Question</div>
-      <h2 class="reveal" style="--order:1">What happens to orders when delivery is free?</h2>
-      <p class="subtitle" data-reveal-step="1"><b>Answer:</b> more orders, but each one is smaller.</p>
-    </div>
-    <aside class="speaker-notes"><p data-sample="">Ask the room and let a few people answer before you go on. Press → to show the answer, then say why it happens.</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 37 · feedback ==================== -->
-  <section class="scene" data-name="feedback" data-title="Feedback" data-estimate="20">
-    <div class="content">
-      <div class="eyebrow reveal" style="--order:0">Your opinion counts</div>
-      <h2 class="reveal" style="--order:1">Scan to <span class="highlight">vote</span> or give feedback</h2>
-      <div class="qr-block">
-        <div class="qr-code reveal" style="--order:2" data-qr="Your link" data-edit-attr="data-qr"></div>
-        <p class="subtitle reveal" style="--order:3">Or type the link: <span class="qr-link">Your link</span></p>
-      </div>
-    </div>
-    <aside class="speaker-notes"><p>Put the link of your poll or form in the QR code (editor, Element tab).</p></aside>
-  </section>
-  <!-- ==================== TEMPLATE SLIDE 38 · thanks ==================== -->
-  <section class="scene" data-name="thanks" data-title="Thank you" data-estimate="30">
+  <!-- ==================== TEMPLATE SLIDE 26 · thanks ==================== -->
+  <section class="scene" data-name="thanks" data-title="Thank you" data-tr-nl="Bedankt" data-tr-fr="Merci" data-estimate="30">
     <div class="content wide closing thanks-contact">
       <div>
-        <div class="eyebrow reveal" style="--order:0">Annual kickoff · Spring edition</div>
-        <h1 class="drop-in-words" aria-label="Thank you"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
-        <p class="subtitle reveal" style="--order:2">Questions?</p>
-        <p class="contact-mail reveal" style="--order:3">hello@yourteam.com</p>
+        <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
+        <h1 class="drop-in-words" aria-label="Thank you" data-tr-nl="<span style='--order:0'>Dank</span> <span class='highlight' style='--order:1'>je</span>" data-tr-fr="<span class='highlight' style='--order:0'>Merci</span>"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
+        <p class="subtitle reveal" style="--order:2" data-tr-nl="Vragen?" data-tr-fr="Des questions ?">Questions?</p>
+        <p class="contact-mail reveal" style="--order:3" data-tr-nl="Druk op E en maak het van jou" data-tr-fr="Appuyez sur E et faites-en la vôtre">Press E and make it yours</p>
       </div>
       <figure class="thanks-qr reveal" style="--order:4">
-        <div class="qr-code" data-qr="Your link" data-edit-attr="data-qr"></div>
-        <figcaption>Scan for the slides</figcaption>
-        <p class="qr-link">Your link</p>
+        <div class="qr-code" data-qr="https://belgian-coder.github.io/Html-presentation-creator/Presentation.html" data-edit-attr="data-qr"></div>
+        <figcaption data-tr-nl="Scan om het online te proberen" data-tr-fr="Scannez pour l’essayer en ligne">Scan to try it online</figcaption>
+        <p class="qr-link">belgian-coder.github.io/Html-presentation-creator</p>
       </figure>
     </div>
-    <aside class="speaker-notes"><p>Change the QR link in the editor (Element tab) or in the Texts drawer.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Bedankt. De QR-code opent deze demo online, zodat iedereen het zelf kan proberen.</p><p>Neem vragen. Druk op → aan het einde: de talk zoomt uit naar al je dia’s; klik er een aan om terug te gaan bij een vraag.</p>" data-tr-fr="<p>Merci. Le code QR ouvre cette démo en ligne, pour que chacun puisse l’essayer.</p><p>Prenez les questions. Appuyez sur → à la fin : la présentation dézoome sur toutes vos diapositives ; cliquez-en une pour y revenir lors d’une question.</p>"><p>Thank you. The QR code opens this demo online, so everyone can try it.</p><p>Take questions. Press → at the end: the talk zooms out to all your slides; click one to go back to it for a question.</p></aside>
   </section>
   <!-- ==================== END OF THE SLIDES: paste new slides above this line ==================== -->
 </div>
@@ -20112,13 +19817,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 </style>
 <script type="application/json" id="deckAssets">
 {
-  "img/logo-placeholder.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMzEyIiBoZWlnaHQ9IjE5MiIgcng9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiM4YThmOTQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTAiLz48dGV4dCB4PSIxNjAiIHk9IjExNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzQiIGZpbGw9IiM4YThmOTQiPllvdXIgbG9nbzwvdGV4dD48L3N2Zz4K",
-  "img/placeholder-1.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iMCIgeT0iNzIiIHdpZHRoPSIzMDAiIGhlaWdodD0iOTI4IiBmaWxsPSIjZTNlOGVkIi8+PHJlY3QgeD0iNDAiIHk9IjEyMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMTg0IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSIyNDgiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iNDAiIHk9IjMxMiIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMzc2IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSI0NDAiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMzYwIiB5PSIxNDAiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjE2NiIgd2lkdGg9IjM2MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSIxNjIiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzlmZDRjOCIvPjxyZWN0IHg9IjM2MCIgeT0iMjMyIiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSIyNTgiIHdpZHRoPSIzMjAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iMjU0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiNmM2QwOGEiLz48cmVjdCB4PSIzNjAiIHk9IjMyNCIgd2lkdGg9IjExODAiIGhlaWdodD0iNzIiIHJ4PSIxMCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM5MCIgeT0iMzUwIiB3aWR0aD0iMjgwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjE0MDAiIHk9IjM0NiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyOCIgcng9IjE0IiBmaWxsPSIjOWZkNGM4Ii8+PHJlY3QgeD0iMzYwIiB5PSI0MTYiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjQ0MiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSI0MzgiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iI2YwYTk5ZiIvPjxyZWN0IHg9IjM2MCIgeT0iNTA4IiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSI1MzQiIHdpZHRoPSIzNjAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iNTMwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiM5ZmQ0YzgiLz48cmVjdCB4PSIzNjAiIHk9IjYwMCIgd2lkdGg9IjExODAiIGhlaWdodD0iNzIiIHJ4PSIxMCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM5MCIgeT0iNjI2IiB3aWR0aD0iMzIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjE0MDAiIHk9IjYyMiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyOCIgcng9IjE0IiBmaWxsPSIjZjNkMDhhIi8+PHJlY3QgeD0iMzYwIiB5PSI2OTIiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjcxOCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSI3MTQiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzlmZDRjOCIvPjxyZWN0IHg9IjM2MCIgeT0iNzg0IiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSI4MTAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iODA2IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiNmMGE5OWYiLz48cmVjdCB4PSI0NzAiIHk9IjQ0MCIgd2lkdGg9IjY2MCIgaGVpZ2h0PSIxMjAiIHJ4PSIxOCIgZmlsbD0iIzFmMjkzMyIgZmlsbC1vcGFjaXR5PSIuNzgiLz48dGV4dCB4PSI4MDAiIHk9IjUxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDQiIGZpbGw9IiNmZmZmZmYiPlNjcmVlbnNob3QgMSDCtyByZXBsYWNlIG1lPC90ZXh0Pjwvc3ZnPg==",
-  "img/placeholder-2.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iMCIgeT0iNzIiIHdpZHRoPSIzMDAiIGhlaWdodD0iOTI4IiBmaWxsPSIjZTNlOGVkIi8+PHJlY3QgeD0iNDAiIHk9IjEyMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMTg0IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSIyNDgiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iNDAiIHk9IjMxMiIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMzc2IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSI0NDAiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMzYwIiB5PSIxMjAiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjMwMCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzYwIiB5PSI0NTAiIHdpZHRoPSI1NzUiIGhlaWdodD0iNDkwIiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSI5NjUiIHk9IjQ1MCIgd2lkdGg9IjU3NSIgaGVpZ2h0PSI0OTAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjQwMCIgeT0iMTcwIiB3aWR0aD0iNzAwIiBoZWlnaHQ9IjE4IiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwMCIgeT0iMjE2IiB3aWR0aD0iNjEwIiBoZWlnaHQ9IjE4IiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwMCIgeT0iMjYyIiB3aWR0aD0iNTIwIiBoZWlnaHQ9IjE4IiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwMCIgeT0iMzA4IiB3aWR0aD0iNDMwIiBoZWlnaHQ9IjE4IiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwMCIgeT0iMzU0IiB3aWR0aD0iMzQwIiBoZWlnaHQ9IjE4IiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQ3MCIgeT0iNDQwIiB3aWR0aD0iNjYwIiBoZWlnaHQ9IjEyMCIgcng9IjE4IiBmaWxsPSIjMWYyOTMzIiBmaWxsLW9wYWNpdHk9Ii43OCIvPjx0ZXh0IHg9IjgwMCIgeT0iNTE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIHN5c3RlbS11aSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0NCIgZmlsbD0iI2ZmZmZmZiI+U2NyZWVuc2hvdCAyIMK3IHJlcGxhY2UgbWU8L3RleHQ+PC9zdmc+",
-  "img/placeholder-3.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iNjAiIHk9IjEzMCIgd2lkdGg9IjQ2MCIgaGVpZ2h0PSIzODAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjkwIiB5PSIxNjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iOTAiIHk9IjIyMCIgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIxMCIgZmlsbD0iI2RkZTNlOSIvPjxyZWN0IHg9IjU2MCIgeT0iMTMwIiB3aWR0aD0iNDYwIiBoZWlnaHQ9IjM4MCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iNTkwIiB5PSIxNjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iNTkwIiB5PSIyMjAiIHdpZHRoPSI0MDAiIGhlaWdodD0iMjAwIiByeD0iMTAiIGZpbGw9IiNkZGUzZTkiLz48cmVjdCB4PSIxMDYwIiB5PSIxMzAiIHdpZHRoPSI0NjAiIGhlaWdodD0iMzgwIiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMDkwIiB5PSIxNjAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTA5MCIgeT0iMjIwIiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgcng9IjEwIiBmaWxsPSIjZGRlM2U5Ii8+PHJlY3QgeD0iNjAiIHk9IjU1MCIgd2lkdGg9IjQ2MCIgaGVpZ2h0PSIzODAiIHJ4PSIxNCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjkwIiB5PSI1ODAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iOTAiIHk9IjY0MCIgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIxMCIgZmlsbD0iI2RkZTNlOSIvPjxyZWN0IHg9IjU2MCIgeT0iNTUwIiB3aWR0aD0iNDYwIiBoZWlnaHQ9IjM4MCIgcng9IjE0IiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iNTkwIiB5PSI1ODAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iNTkwIiB5PSI2NDAiIHdpZHRoPSI0MDAiIGhlaWdodD0iMjAwIiByeD0iMTAiIGZpbGw9IiNkZGUzZTkiLz48cmVjdCB4PSIxMDYwIiB5PSI1NTAiIHdpZHRoPSI0NjAiIGhlaWdodD0iMzgwIiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxMDkwIiB5PSI1ODAiIHdpZHRoPSIyMDAiIGhlaWdodD0iMjIiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTA5MCIgeT0iNjQwIiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgcng9IjEwIiBmaWxsPSIjZGRlM2U5Ii8+PHJlY3QgeD0iNDcwIiB5PSI0NDAiIHdpZHRoPSI2NjAiIGhlaWdodD0iMTIwIiByeD0iMTgiIGZpbGw9IiMxZjI5MzMiIGZpbGwtb3BhY2l0eT0iLjc4Ii8+PHRleHQgeD0iODAwIiB5PSI1MTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgc3lzdGVtLXVpLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjQ0IiBmaWxsPSIjZmZmZmZmIj5TY3JlZW5zaG90IDMgwrcgcmVwbGFjZSBtZTwvdGV4dD48L3N2Zz4=",
-  "img/placeholder-4.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iNjAiIHk9IjEyMCIgd2lkdGg9IjE0ODAiIGhlaWdodD0iODIwIiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxNTAiIHk9IjY0MCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyMjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iMzIwIiB5PSI1MjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMzQwIiByeD0iOCIgZmlsbD0iIzliYjdkNiIvPjxyZWN0IHg9IjQ5MCIgeT0iNTgwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4MCIgcng9IjgiIGZpbGw9IiM5YmI3ZDYiLz48cmVjdCB4PSI2NjAiIHk9IjQwMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI0NjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iODMwIiB5PSI0NzAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMzkwIiByeD0iOCIgZmlsbD0iIzliYjdkNiIvPjxyZWN0IHg9IjEwMDAiIHk9IjMwMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI1NjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iMTE3MCIgeT0iMzYwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjUwMCIgcng9IjgiIGZpbGw9IiM5YmI3ZDYiLz48cmVjdCB4PSIxMzQwIiB5PSIyMjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iNjQwIiByeD0iOCIgZmlsbD0iI2YzYzg2YiIvPjxyZWN0IHg9IjQ3MCIgeT0iNDQwIiB3aWR0aD0iNjYwIiBoZWlnaHQ9IjEyMCIgcng9IjE4IiBmaWxsPSIjMWYyOTMzIiBmaWxsLW9wYWNpdHk9Ii43OCIvPjx0ZXh0IHg9IjgwMCIgeT0iNTE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIHN5c3RlbS11aSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0NCIgZmlsbD0iI2ZmZmZmZiI+U2NyZWVuc2hvdCA0IMK3IHJlcGxhY2UgbWU8L3RleHQ+PC9zdmc+",
-  "img/placeholder-5.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iNjAiIHk9IjEyMCIgd2lkdGg9IjE0ODAiIGhlaWdodD0iODIwIiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIxNTAiIHk9IjY0MCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyMjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iMzIwIiB5PSI1MjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMzQwIiByeD0iOCIgZmlsbD0iIzliYjdkNiIvPjxyZWN0IHg9IjQ5MCIgeT0iNTgwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4MCIgcng9IjgiIGZpbGw9IiM5YmI3ZDYiLz48cmVjdCB4PSI2NjAiIHk9IjQwMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI0NjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iODMwIiB5PSI0NzAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMzkwIiByeD0iOCIgZmlsbD0iIzliYjdkNiIvPjxyZWN0IHg9IjEwMDAiIHk9IjMwMCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI1NjAiIHJ4PSI4IiBmaWxsPSIjOWJiN2Q2Ii8+PHJlY3QgeD0iMTE3MCIgeT0iMzYwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjUwMCIgcng9IjgiIGZpbGw9IiM5YmI3ZDYiLz48cmVjdCB4PSIxMzQwIiB5PSIyMjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iNjQwIiByeD0iOCIgZmlsbD0iI2YzYzg2YiIvPjxyZWN0IHg9IjQ3MCIgeT0iNDQwIiB3aWR0aD0iNjYwIiBoZWlnaHQ9IjEyMCIgcng9IjE4IiBmaWxsPSIjMWYyOTMzIiBmaWxsLW9wYWNpdHk9Ii43OCIvPjx0ZXh0IHg9IjgwMCIgeT0iNTE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIHN5c3RlbS11aSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0NCIgZmlsbD0iI2ZmZmZmZiI+RGFzaGJvYXJkIMK3IHJlcGxhY2UgbWU8L3RleHQ+PC9zdmc+",
-  "img/placeholder-6.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDEwMDAiPjxyZWN0IHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjEwMDAiIGZpbGw9IiNlZWYxZjQiLz48cmVjdCB3aWR0aD0iMTYwMCIgaGVpZ2h0PSI3MiIgZmlsbD0iI2Q5ZGVlNCIvPjxyZWN0IHg9IjQwIiB5PSIyNCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSIyNCIgcng9IjYiIGZpbGw9IiNiNGJjYzYiLz48cmVjdCB4PSIxMzQwIiB5PSIyNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjYzVjY2Q0Ii8+PHJlY3QgeD0iMCIgeT0iNzIiIHdpZHRoPSIzMDAiIGhlaWdodD0iOTI4IiBmaWxsPSIjZTNlOGVkIi8+PHJlY3QgeD0iNDAiIHk9IjEyMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMTg0IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSIyNDgiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iNDAiIHk9IjMxMiIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSI0MCIgeT0iMzc2IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjQwIiB5PSI0NDAiIHdpZHRoPSIxNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMzYwIiB5PSIxNDAiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjE2NiIgd2lkdGg9IjM2MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSIxNjIiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzlmZDRjOCIvPjxyZWN0IHg9IjM2MCIgeT0iMjMyIiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSIyNTgiIHdpZHRoPSIzMjAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iMjU0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiNmM2QwOGEiLz48cmVjdCB4PSIzNjAiIHk9IjMyNCIgd2lkdGg9IjExODAiIGhlaWdodD0iNzIiIHJ4PSIxMCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM5MCIgeT0iMzUwIiB3aWR0aD0iMjgwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjE0MDAiIHk9IjM0NiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyOCIgcng9IjE0IiBmaWxsPSIjOWZkNGM4Ii8+PHJlY3QgeD0iMzYwIiB5PSI0MTYiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjQ0MiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSI0MzgiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iI2YwYTk5ZiIvPjxyZWN0IHg9IjM2MCIgeT0iNTA4IiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSI1MzQiIHdpZHRoPSIzNjAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iNTMwIiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiM5ZmQ0YzgiLz48cmVjdCB4PSIzNjAiIHk9IjYwMCIgd2lkdGg9IjExODAiIGhlaWdodD0iNzIiIHJ4PSIxMCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjM5MCIgeT0iNjI2IiB3aWR0aD0iMzIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iI2MyYzlkMiIvPjxyZWN0IHg9IjE0MDAiIHk9IjYyMiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIyOCIgcng9IjE0IiBmaWxsPSIjZjNkMDhhIi8+PHJlY3QgeD0iMzYwIiB5PSI2OTIiIHdpZHRoPSIxMTgwIiBoZWlnaHQ9IjcyIiByeD0iMTAiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzOTAiIHk9IjcxOCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSIyMCIgcng9IjUiIGZpbGw9IiNjMmM5ZDIiLz48cmVjdCB4PSIxNDAwIiB5PSI3MTQiIHdpZHRoPSIxMDAiIGhlaWdodD0iMjgiIHJ4PSIxNCIgZmlsbD0iIzlmZDRjOCIvPjxyZWN0IHg9IjM2MCIgeT0iNzg0IiB3aWR0aD0iMTE4MCIgaGVpZ2h0PSI3MiIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIi8+PHJlY3QgeD0iMzkwIiB5PSI4MTAiIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjYzJjOWQyIi8+PHJlY3QgeD0iMTQwMCIgeT0iODA2IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjI4IiByeD0iMTQiIGZpbGw9IiNmMGE5OWYiLz48cmVjdCB4PSI0NzAiIHk9IjQ0MCIgd2lkdGg9IjY2MCIgaGVpZ2h0PSIxMjAiIHJ4PSIxOCIgZmlsbD0iIzFmMjkzMyIgZmlsbC1vcGFjaXR5PSIuNzgiLz48dGV4dCB4PSI4MDAiIHk9IjUxNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDQiIGZpbGw9IiNmZmZmZmYiPkZvbGRlciBvciB0b29sIMK3IHJlcGxhY2UgbWU8L3RleHQ+PC9zdmc+"
+  "img/logo-placeholder.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMzEyIiBoZWlnaHQ9IjE5MiIgcng9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiM4YThmOTQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTAiLz48dGV4dCB4PSIxNjAiIHk9IjExNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzQiIGZpbGw9IiM4YThmOTQiPllvdXIgbG9nbzwvdGV4dD48L3N2Zz4K"
 }
 </script>
 

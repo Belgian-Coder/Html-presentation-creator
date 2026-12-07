@@ -226,6 +226,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* speaker notes: <aside class="speaker-notes"> inside a slide; only the presenter view and the handout show them */
 .scene .speaker-notes { display: none; }
 
-/* small car drawing: <svg> with an amber fill (slides 3 and 15) */
-.road-car svg *, .exit-car svg * { fill: var(--color-accent); }
+/* small car drawing: <svg> with an amber fill (the closing "next steps" slide) */
+.exit-car svg * { fill: var(--color-accent); }
 

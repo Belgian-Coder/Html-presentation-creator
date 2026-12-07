@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 94 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 94 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -57,9 +57,9 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 - **First and last:** **Home** and **End** jump to the first and last slide.
 - **Go to a number:** type a slide number and press **Enter**, as in PowerPoint. A small "Go to 9" label shows while you type; **Esc** cancels. It works in the presenter view and on the audience screen. On an AZERTY keyboard the digit row works with or without Shift.
 
-**Click items.** Some slides need extra clicks before they move on. On slide 7 the first click drives the car to the goal and the second shows the time saved. Every slide works this way, and you change it in the editor like any other slide.
+**Click items.** Some slides need extra clicks before they move on. On slide 8 of the demo each click moves the chart one year on, and a note pops in where it matters. Every slide works this way, and you change it in the editor like any other slide.
 
-![Slide 7](slide-07-road.png)
+![Slide 8](slide-08-race.png)
 
 **End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
