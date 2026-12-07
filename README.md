@@ -18,7 +18,7 @@ Make a copy of the file for each talk. Everything is inside it.
 - **94 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
 - **A real presenter view.** Notes, timer, pace line, next cue, hold screen, and extra windows: a stage monitor, a teleprompter, an operator window and a broadcast overlay.
 - **Made for teams and classes.** Talk versions (a 10-minute cut), speakers, translations, review copies with comments, narrated lessons with quizzes.
-- **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, PDF, pictures, a video, a reading version.
+- **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, PDF, pictures, a PowerPoint file, a carousel for social media, a video that plays by itself or a take of you presenting, a reading version.
 - **Connect the room.** One *Connect* window sets up screens, extra windows, a phone as remote, a clicker and the microphone, and ends with a tech check.
 - **AI on your own computer.** In Chrome and Edge the built-in AI shortens texts, drafts notes, translates the deck and proposes slides. Nothing leaves the computer.
 - **A check before you present.** One click finds text that does not fit, low contrast, missing descriptions and leftover example texts.

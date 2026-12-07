@@ -6027,7 +6027,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: var(--fs-lg); color: var(--color-accent-text, var(--color-accent)); }
 .help-new p { margin: 0 0 12px; color: var(--color-text-muted); font-size: var(--fs-md); }
-.help-new ul { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.help-new ul { display: grid; gap: 10px; max-height: calc(100vh - 260px); overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }   /* (a long list scrolls on a short screen) */
 .help-new li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: var(--fs-md); line-height: 1.4; }
 .help-new li .ic { width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
 .help-new li b { color: var(--color-text); }
@@ -11762,9 +11762,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.boothSecondsHint": "How long each slide stays before the next one.",
   "settings.startBooth": "Start booth mode",
   "settings.captionsHeading": "Live captions (optional)",
-  "settings.captionsNote": "What you say appears as subtitles at the bottom of the slides, also on the projector. It uses the browser's speech recognition. In Chrome and Edge 139 or later it runs on this computer once the language is downloaded: private, and it works offline. Otherwise the browser sends the sound of your microphone to Google or Microsoft, so it needs internet. Off until you switch it on; it stops when you close the window.",
+  "settings.captionsNote": "What you say appears as subtitles at the bottom (or top) of the slides, also on the projector. It uses the browser's speech recognition. In Chrome and Edge 139 or later it runs on this computer once the language is downloaded: private, and it works offline. Otherwise the browser sends the sound of your microphone to Google or Microsoft, so it needs internet. Off until you switch it on; it stops when you close the window.",
   "settings.captionsOn": "Show live captions",
-  "settings.captionsHint": "Your words appear as subtitles at the bottom of the slides.",
+  "settings.captionsHint": "Your words appear as subtitles at the bottom (or top) of the slides. While they run, the presenter view lights up the note line you are saying, and the teleprompter follows your words.",
   "settings.captionsLanguage": "Language you speak",
   "settings.captionsUnsupported": "This browser has no speech recognition. Use Chrome or Edge.",
   "components.qrEmpty": "Put a link in data-qr (or in the Texts drawer: QR code link).",
@@ -13405,7 +13405,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.kindLine": "Line",
   "editor.chartUnit": "After each value (e.g. %)",
   "editor.chartRows": "Rows",
-  "editor.chartRowsNote": "One row per line: label: value. A * in front makes the row amber.",
+  "editor.chartRowsNote": "One row per line: label: value. A * in front makes the row amber. A note in brackets after a value adds a callout: 12 [launch @2] shows it at click 2.",
   "editor.sectionQr": "QR code",
   "editor.qrLink": "Link (at most 213 characters)",
   "editor.sectionBreak": "Break",
@@ -13557,6 +13557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.subTalk": "Talk and timing",
   "menu.subLanguages": "Languages",
   "menu.subLinksData": "Links and data",
+  "menu.subInk": "Drawings from the talk",
   "menu.subReusable": "Reusable block",
   "menu.subLayer": "Layer",
   "menu.subAlign": "Align",
@@ -16168,7 +16169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.shortcutsPresenting": "While presenting",
   "editor.tabDeckTooltip": "Theme, colours, fonts, footer and settings of all slides",
   "cmd.penHelp": "How to draw on the slide while presenting",
-  "editor.penHelp": "While presenting: D (or the brush button on the bottom bar) draws, H highlights, X wipes, Esc stops drawing.",
+  "editor.penHelp": "While presenting: D (or the brush button on the bottom bar) draws, H highlights, X wipes, Esc stops drawing. To keep the lines, open the editor afterwards and choose Slide › Drawings from the talk › Keep drawings in the file.",
   "editor.boldAlready": "This text is bold already, so Bold shows little: Highlight (amber) makes words stand out here.",
   "cmd.slideBackup": "Extra slide, shown only when asked (backup) on / off",
   "editor.backupOn": "An extra slide now: the talk skips it; open it from the Slides drawer or the chapter list when asked.",
@@ -16195,17 +16196,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.helpField": "About {field}",
   "cmd.whatsNew": "What's new",
   "editor.whatsNewTitle": "What's new",
-  "editor.newIntro": "Small changes that make editing smoother.",
-  "editor.newLists": "Lists keep going.",
-  "editor.newListsText": "Press Enter at the end of a list point to start the next one; Enter on an empty point ends the list.",
-  "editor.newForm": "More in the phone form.",
-  "editor.newFormText": "The form view now has a picture button, chart rows and a + New slide button.",
-  "editor.newFast": "Big talks open faster.",
-  "editor.newFastText": "Slides with many pictures and elements load and switch more smoothly.",
-  "editor.newIcons": "Drawn icons and menus.",
-  "editor.newIconsText": "Pins, zoom, the text bar and right-click menus now match the menu bar.",
-  "editor.newSnap": "Snap to the nearest guide.",
-  "editor.newSnapText": "Dragging an element snaps to the closest guide, so slides line up with less effort.",
+  "editor.newIntro": "New since the last update.",
+  "editor.newIdeas": "Design ideas.",
+  "editor.newIdeasText": "Slide › Design ideas for this slide… shows up to six finished versions of the slide, made from your own words.",
+  "editor.newOutline": "Outline view.",
+  "editor.newOutlineText": "View › More views › Outline view shows every title and point as one text. Type, indent and reorder there.",
+  "editor.newShape": "Picture shapes.",
+  "editor.newShapeText": "Shape in the Image section makes a picture a circle, a rounded rectangle, a squircle, a blob or an arch.",
+  "editor.newTable": "Table layout.",
+  "editor.newTableText": "+ Slide, then search \"table\", or Insert › Insert a table. Numbers to the right lines up the number columns.",
+  "editor.newInk": "Keep your drawings.",
+  "editor.newInkText": "Slide › Drawings from the talk › Keep drawings in the file puts your pen lines into their slides.",
+  "editor.newCoach": "Presenter Coach.",
+  "editor.newCoachText": "Tick Coach me while I rehearse (Settings › Rehearsals). A rehearsal then tracks your pace and filler words, on this computer.",
+  "editor.newVoice": "The slides follow your voice.",
+  "editor.newVoiceText": "While live captions run, your note line lights up and the teleprompter follows your words.",
+  "editor.newExport": "PowerPoint and carousel.",
+  "editor.newExportText": "File › Export saves the talk as a PowerPoint file, or as square or portrait pages for LinkedIn and Instagram.",
+  "editor.newTake": "Record a take.",
+  "editor.newTakeText": "File › Export › Record a take… records you presenting: your voice, your clicks and a round camera picture.",
   "editor.newTour": "Take the tour",
   "editor.newOk": "Got it",
   "hint.move": "move",
@@ -16401,7 +16410,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "chart.captionDumbbell": "Dumbbell chart of {items}, {a} against {b}.",
   "chart.captionBubble": "Bubble chart of {items}, {y} against {x}.",
   "editor.chartSeries": "Series (columns of numbers)",
-  "editor.chartSeriesNote": "With 2 or more series the first line names them: | Ours | *Rival A (a * makes a series stand out). Then one line per row: label | 12 | 9.",
+  "editor.chartSeriesNote": "With 2 or more series the first line names them: | Ours | *Rival A (a * makes a series stand out). Then one line per row: label | 12 | 9. A note in brackets after a number adds a callout: 12 [launch @2] shows it at click 2. After a series name, [takeaway @1] brings that series forward at click 1, with those words.",
   "editor.chartLabels": "Value labels",
   "editor.chartLabelsAuto": "Automatic",
   "editor.chartLabelsAll": "On every mark",
@@ -17000,9 +17009,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.boothSecondsHint": "Hoelang elke dia blijft voor de volgende komt.",
 "settings.startBooth": "Standmodus starten",
 "settings.captionsHeading": "Live ondertitels (optioneel)",
-"settings.captionsNote": "Wat je zegt verschijnt als ondertitels onderaan de dia's, ook op de projector. Het gebruikt de spraakherkenning van de browser. In Chrome en Edge 139 of later werkt die op deze computer zodra de taal gedownload is: privé, en ook offline. Anders stuurt de browser het geluid van je microfoon naar Google of Microsoft, dus dan is internet nodig. Uit tot je het aanzet; het stopt als je het venster sluit.",
+"settings.captionsNote": "Wat je zegt verschijnt als ondertitels onderaan (of bovenaan) de dia's, ook op de projector. Het gebruikt de spraakherkenning van de browser. In Chrome en Edge 139 of later werkt die op deze computer zodra de taal gedownload is: privé, en ook offline. Anders stuurt de browser het geluid van je microfoon naar Google of Microsoft, dus dan is internet nodig. Uit tot je het aanzet; het stopt als je het venster sluit.",
 "settings.captionsOn": "Live ondertitels tonen",
-"settings.captionsHint": "Je woorden verschijnen als ondertitels onderaan de dia's.",
+"settings.captionsHint": "Je woorden verschijnen als ondertitels onderaan (of bovenaan) de dia's. Zolang ze lopen, licht in de presentatorweergave de notitieregel op die je uitspreekt, en de teleprompter volgt je woorden.",
 "settings.captionsLanguage": "Taal die je spreekt",
 "settings.captionsUnsupported": "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Edge.",
 "toast.captionsLanguage": "Live ondertitels gestopt: deze taal is hier niet beschikbaar voor spraakherkenning.",
@@ -18555,9 +18564,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.boothSecondsHint": "Combien de temps chaque diapositive reste avant la suivante.",
 "settings.startBooth": "Lancer le mode stand",
 "settings.captionsHeading": "Sous-titres en direct (facultatif)",
-"settings.captionsNote": "Ce que vous dites apparaît en sous-titres au bas des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur. Dans Chrome et Edge 139 ou plus récent, elle fonctionne sur cet ordinateur dès que la langue est téléchargée : privé, et aussi hors ligne. Sinon, le navigateur envoie le son de votre micro à Google ou Microsoft, et il faut internet. Désactivé tant que vous ne l’activez pas ; s’arrête quand vous fermez la fenêtre.",
+"settings.captionsNote": "Ce que vous dites apparaît en sous-titres en bas (ou en haut) des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur. Dans Chrome et Edge 139 ou plus récent, elle fonctionne sur cet ordinateur dès que la langue est téléchargée : privé, et aussi hors ligne. Sinon, le navigateur envoie le son de votre micro à Google ou Microsoft, et il faut internet. Désactivé tant que vous ne l’activez pas ; s’arrête quand vous fermez la fenêtre.",
 "settings.captionsOn": "Afficher les sous-titres en direct",
-"settings.captionsHint": "Vos paroles apparaissent en sous-titres au bas des diapositives.",
+"settings.captionsHint": "Vos paroles apparaissent en sous-titres en bas (ou en haut) des diapositives. Pendant ce temps, la vue présentateur met en évidence la ligne de notes que vous prononcez, et le téléprompteur suit vos mots.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n’a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
 "toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n’est pas disponible ici pour la reconnaissance vocale.",
@@ -59300,7 +59309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return html;
     },
-    /** File › Keep drawings in the file. */
+    /** Slide › Drawings from the talk › Keep drawings in the file. */
     keep() {
       editorCanvas.finishTyping();
       const byName = ink.byName(), slides = editor.modelScenes().filter(scene => byName.has(scene.dataset.name));
@@ -59324,7 +59333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (snapshot.inkTaken) ink.bringBack(snapshot.inkTaken);
       if (snapshot.inkAgain) ink.forget();
     },
-    /** File › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
+    /** Slide › Drawings from the talk › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
     remove(thisSlide) {
       const scenes = thisSlide ? (editor.selected ? [editor.selected] : []) : editor.modelScenes();
       const layers = scenes.flatMap(scene => Array.from(scene.querySelectorAll(':scope > svg[data-ink]')));
@@ -77141,7 +77150,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
+      ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
       ['menu.subExport', ['export-pdf', 'print-handout', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'reading-version']],
       ['menu.subImport', ['review-import', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
@@ -77160,7 +77169,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       'change-layout', 'design-ideas', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
       ['menu.subTalk', ['slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
-      ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']], '-', 'tab-slide']],
+      ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']],
+      ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']], '-', 'tab-slide']],   // (kept drawings change the open file: not under Save a copy)
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
     ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable', 'reusable-blocks']], '-',
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
@@ -77230,6 +77240,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
     'to-front': 'bring to front on top above', 'to-back': 'send to back below behind', 'layer-forward': 'bring forward up', 'layer-back': 'send backward down',
+    'keep-ink': 'keep drawings pen highlighter ink annotations lines drawn during the talk save into slides', 'remove-kept-ink': 'remove delete kept drawings pen ink annotations lines clear slides', 'remove-kept-ink-slide': 'remove delete kept drawings pen ink annotations this slide',
+    'captions-edit': 'edit captions subtitles transcript fix words timing vtt srt', 'save-pictures': 'pictures images png screenshots export slides as pictures social',
     'media-inventory': 'images pictures photos videos sounds media assets files size big heavy smaller duplicates unused replace',
   };
   /** The group of each command in "find an action" (the first menu that has it; a command in no menu counts as Edit). */
@@ -77261,7 +77273,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
     'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
-    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subLinksData': 'link', 'menu.subReusable': 'package',
+    'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subLinksData': 'link', 'menu.subInk': 'pen', 'menu.subReusable': 'package',
     'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
@@ -77307,7 +77319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const TEXT_COLOURS = [['', 'cmd.colourOwn'], ['var(--color-accent)', 'cmd.colourAccent'], ['var(--color-teal)', 'cmd.colourTeal'], ['var(--color-rose)', 'cmd.colourRose'],
     ['var(--color-violet)', 'cmd.colourViolet'], ['var(--color-text-muted)', 'cmd.colourMuted']];
 
-  /* ---- The guided tour (Help › Take the tour): one part of the editor at a time, lit, with a short text ----
+  /* ---- The guided tour (Help › Welcome screen and tour, then Take the 1-minute tour): one part of the editor at a time, lit, with a short text ----
      It starts by itself the first time the editor opens in this browser. Next, Back and Skip; the arrow keys and Esc
      work too. Each step: [what to light (CSS selectors, the first one that is visible), its title, its text]. */
   const TOUR_STEPS = [
@@ -80565,8 +80577,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
-  const WHATS_NEW = [['list', 'Lists'], ['phone', 'Form'], ['timer', 'Fast'], ['menu', 'Icons'], ['snap', 'Snap']];
-  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-134';
+  const WHATS_NEW = [['layoutTemplate', 'Ideas'], ['list', 'Outline'], ['image', 'Shape'], ['table', 'Table'], ['pen', 'Ink'], ['mic', 'Coach'], ['text', 'Voice'], ['download', 'Export'], ['video', 'Take']];
+  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-184';
 
   const editorHelp = {
     pop: null,        // the pop-up of an ⓘ (one for the whole editor)

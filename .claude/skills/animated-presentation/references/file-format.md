@@ -42,6 +42,7 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-spotlight` | `{"sizePercent":20,"dimPercent":78,"followEnabled":false}` | Spotlight defaults (L key). Size 8-50, dim 0-95. |
 | `data-editor-guides`, `data-saved-at`, `data-preview-copy` | `x800 y450`; ISO time; boolean | Editor guide lines; set by editor Save; marks a temporary copy (Play from here, PDF) that the editor will not open |
 | `data-no-editor`, `data-no-presenter` | boolean | Hide the E or P button in a stripped copy |
+| `data-sample-deck` | boolean | Marks the example file as shipped: the editor's start screen offers *Look around the example*. Every file the editor writes drops it, so never add it to your own file |
 
 Not on `#deck`: theme (themes block), interface language (interface texts), time per slide (`data-estimate` on the slide).
 URL flags, not stored: `#slide-name` opens a slide, `?templates=1` appends the templates as slides, `?safe=1` turns custom
@@ -102,8 +103,9 @@ Inserted as a slide, a template loses `data-category` and `data-keywords` and ge
 
 ## 7. Data blocks
 
-JSON blocks must be **strict JSON** (double quotes, no trailing comma, no comments). A block that does not parse becomes
-empty (themes: a warning and fallback colours).
+JSON blocks must be **strict JSON** (double quotes, no trailing comma, no comments). A block that does not parse is not lost:
+the page shows a message and runs with safe defaults (no pictures, animations or styles from it; themes: fallback
+colours), and Save writes the block back unchanged. `deck.py validate` reports it as an error with the place.
 
 ### 7.1 `deckThemes`
 
@@ -233,7 +235,8 @@ Marks: editor parts (CSS, JS, templates) sit between `/* EDITOR-ONLY-START ...` 
 never write `KIND-ONLY-END */` inside marked content. Code outside the marks must not use code inside them (it checks
 `hasEditor()` or `hasPresenterView()` first).
 
-Easiest: File menu > Export without editor / Export without presenter view / Export slides only. Each gives a new `data-deck-id`.
+Easiest: in the editor, *File › Save a copy › Save a copy to share…* / *Save a copy without the presenter view…* / *Save a copy
+with the slides only…* (or *File › Share and export…*). Each gives a new `data-deck-id`.
 By hand: delete every marked block of that kind and add `data-no-editor` or `data-no-presenter` on `#deck`. Without the
 editor also drop the `editor.*` and `cmd.*` interface texts and the `data-editor-note`, `data-editor-home`,
 `data-editor-guides` attributes. Other `data-editor-*` attributes, `data-css`, `data-anchor`, `data-connect` are harmless.
@@ -247,6 +250,8 @@ spans and `aria-label` on `[data-split]`, SVG inside `.qr-code` and `.chart`, `-
 `data-step-zoomed` on `#stage`/`#deck`, `.confetti-layer`, `.toast`, `#duotoneFilters`, the `.editor` UI and editor canvas
 marks (`contenteditable`, `spellcheck`, `data-editor-wrap`, `.is-sample-text`, `.is-editor-selected`, `data-code-target`).
 A count-up number is saved as its end value, a `[data-split]` text as plain text, `.qr-code` empty.
+The talk's pen lines live in the browser, not in the file. `svg.ink-kept[data-ink]` (with `g[data-reveal-step]` per click) is
+not run-time markup: it is saved, written by the editor's Keep drawings in the file (`features.md`, Kept drawings).
 
 ## 11. What the editor rewrites on save
 
@@ -261,6 +266,8 @@ Then it reloads and clears the browser copies. Save as, exports and New presenta
 - Never rewritten: main `<style>` and `<script>`, `deckFonts`, controls and settings HTML, the top comment. The other
   blocks change only when edited in the editor.
 - Unsaved editor work is kept in the browser with a fingerprint of the opened file. After a hand edit it is not offered again.
+- Kept drawings (`svg.ink-kept[data-ink]`) stay in the file and in copies. A copy for review drops them unless it is made
+  With drawings. `data-sample-deck` is dropped from every file the editor writes.
 
 ## 12. Browser settings that hide your edit
 
@@ -284,7 +291,7 @@ Do:
 
 What breaks the file:
 
-- Invalid JSON in `deckAnimations`, `deckAssets`, `deckTextStyles`, `deckTables` or `deckBlocks`: the block silently becomes `{}` (all animations or images gone). In `deckThemes`: a message and fallback colours.
+- Invalid JSON in `deckAnimations`, `deckAssets`, `deckTextStyles`, `deckTables` or `deckBlocks`: a message says a part cannot be read, and the page runs without it (no animations or pictures from it). Save writes the block back unchanged, so nothing is lost; `deck.py validate` names the block and the place. In `deckThemes`: a message and fallback colours.
 - `</script` inside a script block: the rest of the page is read as HTML and the main script may not run.
 - Removing `id="deck"`, `id="stage"`, a control id or the main script: the presentation does not start.
 - A duplicate `data-name`: links, navigation and saved settings hit the wrong slide.

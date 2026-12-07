@@ -23,7 +23,7 @@
       });
       return html;
     },
-    /** File › Keep drawings in the file. */
+    /** Slide › Drawings from the talk › Keep drawings in the file. */
     keep() {
       editorCanvas.finishTyping();
       const byName = ink.byName(), slides = editor.modelScenes().filter(scene => byName.has(scene.dataset.name));
@@ -47,7 +47,7 @@
       if (snapshot.inkTaken) ink.bringBack(snapshot.inkTaken);
       if (snapshot.inkAgain) ink.forget();
     },
-    /** File › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
+    /** Slide › Drawings from the talk › Remove kept drawings: the layers leave every slide, or only the selected slide (`thisSlide`); ONE undo step. */
     remove(thisSlide) {
       const scenes = thisSlide ? (editor.selected ? [editor.selected] : []) : editor.modelScenes();
       const layers = scenes.flatMap(scene => Array.from(scene.querySelectorAll(':scope > svg[data-ink]')));

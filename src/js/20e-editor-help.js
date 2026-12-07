@@ -17,8 +17,8 @@
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
-  const WHATS_NEW = [['list', 'Lists'], ['phone', 'Form'], ['timer', 'Fast'], ['menu', 'Icons'], ['snap', 'Snap']];
-  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-134';
+  const WHATS_NEW = [['layoutTemplate', 'Ideas'], ['list', 'Outline'], ['image', 'Shape'], ['table', 'Table'], ['pen', 'Ink'], ['mic', 'Coach'], ['text', 'Voice'], ['download', 'Export'], ['video', 'Take']];
+  const WHATS_NEW_KEY = 'presentation-editor.whatsnew', WHATS_NEW_VERSION = 'round-184';
 
   const editorHelp = {
     pop: null,        // the pop-up of an ⓘ (one for the whole editor)

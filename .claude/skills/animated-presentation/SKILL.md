@@ -78,7 +78,8 @@ options: --dry-run (write nothing) | --out other.html (write elsewhere) | --forc
   `src` on `[data-asset]`, state classes (`is-active`...), editor marks (`contenteditable`). `validate` warns about these.
 - **Slide code is inert text:** `<script type="text/plain" data-slide-js>`. No normal `<script>`, `on...=` attributes,
   `javascript:` links or iframes in a slide.
-- **Data blocks stay valid JSON.** Bad JSON in assets or animations silently empties the block. Never write `</script`
+- **Data blocks stay valid JSON.** A block with bad JSON is not lost: the page shows a message, runs with safe
+  defaults, and Save writes the block back unchanged. `deck.py validate` reports it as an error. Never write `</script`
   inside a script block. `set-block` checks both.
 - **Leave the engine alone:** main `<style>` and `<script>`, controls, fonts block, EDITOR-ONLY and PRESENTER-ONLY marks.
 - **Use theme colours** (`var(--color-accent)`, `--color-teal`, `--color-rose`, `--color-text`, `--color-surface`...) so theme switches work.
@@ -86,8 +87,8 @@ options: --dry-run (write nothing) | --out other.html (write elsewhere) | --forc
 ## No effect?
 
 The browser keeps some settings per presentation (`data-deck-id`) and they win over the file: theme, colours, times,
-Texts-drawer texts, swapped images. Tell the user: Settings (S) > Reset colours / Reset times / Reset texts, or open the
-file in a private window. `render_check.mjs` uses a fresh browser, so it shows the file itself. A later editor save
+Texts-drawer texts, swapped images. Tell the user: Settings (S) > Reset colours / Reset times / Undo all text changes,
+or Reset everything kept in this browser for all of it at once, or open the file in a private window. `render_check.mjs` uses a fresh browser, so it shows the file itself. A later editor save
 rewrites the themes and interface-texts blocks, renumbers banners, drops unused images and normalises HTML. That is expected.
 
 ## Recipes (markup in `features.md`)
@@ -99,7 +100,7 @@ rewrites the themes and interface-texts blocks, renumbers banners, drops unused 
 | Time, transition, skip | `set-slide F S data-estimate=45 data-transition=fade data-transition-speed=slow data-skip` (seconds; `info F` shows the total). `data-backup` makes an extra slide after the talk. `data-speaker=Anna` on a chapter's first slide gives the chapter to a speaker (a chapter without one stays with the one before). Undo with `--remove`. |
 | Picture | `add-asset F img/team.jpg C:\path\team.jpg`, then `<div class="image-frame"><img data-asset="img/team.jpg" alt="..."></div>` |
 | Footer, numbers, progress | `set-deck F data-footer=both "data-footer-text=Q1 2026" data-progress-line=bottom` |
-| Copy without editor or presenter view | Open the file, then File > Export without editor / without presenter view / slides only. By hand: delete the marked blocks (`file-format.md` section 9). |
+| Copy without editor or presenter view | Open the file in the editor, then File › Save a copy › Save a copy to share… / Save a copy without the presenter view… / Save a copy with the slides only… (or File › Share and export…). By hand: delete the marked blocks (`file-format.md` section 9). |
 
 ## Translating
 

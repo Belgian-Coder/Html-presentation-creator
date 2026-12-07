@@ -76,7 +76,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. On a touch screen the pen's message has a **Highlighter** button.
 - **Per slide and click.** Drawings belong to their slide and click. Back there, they show again. The audience window shows the same.
 - **Kept in this browser.** A reload keeps them. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer). *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings › Print, handout and PDF*.
-- **Kept in the file.** In the editor, *File › Save a copy › Keep drawings in the file* writes them into their slides (one undo step). A line drawn at a click appears at that click again. The talk's own lines are then cleared, so they do not show twice; **Ctrl+Z** brings them back. *File › Save a copy › Remove kept drawings* takes them out of every slide; *Remove kept drawings from this slide* only from the selected one. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
+- **Kept in the file.** In the editor, *Slide › Drawings from the talk › Keep drawings in the file* writes them into their slides (one undo step). A line drawn at a click appears at that click again. The talk's own lines are then cleared, so they do not show twice; **Ctrl+Z** brings them back. *Slide › Drawings from the talk › Remove kept drawings* takes them out of every slide; *Remove kept drawings from this slide* only from the selected one. Copies keep kept drawings, except a copy for review: there, choose **With drawings**.
 
 **Black and white screen.** **B** or **.** blacks out the screen; press it again to return. **W** shows a white screen the same way, in every window. While the screen is black, **Esc** first shows the slide again.
 
@@ -357,7 +357,7 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 ![The guided tour](editor-tour.png)
 
-**Help.** *Help › Keyboard shortcuts* (or **?**) opens a searchable sheet of the keys, grouped by task, with keycaps. On a Mac it shows ⌘ ⌥ ⇧. *Help › What's new* shows the latest changes (once after an update). With *Tips* off in the panel, a small **ⓘ** next to a setting opens a short explanation. With Tips on, the explanations are written out.
+**Help.** *Help › Keyboard shortcuts* (or **?**) opens a searchable sheet of the keys, grouped by task, with keycaps. On a Mac it shows ⌘ ⌥ ⇧. *Help › What's new* shows the latest changes (once after an update). *Help › How to draw on the slide while presenting* is a short reminder of the pen keys: **D** draws, **H** highlights, **X** wipes and **Esc** stops; it also says how to keep the lines in the file. With *Tips* off in the panel, a small **ⓘ** next to a setting opens a short explanation. With Tips on, the explanations are written out.
 
 ![The editor](editor.png)
 
@@ -520,7 +520,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Change layout.** *Slide › Change the layout of this slide…* keeps your words and moves them into another layout. *Slide › Reset the layout* puts moved parts back in place.
 
-**Design ideas.** *Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes, translations and clicks (a point that came on a click comes on the same click in the new layout). *Change layout* keeps the clicks the same way.
+**Design ideas.** *Slide › Design ideas for this slide…* (**Ctrl+K**, *design ideas*) opens a panel with up to six finished versions of the open slide: your own title, points, numbers and pictures as cards, steps, numbers, one big number, picture and text, a checklist and more. Plain rules pick them from what the slide holds (how many points, how long, a number, a picture), and a version whose words would not fit is left out; nothing is sent anywhere. Click one (or choose it with the arrow keys and press Enter) to use it: one undo step, and the slide keeps its name, notes, translations and clicks (a point that came on a click comes on the same click in the new layout). *Change layout* keeps the clicks the same way.
 
 **Effects.** Many layouts play an effect: rolling numbers, a gauge, a chat, a spinning wheel, a 3D cube, fireworks. The HTML as written is the end state; the script plays the effect while presenting. In the editor an effect shows its texts as written, with a faint outline and a small label (*Gauge · plays when presenting*). **Present from this slide** or the slide thumbnail shows the effect itself.
 
@@ -533,7 +533,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ### The 94 layouts
 
-**Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
+**Basics** (9, plus Empty slide). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
@@ -993,7 +993,7 @@ Limits:
 
 ### Record a take
 
-*Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
+*File › Export › Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
 
 1. Choose the size, the file type and the corner of the camera bubble (or no camera). Press *Open the recording tab*.
 2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera.

@@ -175,7 +175,7 @@
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: var(--fs-lg); color: var(--color-accent-text, var(--color-accent)); }
 .help-new p { margin: 0 0 12px; color: var(--color-text-muted); font-size: var(--fs-md); }
-.help-new ul { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.help-new ul { display: grid; gap: 10px; max-height: calc(100vh - 260px); overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }   /* (a long list scrolls on a short screen) */
 .help-new li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: var(--fs-md); line-height: 1.4; }
 .help-new li .ic { width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
 .help-new li b { color: var(--color-text); }
