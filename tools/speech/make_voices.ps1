@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 $list = @()
 $synth = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
-foreach ($lang in $Langs) {
+foreach ($lang in ($Langs -join "," -split ",")) {
   $talk = Join-Path $PSScriptRoot "talks\$lang.txt"
   $text = [IO.File]::ReadAllText($talk, [Text.Encoding]::UTF8).Trim()
   $parts = $text -split '\r?\n\s*\r?\n' | ForEach-Object { [Security.SecurityElement]::Escape($_.Trim()) }
