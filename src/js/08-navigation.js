@@ -144,6 +144,7 @@
     slideFiles.near(index);   // (the pictures of this slide and the ones around it: the others get theirs when they come near)
     talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
+    picturePopout.close();   // (a picture shown full screen goes with its slide)
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
     pointerTools.endZoom();                                  // both windows do this themselves (no message)

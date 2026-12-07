@@ -3,6 +3,7 @@ css/base.css
 css/transitions.css
 css/components.css
 css/components-media-charts.css
+css/picture-popout.css
 css/components-2.css
 css/components-3.css
 css/effects-charts.css
@@ -94,6 +95,7 @@ js/07-components-charts-multi.js
 js/07-components-charts-3.js
 js/07-components-charts-4.js
 js/07-components-media.js
+js/07-media-trim.js
 js/07-components-agenda-morph.js
 js/07-components-motion.js
 js/07-effects-registry.js
@@ -117,6 +119,7 @@ js/07-effect-settings-charts-3.js
 js/07-cover-title.js
 js/08-navigation.js
 js/08-navigation-2.js
+js/08-picture-popout.js
 js/08-talk-end.js
 js/09-controls-bar.js
 js/09-controls-modal.js
@@ -236,6 +239,7 @@ js/18-canvas-files.js
 js/18-canvas-buttons-2.js
 js/18-canvas-effects.js
 js/18-canvas-controls.js
+js/18-canvas-video-trim.js
 js/19c-tables.js
 js/19c-tables-window.js
 js/19c-grid-data.js

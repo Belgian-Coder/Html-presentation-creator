@@ -1,0 +1,13 @@
+/*@ Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open. */
+/*@ uses: design tokens (var(--color-*)) of css/base.css */
+/*@ where: shared */
+/* ---- Picture pop-out: a click or Enter on a picture shows it over the whole slide (js 08 picturePopout) ---- */
+.stage .scene img.can-pop-out { cursor: zoom-in; }
+.stage .scene img.can-pop-out:focus-visible { outline: 4px solid var(--color-accent); outline-offset: 4px; }
+.picture-popout { position: absolute; inset: 0; z-index: 7; background: rgba(0, 0, 0, .9); cursor: zoom-out; }
+.picture-popout-image { position: absolute; object-fit: contain; border-radius: 6px; box-shadow: 0 24px 80px rgba(0, 0, 0, .5); }
+.picture-popout-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.picture-popout-close .ic { width: 30px; height: 30px; }
+.picture-popout-close:hover { background: rgba(255, 255, 255, .28); }
+.picture-popout-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media print { .picture-popout { display: none; } }

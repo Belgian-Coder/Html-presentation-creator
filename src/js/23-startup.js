@@ -30,6 +30,8 @@
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
+    mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
+    picturePopout.start();         // a click or Enter on a picture of the slide shows it full screen (section 8)
     mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)

@@ -91,6 +91,8 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Video on a slide.** **K** plays or pauses the video of the slide on screen. On such a slide **?** opens the key list.
 
+**Picture full screen.** Click a photo on the slide, or Tab to it and press **Enter**. It grows from its place to fill the slide. Esc, a click, **Next** or **Back** closes it; Next does not go on while it is open. The audience window and the presenter view show it too. With less motion it shows at once; with Calm motion it fades in. Photos open by default; logos, icons, SVG files and small pictures do not. The Element tab's **Opens full screen when clicked** changes that for one picture.
+
 **Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on. The slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
 
 **Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end.
@@ -629,6 +631,7 @@ Tips for single layouts:
 
 **Video and sound.** Select a video and click **Replace the video…**, or drop a video file on it. *Insert › Insert a sound or background music…* adds a sound.
 - **Switches.** **Sound**, **Loop** and **Autoplay**. With Autoplay off the video starts on a click you choose. A sound has the same, and **Hide icon**.
+- **Trim.** **Start at** and **End at** play only a part of the video. Drag the two handles on the strip of frames, or type a time such as `1:05.5`; the small preview shows the frame. The arrow keys move a focused handle by a tenth of a second (Shift: one second). The file is not cut: it plays that part everywhere (presenter and audience windows, narrated copies, Record a take, Export as video), and Loop repeats that part. **Play the whole video** removes the trim.
 - **On the slide** a video shows a play button over its first picture. Until you choose one, the Demo and Video layouts show an empty frame with a play button and *Your video here*.
 
 **Captions for a video or sound.** Select it, then **Captions…** in the Element tab (or *Insert › More media*, or Ctrl+K, *Captions*). Choose a WebVTT (`.vtt`) or SubRip (`.srt`) file. The words are kept inside the file, so they work offline.

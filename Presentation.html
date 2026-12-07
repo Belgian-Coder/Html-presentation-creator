@@ -715,6 +715,16 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   .chart-drawing :is(.chart-value, .chart-seg-label.is-outside):is([style*="font-size:1"], [style*="font-size:2"]) { font-size: max(22px, calc(10px / var(--stage-scale, 1))) !important; }
   .chart-drawing .chart-seg-label:not(.is-outside)[style*="font-size:1"] { display: none; }
 }
+/* ---- Picture pop-out: a click or Enter on a picture shows it over the whole slide (js 08 picturePopout) ---- */
+.stage .scene img.can-pop-out { cursor: zoom-in; }
+.stage .scene img.can-pop-out:focus-visible { outline: 4px solid var(--color-accent); outline-offset: 4px; }
+.picture-popout { position: absolute; inset: 0; z-index: 7; background: rgba(0, 0, 0, .9); cursor: zoom-out; }
+.picture-popout-image { position: absolute; object-fit: contain; border-radius: 6px; box-shadow: 0 24px 80px rgba(0, 0, 0, .5); }
+.picture-popout-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.picture-popout-close .ic { width: 30px; height: 30px; }
+.picture-popout-close:hover { background: rgba(255, 255, 255, .28); }
+.picture-popout-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media print { .picture-popout { display: none; } }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
@@ -7688,6 +7698,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the right answer of a quiz: a small tick on its card in the editor (only the editor draws it; never saved) */
 .editor-stage .quiz-answers > :has(.quiz-correct) { position: relative; }
 .editor-stage .quiz-answers > :has(.quiz-correct)::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; font-size: 1.1rem; font-weight: 700; color: var(--color-background); background: var(--color-accent); pointer-events: none; }
+/* ---- Trim a video (js 18-canvas-video-trim): Start at and End at, the strip of frames with its two handles, the preview ---- */
+.video-trim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.video-trim .editor-row input { width: 100%; min-width: 0; }
+.trim-strip { position: relative; height: 44px; margin: 0 6px; touch-action: none; cursor: pointer; user-select: none; }
+.trim-frames { display: flex; height: 100%; overflow: hidden; border-radius: var(--r-sm); background: #000; }
+.trim-frames img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; pointer-events: none; }
+.trim-shade { position: absolute; top: 0; bottom: 0; background: rgba(0, 0, 0, .68); pointer-events: none; }
+.trim-shade.is-before { left: 0; border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.trim-shade.is-after { right: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.trim-handle { position: absolute; top: -3px; bottom: -3px; width: 12px; margin-left: -6px; border-radius: 4px; background: var(--color-accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); cursor: ew-resize; }
+.trim-handle::after { content: ""; position: absolute; left: 5px; top: 32%; bottom: 32%; width: 2px; border-radius: 1px; background: var(--color-accent-text); }
+.trim-handle:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.trim-strip.is-dragging .trim-handle:focus { outline: none; }
+.trim-preview { width: 100%; max-height: 150px; aspect-ratio: 16 / 9; border-radius: var(--r-sm); background: #000; object-fit: contain; }
 /* ==== Tablets and phones (script section 20f, editorTouch) ====
    .is-touch: a finger is the main pointer: tap targets of 44 px, big handles, nothing that only shows on hover.
    .is-compact: a narrow window or a tablet: a compact top bar (the menus under ⋯ when there is no room), the slide list
@@ -16626,7 +16650,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.focusBottomLeft": "Bottom left",
   "editor.focusBottomRight": "Bottom right",
   "toast.withButton": "{message} Button: {label}. Press Alt+T to reach it.",
-  "editor.checkGoLabel": "Go to {title}"
+  "editor.checkGoLabel": "Go to {title}",
+  "popout.open": "Show this picture full screen",
+  "popout.close": "Close the picture (Esc)",
+  "popout.label": "Picture, full screen",
+  "editor.popout": "Opens full screen when clicked",
+  "editor.popoutNote": "While presenting, a click on the picture (or Enter) shows it over the whole slide; Esc, a click or Next closes it. On by default for photos, off for logos, icons and small pictures.",
+  "editor.trimStart": "Start at",
+  "editor.trimEnd": "End at",
+  "editor.trimToEnd": "the end",
+  "editor.trimStrip": "Part of the video that plays",
+  "editor.trimNote": "Drag the two handles, or type a time like 1:05.5. The file stays as it is: only this part plays, also with Loop.",
+  "editor.trimReset": "Play the whole video",
+  "editor.trimHandleValue": "{time} of {length}",
+  "editor.trimBadTime": "Type a time like 1:05 or 65.5",
+  "editor.trimHistory": "Trim the video"
 }
 </script>
 
@@ -18280,7 +18318,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.rowLabel": "Live scherm",
 "fx.ls.stateHere": "Getoond in dit venster",
 "fx.ls.stateDirect": "Ook live in het publieksvenster",
-"fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)"
+"fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)",
+"popout.open": "Deze afbeelding schermvullend tonen",
+"popout.close": "De afbeelding sluiten (Esc)",
+"popout.label": "Afbeelding, schermvullend"
 },
 "fr": {
 "ui.language": "fr",
@@ -19925,7 +19966,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.rowLabel": "Écran en direct",
 "fx.ls.stateHere": "Affiché dans cette fenêtre",
 "fx.ls.stateDirect": "Aussi en direct dans la fenêtre du public",
-"fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)"
+"fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)",
+"popout.open": "Afficher cette image en plein écran",
+"popout.close": "Fermer l’image (Échap)",
+"popout.label": "Image, en plein écran"
 }
 }
 </script>
@@ -21837,6 +21881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
+       popout                 { slideName, index, open }  a picture of the slide was shown full screen (index: its place among the slide's <img>) or closed (section 8)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
        hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone
        talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
@@ -22089,6 +22134,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         break;
       case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet
         narrationMix.apply(payload);
+        break;
+      case 'popout':   // a picture shown full screen, or closed, in the other window
+        picturePopout.apply(payload);
         break;
       case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
         mediaCaptions.setOn(!!payload.on, true);
@@ -24638,7 +24686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function resetVideo(video) {
     video.pause();
     video.playRequested = false;
-    try { video.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    try { video.currentTime = mediaTrim.range(video).start; } catch (e) { /* not loaded yet */ }   // (a trimmed clip: its Start at)
   }
 
   /* ---- Video and sound follow the presenter live ----
@@ -25015,6 +25063,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /* ---- Video trim: data-trim-start="4.5" data-trim-end="31" (seconds) on a video.slide-video or audio.slide-audio ----
+     The file is never cut or encoded again: the page starts the clip at Start at and stops it at End at (with Loop: back to
+     Start at). One listener on the whole page (capture phase: media events do not bubble) keeps every copy inside its part: the
+     live slide of the presenter, audience and extra windows, still copies, a narrated copy, and Record a take and Export as
+     video (this page in another tab). The time mediaSync sends stays the file's own time, so both windows agree. */
+  /** A time in seconds as m:ss or m:ss.s (65.5 -> "1:05.5"). */
+  function trimTimeText(seconds) {
+    const tenths = Math.round(Math.max(0, Number(seconds) || 0) * 10), whole = Math.floor(tenths / 10), rest = tenths % 10;
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0') + (rest ? '.' + rest : '');
+  }
+  /** A typed time ("1:05.5", "65,5", "65", "1:02:03") in seconds; null when it is no time. */
+  function trimTimeParse(text) {
+    const parts = String(text == null ? '' : text).trim().replace(',', '.').split(':');
+    if (!parts[0] && parts.length === 1) return null;
+    if (parts.length > 3 || parts.some(part => !/^\d+(\.\d*)?$/.test(part))) return null;
+    return Math.round(parts.reduce((total, part) => total * 60 + parseFloat(part), 0) * 1000) / 1000;
+  }
+  const mediaTrim = {
+    /** The part that plays: { start, end } in seconds (end Infinity: to the clip's own end). */
+    range(media) {
+      const start = Math.max(0, parseFloat(media.getAttribute('data-trim-start')) || 0), end = parseFloat(media.getAttribute('data-trim-end'));
+      return { start, end: Number.isFinite(end) && end > start ? end : Infinity };
+    },
+    /** True when a video or sound has a Start at or an End at. */
+    isTrimmed(media) { return media.hasAttribute('data-trim-start') || media.hasAttribute('data-trim-end'); },
+    /** Listens on the whole page (call once at start-up). */
+    start() {
+      ['loadedmetadata', 'play', 'timeupdate'].forEach(type => document.addEventListener(type, event => this.keep(event.target, event.type), true));
+    },
+    /** Keeps a clip inside its part: it shows and starts at Start at, and at End at it stops (or starts again with Loop). */
+    keep(media, type) {
+      if (!(media instanceof HTMLMediaElement) || !this.isTrimmed(media)) return;
+      const { start, end } = this.range(media), now = media.currentTime || 0;
+      clearTimeout(media.trimTimer);
+      if (type !== 'timeupdate') {
+        if (now < start - 0.05 || now >= end - 0.05) this.seek(media, start);   // (the first frame shown, Play, a clip played again after its end)
+        return;
+      }
+      if (now >= end - 0.02) {
+        if (media.loop) this.seek(media, start);
+        else { media.pause(); this.seek(media, end); }
+      } else if (!media.paused && now < start - 0.3) this.seek(media, start);   // (Loop without an End at: the browser went back to 0)
+      else if (!media.paused && end - now < 0.3) media.trimTimer = setTimeout(() => this.keep(media, 'timeupdate'), Math.max(10, (end - now) * 1000 / (media.playbackRate || 1)));   // (timeupdate comes about 4 times a second: the end is met on time)
+    },
+    /** Moves a clip to a time (a clip not loaded yet keeps its place). */
+    seek(media, time) { try { media.currentTime = time; } catch (e) { /* not loaded yet */ } },
+  };
   /* ---- Agenda: buttons that jump to a chapter; Next at its end comes back to the agenda ----
      <button class="agenda-item" data-goto="slide name" data-until="last slide of the chapter">.
      data-until is optional (default: the chapter is one slide). A visited chapter is marked.
@@ -32924,6 +33019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
+      runSafely('picture pop-out', () => picturePopout.prepare(scene));   // (its pictures that open full screen take a click and Enter, section 8)
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {
@@ -33121,6 +33217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slideFiles.near(index);   // (the pictures of this slide and the ones around it: the others get theirs when they come near)
     talkEnd.close(true);   // (a slide chosen from the closing grid's moment: the grid goes at once)
     if (index === state.currentIndex) return;
+    picturePopout.close();   // (a picture shown full screen goes with its slide)
     agenda.followSlide(index);   // leaving a chapter opened from an agenda forgets the way back (section 7)
     sendToPeer('go', { slideIndex: index, showEndState: !!showEndState, agendaReturn: agenda.returnTo, restore: restore || null });
     pointerTools.endZoom();                                  // both windows do this themselves (no message)
@@ -33422,6 +33519,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
+    if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
+    picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
     const held = narratedLesson.blocksNext(automatic === true);
     if (held === true) return;
@@ -33438,6 +33537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
+    if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
@@ -33540,6 +33640,174 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return index < 0 ? firstSlideOfTalk() : index;
   }
 
+  /* ---- Picture pop-out ----
+     While presenting, a click on a picture of the slide (or Enter when it has the keyboard) shows it over the whole slide: it
+     grows from its place (a short fade with Calm motion, no movement with less motion). Esc, a click, Next or Back closes it,
+     and so does another slide; Next does not go on while it is open. The other windows follow (message popout { slideName,
+     index, open }: index is the picture's place among the slide's <img>), so the audience sees it and the presenter view too
+     (its slide is the stage). Which pictures: data-popout="on" or "off" on the <img> decides. Without it, a photo opens and a
+     logo, an icon or a small picture does not: an SVG file, "logo" or "icon" in its file name, description or class, a picture
+     under 160 by 100 slide pixels, or one that already fills the slide. A picture in a link, a button, an effect or a quiz (they
+     have clicks of their own) and one not shown yet (its click has not come) never opens. The layer is made at run time. */
+  const picturePopout = {
+    layer: null,     // the open layer (data-fx-runtime), or null
+    source: null,    // the picture it shows
+    returnFocus: false,
+    /** True when a picture opens by default (no data-popout): a photo, not a logo, an icon, a small picture or one that fills the slide. */
+    byDefault(image) {
+      const name = (image.getAttribute('data-asset') || image.getAttribute('src') || '').toLowerCase();
+      const words = [name, image.getAttribute('alt') || '', image.getAttribute('class') || ''].join(' ').toLowerCase();
+      if (/\.svg(\?|#|$)|^data:image\/svg/.test(name) || /logo|icon|badge|avatar/.test(words)) return false;
+      if (image.closest('.icon-art, .logo, .avatar, [class*="logo"]')) return false;
+      const width = image.offsetWidth, height = image.offsetHeight;
+      if (width < 160 || height < 100) return false;
+      return !(width >= CONFIG.stage.width * 0.9 && height >= CONFIG.stage.height * 0.9);
+    },
+    /** True when the picture opens full screen when clicked: its own choice (data-popout), else the default. */
+    opens(image) {
+      const choice = image.getAttribute('data-popout');
+      return choice === 'on' ? true : choice === 'off' ? false : this.byDefault(image);
+    },
+    /** True when a picture of the slide on screen may open now (not in the editor, a video being made, an extra window, while drawing or pointing). */
+    canOpen(image) {
+      if (!image || image.tagName !== 'IMG' || !(image.currentSrc || image.getAttribute('src'))) return false;
+      const scene = image.closest('.scene');
+      if (!scene || scene !== currentScene() || !stage.contains(scene) || scene.classList.contains('is-leaving')) return false;
+      if (editorIsOpen() || deck.classList.contains('is-video-export') || sync.kind.follows || ink.mode || pointerTools.isOn()) return false;
+      if (image.closest('a, button, [data-goto], [data-href], [data-fx-runtime], [class*="fx-"], .quiz, .agenda')) return false;   // (their own clicks)
+      return !cueAccess.hidden(image) && this.opens(image);
+    },
+    /** Listens for clicks on the slide (call once at start-up). */
+    start() {
+      stage.addEventListener('click', event => this.onClick(event));
+      stage.addEventListener('load', event => { const scene = event.target.tagName === 'IMG' && event.target.closest('.scene'); if (scene && scene === currentScene()) this.prepare(scene); }, true);   // (a picture that came in later: its size is known now)
+    },
+    /** A slide comes on: its pictures that open get the keyboard (Tab), a button's role and a tip; the others lose them. */
+    prepare(scene) {
+      if (!stage.contains(scene) || editorIsOpen()) return;
+      scene.querySelectorAll('img').forEach(image => {
+        const opens = !image.closest('a, button, [data-goto], [data-href], [class*="fx-"], .quiz, .agenda') && this.opens(image);
+        if (opens === image.classList.contains('can-pop-out')) return;
+        image.classList.toggle('can-pop-out', opens);
+        if (opens) { image.tabIndex = 0; image.setAttribute('role', 'button'); image.setAttribute('aria-haspopup', 'dialog'); image.title = ui('popout.open'); }
+        else ['tabindex', 'role', 'aria-haspopup', 'title'].forEach(name => image.removeAttribute(name));
+      });
+    },
+    /** A click on the slide: on an open picture it closes, on a picture that opens it opens. */
+    onClick(event) {
+      if (this.layer) { event.preventDefault(); event.stopPropagation(); this.close(); return; }
+      const image = event.target.closest && event.target.closest('img');
+      if (!this.canOpen(image)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.open(image);
+    },
+    /** A tap at (x, y) that this takes (a picture that opens, or the open picture): the touch view then leaves it to the click. */
+    takesTap(x, y) {
+      if (this.layer) return true;
+      const target = document.elementFromPoint(x, y);
+      return !!target && this.canOpen(target.closest('img'));
+    },
+    /** Keys: Enter or Space on a picture that has the keyboard opens it; while open, Esc, Next and Back close it. True when it took the key. */
+    onKey(event) {
+      if (this.layer) {
+        if (event.key !== 'Escape' && !isKey(event, 'next') && !isKey(event, 'back')) return false;
+        event.preventDefault();
+        if (!event.repeat) this.close();
+        return true;
+      }
+      const active = document.activeElement;
+      if ((event.key !== 'Enter' && event.key !== ' ') || !active || !this.canOpen(active)) return false;
+      event.preventDefault();
+      this.returnFocus = true;
+      this.open(active);
+      return true;
+    },
+    /** The picture's box on the stage, in slide pixels. */
+    boxOf(image) {
+      const frame = stage.getBoundingClientRect(), box = image.getBoundingClientRect(), scale = frame.width / CONFIG.stage.width || 1;
+      return { left: (box.left - frame.left) / scale, top: (box.top - frame.top) / scale, width: box.width / scale, height: box.height / scale };
+    },
+    /** Where the open picture sits: as large as the slide allows with a margin, in its own proportions. */
+    fullBox(image) {
+      const margin = 40, room = [CONFIG.stage.width - 2 * margin, CONFIG.stage.height - 2 * margin];
+      const ratio = (image.naturalWidth || image.width || 4) / (image.naturalHeight || image.height || 3);
+      const width = Math.min(room[0], room[1] * ratio), height = width / ratio;
+      return { left: (CONFIG.stage.width - width) / 2, top: (CONFIG.stage.height - height) / 2, width, height };
+    },
+    /** How it moves: 'zoom' (from its place), 'fade' (Calm motion) or '' (less motion: at once). */
+    style() { return motion.reduced ? '' : calmMotion.isOn() ? 'fade' : 'zoom'; },
+    /** Opens a picture over the slide and tells the other windows (quiet: this window follows one of them). */
+    open(image, quiet) {
+      if (this.layer) this.remove();
+      const scene = image.closest('.scene'), index = Array.from(scene.querySelectorAll('img')).indexOf(image);
+      const layer = this.layer = document.createElement('div');
+      layer.className = 'picture-popout';
+      layer.setAttribute('data-fx-runtime', '');
+      layer.setAttribute('role', 'dialog');
+      layer.setAttribute('aria-modal', 'true');
+      layer.setAttribute('aria-label', image.getAttribute('alt') || ui('popout.label'));
+      const big = document.createElement('img');
+      big.className = 'picture-popout-image';
+      big.src = image.currentSrc || image.src;
+      big.alt = image.getAttribute('alt') || '';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'picture-popout-close';
+      close.setAttribute('aria-label', ui('popout.close'));
+      close.title = ui('popout.close');
+      close.innerHTML = uiIcon('close');
+      layer.append(big, close);
+      const end = this.fullBox(image), from = this.boxOf(image);
+      Object.assign(big.style, { left: end.left + 'px', top: end.top + 'px', width: end.width + 'px', height: end.height + 'px' });
+      stage.appendChild(layer);
+      this.source = image;
+      const style = this.style(), place = box => ({ left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+      if (style) layer.animate([{ backgroundColor: 'rgba(0, 0, 0, 0)' }, {}], { duration: style === 'zoom' ? 320 : 180, easing: 'ease-out' });
+      if (style === 'zoom') big.animate([place(from), place(end)], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      else if (style === 'fade') big.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+      if (!quiet) close.focus({ preventScroll: true });   // (a window that follows another keeps its keyboard where it was)
+      if (!quiet) sendToPeer('popout', { slideName: scene.dataset.name, index, open: true });
+      runSafely('presenter view', () => updatePresenterView());
+    },
+    /** Closes the open picture (it goes back to its place) and tells the other windows; true when one was open. */
+    close(quiet) {
+      if (!this.layer) return false;
+      const layer = this.layer, source = this.source, big = layer.querySelector('.picture-popout-image'), style = this.style();
+      this.layer = null;
+      this.source = null;
+      layer.style.pointerEvents = 'none';
+      const done = () => layer.remove();
+      const onSlide = style === 'zoom' && source && source.isConnected && source.closest('.scene') === currentScene();
+      if (!style) done();
+      else {
+        layer.animate([{}, { backgroundColor: 'rgba(0, 0, 0, 0)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+        const box = onSlide ? this.boxOf(source) : null;
+        const leave = big.animate(box ? [{}, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' }] : [{}, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+        leave.onfinish = done;
+        leave.oncancel = done;
+      }
+      if (this.returnFocus && source && source.isConnected) source.focus({ preventScroll: true });
+      this.returnFocus = false;
+      if (!quiet) sendToPeer('popout', { open: false });
+      runSafely('presenter view', () => updatePresenterView());
+      return true;
+    },
+    /** Takes the layer away at once (a new picture opens). */
+    remove() {
+      if (this.layer) this.layer.remove();
+      this.layer = null;
+      this.source = null;
+    },
+    /** The other window opened or closed a picture: this one does the same. */
+    apply(payload) {
+      if (!payload.open) { this.close(true); return; }
+      const scene = currentScene();
+      if (!scene || scene.dataset.name !== payload.slideName) return;
+      const image = scene.querySelectorAll('img')[payload.index];
+      if (image && (image.currentSrc || image.getAttribute('src'))) this.open(image, true);
+    },
+  };
   /* ---- The end of the talk ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
      lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc (and Left
@@ -35047,6 +35315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
     if (keyTakenFirst(event)) return;
+    if (picturePopout.onKey(event)) return;   // a picture shown full screen: Esc, Next and Back close it; Enter on a picture opens it (section 8)
     if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy)
@@ -35135,6 +35404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when it went to another slide or step. */
     tapped(x, y, time) {
+      if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
         this.lastTap = time;
@@ -54637,6 +54907,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       body.classList.toggle('is-cards', ['element', 'slide', 'deck'].includes(this.panelTab));   // (the Element, Slide and All slides tabs: each section a card)
       if (this.panelTab === 'slide') runSafely('look picture', () => this.mountLookPicture(body));
       runSafely('panel controls', () => editorControls.upgrade(body));   // (icon buttons, swatches, steppers, sliders; js 18)
+      if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
       if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
@@ -65773,12 +66044,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const image = element.matches('img') ? element : element.querySelector('img');
         html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
+          '<label class="editor-check"><input type="checkbox" data-element-field="popout"' + (picturePopout.opens(image) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.popout')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08)
           pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
         html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="' + (video.getAttribute('data-asset') ? 'editor.replaceVideo' : 'editor.chooseVideoButton') + '"></button></div>' +
           this.mediaTogglesHtml(video, ['sound', 'loop', 'autoplay']) +
+          (video.getAttribute('data-asset') ? videoTrim.sectionHtml(video) : '') +   // Start at, End at and the strip (js 18-canvas-video-trim)
           editorTools.frameFieldHtml(video) +   // a browser window, a phone or a polaroid around it
           editorCaptions.sectionHtml(video);   // Captions…
       } else if (kind === 'sound') {   // a sound (Insert › Sound): when it plays, again and again, its speaker shown or not
@@ -66135,6 +66408,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         loop: () => { media.toggleAttribute('loop', !!value); },   // a clip or sound that starts again at its end (background music)
         autoplay: () => { if (value) media.removeAttribute('data-play-step'); else media.setAttribute('data-play-step', '1'); },   // with the slide, or on its first click (the number is chosen next to it)
         soundHidden: () => { element.toggleAttribute('data-badge-hidden', !!value); },   // its speaker not shown while presenting (css/05)
+        popout: () => { if (!!value === picturePopout.byDefault(media)) media.removeAttribute('data-popout'); else media.setAttribute('data-popout', value ? 'on' : 'off'); },   // opens full screen when clicked (the default needs no mark)
+        trimStart: () => videoTrim.typed(media, 'trimStart', value),   // the part of the video that plays (js 18-canvas-video-trim)
+        trimEnd: () => videoTrim.typed(media, 'trimEnd', value),
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }
@@ -67743,6 +68019,181 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       range.addEventListener('input', () => apply(false));
       range.addEventListener('change', event => { event.stopPropagation(); apply(true); });
+    },
+  };
+  /* ---- Trim a video (Element tab of a video) ----
+     Start at and End at are data-trim-start and data-trim-end on the <video> (seconds, a tenth at most; mediaTrim, section 7,
+     plays only that part everywhere). The file stays as it is. The strip shows a few frames of the clip; its two handles move
+     with the mouse, a finger or the arrow keys (Shift: a second, Page Up and Down: 5 seconds, Home and End), and the small
+     preview shows the frame under the handle that moves. A drag is one undo step; keys are one step per pause. */
+  const videoTrim = {
+    FRAMES: 8,
+    frames: new Map(),   // the clip's address -> its frames as small JPEG pictures (made once per clip)
+    state: null,         // the strip on the panel now: { video, strip, preview, duration, start, end }
+    commitTimer: 0,
+    /** The Trim part of a video's section: the two fields, the strip and the preview. */
+    sectionHtml(video) {
+      const { start, end } = mediaTrim.range(video);
+      const input = (name, value, placeholder) => '<input data-element-field="' + name + '" inputmode="decimal" autocomplete="off" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(placeholder) + '">';
+      const handle = name => '<div class="trim-handle is-' + name + '" data-trim-handle="' + name + '" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="' + escapeHtml(ui(name === 'start' ? 'editor.trimStart' : 'editor.trimEnd')) + '"></div>';
+      return '<div class="video-trim" data-video-trim>' +
+        '<div class="editor-row">' + editor.field('editor.trimStart', input('trimStart', video.hasAttribute('data-trim-start') ? trimTimeText(start) : '', '0:00')) +
+        editor.field('editor.trimEnd', input('trimEnd', Number.isFinite(end) ? trimTimeText(end) : '', ui('editor.trimToEnd'))) + '</div>' +
+        '<div class="trim-strip" role="group" aria-label="' + escapeHtml(ui('editor.trimStrip')) + '"><div class="trim-frames" aria-hidden="true"></div>' +
+        '<div class="trim-shade is-before"></div><div class="trim-shade is-after"></div>' + handle('start') + handle('end') + '</div>' +
+        '<video class="trim-preview" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>' +
+        (mediaTrim.isTrimmed(video) ? '<div class="editor-buttons"><button type="button" data-trim-reset>' + escapeHtml(ui('editor.trimReset')) + '</button></div>' : '') +
+        '<p class="editor-note">' + escapeHtml(ui('editor.trimNote')) + '</p></div>';
+    },
+    /** The panel was drawn: the strip gets its clip, frames and handles (nothing when no video is selected). */
+    mount(body) {
+      clearTimeout(this.commitTimer);
+      this.state = null;
+      const box = body.querySelector('[data-video-trim]'), selected = editorCanvas.selected;
+      const video = selected && (selected.matches('video') ? selected : selected.querySelector('video'));
+      if (!box || !video) return;
+      const source = video.currentSrc || video.getAttribute('src') || '';
+      const strip = box.querySelector('.trim-strip'), preview = box.querySelector('.trim-preview');
+      if (!source) { strip.hidden = true; preview.hidden = true; return; }
+      const state = this.state = { video, box, strip, preview, duration: 0, start: 0, end: 0 };
+      preview.addEventListener('loadedmetadata', () => {
+        if (this.state !== state || !Number.isFinite(preview.duration)) return;
+        const { start, end } = mediaTrim.range(video);
+        state.duration = preview.duration;
+        state.start = Math.min(start, state.duration);
+        state.end = Math.min(end, state.duration);
+        this.place(state);
+        this.show(state, state.start);
+        this.drawFrames(state, source);
+      }, { once: true });
+      preview.src = source;
+      strip.addEventListener('pointerdown', event => this.drag(event, state));
+      strip.querySelectorAll('[data-trim-handle]').forEach(handle => {
+        handle.addEventListener('keydown', event => this.onKey(event, state, handle.dataset.trimHandle));
+        handle.addEventListener('blur', () => { if (this.commitTimer) { clearTimeout(this.commitTimer); this.commit(state); } });
+      });
+      const reset = box.querySelector('[data-trim-reset]');
+      if (reset) reset.addEventListener('click', () => { state.start = 0; state.end = state.duration || Infinity; this.commit(state); });
+    },
+    /** The handles, the shades and the slider values follow the times. */
+    place(state) {
+      const share = time => (state.duration ? clamp(time / state.duration, 0, 1) * 100 : 0) + '%';
+      const set = (name, time) => {
+        const handle = state.strip.querySelector('[data-trim-handle="' + name + '"]');
+        handle.style.left = share(time);
+        handle.setAttribute('aria-valuemin', '0');
+        handle.setAttribute('aria-valuemax', String(Math.round(state.duration * 10) / 10));
+        handle.setAttribute('aria-valuenow', String(Math.round(time * 10) / 10));
+        handle.setAttribute('aria-valuetext', ui('editor.trimHandleValue', { time: trimTimeText(time), length: trimTimeText(state.duration) }));
+      };
+      set('start', state.start);
+      set('end', state.end);
+      state.strip.querySelector('.trim-shade.is-before').style.width = share(state.start);
+      state.strip.querySelector('.trim-shade.is-after').style.left = share(state.end);
+      const field = name => state.box.querySelector('[data-element-field="' + name + '"]');
+      field('trimStart').value = state.start > 0.05 ? trimTimeText(state.start) : '';
+      field('trimEnd').value = state.end < state.duration - 0.05 ? trimTimeText(state.end) : '';
+    },
+    /** The preview shows the frame at `time`. */
+    show(state, time) { mediaTrim.seek(state.preview, clamp(time, 0, Math.max(0, state.duration - 0.05))); },
+    /** Moves one handle to `time` (the two stay a tenth of a second apart). */
+    move(state, name, time) {
+      const gap = Math.min(0.1, state.duration / 2);
+      if (name === 'start') state.start = clamp(Math.round(time * 10) / 10, 0, state.end - gap);
+      else state.end = clamp(Math.round(time * 10) / 10, state.start + gap, state.duration);
+      this.place(state);
+      this.show(state, name === 'start' ? state.start : state.end);
+    },
+    /** A press on the strip: the nearer handle follows the pointer until it lets go (one undo step). */
+    drag(event, state) {
+      if (!state.duration || event.button > 0) return;
+      event.preventDefault();
+      const box = state.strip.getBoundingClientRect(), timeAt = x => clamp((x - box.left) / box.width, 0, 1) * state.duration;
+      const own = event.target.closest('[data-trim-handle]'), at = timeAt(event.clientX);
+      const name = own ? own.dataset.trimHandle : Math.abs(at - state.start) <= Math.abs(at - state.end) ? 'start' : 'end';
+      state.strip.querySelector('[data-trim-handle="' + name + '"]').focus({ preventScroll: true });
+      state.strip.setPointerCapture(event.pointerId);
+      state.strip.classList.add('is-dragging');
+      if (!own) this.move(state, name, at);
+      const onMove = moveEvent => this.move(state, name, timeAt(moveEvent.clientX));
+      const onEnd = () => {
+        state.strip.removeEventListener('pointermove', onMove);
+        state.strip.removeEventListener('pointerup', onEnd);
+        state.strip.removeEventListener('pointercancel', onEnd);
+        state.strip.classList.remove('is-dragging');
+        this.commit(state);
+      };
+      state.strip.addEventListener('pointermove', onMove);
+      state.strip.addEventListener('pointerup', onEnd);
+      state.strip.addEventListener('pointercancel', onEnd);
+    },
+    /** Keys on a handle: arrows a tenth (Shift: a second), Page Up and Down 5 seconds, Home and End the far ends; written after a short pause. */
+    onKey(event, state, name) {
+      if (!state.duration) return;
+      const now = name === 'start' ? state.start : state.end, small = event.shiftKey ? 1 : 0.1;
+      const steps = { ArrowLeft: -small, ArrowDown: -small, ArrowRight: small, ArrowUp: small, PageDown: -5, PageUp: 5 };
+      let time = null;
+      if (event.key in steps) time = now + steps[event.key];
+      else if (event.key === 'Home') time = 0;
+      else if (event.key === 'End') time = state.duration;
+      if (time === null) return;
+      event.preventDefault();
+      event.stopPropagation();   // (the arrows do not move the selected element on the slide)
+      this.move(state, name, time);
+      clearTimeout(this.commitTimer);
+      this.commitTimer = setTimeout(() => this.commit(state), 600);
+    },
+    /** Writes the times on the video of the slide (one undo step); a handle at a far end writes nothing. */
+    commit(state) {
+      clearTimeout(this.commitTimer);
+      this.commitTimer = 0;
+      if (this.state !== state) return;
+      const video = state.video, start = state.start > 0.05 ? state.start : 0, end = state.duration && state.end < state.duration - 0.05 ? state.end : Infinity;
+      const range = mediaTrim.range(video);
+      if (Math.abs(range.start - start) < 0.01 && (range.end === end || Math.abs(range.end - end) < 0.01)) return;
+      editor.nextLabel = ui('editor.trimHistory');
+      editorCanvas.change(() => this.write(video, start, end));
+    },
+    /** Puts Start at and End at on a video (0 and Infinity: none) and shows its first frame. */
+    write(video, start, end) {
+      if (start > 0) video.setAttribute('data-trim-start', String(Math.round(start * 10) / 10)); else video.removeAttribute('data-trim-start');
+      if (Number.isFinite(end)) video.setAttribute('data-trim-end', String(Math.round(end * 10) / 10)); else video.removeAttribute('data-trim-end');
+      video.pause();
+      mediaTrim.seek(video, start);
+    },
+    /** A time typed in Start at or End at (an empty field: none); false when it is no time. */
+    typed(video, name, value) {
+      const time = String(value).trim() === '' ? (name === 'trimStart' ? 0 : Infinity) : trimTimeParse(value);
+      if (time === null) { showToast(ui('editor.trimBadTime')); editor.renderPanel(); return false; }
+      const range = mediaTrim.range(video), length = Number.isFinite(video.duration) ? video.duration : Infinity;
+      if (name === 'trimStart') this.write(video, clamp(time, 0, Math.min(range.end, length) - 0.1), range.end);
+      else this.write(video, range.start, time >= length - 0.05 ? Infinity : Math.max(time, range.start + 0.1));
+      return true;
+    },
+    /** The strip's frames: made once per clip from a hidden copy (a seek and a picture for each), then shown from the cache. */
+    drawFrames(state, source) {
+      const show = pictures => {
+        if (this.state !== state) return;
+        state.strip.querySelector('.trim-frames').innerHTML = pictures.map(url => '<img alt="" src="' + escapeHtml(url) + '">').join('');
+      };
+      if (this.frames.has(source)) { show(this.frames.get(source)); return; }
+      const clip = document.createElement('video'), pictures = [], duration = state.duration;
+      clip.muted = true;
+      clip.playsInline = true;
+      clip.preload = 'auto';
+      const next = () => {
+        if (pictures.length >= this.FRAMES) { this.frames.set(source, pictures); clip.removeAttribute('src'); clip.load(); show(pictures); return; }
+        mediaTrim.seek(clip, (pictures.length + 0.5) * duration / this.FRAMES);
+      };
+      clip.addEventListener('seeked', () => {
+        const canvas = document.createElement('canvas'), ratio = (clip.videoHeight || 9) / (clip.videoWidth || 16);
+        canvas.width = 96;
+        canvas.height = Math.max(1, Math.round(96 * ratio));
+        try { canvas.getContext('2d').drawImage(clip, 0, 0, canvas.width, canvas.height); pictures.push(canvas.toDataURL('image/jpeg', 0.6)); } catch (e) { pictures.push(''); }
+        next();
+      });
+      clip.addEventListener('loadeddata', next, { once: true });
+      clip.src = source;
     },
   };
   /* ===========================================================================
@@ -86322,6 +86773,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
+    mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
+    picturePopout.start();         // a click or Enter on a picture of the slide shows it full screen (section 8)
     mediaCaptions.start();         // captions of videos and sounds: shown or not in this browser
     window.addEventListener('pagehide', () => talkResume.save());   // a reload keeps the talk's place (below)
     setInterval(() => talkResume.save(), CONFIG.presenter.placeSaveMs);   // (and every few seconds: a crash of the page says no goodbye)
