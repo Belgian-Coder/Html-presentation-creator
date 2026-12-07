@@ -164,6 +164,7 @@
     ['print-handout', 'cmd.printHandout', '', { action: 'print-handout' }],
     ['print-lines', 'cmd.printLines', '', { action: 'print-lines' }],
     ['import-slides', 'cmd.importSlides', '', () => editor.importSlides()],
+    ['import-office', 'cmd.importOffice', '', () => officeImport.pick()],   // PowerPoint or Word slides (17-editor-office-import)
     ['open-shared-copy', 'cmd.openSharedCopy', '', () => editor.openSharedCopy()],
     ['captions', 'cmd.captions', '', () => editorCaptions.choose(editorCaptions.mediaOf(editorCanvas.selected)), 'media'],
     ['link-map', 'cmd.linkMap', '', () => linkMap.open()],
