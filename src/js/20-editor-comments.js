@@ -15,14 +15,18 @@
     fresh: new Set(),    // the elements an import has just written to (marked New until the tab is left)
     boundBody: null,     // the panel body the reply keys are listened on
 
-    /** The comments of a note: "[Name · when] text" is a reviewer's; a line without a name is yours. */
+    /** The comments of a note: "[Name · when] text" is a reviewer's; a line without a name is yours. `gone`: the not-placed mark
+        ('element' or 'slide'), `mark` its words; a line break inside one comment is U+2028 (text has it as \n). */
     lines(note) {
-      const lost = ui('editor.reviewUnplaced');
+      const lost = ui('editor.reviewUnplaced'), [head, tail] = ui('editor.reviewSlideGone', { slide: '\u0001' }).split('\u0001');
       return note.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
-        const named = /^\[([^\]·]+?)(?: · ([^\]]+))?\]\s*(.*)$/.exec(line);
-        const text = named ? named[3] : line;
-        const gone = text.startsWith(lost);
-        return { who: named ? named[1].trim() : ui('editor.commentYou'), when: named && named[2] || '', text: gone ? text.slice(lost.length).trim() : text, gone };
+        const named = /^\[([^\]·]+?)(?: · ([^\]]+))?\]\s*([\s\S]*)$/.exec(line);   // ([\s\S]: a comment's own line break, U+2028, ends no line here)
+        let text = named ? named[3] : line, gone = '', mark = '';
+        const slideEnd = text.startsWith(head) ? text.indexOf(tail, head.length) : -1;
+        if (text.startsWith(lost)) { gone = 'element'; mark = lost; }
+        else if (slideEnd > 0) { gone = 'slide'; mark = text.slice(0, slideEnd + tail.length); }
+        if (mark) text = text.slice(mark.length).trim();
+        return { who: named ? named[1].trim() : ui('editor.commentYou'), when: named && named[2] || '', text: text.replace(/\u2028/g, '\n'), gone, mark };
       });
     },
     /** A person's colour and initials, the same every time (from the name). */
@@ -56,7 +60,7 @@
         pin.className = 'comment-pin';
         pin.dataset.n = n;
         pin.innerHTML = this.avatarHtml(first.who) + '<i class="comment-pin-done">' + uiIcon('check') + '</i>';
-        pin.title = ui('editor.commentPin', { who: first.who, text: first.text.length > 90 ? first.text.slice(0, 89) + '…' : first.text });
+        pin.title = ui('editor.commentPin', { who: first.who, text: first.text.length > 90 ? first.text.slice(0, 89).replace(/\n/g, ' ') + '…' : first.text.replace(/\n/g, ' ') });
         pin.setAttribute('aria-label', pin.title);
         pin.addEventListener('pointerdown', event => event.stopPropagation());
         pin.addEventListener('click', event => { event.stopPropagation(); this.show(editor.selected, n); });
@@ -112,7 +116,7 @@
             '<b>' + escapeHtml(name) + '</b><small>' + escapeHtml(ui('editor.commentSlide', { number })) + '</small>' + (fresh ? '<em>' + escapeHtml(ui('editor.commentNew')) + '</em>' : '') + '</button>' +
           '<ul class="comment-lines">' + item.lines.map(line => '<li>' + this.avatarHtml(line.who, true) + '<div><span class="comment-who"><b>' + escapeHtml(line.who) + '</b>' +
             (line.when ? '<small>' + escapeHtml(line.when) + '</small>' : '') + '</span><p>' + escapeHtml(line.text) + '</p>' +
-            (line.gone ? '<span class="comment-lost" title="' + escapeHtml(ui('editor.commentLost')) + '">' + escapeHtml(ui('editor.reviewUnplaced')) + '</span>' : '') + '</div></li>').join('') + '</ul>' +
+            (line.gone ? '<span class="comment-lost" title="' + escapeHtml(ui(line.gone === 'slide' ? 'editor.commentSlideLost' : 'editor.commentLost')) + '">' + escapeHtml(line.mark) + '</span>' : '') + '</div></li>').join('') + '</ul>' +
           '<div class="comment-actions"><input class="comment-reply" data-comment-reply="' + index + '" maxlength="300" placeholder="' + escapeHtml(ui('editor.commentReply')) + '" aria-label="' + escapeHtml(ui('editor.commentReply')) + '">' +
             '<button data-action="comment-done" data-index="' + index + '" title="' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '">' + uiIcon(item.done ? 'reopen' : 'check') + '<span>' + escapeHtml(ui(item.done ? 'editor.commentReopen' : 'editor.commentResolve')) + '</span></button>' +
             '<button data-action="comment-delete" data-index="' + index + '" title="' + escapeHtml(ui('editor.commentDelete')) + '" aria-label="' + escapeHtml(ui('editor.commentDelete')) + '">' + uiIcon('trash') + '</button></div></article>';

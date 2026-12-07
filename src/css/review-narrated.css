@@ -23,7 +23,9 @@
 .review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .review-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .review-list li b { min-width: 1.6em; text-align: center; border-radius: 999px; background: var(--color-text); color: var(--color-background); padding: 0 4px; }
-.review-list li span { overflow-wrap: anywhere; }
+.review-list li span { overflow-wrap: anywhere; white-space: pre-line; }   /* (the line breaks the reviewer typed) */
+.review-list li span small { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: .8rem; white-space: normal; }   /* (another reviewer's comment on this computer: their name) */
+.deck[data-review] > .toast { top: var(--review-bar-bottom, 56px); }   /* (messages start under the bar: never over the count or Download, however many rows the bar has) */
 .review-list li small { grid-column: 2; color: var(--color-text-muted); }
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
@@ -99,6 +101,7 @@
 .lesson-progress-fill { height: 100%; width: 0; border-radius: 999px; background: var(--color-accent); box-shadow: 0 0 8px var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
 .deck.is-lesson .toast { top: 56px; }   /* (the first message starts under the progress pill and Transcript) */
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
+.lesson-progress-short, .lesson-restart-icon { display: none; }
 .lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .lesson-progress button, .narrated-transcript-button { font: inherit; font-size: .85rem; min-height: 28px; padding: 2px 12px; border-radius: 999px; border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
 .lesson-progress button:hover, .narrated-transcript-button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
@@ -113,7 +116,7 @@
 .scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); }
 .lesson-feedback { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(680px, calc(100vw - 24px)); padding: 16px 20px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent); background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); box-shadow: 0 16px 44px rgb(0 0 0 / .4); animation: ui-in var(--motion-base) var(--ease-out); display: grid; gap: 8px; justify-items: start; }
 .lesson-feedback[hidden] { display: none; }
-.lesson-feedback.is-prompt { left: 12px; top: 52px; transform: none; width: auto; max-width: calc(100vw - 24px); padding: 4px 14px; border-radius: 999px; border-width: 1px; box-shadow: none; }
+.lesson-feedback.is-prompt { left: calc((100vw - var(--transcript-room, 0px)) / 2); top: auto; bottom: 84px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 6px 16px; border-radius: 16px; border-width: 1px; box-shadow: none; text-align: center; }   /* (low, in the room of the controls bar: never over the slide's eyebrow or question; one note, a held Next makes it longer) */
 .lesson-feedback:not(.is-prompt) { bottom: 84px; }
 .lesson-feedback.is-wrong { border-color: var(--color-rose); }
 .lesson-feedback b { font-family: var(--font-display); font-size: 1.3rem; }
@@ -122,6 +125,7 @@
 .lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
 .lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
 .lesson-feedback.is-prompt p { font-size: .9rem; }
+@media (min-width: 700px) { .lesson-feedback:not(.is-prompt) { grid-template-columns: 1fr auto; column-gap: 24px; } .lesson-feedback:not(.is-prompt) > :not(button) { grid-column: 1; } .lesson-feedback .lesson-continue { grid-column: 2; grid-row: 1 / span 3; align-self: center; } }   /* (Continue beside the words: low enough to fit under the answers; js placeBox) */
 .lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); cursor: pointer; transition: var(--state-transition); }
 .lesson-continue:hover { scale: 1.04; }
 .lesson-continue:active { scale: .97; }
@@ -147,7 +151,8 @@
 .narrated-transcript .transcript-line time { flex: 0 0 3em; font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-muted); padding-top: .15em; }
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
-@media (max-width: 479px) { .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+@media (max-width: 479px) { .lesson-progress-long { display: none; } .lesson-progress-short { display: inline; } .lesson-progress:not(.is-sure) .lesson-restart-text { display: none; } .lesson-progress:not(.is-sure) .lesson-restart-icon { display: inline; font-size: 1.1rem; line-height: 1; } .lesson-progress:not(.is-sure) button { min-width: 36px; padding-inline: 8px; } .deck.is-lesson-sure .narrated-transcript-button { visibility: hidden; }
+  .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
 @media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: .8rem; transition: opacity var(--duration-medium) ease; } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: 1rem; } .lesson-feedback p { font-size: .9rem; } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
