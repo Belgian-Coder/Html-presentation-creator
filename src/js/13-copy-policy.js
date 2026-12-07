@@ -69,7 +69,9 @@
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
-    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view new', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
+    ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)

@@ -124,7 +124,7 @@
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
   /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
-  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-transcripts', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-transcripts', 'data-speaker-roles', 'data-glossary', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
   /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
   const UNDO_BLOCKS = [
     ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],

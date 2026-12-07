@@ -6721,6 +6721,31 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
+/* ==== Translations window: review (machine-translated, changed, glossary) ==== */
+.trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
+.trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
+.trans-row .trans-actions [hidden] { display: none; }
+.trans-row.is-machine { border-left: 3px solid var(--color-teal); }
+.trans-row.is-machine .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-teal) 30%, transparent); }
+.trans-row.is-outdated { border-left: 3px solid var(--color-warning, #d9a400); }
+.trans-row.is-outdated .trans-chip:first-of-type { background: color-mix(in srgb, var(--color-warning, #d9a400) 32%, transparent); }
+.trans-row.is-failed { outline: 2px dashed color-mix(in srgb, var(--color-accent) 60%, transparent); outline-offset: -2px; }
+.trans-register[hidden] { display: none; }
+.trans-slide h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.trans-slide-count { font-size: var(--fs-xs); font-weight: 500; color: var(--color-text-muted); }
+.trans-slide-tools { margin-left: auto; display: flex; gap: 6px; }
+.trans-slide-tools button { font-size: var(--fs-xs); padding: 2px 10px; min-height: 0; }
+.trans-slide-tools [hidden] { display: none; }
+.trans-preview { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 4px 8px 8px; }
+.trans-preview .editor-thumb { width: min(420px, 100%); }
+.trans .trans-tool[hidden], .trans-glossary[hidden], .trans-run-bar[hidden] { display: none; }
+.trans-run-bar { width: 100%; height: 6px; }
+.trans-glossary { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface, var(--color-background)) 92%, var(--color-presenter-background)); }
+.trans-glossary textarea { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.trans-glossary .editor-note { margin: 0; }
+.trans-only select { width: auto; max-width: 22em; }
+/* a machine translation not checked yet, on the canvas only (the class is never saved: restoreFromCanvas takes it away) */
+.editor-canvas .is-machine-translated { text-decoration: underline dotted color-mix(in srgb, var(--color-teal) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: .18em; }
 /* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
@@ -14082,7 +14107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transAddOk": "Add language",
   "editor.transRemove": "Remove this language",
   "editor.transRemoveAsk": "Remove {name} and all its translations? Undo brings them back.",
-  "editor.transOnlyMissing": "Only texts not translated yet",
+  "editor.transShow": "Show",
   "editor.transTwins": "{count}×",
   "editor.transTwinsTip": "The same words are used more than once (for example the presentation title, a slide title and its heading): this translation goes to all of them.",
   "editor.transOriginal": "Original",
@@ -14116,6 +14141,55 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.transKind_notes": "Speaker notes",
   "editor.transKind_alt": "Picture description",
   "editor.transKind_note": "Chart callout",
+  "editor.transFilter_all": "All texts",
+  "editor.transFilter_open": "Not finished (to do, to check, changed)",
+  "editor.transFilter_missing": "To do: not translated yet",
+  "editor.transFilter_machine": "To check: translated by the browser",
+  "editor.transFilter_outdated": "Changed: the original was edited since",
+  "editor.transMachineChip": "To check",
+  "editor.transMachineChipTip": "Translated by the browser. Read it, change it if needed, then press Checked (or Ctrl+Enter).",
+  "editor.transOutdated": "Changed",
+  "editor.transOutdatedTip": "The original was edited after this was translated. Translate it again, or press Checked when it still fits.",
+  "editor.transApprove": "Checked",
+  "editor.transApproveTip": "This translation is right: take away the To check or Changed mark (Ctrl+Enter in the text does the same and goes on)",
+  "editor.transApproveSlide": "Check all",
+  "editor.transApproveSlideTip": "Mark every translation of this slide as checked",
+  "editor.transApproved": "{count} translations marked as checked.",
+  "editor.historyTranslationCheck": "Translation checked",
+  "editor.transMachineOne": "Translate",
+  "editor.transMachineOneTip": "Translate this text with the browser's own translator (on this computer)",
+  "editor.transMachine": "Translate what is left ({count})",
+  "editor.transMachineTip": "The browser's own translator translates every text into {name} that is not translated yet or whose original changed, on this computer. You check them afterwards; Ctrl+Z takes them all back.",
+  "editor.transMachineNothing": "Nothing left to translate: every text is translated and up to date.",
+  "editor.transMachineStarting": "Starting the translator into {name}…",
+  "editor.transMachineProgress": "Slide {slide} of {slides}: {title} (text {at} of {total})",
+  "editor.transMachineHistory": "Translate into {name} with the browser",
+  "editor.transMachineDone": "{count} texts translated into {name}, marked To check. Ctrl+Z takes them all back.",
+  "editor.transMachineStopped": "Stopped. The {count} texts translated so far are kept (marked To check). Press Translate what is left to go on.",
+  "editor.transMachineFailed": "{count} texts could not be translated (slides: {slides}): press Translate what is left to try them again.",
+  "editor.transCountMissing": "{count} to do",
+  "editor.transCountMachine": "{count} to check",
+  "editor.transCountOutdated": "{count} changed",
+  "editor.transPreview": "Preview",
+  "editor.transShowSlide": "Open this slide in {name}",
+  "editor.transGlossary": "Glossary…",
+  "editor.transGlossaryIntro": "The browser's translator follows these words. A word alone on a line is never translated, in every language (names, products, brands). A line like \"slide = dia\" always translates that word so into {name}.",
+  "editor.transGlossaryWords": "Words for {name}",
+  "editor.transGlossaryExample": "PowerPoint\nslide = dia\ntalk = presentatie",
+  "editor.transGlossarySave": "Keep the glossary",
+  "editor.transGlossarySaved": "Glossary kept. It is used by the next translation; Ctrl+Z takes it back.",
+  "editor.transGlossarySame": "The glossary did not change.",
+  "editor.historyGlossary": "Change the translation glossary",
+  "editor.transRegister": "Speak to the audience as",
+  "editor.transRegisterAny": "Not chosen (no check)",
+  "editor.transRegister_je": "je (informal)",
+  "editor.transRegister_u": "u (formal)",
+  "editor.transRegister_vous": "vous (usual for an audience)",
+  "editor.transRegister_tu": "tu (informal)",
+  "editor.transRegisterSeen_nl": "Now: {informal} texts say je or jij, {formal} say u. The browser's translator mixes them: choose one and the rows that use the other are marked.",
+  "editor.transRegisterSeen_fr": "Now: {informal} texts say tu, {formal} say vous. Choose one and the rows that use the other are marked.",
+  "editor.transRegisterChip": "not {want}",
+  "editor.transRegisterTip": "This translation speaks to the audience in another way than the glossary asks ({want}).",
   "editor.checkTranslations": "Texts not translated yet: {list}",
   "editor.checkTranslationLine": "{name}: {count} of {total} texts missing (slides: {slides})",
   "editor.checkSummaryTranslation": "1 text not translated",
@@ -45396,7 +45470,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
-    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
+    ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],
+    ['view new', 'attr', 'data-trans-state'],   // (which translations a machine made and what original they belong to: for the editor's review)
+    ['view', 'attr', 'data-glossary'],   // (the translation glossary: words never translated, word pairs, je or u)   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
     ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
@@ -53165,7 +53241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
   /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
-  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-transcripts', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-transcripts', 'data-speaker-roles', 'data-glossary', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id', 'data-thousands'];
   /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
   const UNDO_BLOCKS = [
     ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],
@@ -60829,7 +60905,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open
     target: '',       // the language the window works on
-    onlyMissing: false,
+    filter: 'all',    // the rows the window shows: all, open, missing, machine or outdated (translationReview.FILTERS)
     rowList: [],      // the rows of the window as they are now: { scene, element, kind, id }
     signature: '',    // what the rows were made from (a redraw is needed when it changes)
     TAG_TEST: /<[a-z!/]/i,
@@ -60888,7 +60964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
-      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, comments and review ids)
+      const moved = /^data-tr-(?!orig$)|^data-trans-state$|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, their state, comments and review ids)
       Array.from(to.attributes).filter(attribute => moved.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
       Array.from(from.attributes).forEach(attribute => { if (moved.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
     },
@@ -61034,13 +61110,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const normal = html => { box.innerHTML = html; return box.innerHTML.replace(/&nbsp;|\u00a0/g, ' ').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim(); };
       return normal(a) === normal(b);
     },
-    /** Writes (or, for no words, removes) a translation on a model element. True when it changed. */
-    store(element, code, value) {
-      const attribute = 'data-tr-' + code, before = element.getAttribute(attribute);
-      if (!value) { if (before === null) return false; element.removeAttribute(attribute); return true; }
-      if (before === value) return false;
-      element.setAttribute(attribute, value);
-      return true;
+    /** Writes (or, for no words, removes) a translation on a model element, and its state (translationMarks: the original it belongs to; how 'machine': not checked yet). True when it changed. */
+    store(element, code, value, how) {
+      const attribute = 'data-tr-' + code, before = element.getAttribute(attribute), state = element.getAttribute(translationMarks.ATTRIBUTE);
+      if (!value) { if (before === null) return false; element.removeAttribute(attribute); translationMarks.note(element, code); return true; }
+      if (before !== value) element.setAttribute(attribute, value);
+      translationMarks.note(element, code, how === 'machine');   // (a person typing the same words again has checked them)
+      return before !== value || state !== element.getAttribute(translationMarks.ATTRIBUTE);
     },
 
     /* ---- The canvas, the small pictures and the copies ---- */
@@ -61054,6 +61130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const translation = deckLanguages.translationOf(element, code);
         if (translation !== null) deckLanguages.writeUnit(element, translation);
         else element.classList.add('is-untranslated');
+        if (translation !== null && translationMarks.isMachine(element, code)) element.classList.add('is-machine-translated');   // (a faint mark until a person checks it; canvas only)
         // each part says its own language for a screen reader (the translation: its language, the greyed original: the original's); canvas only
         if (!element.hasAttribute('lang')) { element.setAttribute('lang', translation !== null ? code : this.originalCode()); element.setAttribute('data-tr-marked', ''); }
       });
@@ -61062,7 +61139,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     restoreFromCanvas(copy) {
       const code = this.code();
       const within = selector => (copy.matches && copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // (a copied element itself too)
-      within('.is-untranslated').forEach(element => { element.classList.remove('is-untranslated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
+      within('.is-untranslated, .is-machine-translated').forEach(element => { element.classList.remove('is-untranslated', 'is-machine-translated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
       within('[data-tr-orig]').forEach(element => {
         const original = element.getAttribute('data-tr-orig');
         element.removeAttribute('data-tr-orig');
@@ -61075,6 +61152,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
         }
         deckLanguages.writeUnit(element, original);
+        if (!asBefore) translationMarks.note(element, code);   // (typed by a person: checked, and made from the original as it is now)
       });
     },
     /** True when the HTML has any words (a text emptied on the canvas has none: its translation goes). */
@@ -61112,7 +61190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         deckLanguages.showIn(copy.getElementById('stage'), code);
         deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
-      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });
@@ -61261,6 +61339,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editor.edit(() => {
           this.writeList(this.list().filter(item => item.code !== code));
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
+          translationMarks.dropLanguage(editor.model, code);
         });
       } finally { editor.nextLabel = null; }
     },
@@ -61344,7 +61423,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
-          '<label class="editor-check trans-only"><input type="checkbox" data-trans="missing"><span data-t="only"></span></label></div>' +
+          '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
+          '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
+        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
@@ -61359,7 +61440,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
       box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
-      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
+      say('only', 'editor.transShow'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
@@ -61376,7 +61457,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
-      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      translationReview.setUp(box);
       this.target = this.code() || this.target || '';
       this.signature = '';
       this.render();
@@ -61407,7 +61489,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
-      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
+      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, .trans-tool, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
+      translationReview.renderTools();
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
       const table = box.querySelector('.trans-table');
@@ -61429,12 +61512,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const heading = document.createElement('h4');
           heading.textContent = (editor.modelScenes().indexOf(slide) + 1) + '. ' + ((slide.getAttribute('data-title') || '').trim() || slide.getAttribute('data-name'));
           section.appendChild(heading);
+          translationReview.decorateSlide(section, slide);
           table.appendChild(section);
         }
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
         line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -61479,6 +61563,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
       warn.textContent = ui('editor.transLostFormat');
       warn.title = ui('editor.transLostFormatTip');
+      field.lang = this.target;   // (the spelling check of the translation's language)
+      translationReview.decorateRow(line, row);
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -61493,9 +61579,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. */
     filterRows() {
       const box = this.box;
-      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = this.onlyMissing && !line.classList.contains('is-missing'); });
-      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); });
-      this.say(ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length }));
+      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = !translationReview.shows(line); });
+      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
+      translationReview.renderTools();
+      this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)". */
     renderProgress(rows) {
@@ -61533,16 +61620,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (name === 'csv') this.exportFile('csv');
       else if (name === 'xliff') this.exportFile('xliff');
       else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.text().then(text => this.importText(text, file.name)).catch(() => showToast(ui('editor.transImportBad'))));
+      else translationReview.onClick(button, name, event);
     },
     /** A field in the Translations window changed: the "only missing" filter, or a translation. */
     onChange(event) {
       const target = event.target;
-      if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
+      if (target.matches('[data-trans="filter"]')) { this.filter = target.value; translationReview.message = ''; this.filterRows(); return; }
+      if (translationReview.onChange(target)) return;
       if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; if (row) this.commit(row, target.value, false); }
     },
     /** A translation typed (or copied) in a row: one undo step. */
     commit(row, text, copied) {
       if (!row.element.isConnected || !this.target) return;
+      if (this.target.split('-')[0] === 'fr' && !copied) text = row.kind === 'text' ? frenchTypographyHtml(text) : frenchTypography(text);   // (French spacing and apostrophes, as on the slide)
       const value = this.fromText(row.kind, text), before = deckLanguages.translationOf(row.element, this.target) || '';
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
@@ -64775,33 +64865,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (!aiDeckEngine.has('translator')) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
     },
-    /** The translation of one part, as the model stores it (escaped text, clean HTML, notes as paragraphs), or '' when there is none. */
-    async translatePart(row, translate) {
-      const html = deckLanguages.readUnit(row.element);
-      if (row.kind === 'notes') {
-        const lines = [];
-        for (const line of editorLanguages.noteLines(html)) {
-          const step = /^(\d+):\s*(.*)$/.exec(line);
-          const words = step ? step[2] : line;
-          lines.push((step ? step[1] + ': ' : '') + (this.worthTranslating(words) ? await translate(words) : words));
-        }
-        return editorLanguages.notesHtml(lines.join('\n'));
-      }
-      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, await translate(html));
-      if (!editorLanguages.TAG_TEST.test(html)) return editorLanguages.fromText('text', await translate(editorLanguages.toText('text', html)));
-      const kept = editorLanguages.cleanHtml(await translate(html));   // (formatting kept when the translator kept every tag; else the words alone)
-      if (this.tagsOf(kept) === this.tagsOf(editorLanguages.cleanHtml(html))) return kept;
-      const plain = document.createElement('template');
-      plain.innerHTML = html;
-      return escapeHtml(await translate(plain.content.textContent.replace(/\s+/g, ' ').trim()));
-    },
+    /** The translation of one part into `target`, as the model stores it, or '' when there is none (machineTranslation.part: formatting, names and the glossary kept). */
+    async translatePart(row, translate, target) { return machineTranslation.part(row, translate, target); },
     /** Translates every part slide by slide (a translator per language pair; the same words once), then stores it all as one undo step. */
     async translateDeck(source, target, keep, view, box) {
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
       if (!(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       const rows = editorLanguages.rows();
-      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: deckLanguages.translationOf(row.element, target) !== null })), keep);
+      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
       let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
@@ -64816,7 +64888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         for (let at = 0; at < work.batches.length; at++) {
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
-          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate));
+          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate, target));
           part.done.forEach(([index, value]) => results.push([rows[index], value]));
           failed += part.failed;
           if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
@@ -64837,7 +64909,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         editor.edit(() => {
           if (target !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === target)) editorLanguages.writeList(editorLanguages.list().concat([{ code: target, name }]));
-          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value)) { count++; editor.changedNodes.add(row.scene); } });
+          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
       view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
@@ -65243,6 +65315,639 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(countText(done, 'ai.assistantAppliedOne', 'ai.assistantApplied'));
       this.result = null;
       if (translate) runSafely('ai translate', () => aiDeck.openTranslate(translate.language));
+    },
+  };
+  /* ---- Machine translation, the pure part (unit-tested in tests/translate-text.test.mjs) ----
+     The browser's translator gets a whole text at once, its formatting as placeholders it keeps (tested with Chrome's own:
+     <g1>…</g1> around a formatted part, <x2/> for a thing that must stay as it is), so a highlighted word is translated
+     inside its sentence. Kept as they are: web and e-mail addresses, file names, keys (Ctrl+S, "press E"), codes (H2O, v2),
+     inline code, and the glossary's "never translate" words; a glossary pair "slide = dia" puts its own word in. The
+     translation's state per language is data-trans-state on the element ("nl:3k9x1a:mt fr:3k9x1a"): a hash of the original
+     it was made from (an edited original shows the translation as changed) and :mt while a machine translation is not checked. */
+  const TRANSLATE_KEEP_WHOLE = /^(code|kbd|samp|var|math|svg|script|style)$/i;
+  const TRANSLATE_VOID = /^(br|wbr|img|hr|input)$/i;
+  const TRANSLATE_PLACEHOLDER = /<\s*(\/)?\s*([gx])\s*(\d+)\s*(\/)?\s*>/gi;
+  /** The patterns of words that are never translated, in the order they are looked for. */
+  const TRANSLATE_KEPT_PATTERNS = [
+    /(?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)]/giu,   // (web addresses)
+    /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu,   // (e-mail addresses)
+    /(?<![\p{L}\p{N}@])[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|be|nl|fr|eu|dev|app|edu|gov|co|uk|de|lu|ch|ca)(?:\/[^\s<>"]*[^\s<>".,;:!?)])?(?![\p{L}\p{N}])/gu,   // (a domain without http)
+    /(?<![\p{L}\p{N}])[\w-]+\.(?:html?|pptx?|docx?|xlsx?|pdf|csv|png|jpe?g|gif|svg|webp|mp4|webm|mp3|wav|js|mjs|css|json|md|txt|xlf|xliff|zip|py|vtt|srt)(?![\p{L}\p{N}])/giu,   // (file names)
+    /(?<![\p{L}\p{N}])(?:Ctrl|Cmd|Alt|Shift|Option|Meta|⌘|⌥|⇧)(?:\s*\+\s*(?:[A-Za-z0-9]|F\d{1,2}|Enter|Esc|Tab|Space|Delete|Backspace|Home|End|PageUp|PageDown|Ctrl|Cmd|Alt|Shift|Option|[←→↑↓]))+(?![\p{L}\p{N}])/gu,   // (keys pressed together)
+    /(?<![\p{L}\p{N}\-.'’+])[B-HJ-TV-XZ](?![\p{L}\p{N}\-'’+]|\.[\p{L}\p{N}])/gu,   // (a key: "press E"; A, I and U are words)
+    /(?<![\p{L}\p{N}])[A-Za-z]+\d+[\w.]*(?<!\.)(?![\p{L}\p{N}])/gu,   // (codes: H2O, MP4, v2.1)
+  ];
+
+  /** Text of HTML without its entities (&amp; &lt; &#39; &nbsp; …), as a person reads it. */
+  function translateDecode(text) {
+    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    return String(text).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => name[0] === '#' ? String.fromCodePoint(name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1))) : (named[name.toLowerCase()] !== undefined ? named[name.toLowerCase()] : all));
+  }
+  /** Text made safe as HTML text again (& < > only: quotes and apostrophes stay as letters). */
+  function translateEncode(text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /** A word for a regular expression, every sign taken literally. */
+  function translateEscapeRegExp(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  /** `word` written in the case of `like` (all capitals, a first capital, or as it is). */
+  function translateCaseLike(word, like) {
+    if (like.length > 1 && like === like.toUpperCase() && like !== like.toLowerCase()) return word.toUpperCase();
+    return like[0] && like[0] !== like[0].toLowerCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  }
+
+  /** Some HTML ready for the translator: { text, slots } with tags as <gN>…</gN>, kept words as <xN/>; rules: { keep: [words], terms: [[from, to]], dropTags }.
+      dropTags: inline formatting left out (the words alone), for a second try when the translator lost a placeholder. */
+  function protectForTranslation(html, rules) {
+    const options = rules || {}, slots = [], parts = [], stack = [];
+    const slot = (kind, text, close) => { slots.push({ kind, html: text, close: close || '' }); return slots.length; };
+    const source = String(html);
+    const tagPattern = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)\b[^>]*?(\/?)>/g;
+    let at = 0, found;
+    while ((found = tagPattern.exec(source))) {
+      if (found.index > at) parts.push({ text: source.slice(at, found.index) });
+      at = tagPattern.lastIndex;
+      const [whole, closing, name, selfClosing] = found;
+      if (!name) { parts.push({ tag: '<x' + slot('x', whole) + '/>' }); continue; }   // (a comment)
+      if (!closing && TRANSLATE_KEEP_WHOLE.test(name)) {   // (code, keys, formulas: kept whole, never translated)
+        const inner = new RegExp('<(/?)' + name + '\\b[^>]*>', 'gi');
+        inner.lastIndex = at;
+        let depth = 1, end = source.length, next;
+        while (depth && (next = inner.exec(source))) { depth += next[1] ? -1 : 1; if (!depth) end = inner.lastIndex; }
+        parts.push({ tag: '<x' + slot('x', source.slice(found.index, end)) + '/>' });
+        at = tagPattern.lastIndex = end;
+        continue;
+      }
+      if (options.dropTags) { if (TRANSLATE_VOID.test(name)) parts.push({ text: ' ' }); continue; }
+      if (selfClosing || TRANSLATE_VOID.test(name)) { parts.push({ tag: '<x' + slot('x', whole) + '/>' }); continue; }
+      if (!closing) { const id = slot('g', whole); stack.push({ name: name.toLowerCase(), id }); parts.push({ tag: '<g' + id + '>' }); continue; }
+      const open = stack.length && stack[stack.length - 1].name === name.toLowerCase() ? stack.pop() : null;
+      if (open) { slots[open.id - 1].close = whole; parts.push({ tag: '</g' + open.id + '>' }); }
+      else parts.push({ tag: '<x' + slot('x', whole) + '/>' });   // (a closing tag without its opening one: kept where it is)
+    }
+    if (at < source.length) parts.push({ text: source.slice(at) });
+    stack.forEach(open => { slots[open.id - 1].kind = 'x'; });   // (an opening tag never closed: a kept mark, not a pair)
+    // the words that stay: each found piece becomes a mark n (no later pattern can see into it), then <xN/>
+    const keepWords = (options.keep || []).filter(word => String(word).trim()).sort((a, b) => b.length - a.length)
+      .map(word => new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(String(word).trim()) + '(?![\\p{L}\\p{N}])', 'gu'));
+    const terms = (options.terms || []).filter(pair => pair && String(pair[0]).trim() && String(pair[1]).trim()).sort((a, b) => b[0].length - a[0].length);
+    const patterns = TRANSLATE_KEPT_PATTERNS.slice(0, 5).concat(keepWords, terms.map(pair => new RegExp('(?<![\\p{L}\\p{N}])' + translateEscapeRegExp(String(pair[0]).trim()) + '(?![\\p{L}\\p{N}])', 'giu')), TRANSLATE_KEPT_PATTERNS.slice(5));
+    const termOf = patterns.map((pattern, index) => { const term = index - 5 - keepWords.length; return term >= 0 && term < terms.length ? terms[term] : null; });
+    const text = parts.map(part => {
+      if (part.tag) return part.tag;
+      let words = translateDecode(part.text);
+      patterns.forEach((pattern, index) => {
+        words = words.split(/(\d+)/).map(piece => /^\d+$/.test(piece) ? piece : piece.replace(pattern, match => {
+          const term = termOf[index];
+          return '' + slot('x', translateEncode(term ? translateCaseLike(String(term[1]).trim(), match) : match)) + '';
+        })).join('');
+      });
+      return words.replace(/(\d+)/g, '<x$1/>');
+    }).join('');
+    return { text: text.replace(/[ \t\r\n]+/g, ' ').trim(), slots };
+  }
+
+  /** The translator's answer with the placeholders turned back into the original tags and kept words: { html, ok }
+      (ok false when a placeholder is lost, doubled or out of order: the caller tries again without the formatting). */
+  function restoreTranslation(text, slots) {
+    const used = new Set(), stack = [];
+    let html = '', at = 0, ok = true, found;
+    const pattern = new RegExp(TRANSLATE_PLACEHOLDER.source, 'gi');
+    const source = String(text);
+    while ((found = pattern.exec(source))) {
+      html += translateEncode(source.slice(at, found.index));
+      at = pattern.lastIndex;
+      const closing = !!found[1], kind = found[2].toLowerCase(), id = Number(found[3]), entry = slots[id - 1];
+      if (!entry || entry.kind !== kind) { ok = false; continue; }
+      if (kind === 'x') { if (used.has(id)) { ok = false; continue; } used.add(id); html += entry.html; continue; }
+      if (!closing) { if (used.has(id)) { ok = false; continue; } used.add(id); stack.push(id); html += entry.html; continue; }
+      if (stack[stack.length - 1] !== id) { ok = false; continue; }
+      stack.pop();
+      html += entry.close;
+    }
+    html += translateEncode(source.slice(at));
+    if (stack.length || used.size !== slots.length) ok = false;
+    return { html: html.replace(/[ \t\r\n]+/g, ' ').trim(), ok };
+  }
+
+  /** Short texts of one slide as one numbered line for the translator ("1. See it 2. Present it"): each gives the others context. */
+  function numberedJoin(items) { return items.map((item, at) => (at + 1) + '. ' + item).join(' '); }
+  /** The translator's answer to numberedJoin cut back into its items (null when the numbers did not come back 1, 2, 3 … in order); a full stop the original has not is dropped. */
+  function numberedSplit(text, originals) {
+    const parts = String(text).trim().split(/(?:^|\s)(\d+)\.\s+/), items = [];
+    if (parts[0].trim() || parts.length !== originals.length * 2 + 1) return null;
+    for (let at = 0; at < originals.length; at++) {
+      let item = parts[2 + at * 2].trim();
+      if (Number(parts[1 + at * 2]) !== at + 1) return null;
+      if (!/[.!?…]$/.test(String(originals[at]).trim())) item = item.replace(/[.;,]$/, '').trim();
+      if (!item) return null;
+      items.push(item);
+    }
+    return items;
+  }
+  /** True for a text worth sending with its slide's other short texts: a few words, no kept parts, no numbering of its own. */
+  function shortForBatch(protectedText) { const text = protectedText.text; return !protectedText.slots.length && text.length <= 60 && text.split(/\s+/).length <= 6 && !/\d+\.\s/.test(text) && (text.match(/\p{L}/gu) || []).length >= 2; }
+
+  /** Where the first letter of the words of some HTML is (tags and kept placeholders skipped): its index, or -1. */
+  function translateFirstLetter(html) {
+    const source = String(html);
+    let inTag = false;
+    for (let at = 0; at < source.length; at++) {
+      const char = source[at];
+      if (char === '<') inTag = true;
+      else if (char === '>') inTag = false;
+      else if (char === '&') { const end = source.indexOf(';', at); if (end > at && end - at < 10) at = end; }
+      else if (!inTag && /\p{L}/u.test(char)) return at;
+      else if (!inTag && /\p{N}/u.test(char)) return -1;   // (a number first: nothing to match)
+    }
+    return -1;
+  }
+  /** The translation with its first letter in the case of the original's ("Slides" stays "Dia's", "layouts that move" stays "lay-outs die bewegen"); a name in capitals is left alone. */
+  function translateMatchCase(original, translated) {
+    const from = translateFirstLetter(original), to = translateFirstLetter(translated);
+    if (from < 0 || to < 0) return translated;
+    const first = String(original)[from], letter = translated[to];
+    const upper = first !== first.toLowerCase(), isUpper = letter !== letter.toLowerCase();
+    if (upper && !isUpper) return translated.slice(0, to) + letter.toUpperCase() + translated.slice(to + 1);
+    const word = (translated.slice(to).match(/^[\p{L}\p{N}'’-]+/u) || [''])[0];
+    if (!upper && isUpper && !/\p{Lu}/u.test(word.slice(1))) return translated.slice(0, to) + letter.toLowerCase() + translated.slice(to + 1);
+    return translated;
+  }
+  /** French spacing and apostrophes (frenchTypography) in the words of some HTML, never in its tags. */
+  function frenchTypographyHtml(html) {
+    return String(html).split(/(<[^>]*>)/).map(piece => (piece.startsWith('<') ? piece : frenchTypography(piece))).join('');
+  }
+
+  /** A short fingerprint of an original text: the same words and formatting give the same hash (spaces, &nbsp; and attributes do not count). */
+  function translationHash(html) {
+    const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)[^>]*>/g, (all, slash, name) => '<' + slash + name.toLowerCase() + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+    let hash = 0x811c9dc5;
+    for (let at = 0; at < text.length; at++) { hash ^= text.charCodeAt(at); hash = Math.imul(hash, 0x01000193); }
+    return (hash >>> 0).toString(36);
+  }
+  /** data-trans-state read: { code: { hash, machine } }. */
+  function translationStates(value) {
+    const states = {};
+    String(value || '').split(/\s+/).filter(Boolean).forEach(token => { const [code, hash, flag] = token.split(':'); if (code && hash) states[code] = { hash, machine: flag === 'mt' }; });
+    return states;
+  }
+  /** data-trans-state written from { code: { hash, machine } } ('' when there is none). */
+  function translationStateText(states) { return Object.keys(states).sort().map(code => code + ':' + states[code].hash + (states[code].machine ? ':mt' : '')).join(' '); }
+  /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. */
+  function translationStatus(originalHtml, translation, state) {
+    if (translation === null || translation === undefined || translation === '') return 'missing';
+    if (state && state.hash !== translationHash(originalHtml)) return 'outdated';
+    return state && state.machine ? 'machine' : 'done';
+  }
+
+  /** The glossary of a deck from its data-glossary JSON: { keep: [words], terms: { code: [[from, to]] }, register: { code: 'je' | 'u' | 'tu' | 'vous' } }. */
+  function glossaryParse(json) {
+    let value = null;
+    try { value = JSON.parse(json || 'null'); } catch (error) { value = null; }
+    const glossary = { keep: [], terms: {}, register: {} };
+    if (!value || typeof value !== 'object') return glossary;
+    if (Array.isArray(value.keep)) glossary.keep = value.keep.filter(word => typeof word === 'string' && word.trim()).map(word => word.trim());
+    if (value.terms && typeof value.terms === 'object') Object.keys(value.terms).forEach(code => {
+      const pairs = Array.isArray(value.terms[code]) ? value.terms[code].filter(pair => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string' && pair[0].trim() && pair[1].trim()) : [];
+      if (pairs.length) glossary.terms[code] = pairs.map(pair => [pair[0].trim(), pair[1].trim()]);
+    });
+    if (value.register && typeof value.register === 'object') Object.keys(value.register).forEach(code => { if (/^(je|u|tu|vous)$/.test(value.register[code])) glossary.register[code] = value.register[code]; });
+    return glossary;
+  }
+  /** The glossary as data-glossary JSON ('' when it is empty). */
+  function glossaryJson(glossary) {
+    const terms = Object.keys(glossary.terms || {}).filter(code => glossary.terms[code].length), register = Object.keys(glossary.register || {}).filter(code => glossary.register[code]);
+    if (!(glossary.keep || []).length && !terms.length && !register.length) return '';
+    const out = {};
+    if ((glossary.keep || []).length) out.keep = glossary.keep;
+    if (terms.length) out.terms = Object.fromEntries(terms.map(code => [code, glossary.terms[code]]));
+    if (register.length) out.register = Object.fromEntries(register.map(code => [code, glossary.register[code]]));
+    return JSON.stringify(out);
+  }
+  /** The glossary's lines for one language, as a person edits them: a word alone (never translated), then "from = to" pairs. */
+  function glossaryLines(glossary, code) { return (glossary.keep || []).concat(((glossary.terms || {})[code] || []).map(pair => pair[0] + ' = ' + pair[1])).join('\n'); }
+  /** The glossary with the lines typed for `code` (a word alone: never translated, in every language; "from = to", "from → to" or "from => to": this language's pair; # a comment). */
+  function glossaryFromLines(glossary, code, text) {
+    const keep = [], pairs = [];
+    String(text).split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#')).forEach(line => {
+      const pair = /^(.+?)\s*(?:=>|→|=)\s*(.+)$/.exec(line);
+      if (pair) pairs.push([pair[1].trim(), pair[2].trim()]);
+      else if (!keep.includes(line)) keep.push(line);
+    });
+    const terms = Object.assign({}, glossary.terms);
+    if (pairs.length) terms[code] = pairs; else delete terms[code];
+    return { keep, terms, register: Object.assign({}, glossary.register) };
+  }
+  /** The rules protectForTranslation takes for one language: { keep, terms }. */
+  function glossaryRules(glossary, code) { return { keep: glossary.keep || [], terms: ((glossary.terms || {})[String(code).split('-')[0]] || (glossary.terms || {})[code] || []) }; }
+
+  /** The words of a text that say "you", counted by register: { informal, formal } (Dutch je/jij/jouw against u/uw; French tu/toi/ton against vous/votre). */
+  function registerCount(text, code) {
+    const words = translateDecode(String(text).replace(/<[^>]*>/g, ' ')).toLowerCase().split(/[^\p{L}’']+/u).filter(Boolean);
+    const base = String(code).split('-')[0], lists = { nl: [['je', 'jij', 'jou', 'jouw', 'jullie'], ['u', 'uw']], fr: [['tu', 'toi', 'ton', 'ta', 'tes', 'te'], ['vous', 'votre', 'vos']] }[base];
+    if (!lists) return { informal: 0, formal: 0 };
+    const elided = base === 'fr' ? (translateDecode(String(text)).toLowerCase().match(/(?<![\p{L}])t[’'](?=\p{L})/gu) || []).length : 0;   // (French t' before a vowel: "t'aider")
+    return { informal: words.filter(word => lists[0].includes(word)).length + elided, formal: words.filter(word => lists[1].includes(word)).length };
+  }
+  /** True when a translation speaks to the audience in the other register than the one chosen ('je' or 'u', 'tu' or 'vous'). */
+  function registerMismatch(text, code, register) {
+    if (!register) return false;
+    const count = registerCount(text, code);
+    return /^(je|tu)$/.test(register) ? count.formal > 0 : count.informal > 0;
+  }
+  /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
+     Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
+     machine made it. A person who types or checks it takes the :mt away; an original edited later no longer matches the
+     hash, so the translation shows as changed until it is translated or checked again. A file without the mark (older,
+     or a translation typed by hand in the HTML) counts as checked and up to date. */
+  const translationMarks = {
+    ATTRIBUTE: 'data-trans-state',
+    /** The states on an element: { code: { hash, machine } }. */
+    of(element) { return translationStates(element.getAttribute(this.ATTRIBUTE)); },
+    /** Writes the states on an element (no state: the attribute goes). */
+    write(element, states) { const text = translationStateText(states); if (text) element.setAttribute(this.ATTRIBUTE, text); else element.removeAttribute(this.ATTRIBUTE); },
+    /** After a translation in `code` was stored or removed: the hash of the original as it is now, and whether a machine made it. */
+    note(element, code, machine) {
+      const states = this.of(element);
+      if (deckLanguages.translationOf(element, code) === null) delete states[code];
+      else states[code] = { hash: translationHash(deckLanguages.readUnit(element)), machine: !!machine };
+      this.write(element, states);
+    },
+    /** True while the translation in `code` is a machine's that nobody checked. */
+    isMachine(element, code) { const state = this.of(element)[code]; return !!(state && state.machine); },
+    /** 'missing', 'outdated', 'machine' or 'done' for an element's translation in `code`. */
+    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code]); },
+    /** A person checked the translation: no machine mark, and it belongs to the original as it is now. True when that changed something. */
+    approve(element, code) {
+      const before = element.getAttribute(this.ATTRIBUTE);
+      if (deckLanguages.translationOf(element, code) === null) return false;
+      this.note(element, code, false);
+      return before !== element.getAttribute(this.ATTRIBUTE);
+    },
+    /** Remove a language: its states go from every element under `root` (the translations themselves are removed by the caller). */
+    dropLanguage(root, code) {
+      root.querySelectorAll('[' + this.ATTRIBUTE + ']').forEach(element => { const states = this.of(element); if (states[code]) { delete states[code]; this.write(element, states); } });
+    },
+  };
+
+  /* ---- Machine translation with the browser's Translator ----
+     part() translates one row of the Translations window as the model stores it: a text with its formatting as placeholders
+     (protectForTranslation), names and addresses kept, the glossary's words, the first letter's case, French spacing. A text
+     whose placeholders come back broken is tried again without formatting, then as plain words. run() works through rows
+     with one translator (created in the click: a model download needs it), the same words translated once, an error on one
+     text noted and passed (the rest goes on), Stop keeping what is done; the caller stores the results as ONE undo step. */
+  const machineTranslation = {
+    job: null,   // the run in progress: { controller, code, ... }
+    /** The deck's glossary (data-glossary on #deck). */
+    glossary() { return glossaryParse(editor.model.getElementById('deck').getAttribute('data-glossary')); },
+    /** Writes the glossary (one undo step); false when nothing changed. */
+    writeGlossary(glossary, label) {
+      const deckElement = editor.model.getElementById('deck'), json = glossaryJson(glossary);
+      if ((deckElement.getAttribute('data-glossary') || '') === json) return false;
+      editor.nextLabel = label;
+      try { editor.edit(() => { if (json) deckElement.setAttribute('data-glossary', json); else deckElement.removeAttribute('data-glossary'); }); } finally { editor.nextLabel = null; }
+      return true;
+    },
+    /** True when the browser has a translator at all. */
+    has() { return onDeviceAI.has('translator'); },
+    /** Plain words of some HTML (tags out, entities read). */
+    plainOf(html) { return translateDecode(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(); },
+    /** One piece of HTML translated: { html, kept } (kept: its formatting came back whole). Words that only hold kept things stay as they are. */
+    async piece(html, translate, rules, target) {
+      const first = protectForTranslation(html, rules);
+      if (!aiDeck.worthTranslating(first.text.replace(TRANSLATE_PLACEHOLDER, ' '))) return { html: first.slots.length ? restoreTranslation(first.text, first.slots).html : html, kept: true };   // (only kept words: a glossary pair still puts its word in)
+      const attempt = async protectedText => protectedText.slots.length ? restoreTranslation(await translate(protectedText.text), protectedText.slots) : { html: translateEncode(await translate(protectedText.text)), ok: true };
+      let result = await attempt(first), kept = true;
+      if (!result.ok) {   // (a placeholder lost or doubled: again without the formatting, the names still kept; else the plain words)
+        kept = false;
+        result = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
+        if (!result.ok) result = { html: translateEncode(await translate(this.plainOf(html))), ok: true };
+      }
+      let out = translateMatchCase(html, result.html);
+      if (String(target).split('-')[0] === 'fr') out = frenchTypographyHtml(out);
+      return { html: out, kept };
+    },
+    /** Speaker notes: each paragraph (or list line) translated on its own, its click step and formatting kept. */
+    async notes(html, translate, rules, target) {
+      const box = document.createElement('template');
+      box.innerHTML = html;
+      const lines = Array.from(box.content.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li'));
+      if (!lines.length) return (await this.piece(html, translate, rules, target)).html;
+      for (const line of lines) line.innerHTML = (await this.piece(line.innerHTML, translate, rules, target)).html;
+      return box.innerHTML;
+    },
+    /** The translation of one row of the Translations window into `code`, as the model stores it ('' when there are no words). */
+    async part(row, translate, code) {
+      const rules = glossaryRules(this.glossary(), code), html = deckLanguages.readUnit(row.element);
+      if (row.kind === 'notes') return editorLanguages.cleanHtml(await this.notes(html, translate, rules, code));
+      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
+      const done = (await this.piece(html, translate, rules, code)).html;
+      return editorLanguages.TAG_TEST.test(done) ? editorLanguages.cleanHtml(done) : done;
+    },
+    /** The short texts of one slide (titles, labels, list items) translated together as a numbered line, so each has the others as context;
+        their translations go into `known` (the cache translate reads), so part() finds them. Nothing happens when the numbers do not come back. */
+    async primeSlide(rows, translator, signal, known, code) {
+      const rules = glossaryRules(this.glossary(), code), texts = [];
+      rows.forEach(row => {
+        if (row.kind !== 'text' && row.kind !== 'title') return;
+        const html = deckLanguages.readUnit(row.element), protectedText = protectForTranslation(row.kind === 'text' ? html : translateEncode(html), rules);
+        if (shortForBatch(protectedText) && !known.has(protectedText.text) && !texts.includes(protectedText.text)) texts.push(protectedText.text);
+      });
+      if (texts.length < 2) return;
+      try {
+        const items = numberedSplit(String(await translator.translate(numberedJoin(texts), { signal })), texts);
+        if (items) texts.forEach((text, at) => known.set(text, items[at]));
+      } catch (error) { if (signal.aborted) throw error; }   // (one by one then)
+    },
+    /** Starts a translator from the deck's language into `code`: call it first in the click (the model download needs that click). */
+    start(code, onProgress) {
+      const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
+      const translator = onDeviceAI.create('translator', { sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress });
+      translator.catch(() => {});   // (looked at by run)
+      this.job = { controller, code, source, target, translator };
+      return this.job;
+    },
+    /** Stops the run in progress (what is done is kept). */
+    stop() { if (this.job) this.job.controller.abort(); },
+    /** Translates the rows: { done: [[row, value, original]], failed: [row], stopped, error } (error: the translator could not start).
+        report({ at, total, row }) before each text. The model is not changed here. */
+    async run(job, rows, report) {
+      const signal = job.controller.signal, known = new Map(), done = [], failed = [];
+      let translator;
+      try { translator = await job.translator; } catch (error) { if (this.job === job) this.job = null; return { done, failed, stopped: signal.aborted, error }; }
+      const translate = async text => {
+        if (!known.has(text)) known.set(text, String(await translator.translate(text, { signal })).trim());
+        return known.get(text);
+      };
+      try {
+        for (let at = 0; at < rows.length && !signal.aborted; at++) {
+          const row = rows[at], original = deckLanguages.readUnit(row.element);
+          if (report) report({ at, total: rows.length, row });
+          if (!at || rows[at - 1].scene !== row.scene) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
+          try {
+            const value = await this.part(row, translate, job.code);
+            if (value) done.push([row, value, original]);
+          } catch (error) {
+            if (signal.aborted || (error && error.name === 'AbortError')) break;
+            failed.push(row);
+            job.lastError = error;
+          }
+        }
+      } finally {
+        if (translator && translator.destroy) { try { translator.destroy(); } catch (error) { /* already gone */ } }
+        if (this.job === job) this.job = null;
+      }
+      return { done, failed, stopped: signal.aborted };
+    },
+    /** Stores a run's results in the model as ONE undo step, each marked as machine-translated; a text whose original changed meanwhile is left out. The number stored. */
+    store(code, done, label) {
+      let count = 0;
+      if (!done.length) return 0;
+      editor.listPictures = null;
+      editor.nextLabel = label;
+      try {
+        editor.edit(() => done.forEach(([row, value, original]) => {
+          if (!editor.model.contains(row.element) || deckLanguages.readUnit(row.element) !== original) return;
+          if (editorLanguages.store(row.element, code, value, 'machine')) { count++; editor.changedNodes.add(row.scene); }
+        }));
+      } finally { editor.nextLabel = null; }
+      return count;
+    },
+  };
+  /* ---- Reviewing translations (the Translations window, editorLanguages.openWindow) ----
+     Each row shows its state: To do (no translation), To check (a machine translation nobody checked: translationMarks),
+     Changed (the original was edited after it was translated) or Done. The filter shows one kind; each slide heading counts
+     them and can show a small picture of the slide in the language being translated. Checked (or Ctrl+Enter in a row) takes
+     the mark away; Alt+Up and Alt+Down go to the row before or after. Translate what is left asks the browser's translator
+     for every text to do or changed, in one undo step; Stop keeps what is done, a text that fails is listed and the rest goes on.
+     The glossary (data-glossary on #deck, one undo step per change) holds words never translated and "from = to" pairs,
+     and the way the audience is spoken to (je or u, tu or vous), which the rows check. */
+  const translationReview = {
+    FILTERS: ['all', 'open', 'missing', 'machine', 'outdated'],
+    box: null,          // the Translations window's content while it is open
+    failed: new Set(),  // the elements whose translation failed in the last run (marked until the next one)
+    message: '',        // the last thing the review said (the status line keeps it beside the count)
+
+    /** The window opened: the filter, the tools and the keys. */
+    setUp(box) {
+      this.box = box;
+      this.failed = new Set();
+      this.message = '';
+      const filter = box.querySelector('.trans-filter');
+      filter.replaceChildren(...this.FILTERS.map(name => new Option(ui('editor.transFilter_' + name), name, false, name === editorLanguages.filter)));
+      if (!this.FILTERS.includes(editorLanguages.filter)) editorLanguages.filter = 'all';
+      box.querySelector('[data-trans="glossary"]').textContent = ui('editor.transGlossary');
+      box.querySelector('[data-trans="glossary"]').setAttribute('aria-expanded', 'false');
+      box.addEventListener('keydown', event => this.onKey(event));
+    },
+    /** The window closed: a run in progress stops (what it did so far is kept). */
+    closed() { machineTranslation.stop(); this.box = null; },
+    /** Says something in the status line and keeps it there while the rows are redrawn. */
+    tell(words) { this.message = words; editorLanguages.say(words); },
+    /** The language being translated into. */
+    target() { return editorLanguages.target; },
+    /** The state of a row in the target language ('done' for a part without words). */
+    statusOf(row) { return row.wordless ? 'done' : translationMarks.status(row.element, this.target()); },
+    /** The rows still to translate by machine: no translation, or the original changed since. */
+    openRows() { return editorLanguages.rowList.filter(row => !row.wordless && /^(missing|outdated)$/.test(this.statusOf(row))); },
+    /** The Translate what is left button: its words (with the count), hidden without a translator. */
+    renderTools() {
+      if (!this.box) return;
+      const button = this.box.querySelector('[data-trans="machine"]');
+      if (!machineTranslation.has() || !this.target() || !editorLanguages.list().length) { button.hidden = true; return; }
+      if (machineTranslation.job) { button.textContent = ui('editor.aiCancel'); return; }
+      const count = editorLanguages.rowList.length ? this.openRows().length : 0;
+      button.textContent = ui('editor.transMachine', { count });
+      button.title = ui('editor.transMachineTip', { name: editorLanguages.nameOf(this.target()) });
+    },
+    /** A row's state on screen: the chip, the line's class, Checked, Translate, and the register warning. */
+    decorateRow(line, row) {
+      const code = this.target(), status = this.statusOf(row), chip = line.querySelector('.trans-chip');
+      line.dataset.status = status;
+      line.classList.toggle('is-machine', status === 'machine');
+      line.classList.toggle('is-outdated', status === 'outdated');
+      line.classList.toggle('is-failed', this.failed.has(row.element));
+      chip.textContent = ui({ missing: 'editor.transToDo', machine: 'editor.transMachineChip', outdated: 'editor.transOutdated', done: 'editor.transDone' }[status]);
+      chip.title = status === 'machine' ? ui('editor.transMachineChipTip') : status === 'outdated' ? ui('editor.transOutdatedTip') : '';
+      const actions = line.querySelector('.trans-actions');
+      let approve = actions.querySelector('[data-trans="approve"]'), again = actions.querySelector('[data-trans="row-machine"]');
+      if (!approve) {
+        approve = document.createElement('button');
+        approve.type = 'button';
+        approve.dataset.trans = 'approve';
+        approve.textContent = ui('editor.transApprove');
+        approve.title = ui('editor.transApproveTip');
+        actions.prepend(approve);
+      }
+      approve.hidden = !(status === 'machine' || status === 'outdated');
+      if (!again && machineTranslation.has()) {
+        again = document.createElement('button');
+        again.type = 'button';
+        again.dataset.trans = 'row-machine';
+        again.textContent = ui('editor.transMachineOne');
+        again.title = ui('editor.transMachineOneTip');
+        actions.appendChild(again);
+      }
+      if (again) { again.hidden = row.wordless; again.disabled = !!machineTranslation.job; }
+      const register = machineTranslation.glossary().register[code.split('-')[0]], translation = deckLanguages.translationOf(row.element, code);
+      let warn = line.querySelector('.trans-register');
+      const wrong = !!translation && registerMismatch(translation, code, register);
+      if (wrong && !warn) { warn = document.createElement('i'); warn.className = 'trans-chip trans-warn trans-register'; line.querySelector('.trans-kind').appendChild(warn); }
+      if (warn) { warn.hidden = !wrong; warn.textContent = ui('editor.transRegisterChip', { want: register || '' }); warn.title = ui('editor.transRegisterTip', { want: register || '' }); }
+    },
+    /** True when a row passes the filter. */
+    shows(line) {
+      const status = line.dataset.status || 'done', filter = editorLanguages.filter;
+      if (filter === 'open') return status !== 'done' || line.classList.contains('is-failed');
+      return filter === 'all' || status === filter;
+    },
+    /** A slide's heading: room for its counts, and the buttons to preview it and check all of it. */
+    decorateSlide(section, slide) {
+      const heading = section.querySelector('h4');
+      heading.insertAdjacentHTML('beforeend', ' <span class="trans-slide-count"></span><span class="trans-slide-tools"><button type="button" data-trans="approve-slide"></button><button type="button" data-trans="preview" aria-expanded="false"></button></span>');
+      section.slide = slide;
+      heading.querySelector('[data-trans="preview"]').textContent = ui('editor.transPreview');
+      heading.querySelector('[data-trans="approve-slide"]').textContent = ui('editor.transApproveSlide');
+      heading.querySelector('[data-trans="approve-slide"]').title = ui('editor.transApproveSlideTip');
+    },
+    /** A slide's counts ("2 to do · 3 to check · 1 changed"), its Check all button, and its picture again when it is open. */
+    countSlide(section) {
+      const count = status => section.querySelectorAll('.trans-row[data-status="' + status + '"]').length;
+      const parts = [['missing', 'editor.transCountMissing'], ['machine', 'editor.transCountMachine'], ['outdated', 'editor.transCountOutdated']].filter(([status]) => count(status)).map(([status, key]) => ui(key, { count: count(status) }));
+      const counts = section.querySelector('.trans-slide-count');
+      if (counts) counts.textContent = parts.join(' · ');
+      const approve = section.querySelector('[data-trans="approve-slide"]');
+      if (approve) approve.hidden = !(count('machine') + count('outdated'));
+      const preview = section.querySelector('.trans-preview');
+      if (preview && section.slide && preview.dataset.stamp !== translationHash(section.slide.outerHTML) + this.target()) this.drawPreview(section, preview);
+    },
+    /** Shows or hides the small picture of a slide in the language being translated. */
+    togglePreview(section, button) {
+      const open = section.querySelector('.trans-preview');
+      button.setAttribute('aria-expanded', String(!open));
+      if (open) { open.remove(); return; }
+      const holder = document.createElement('div');
+      holder.className = 'trans-preview';
+      holder.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><button type="button" data-trans="show-slide"></button>';
+      holder.querySelector('[data-trans="show-slide"]').textContent = ui('editor.transShowSlide', { name: editorLanguages.nameOf(this.target()) });
+      section.querySelector('h4').after(holder);
+      this.drawPreview(section, holder);
+    },
+    /** Draws a slide's picture in the target language (a still copy of the model slide, made with that language shown). */
+    drawPreview(section, holder) {
+      const stage = holder.querySelector('.editor-thumb-stage'), was = editorLanguages.chosen;
+      let copy = null;
+      editorLanguages.chosen = this.target();
+      try { copy = editorCanvas.stillCopyOf(section.slide, editor.modelAssets()); } finally { editorLanguages.chosen = was; }
+      stage.replaceChildren(copy);
+      holder.dataset.stamp = translationHash(section.slide.outerHTML) + this.target();
+      requestAnimationFrame(() => { const width = holder.querySelector('.editor-thumb').clientWidth; if (width) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });
+    },
+    /** A button of the review: Translate what is left (or Stop), one row's Translate, Checked, Check all, preview, show on the canvas, the glossary. */
+    onClick(button, name) {
+      const line = button.closest('.trans-row'), row = line ? editorLanguages.rowList[Number(line.dataset.row)] : null, section = button.closest('.trans-slide');
+      if (name === 'machine') { if (machineTranslation.job) machineTranslation.stop(); else this.translate(this.openRows(), true); }
+      else if (name === 'row-machine' && row && !machineTranslation.job) this.translate([row].concat(((editorLanguages.twins && editorLanguages.twins.get(row)) || [])), false);
+      else if (name === 'approve' && row) this.approve([row].concat(((editorLanguages.twins && editorLanguages.twins.get(row)) || [])), line);
+      else if (name === 'approve-slide' && section) this.approve(editorLanguages.rowList.filter(item => item.scene === section.slide), null);
+      else if (name === 'preview' && section) this.togglePreview(section, button);
+      else if (name === 'show-slide' && section) { const slide = section.slide, code = this.target(); editor.closeDialog(); editorLanguages.use(code); editor.select(slide); }
+      else if (name === 'glossary') this.toggleGlossary(button);
+      else if (name === 'glossary-save') this.saveGlossary();
+    },
+    /** A control of the review changed (the register choice); true when it was one. */
+    onChange(target) { return !!target.closest('.trans-glossary'); },
+    /** Keys in a row: Alt+Down and Alt+Up go to the next or previous row shown, Ctrl+Enter keeps the text, checks it and goes on. */
+    onKey(event) {
+      const field = event.target;
+      if (!field.matches || !field.matches('.trans-row textarea')) return;
+      const go = step => {
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + step];
+        if (next) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+      };
+      if (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); go(event.key === 'ArrowDown' ? 1 : -1); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        const line = field.closest('.trans-row'), row = editorLanguages.rowList[Number(line.dataset.row)];
+        if (!row) return;
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + 1];
+        editorLanguages.commit(row, field.value, false);
+        if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve([row], line);
+        if (next && next.isConnected) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
+      }
+    },
+    /** Checked: the rows' translations lose their machine mark and belong to the original as it is (one undo step). */
+    approve(rows, line) {
+      const code = this.target(), todo = rows.filter(row => row.element.isConnected && /^(machine|outdated)$/.test(this.statusOf(row)));
+      if (!todo.length) return;
+      editor.nextLabel = ui('editor.historyTranslationCheck');
+      try { editor.edit(() => todo.forEach(row => { if (translationMarks.approve(row.element, code)) editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
+      this.tell(ui('editor.transApproved', { count: todo.length }));
+      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('textarea'); if (field) field.blur(); }
+    },
+
+    /* ---- Translate with the browser ---- */
+    /** Translates rows with the browser's translator into the target language; the translator is asked for first, in this click. `all`: the whole window's run (with progress and Stop). */
+    async translate(rows, all) {
+      const code = this.target(), box = this.box;
+      if (!code || !box) return;
+      if (aiBaseLanguage(code) === aiBaseLanguage(editorLanguages.originalCode())) { this.tell(ui('editor.aiSameLanguage')); return; }
+      if (!rows.length) { this.tell(ui('editor.transMachineNothing')); return; }
+      const bar = box.querySelector('.trans-run-bar'), name = editorLanguages.nameOf(code);
+      const progress = (words, share) => { if (!this.box) return; this.tell(words); bar.hidden = share === undefined; if (share === null) bar.removeAttribute('value'); else if (share !== undefined) bar.value = share; };
+      const job = machineTranslation.start(code, share => progress(ui('editor.aiDownloading', { percent: Math.round(share * 100) }), share));   // (first: a download needs this click)
+      this.failed = new Set();
+      this.renderTools();
+      box.querySelectorAll('[data-trans="row-machine"]').forEach(button => { button.disabled = true; });
+      const slides = Array.from(new Set(rows.map(row => row.scene)));
+      progress(ui('editor.transMachineStarting', { name }), null);
+      const result = await machineTranslation.run(job, rows, ({ at, total, row }) => progress(ui('editor.transMachineProgress', { slide: slides.indexOf(row.scene) + 1, slides: slides.length, at: at + 1, total, title: editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name') }), at / total));
+      result.failed.forEach(row => this.failed.add(row.element));   // (marked in the rows until the next run)
+      const count = machineTranslation.store(code, result.done, ui('editor.transMachineHistory', { name }));
+      if (!this.box) return;
+      bar.hidden = true;
+      let words;
+      if (result.error) words = result.error.name === 'AbortError' ? ui('ai.stopped') : /create translator|not supported|unavailable/i.test(String(result.error.message)) ? ui('editor.aiPairUnavailable', { from: editorLanguages.originalName(), to: name }) : aiFailedText(result.error);
+      else {
+        words = ui(result.stopped ? 'editor.transMachineStopped' : 'editor.transMachineDone', { count, name });
+        if (result.failed.length) words += ' ' + ui('editor.transMachineFailed', { count: result.failed.length, slides: Array.from(new Set(result.failed.map(row => editorLanguages.titleOf(row.scene) || row.scene.getAttribute('data-name')))).slice(0, 4).join(', ') });
+      }
+      this.tell(words);
+      editorLanguages.refresh();
+      this.renderTools();
+      if (all && count && editorLanguages.filter === 'missing') { editorLanguages.filter = 'open'; box.querySelector('.trans-filter').value = 'open'; editorLanguages.filterRows(); }
+    },
+
+    /* ---- The glossary ---- */
+    /** Shows or hides the glossary under the bar: its words for the target language and the register. */
+    toggleGlossary(button) {
+      const panel = this.box.querySelector('.trans-glossary');
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+      if (panel.hidden) return;
+      const code = this.target(), base = code.split('-')[0], glossary = machineTranslation.glossary(), name = editorLanguages.nameOf(code);
+      const choices = { nl: ['je', 'u'], fr: ['vous', 'tu'] }[base];
+      panel.innerHTML = '<p class="editor-note"></p><label class="trans-pick trans-glossary-words"><span></span><textarea rows="6" spellcheck="false"></textarea></label>' +
+        (choices ? '<label class="trans-pick trans-glossary-register"><span></span><select></select></label><p class="editor-note trans-register-note"></p>' : '') +
+        '<div class="editor-buttons"><button type="button" class="is-primary" data-trans="glossary-save"></button></div>';
+      panel.querySelector('.editor-note').textContent = ui('editor.transGlossaryIntro', { name });
+      panel.querySelector('.trans-glossary-words span').textContent = ui('editor.transGlossaryWords', { name });
+      panel.querySelector('textarea').value = glossaryLines(glossary, base);
+      panel.querySelector('textarea').placeholder = ui('editor.transGlossaryExample');
+      panel.querySelector('[data-trans="glossary-save"]').textContent = ui('editor.transGlossarySave');
+      if (choices) {
+        panel.querySelector('.trans-glossary-register span').textContent = ui('editor.transRegister');
+        panel.querySelector('.trans-glossary-register select').replaceChildren(new Option(ui('editor.transRegisterAny'), ''), ...choices.map(word => new Option(ui('editor.transRegister_' + word), word, false, glossary.register[base] === word)));
+        const counts = editorLanguages.rowList.reduce((sum, row) => { const value = deckLanguages.translationOf(row.element, code), found = value ? registerCount(value, code) : { informal: 0, formal: 0 }; return { informal: sum.informal + (found.informal ? 1 : 0), formal: sum.formal + (found.formal ? 1 : 0) }; }, { informal: 0, formal: 0 });
+        panel.querySelector('.trans-register-note').textContent = ui('editor.transRegisterSeen_' + base, { informal: counts.informal, formal: counts.formal });
+      }
+      panel.querySelector('textarea').focus();
+    },
+    /** Keeps what the glossary panel says (one undo step), then redraws the rows (the register check). */
+    saveGlossary() {
+      const panel = this.box.querySelector('.trans-glossary'), base = this.target().split('-')[0];
+      const glossary = glossaryFromLines(machineTranslation.glossary(), base, panel.querySelector('textarea').value), register = panel.querySelector('.trans-glossary-register select');
+      if (register) { if (register.value) glossary.register[base] = register.value; else delete glossary.register[base]; }
+      const changed = machineTranslation.writeGlossary(glossary, ui('editor.historyGlossary'));
+      this.tell(ui(changed ? 'editor.transGlossarySaved' : 'editor.transGlossarySame'));
+      editorLanguages.refresh();
     },
   };
   /* ===========================================================================

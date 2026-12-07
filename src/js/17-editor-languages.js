@@ -1,5 +1,5 @@
 //@ Section 17: editorLanguages (translations, the Slide tab's fields).
-//@ uses: editor, deckLanguages, aiDeck, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE (from 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state)
+//@ uses: editor, deckLanguages, aiDeck, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, NARRATION_LANGUAGE, translationMarks (from 17-editor-core, 17-editor-ai-deck, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- Languages of the slides (the page's side is deckLanguages, section 4b) ----
      The editor's model always holds every language in its stored form: the text as written, and each translation on its
@@ -25,7 +25,7 @@
     chosen: null,     // the language shown on the canvas: '' (the original) or a code; null until it is first needed
     box: null,        // the content of the Translations window while it is open
     target: '',       // the language the window works on
-    onlyMissing: false,
+    filter: 'all',    // the rows the window shows: all, open, missing, machine or outdated (translationReview.FILTERS)
     rowList: [],      // the rows of the window as they are now: { scene, element, kind, id }
     signature: '',    // what the rows were made from (a redraw is needed when it changes)
     TAG_TEST: /<[a-z!/]/i,
@@ -84,7 +84,7 @@
     /** Change layout…: the translations of a text go with its words to the element that now holds them. */
     carry(from, to) {
       if (!from || !to) return;
-      const moved = /^data-tr-(?!orig$)|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, comments and review ids)
+      const moved = /^data-tr-(?!orig$)|^data-trans-state$|^data-editor-note|^data-review-ids$|^data-rid$/;   // (its translations, their state, comments and review ids)
       Array.from(to.attributes).filter(attribute => moved.test(attribute.name)).forEach(attribute => to.removeAttribute(attribute.name));   // (its own old ones go: a copied point keeps none of the point it was copied from)
       Array.from(from.attributes).forEach(attribute => { if (moved.test(attribute.name)) to.setAttribute(attribute.name, attribute.value); });
     },
@@ -230,13 +230,13 @@
       const normal = html => { box.innerHTML = html; return box.innerHTML.replace(/&nbsp;|\u00a0/g, ' ').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim(); };
       return normal(a) === normal(b);
     },
-    /** Writes (or, for no words, removes) a translation on a model element. True when it changed. */
-    store(element, code, value) {
-      const attribute = 'data-tr-' + code, before = element.getAttribute(attribute);
-      if (!value) { if (before === null) return false; element.removeAttribute(attribute); return true; }
-      if (before === value) return false;
-      element.setAttribute(attribute, value);
-      return true;
+    /** Writes (or, for no words, removes) a translation on a model element, and its state (translationMarks: the original it belongs to; how 'machine': not checked yet). True when it changed. */
+    store(element, code, value, how) {
+      const attribute = 'data-tr-' + code, before = element.getAttribute(attribute), state = element.getAttribute(translationMarks.ATTRIBUTE);
+      if (!value) { if (before === null) return false; element.removeAttribute(attribute); translationMarks.note(element, code); return true; }
+      if (before !== value) element.setAttribute(attribute, value);
+      translationMarks.note(element, code, how === 'machine');   // (a person typing the same words again has checked them)
+      return before !== value || state !== element.getAttribute(translationMarks.ATTRIBUTE);
     },
 
     /* ---- The canvas, the small pictures and the copies ---- */
@@ -250,6 +250,7 @@
         const translation = deckLanguages.translationOf(element, code);
         if (translation !== null) deckLanguages.writeUnit(element, translation);
         else element.classList.add('is-untranslated');
+        if (translation !== null && translationMarks.isMachine(element, code)) element.classList.add('is-machine-translated');   // (a faint mark until a person checks it; canvas only)
         // each part says its own language for a screen reader (the translation: its language, the greyed original: the original's); canvas only
         if (!element.hasAttribute('lang')) { element.setAttribute('lang', translation !== null ? code : this.originalCode()); element.setAttribute('data-tr-marked', ''); }
       });
@@ -258,7 +259,7 @@
     restoreFromCanvas(copy) {
       const code = this.code();
       const within = selector => (copy.matches && copy.matches(selector) ? [copy] : []).concat(Array.from(copy.querySelectorAll(selector)));   // (a copied element itself too)
-      within('.is-untranslated').forEach(element => { element.classList.remove('is-untranslated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
+      within('.is-untranslated, .is-machine-translated').forEach(element => { element.classList.remove('is-untranslated', 'is-machine-translated'); if (!element.getAttribute('class')) element.removeAttribute('class'); });
       within('[data-tr-orig]').forEach(element => {
         const original = element.getAttribute('data-tr-orig');
         element.removeAttribute('data-tr-orig');
@@ -271,6 +272,7 @@
           if (words) element.setAttribute('data-tr-' + code, words); else element.removeAttribute('data-tr-' + code);
         }
         deckLanguages.writeUnit(element, original);
+        if (!asBefore) translationMarks.note(element, code);   // (typed by a person: checked, and made from the original as it is now)
       });
     },
     /** True when the HTML has any words (a text emptied on the canvas has none: its translation goes). */
@@ -308,7 +310,7 @@
         deckLanguages.showIn(copy.getElementById('stage'), code);
         deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
-      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
+      const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + Slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out
       copy.querySelectorAll('template').forEach(template => { if (shown) deckLanguages.showIn(template.content, code); strip(template.content); });

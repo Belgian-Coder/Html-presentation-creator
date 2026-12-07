@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages; the object ends here)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, frenchTypographyHtml, frenchTypography (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -53,6 +53,7 @@
         editor.edit(() => {
           this.writeList(this.list().filter(item => item.code !== code));
           editor.model.querySelectorAll('[data-tr-' + code + ']').forEach(element => { element.removeAttribute('data-tr-' + code); editor.changedNodes.add(element.closest('section.scene') || element); });
+          translationMarks.dropLanguage(editor.model, code);
         });
       } finally { editor.nextLabel = null; }
     },
@@ -136,7 +137,9 @@
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
-          '<label class="editor-check trans-only"><input type="checkbox" data-trans="missing"><span data-t="only"></span></label></div>' +
+          '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
+          '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
+        '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
@@ -151,7 +154,7 @@
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
       box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
-      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
+      say('only', 'editor.transShow'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
@@ -168,7 +171,8 @@
       box.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
-      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      translationReview.setUp(box);
       this.target = this.code() || this.target || '';
       this.signature = '';
       this.render();
@@ -199,7 +203,8 @@
       const list = this.list();
       if (!list.some(entry => entry.code === this.target)) this.target = list.length ? list[0].code : '';
       ['remove', 'csv', 'xliff', 'import', 'copy-empty'].forEach(name => { box.querySelector('[data-trans="' + name + '"]').disabled = !this.target; });
-      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
+      box.querySelectorAll('.trans-head, .trans-buttons, .trans-only, .trans-tool, [data-trans="remove"]').forEach(element => { element.hidden = !list.length; });   // (one language: nothing to translate yet)
+      translationReview.renderTools();
       const rows = this.rowList = this.rows();
       this.signature = this.signatureOf(rows, list);
       const table = box.querySelector('.trans-table');
@@ -221,12 +226,13 @@
           const heading = document.createElement('h4');
           heading.textContent = (editor.modelScenes().indexOf(slide) + 1) + '. ' + ((slide.getAttribute('data-title') || '').trim() || slide.getAttribute('data-name'));
           section.appendChild(heading);
+          translationReview.decorateSlide(section, slide);
           table.appendChild(section);
         }
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><button type="button" data-trans="copy"></button>';
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
         line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -271,6 +277,8 @@
       warn.hidden = !(row.kind === 'text' && translation && this.INLINE_TAG_TEST.test(original) && !this.INLINE_TAG_TEST.test(translation));
       warn.textContent = ui('editor.transLostFormat');
       warn.title = ui('editor.transLostFormatTip');
+      field.lang = this.target;   // (the spelling check of the translation's language)
+      translationReview.decorateRow(line, row);
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -285,9 +293,10 @@
     /** Only texts not translated yet (the box ticked): the other rows and the slides without a row are hidden. */
     filterRows() {
       const box = this.box;
-      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = this.onlyMissing && !line.classList.contains('is-missing'); });
-      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); });
-      this.say(ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length }));
+      box.querySelectorAll('.trans-row').forEach(line => { line.hidden = !translationReview.shows(line); });
+      box.querySelectorAll('.trans-slide').forEach(section => { section.hidden = !section.querySelector('.trans-row:not([hidden])'); translationReview.countSlide(section); });
+      translationReview.renderTools();
+      this.say([translationReview.message, ui('editor.transShown', { count: box.querySelectorAll('.trans-row:not([hidden])').length })].filter(Boolean).join(' '));   // (the last review message stays until the next one)
     },
     /** The progress of each language: its name, a bar and "42 of 60 texts (70%)". */
     renderProgress(rows) {
@@ -325,16 +334,19 @@
       else if (name === 'csv') this.exportFile('csv');
       else if (name === 'xliff') this.exportFile('xliff');
       else if (name === 'import') editorCanvas.pickFile('.csv,.xlf,.xliff,.txt,text/csv,application/xml,text/xml', file => file.text().then(text => this.importText(text, file.name)).catch(() => showToast(ui('editor.transImportBad'))));
+      else translationReview.onClick(button, name, event);
     },
     /** A field in the Translations window changed: the "only missing" filter, or a translation. */
     onChange(event) {
       const target = event.target;
-      if (target.matches('[data-trans="missing"]')) { this.onlyMissing = target.checked; this.filterRows(); return; }
+      if (target.matches('[data-trans="filter"]')) { this.filter = target.value; translationReview.message = ''; this.filterRows(); return; }
+      if (translationReview.onChange(target)) return;
       if (target.matches('.trans-row textarea')) { const row = this.rowList[Number(target.closest('.trans-row').dataset.row)]; if (row) this.commit(row, target.value, false); }
     },
     /** A translation typed (or copied) in a row: one undo step. */
     commit(row, text, copied) {
       if (!row.element.isConnected || !this.target) return;
+      if (this.target.split('-')[0] === 'fr' && !copied) text = row.kind === 'text' ? frenchTypographyHtml(text) : frenchTypography(text);   // (French spacing and apostrophes, as on the slide)
       const value = this.fromText(row.kind, text), before = deckLanguages.translationOf(row.element, this.target) || '';
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');

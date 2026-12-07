@@ -1,0 +1,162 @@
+//@ Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors).
+//@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationStates, translationStateText, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
+//@ where: editor-only
+  /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
+     Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
+     machine made it. A person who types or checks it takes the :mt away; an original edited later no longer matches the
+     hash, so the translation shows as changed until it is translated or checked again. A file without the mark (older,
+     or a translation typed by hand in the HTML) counts as checked and up to date. */
+  const translationMarks = {
+    ATTRIBUTE: 'data-trans-state',
+    /** The states on an element: { code: { hash, machine } }. */
+    of(element) { return translationStates(element.getAttribute(this.ATTRIBUTE)); },
+    /** Writes the states on an element (no state: the attribute goes). */
+    write(element, states) { const text = translationStateText(states); if (text) element.setAttribute(this.ATTRIBUTE, text); else element.removeAttribute(this.ATTRIBUTE); },
+    /** After a translation in `code` was stored or removed: the hash of the original as it is now, and whether a machine made it. */
+    note(element, code, machine) {
+      const states = this.of(element);
+      if (deckLanguages.translationOf(element, code) === null) delete states[code];
+      else states[code] = { hash: translationHash(deckLanguages.readUnit(element)), machine: !!machine };
+      this.write(element, states);
+    },
+    /** True while the translation in `code` is a machine's that nobody checked. */
+    isMachine(element, code) { const state = this.of(element)[code]; return !!(state && state.machine); },
+    /** 'missing', 'outdated', 'machine' or 'done' for an element's translation in `code`. */
+    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code]); },
+    /** A person checked the translation: no machine mark, and it belongs to the original as it is now. True when that changed something. */
+    approve(element, code) {
+      const before = element.getAttribute(this.ATTRIBUTE);
+      if (deckLanguages.translationOf(element, code) === null) return false;
+      this.note(element, code, false);
+      return before !== element.getAttribute(this.ATTRIBUTE);
+    },
+    /** Remove a language: its states go from every element under `root` (the translations themselves are removed by the caller). */
+    dropLanguage(root, code) {
+      root.querySelectorAll('[' + this.ATTRIBUTE + ']').forEach(element => { const states = this.of(element); if (states[code]) { delete states[code]; this.write(element, states); } });
+    },
+  };
+
+  /* ---- Machine translation with the browser's Translator ----
+     part() translates one row of the Translations window as the model stores it: a text with its formatting as placeholders
+     (protectForTranslation), names and addresses kept, the glossary's words, the first letter's case, French spacing. A text
+     whose placeholders come back broken is tried again without formatting, then as plain words. run() works through rows
+     with one translator (created in the click: a model download needs it), the same words translated once, an error on one
+     text noted and passed (the rest goes on), Stop keeping what is done; the caller stores the results as ONE undo step. */
+  const machineTranslation = {
+    job: null,   // the run in progress: { controller, code, ... }
+    /** The deck's glossary (data-glossary on #deck). */
+    glossary() { return glossaryParse(editor.model.getElementById('deck').getAttribute('data-glossary')); },
+    /** Writes the glossary (one undo step); false when nothing changed. */
+    writeGlossary(glossary, label) {
+      const deckElement = editor.model.getElementById('deck'), json = glossaryJson(glossary);
+      if ((deckElement.getAttribute('data-glossary') || '') === json) return false;
+      editor.nextLabel = label;
+      try { editor.edit(() => { if (json) deckElement.setAttribute('data-glossary', json); else deckElement.removeAttribute('data-glossary'); }); } finally { editor.nextLabel = null; }
+      return true;
+    },
+    /** True when the browser has a translator at all. */
+    has() { return onDeviceAI.has('translator'); },
+    /** Plain words of some HTML (tags out, entities read). */
+    plainOf(html) { return translateDecode(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(); },
+    /** One piece of HTML translated: { html, kept } (kept: its formatting came back whole). Words that only hold kept things stay as they are. */
+    async piece(html, translate, rules, target) {
+      const first = protectForTranslation(html, rules);
+      if (!aiDeck.worthTranslating(first.text.replace(TRANSLATE_PLACEHOLDER, ' '))) return { html: first.slots.length ? restoreTranslation(first.text, first.slots).html : html, kept: true };   // (only kept words: a glossary pair still puts its word in)
+      const attempt = async protectedText => protectedText.slots.length ? restoreTranslation(await translate(protectedText.text), protectedText.slots) : { html: translateEncode(await translate(protectedText.text)), ok: true };
+      let result = await attempt(first), kept = true;
+      if (!result.ok) {   // (a placeholder lost or doubled: again without the formatting, the names still kept; else the plain words)
+        kept = false;
+        result = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
+        if (!result.ok) result = { html: translateEncode(await translate(this.plainOf(html))), ok: true };
+      }
+      let out = translateMatchCase(html, result.html);
+      if (String(target).split('-')[0] === 'fr') out = frenchTypographyHtml(out);
+      return { html: out, kept };
+    },
+    /** Speaker notes: each paragraph (or list line) translated on its own, its click step and formatting kept. */
+    async notes(html, translate, rules, target) {
+      const box = document.createElement('template');
+      box.innerHTML = html;
+      const lines = Array.from(box.content.querySelectorAll('p, li')).filter(line => !line.querySelector('p, li'));
+      if (!lines.length) return (await this.piece(html, translate, rules, target)).html;
+      for (const line of lines) line.innerHTML = (await this.piece(line.innerHTML, translate, rules, target)).html;
+      return box.innerHTML;
+    },
+    /** The translation of one row of the Translations window into `code`, as the model stores it ('' when there are no words). */
+    async part(row, translate, code) {
+      const rules = glossaryRules(this.glossary(), code), html = deckLanguages.readUnit(row.element);
+      if (row.kind === 'notes') return editorLanguages.cleanHtml(await this.notes(html, translate, rules, code));
+      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, translateDecode((await this.piece(translateEncode(html), translate, rules, code)).html));   // (a title, an alt text, a callout: plain words)
+      const done = (await this.piece(html, translate, rules, code)).html;
+      return editorLanguages.TAG_TEST.test(done) ? editorLanguages.cleanHtml(done) : done;
+    },
+    /** The short texts of one slide (titles, labels, list items) translated together as a numbered line, so each has the others as context;
+        their translations go into `known` (the cache translate reads), so part() finds them. Nothing happens when the numbers do not come back. */
+    async primeSlide(rows, translator, signal, known, code) {
+      const rules = glossaryRules(this.glossary(), code), texts = [];
+      rows.forEach(row => {
+        if (row.kind !== 'text' && row.kind !== 'title') return;
+        const html = deckLanguages.readUnit(row.element), protectedText = protectForTranslation(row.kind === 'text' ? html : translateEncode(html), rules);
+        if (shortForBatch(protectedText) && !known.has(protectedText.text) && !texts.includes(protectedText.text)) texts.push(protectedText.text);
+      });
+      if (texts.length < 2) return;
+      try {
+        const items = numberedSplit(String(await translator.translate(numberedJoin(texts), { signal })), texts);
+        if (items) texts.forEach((text, at) => known.set(text, items[at]));
+      } catch (error) { if (signal.aborted) throw error; }   // (one by one then)
+    },
+    /** Starts a translator from the deck's language into `code`: call it first in the click (the model download needs that click). */
+    start(code, onProgress) {
+      const controller = new AbortController(), source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(code);
+      const translator = onDeviceAI.create('translator', { sourceLanguage: source, targetLanguage: target, signal: controller.signal, onProgress });
+      translator.catch(() => {});   // (looked at by run)
+      this.job = { controller, code, source, target, translator };
+      return this.job;
+    },
+    /** Stops the run in progress (what is done is kept). */
+    stop() { if (this.job) this.job.controller.abort(); },
+    /** Translates the rows: { done: [[row, value, original]], failed: [row], stopped, error } (error: the translator could not start).
+        report({ at, total, row }) before each text. The model is not changed here. */
+    async run(job, rows, report) {
+      const signal = job.controller.signal, known = new Map(), done = [], failed = [];
+      let translator;
+      try { translator = await job.translator; } catch (error) { if (this.job === job) this.job = null; return { done, failed, stopped: signal.aborted, error }; }
+      const translate = async text => {
+        if (!known.has(text)) known.set(text, String(await translator.translate(text, { signal })).trim());
+        return known.get(text);
+      };
+      try {
+        for (let at = 0; at < rows.length && !signal.aborted; at++) {
+          const row = rows[at], original = deckLanguages.readUnit(row.element);
+          if (report) report({ at, total: rows.length, row });
+          if (!at || rows[at - 1].scene !== row.scene) await this.primeSlide(rows.filter(item => item.scene === row.scene), translator, signal, known, job.code).catch(() => {});
+          try {
+            const value = await this.part(row, translate, job.code);
+            if (value) done.push([row, value, original]);
+          } catch (error) {
+            if (signal.aborted || (error && error.name === 'AbortError')) break;
+            failed.push(row);
+            job.lastError = error;
+          }
+        }
+      } finally {
+        if (translator && translator.destroy) { try { translator.destroy(); } catch (error) { /* already gone */ } }
+        if (this.job === job) this.job = null;
+      }
+      return { done, failed, stopped: signal.aborted };
+    },
+    /** Stores a run's results in the model as ONE undo step, each marked as machine-translated; a text whose original changed meanwhile is left out. The number stored. */
+    store(code, done, label) {
+      let count = 0;
+      if (!done.length) return 0;
+      editor.listPictures = null;
+      editor.nextLabel = label;
+      try {
+        editor.edit(() => done.forEach(([row, value, original]) => {
+          if (!editor.model.contains(row.element) || deckLanguages.readUnit(row.element) !== original) return;
+          if (editorLanguages.store(row.element, code, value, 'machine')) { count++; editor.changedNodes.add(row.scene); }
+        }));
+      } finally { editor.nextLabel = null; }
+      return count;
+    },
+  };

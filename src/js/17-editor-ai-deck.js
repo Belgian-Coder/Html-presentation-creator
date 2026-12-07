@@ -1,5 +1,5 @@
 //@ Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI).
-//@ uses: editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers)
+//@ uses: editor, aiFailedText, isOffline, outlineSlides, editorLanguages, deckLanguages, LANGUAGE_NAMES, editorCanvas, showToast, countText, escapeHtml, runSafely, parseWrittenNumber, machineTranslation, translationMarks (from 17-editor-core, 17-editor-outline-pictures, 17-editor-languages, 04b-languages, 18-editor-canvas, 03c-interface, 03-helpers, 05b-numbers, 17-editor-translate-run)
 //@ where: editor-only
   /* ---- The layouts a "layout:" line of an outline asks for ----
      Slides from an outline makes chapters, points, cards, numbers and quotes by itself; a "layout: timeline" line under a slide's
@@ -489,33 +489,15 @@
       });
       if (!aiDeckEngine.has('translator')) { view.say(ui('editor.aiNoApi')); box.querySelector('.ai-deck-go').disabled = true; }
     },
-    /** The translation of one part, as the model stores it (escaped text, clean HTML, notes as paragraphs), or '' when there is none. */
-    async translatePart(row, translate) {
-      const html = deckLanguages.readUnit(row.element);
-      if (row.kind === 'notes') {
-        const lines = [];
-        for (const line of editorLanguages.noteLines(html)) {
-          const step = /^(\d+):\s*(.*)$/.exec(line);
-          const words = step ? step[2] : line;
-          lines.push((step ? step[1] + ': ' : '') + (this.worthTranslating(words) ? await translate(words) : words));
-        }
-        return editorLanguages.notesHtml(lines.join('\n'));
-      }
-      if (row.kind !== 'text') return editorLanguages.fromText(row.kind, await translate(html));
-      if (!editorLanguages.TAG_TEST.test(html)) return editorLanguages.fromText('text', await translate(editorLanguages.toText('text', html)));
-      const kept = editorLanguages.cleanHtml(await translate(html));   // (formatting kept when the translator kept every tag; else the words alone)
-      if (this.tagsOf(kept) === this.tagsOf(editorLanguages.cleanHtml(html))) return kept;
-      const plain = document.createElement('template');
-      plain.innerHTML = html;
-      return escapeHtml(await translate(plain.content.textContent.replace(/\s+/g, ' ').trim()));
-    },
+    /** The translation of one part into `target`, as the model stores it, or '' when there is none (machineTranslation.part: formatting, names and the glossary kept). */
+    async translatePart(row, translate, target) { return machineTranslation.part(row, translate, target); },
     /** Translates every part slide by slide (a translator per language pair; the same words once), then stores it all as one undo step. */
     async translateDeck(source, target, keep, view, box) {
       if (!source || !target || source === target) { view.say(ui('editor.aiSameLanguage')); return; }
       const pair = { sourceLanguage: source, targetLanguage: target };
       if (!(await this.ready('translator', pair, view))) { view.say(ui('editor.aiPairUnavailable', { from: this.nameOf(source), to: this.nameOf(target) })); return; }
       const rows = editorLanguages.rows();
-      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: deckLanguages.translationOf(row.element, target) !== null })), keep);
+      const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: !/^(missing|outdated)$/.test(translationMarks.status(row.element, target)) })), keep);   // (kept: translated and its original unchanged since)
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
       let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
@@ -530,7 +512,7 @@
         for (let at = 0; at < work.batches.length; at++) {
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
-          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate));
+          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate, target));
           part.done.forEach(([index, value]) => results.push([rows[index], value]));
           failed += part.failed;
           if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
@@ -551,7 +533,7 @@
       try {
         editor.edit(() => {
           if (target !== editorLanguages.originalCode() && !editorLanguages.list().some(entry => entry.code === target)) editorLanguages.writeList(editorLanguages.list().concat([{ code: target, name }]));
-          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value)) { count++; editor.changedNodes.add(row.scene); } });
+          results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value, 'machine')) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
       view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
