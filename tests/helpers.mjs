@@ -16,7 +16,7 @@ export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'writtenLanguage', 'num
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
 export function sourceOf(name, file) {
   const start = new RegExp('^( *)(?:function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$)');
-  const oneLine = new RegExp('^ *' + name + '\\([^)]*\\) \\{ .* \\},?$');
+  const oneLine = new RegExp('^ *(?:function )?' + name + '\\([^)]*\\) \\{ .* \\},?$');
   for (const { name: part, text } of jsParts) {
     if (typeof file === 'string' && part !== file) continue;   // (not a number: .map(sourceOf) passes the index)
     const lines = text.split('\n');
