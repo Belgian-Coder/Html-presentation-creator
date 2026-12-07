@@ -7,9 +7,10 @@
 // translation of the whole talk sentence by sentence (how far the live translation drifts), and when the first caption and translation showed.
 // Not part of test.py: it needs the internet and takes about a minute per voice.
 import { launch, openDeck, sleep } from '../../.claude/skills/animated-presentation/scripts/browser.mjs';
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -83,6 +84,19 @@ async function runVoice(voice, noFillers) {
       localStorage.setItem('deck-tools.microphone', JSON.stringify({ label: input.label, id: input.deviceId }));
       localStorage.setItem(((document.getElementById('deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck') + '-deck.captions', ${JSON.stringify(JSON.stringify(settings))});
       return true; })()`);
+    if (!args.includes('--no-focus')) await call('Emulation.setFocusEmulationEnabled', { enabled: true });   // (a headless window has no focus; the captions wait for focus before they listen, as in a real window that lost it)
+    // (diagnostics: the recognition's start, errors and end, and console warnings, shown when no caption came)
+    await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__ev = []; const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (R) { const start = R.prototype.start; R.prototype.start = function (...a) { const t = Math.round(performance.now()); __ev.push(t + ' start ' + this.lang + (this.processLocally ? ' on-device' : '') + (a[0] ? ' track' : ''));
+        this.addEventListener('error', e => __ev.push(Math.round(performance.now()) + ' error ' + e.error)); this.addEventListener('end', () => __ev.push(Math.round(performance.now()) + ' end'));
+        try { return start.apply(this, a); } catch (e) { __ev.push(t + ' throw ' + e.name); throw e; } }; }
+      const wrap = (obj, name, label) => { const f = obj && obj[name]; if (!f) return; obj[name] = function (...a) { const t = Math.round(performance.now()); __ev.push(t + ' ' + label + ' asked'); const p = f.apply(this, a); Promise.resolve(p).then(v => __ev.push(Math.round(performance.now()) + ' ' + label + ' -> ' + (typeof v === 'string' ? v : 'ok')), e => __ev.push(Math.round(performance.now()) + ' ' + label + ' failed ' + e.name)); return p; }; };
+      wrap(navigator.mediaDevices, 'getUserMedia', 'getUserMedia'); wrap(navigator.mediaDevices, 'enumerateDevices', 'enumerateDevices'); if (R) { wrap(R, 'available', 'available'); wrap(R, 'install', 'install'); }
+      if (window.Translator) { wrap(Translator, 'create', 'Translator.create'); wrap(Translator, 'availability', 'Translator.availability'); }
+      document.addEventListener('change', e => { if (e.target && e.target.id === 'captionsOn') __ev.push(Math.round(performance.now()) + ' captionsOn ' + e.target.checked); }, true);
+      new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('toast')) __ev.push(Math.round(performance.now()) + ' toast: ' + n.textContent.slice(0, 120)); }))).observe(document, { subtree: true, childList: true });
+      let lastState = ''; setInterval(() => { const el = document.getElementById('captionsState'), t = el ? (el.hidden ? '(hidden) ' : '') + el.textContent.slice(0, 90) : ''; if (t !== lastState) { lastState = t; __ev.push(Math.round(performance.now()) + ' state: ' + t); } }, 50);
+      for (const k of ['warn', 'error']) { const o = console[k]; console[k] = (...a) => { __ev.push(k + ' ' + a.join(' ').slice(0, 160)); o.apply(console, a); }; }` });
     // the translation models first, each from its own click (the browser starts one download per click): the test measures the
     // captions and translations, not the download (ui_flows and the unit tests cover the Download buttons)
     const gesture = async expression => { const r = await call('Runtime.evaluate', { expression, userGesture: true, awaitPromise: true, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : null; };
@@ -111,6 +125,10 @@ async function runVoice(voice, noFillers) {
     for (let i = 0; i < targets.length; i++) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: 3, y: 3, button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 3, y: 3, button: 'left', clickCount: 1 }); await sleep(1500); }
     await sleep((seconds * 2 + 4) * 1000);   // (two passes of the looping talk: one is whole whatever the start)
     const caps = JSON.parse(await evaluate(`JSON.stringify(window.__caps)`));
+    let events = await evaluate(`'focus ' + document.hasFocus() + ', hidden ' + document.hidden + ': ' + (window.__ev || []).slice(0, 40).join(' | ')`);
+    const probe = run => evaluate(`Promise.race([(${run})().then(v => 'ok ' + v, e => 'error ' + e.name), new Promise(r => setTimeout(() => r('no answer in 5 s'), 5000))])`);
+    const checks = 'available(): ' + await probe(`async () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; return R.available ? R.available({ langs: ['${LOCALE[lang]}'], processLocally: true }) : 'none'; }`) +
+      ', getUserMedia: ' + await probe(`async () => { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); return 'stream'; }`);
     const state = await evaluate(`[(document.getElementById('captionsState') || {}).textContent, (document.getElementById('captionsDetail') || {}).textContent].filter(Boolean).join(' / ')`);
     const talk = readFileSync(voice.talk, 'utf8').replace(/^\uFEFF/, '');
     const reference = {};
@@ -118,8 +136,12 @@ async function runVoice(voice, noFillers) {
       const sentences = talk.split(/(?<=[.!?])\s+|\n\s*\n/).map(s => s.trim()).filter(Boolean);
       for (const target of targets) reference[target.slice(0, 2)] = await gesture(`(async () => { const tr = await Translator.create({ sourceLanguage: '${lang}', targetLanguage: '${target.slice(0, 2)}' }); const out = []; for (const s of ${JSON.stringify(sentences)}) out.push(await tr.translate(s)); return out.join(' '); })()`);
     }
-    return { caps, talk, reference, targets, state, errors: errors.filter(e => !/did not start/.test(e)) };
-  } finally { await close(); }
+    return { caps, talk, reference, targets, state, events: events + ' [' + checks + ']', errors: errors.filter(e => !/did not start/.test(e)) };
+  } finally {
+    await close();
+    for (let i = 0; i < 40 && existsSync(join(profileFolder, 'lockfile')); i++) await sleep(500);   // (the next run uses the same profile: Chrome hands a second start to a browser still closing)
+    await sleep(1500);
+  }
 }
 
 /** The scores of one run: per language its stitched text, word errors, when it first showed; fillers left in the original. */
@@ -144,6 +166,20 @@ function score(voice, run) {
   return result;
 }
 
+/** One voice and filter setting in a process of its own (a browser start's time limit, a crash or a stuck browser never stops the other runs). */
+function runInOwnProcess(voice, noFillers) {
+  const out = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args, '--job', JSON.stringify({ voice, noFillers })], { encoding: 'utf8', timeout: 11 * 60000, maxBuffer: 64 * 1024 * 1024 });
+  const line = String(out.stdout || '').split('\n').find(l => l.startsWith('RESULT '));
+  return line ? JSON.parse(line.slice(7)) : { error: (String(out.stderr || out.stdout || '').trim().split('\n').pop() || 'the run stopped') };
+}
+const job = option('job', '');
+if (job) {   // (a run for runInOwnProcess: prints its result as one line)
+  const { voice, noFillers } = JSON.parse(job);
+  let run;
+  try { run = await runVoice(voice, noFillers); } catch (error) { run = { error: String(error && error.message || error) }; }
+  console.log('RESULT ' + JSON.stringify(run));
+  process.exit(0);
+}
 const picked = voiceList.filter(v => langs.includes(v.lang) && (!voiceFilter || v.voice.toLowerCase().includes(voiceFilter.toLowerCase())));
 if (!picked.length) { console.log('real_speech: no voice matches (run make_voices.ps1 first)'); process.exit(2); }
 const report = ['# Real-speech caption test', '', `Deck: ${deckFile}`, `Run: ${new Date().toISOString()}`, '', '| Voice | Um filter | Heard: word errors | Fillers left | First caption | Translations: differ from a whole-sentence translation (first shown, changes a second) |', '|---|---|---|---|---|---|'];
@@ -152,7 +188,7 @@ for (const voice of picked) for (const noFillers of fillerModes) {
   const label = `${voice.locale} ${voice.voice.replace(/^Microsoft /, '')}`;
   process.stdout.write(`${label} (um filter ${noFillers ? 'on' : 'off'}) ... `);
   let run;
-  try { run = await runVoice(voice, noFillers); } catch (error) { run = { error: String(error && error.message || error) }; }
+  for (let attempt = 0; attempt < 2 && (!run || (!run.error && !run.caps.length)); attempt++) run = runInOwnProcess(voice, noFillers);   // (no captions at all: the speech service missed the start; once more)
   if (run.error) { console.log('ERROR ' + run.error); report.push(`| ${label} | ${noFillers ? 'on' : 'off'} | error: ${run.error} | | | |`); continue; }
   const s = score(voice, run), own = s.languages[voice.lang] || {};
   const tr = Object.entries(s.languages).filter(([k]) => k !== voice.lang).map(([k, v]) => `${k} ${v.wer ?? '?'}% (first ${v.firstAt} ms, ${v.changesPerSecond} changes/s)`).join(', ') || (run.targets.length ? 'none showed' : '');
@@ -164,8 +200,10 @@ for (const voice of picked) for (const noFillers of fillerModes) {
     if (v.reference) details.push(`**${key} whole-sentence translation:** ${v.reference}`, '');
   }
   if (run.state) details.push('**Captions state:** ' + run.state, '');
-  if (!run.caps.length) console.log('  no captions; captions state: ' + run.state + (run.errors.length ? '; page errors: ' + run.errors.join(' / ') : ''));
+  if (!run.caps.length) console.log('  no captions; recognition: ' + run.events + '; captions state: ' + run.state + (run.errors.length ? '; page errors: ' + run.errors.join(' / ') : ''));
   if (run.errors.length) details.push('**Page errors:** ' + run.errors.join(' / '), '');
+  mkdirSync(dirname(outFile), { recursive: true });
+  writeFileSync(outFile, report.concat(['', ...details]).join('\n') + '\n');   // (after every run: a later failure keeps what was measured)
 }
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, report.concat(['', ...details]).join('\n') + '\n');

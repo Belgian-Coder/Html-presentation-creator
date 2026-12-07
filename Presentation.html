@@ -50202,7 +50202,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     feed(event) {
       const before = this.machine;
       const next = this.machine = captionMode(before, event, CONFIG.captions.maxQuickRestarts);
-      if (!this.on && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }
+      if ((!this.on || this.starting) && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }   // (while starting, e.g. waiting for the microphone, a check that comes in only updates the state: it never turns the captions off)
       else {
         if (next.notice) this.notify(next.notice);
         if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
@@ -50239,12 +50239,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       if (this.on) return;
       this.on = true;
+      this.starting = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       transcriptKeeper.listening(true);   // (Keep a transcript: 16-transcript-keeper)
       this.newLine();
       this.watchConnection();
       captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
-      await this.takeMicrophone();
+      try { await this.takeMicrophone(); } finally { this.starting = false; }
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
