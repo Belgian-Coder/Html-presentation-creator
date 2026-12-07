@@ -344,8 +344,8 @@
         if (!sync.isAudience) showToast(String(payload.text || ''));
         break;
       case 'caption':
-        liveCaptions.display(payload.text, payload.hold, payload.lines, payload.lang, payload.only);   // (lines: the translations)
-        if (sync.kind.onCaption) sync.kind.onCaption(payload.text, payload.lines, payload.lang, payload.only);   // (the broadcast overlay has its own caption line)
+        liveCaptions.display(payload);   // (lines: the translations, paired with the original by the presenting window)
+        if (sync.kind.onCaption) sync.kind.onCaption(payload);   // (the broadcast overlay has its own caption line)
         break;
       default: {
         const take = sync.kind.receive && sync.kind.receive[type];   // what only some kinds of window take (their row in WINDOW_KINDS): the confidence monitor's timer, the teleprompter's command, the operator's cues, the overlay's lower third

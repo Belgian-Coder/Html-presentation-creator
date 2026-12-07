@@ -250,21 +250,23 @@
       const lang = this.box.querySelector('.rv-lang');
       if (lang.textContent !== label) lang.textContent = label;
     },
-    /** Live captions (the presenter's microphone, or a narration): in big type at the foot of the window. */
-    caption(text, hold, lines, lang, only) {
+    /** Live captions (the presenter's microphone, or a narration; the `caption` message): in big type over the foot of the window (the page keeps its size). */
+    caption(caption) {
       if (!this.box) return;
-      this.lastCaption = { text, lines, lang, only };
-      this.noteCaptionLanguages(lang, lines);
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false } = caption || {};
+      this.lastCaption = { text, lines, lang, only, listening };
+      this.noteCaptionLanguages(text ? lang : '', lines);   // (only translations: the spoken language is not offered)
       this.paintCaption();
-      const bar = this.box.querySelector('.rv-captions');
-      bar.classList.toggle('is-shown', !!text);
+      const bar = this.box.querySelector('.rv-captions'), shown = !!(text || (lines && lines.length) || listening);
+      bar.classList.toggle('is-shown', shown);
       clearTimeout(this.captionTimer);
-      if (text && !hold) this.captionTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
+      if (shown && !hold) this.captionTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);
     },
-    /** The last caption again, in the language this viewer chose. */
+    /** The last caption again, in the language this viewer chose (never the spoken words when the presenter shows only translations). */
     paintCaption() {
       const last = this.lastCaption || {};
-      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, this.captionOnly || last.only || '');   // (the viewer's own choice, else the presenter's)
+      const only = last.only === 'translated' && !(last.lines || []).some(line => line.lang === this.captionOnly) ? 'translated' : this.captionOnly || last.only || '';
+      paintCaption(this.box.querySelector('.rv-captions'), last.text, last.lang, last.lines, only, last.listening);   // (the viewer's own choice, else the presenter's)
     },
     /** Translated captions arrived: the viewer may pick one language (the choice shows once there is more than one). */
     noteCaptionLanguages(lang, lines) {

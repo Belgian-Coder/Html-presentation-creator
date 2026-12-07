@@ -1,14 +1,22 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow)
+//@ uses: CONFIG, stage, deck, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
      Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
      server moves to this computer at once, keeping the line. Nothing is sent anywhere by this page: the browser does the recognition. */
-  /** Puts a caption (and its translations, each labelled by language) into `element`; `only` (a language code) shows one. */
-  function paintCaption(element, text, lang, lines, only) {
+  /** Puts a caption (and its translations, each labelled by language, each under the original) into `element`; `only` (a language code, or
+      'translated') keeps those; `listening` with nothing to show puts a quiet dot (words heard, their translation still coming). */
+  function paintCaption(element, text, lang, lines, only, listening) {
     const list = captionLines(text, lang, lines, only);
     element.classList.toggle('has-lines', list.length > 1 || (list.length === 1 && !list[0].original));
+    if (!list.length && listening) {
+      const dot = document.createElement('span');
+      dot.className = 'cap-listening';
+      dot.setAttribute('aria-hidden', 'true');
+      element.replaceChildren(dot);
+      return;
+    }
     if (!element.classList.contains('has-lines')) { element.textContent = list.length ? list[0].text : ''; return; }
     element.replaceChildren(...list.map(line => {
       const row = document.createElement('div');
@@ -42,7 +50,10 @@
     on: false,            // the presenter wants captions
     hideTimer: null,
     finalText: '',
-    shown: '',            // the original words on show now
+    shown: '',            // the line heard so far (the original words; what shows of them is captionView's choice)
+    shownAt: 0,           // when the original words on show were heard (they never go back to older words)
+    lineAt: 0,            // when the line's first words were heard (the original waits at most CONFIG.captions.pairWaitMs for its translation)
+    viewTimer: 0,
     heardAt: 0,           // when words were last heard (a pause starts a new line)
     machine: { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0 },
     locale: '',           // the locale recognised on this computer (nl-NL may be there when nl-BE is not)
@@ -205,11 +216,13 @@
         if (this.machine.quickEnds) this.feed({ type: 'result' });
         if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
+        if (!this.lineAt) this.lineAt = this.heardAt;
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
-        captionTranslation.heard(added.trim(), interim.trim());
+        const line = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords);
+        captionTranslation.request(line);   // (the whole line, again as it grows: its translation follows at once)
         rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
         voiceFollow.heard(added, interim);   // (the note line said lights up; the spoken Next: 16-voice-follow)
-        this.show(mergeCaptionWords(this.finalText, interim, CONFIG.captions.showWords));
+        this.show(line);
       };
       recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();
@@ -222,32 +235,52 @@
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { this.finalText = ''; captionTranslation.reset(); },
+    newLine() { this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
     only() { return this.saved().translatedOnly && captionTranslation.targets().length ? 'translated' : ''; },
-    /** Shows the caption (with its translations) here and in the other windows; it disappears after a moment of silence. */
+    /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
+    placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
+    /** Shows the line heard (with its translations, as captionView pairs them) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
-      microphone.heard(text);
-      const lang = captionBase(this.language()), lines = text ? captionTranslation.lines() : [], only = this.only();
-      this.display(text, false, lines, lang, only);
-      sendToPeer('caption', lines.length ? { text, lang, lines, only } : { text, lang });
+      const showWords = CONFIG.captions.showWords;
+      microphone.heard(mergeCaptionWords('', text, showWords));
+      const lang = captionBase(this.language()), only = this.only(), pair = text ? captionTranslation.pair : null;
+      const age = performance.now() - (pair ? pair.at : this.lineAt || performance.now());
+      const view = captionView({ text, pair, targets: captionTranslation.ready().length, only, age, waitMs: CONFIG.captions.pairWaitMs, behind: !!pair && this.shownAt > pair.at });
+      this.shownAt = !text ? 0 : view.text === text ? this.heardAt : pair && view.text === pair.source ? pair.at : this.shownAt;
+      const caption = { text: mergeCaptionWords('', view.text, showWords), lang, lines: view.lines.map(line => ({ lang: line.lang, text: mergeCaptionWords('', line.text, showWords) })), only, listening: view.listening, place: this.placeChoice() };
+      this.display(caption);
+      sendToPeer('caption', caption);
+      clearTimeout(this.viewTimer);
+      if (text && view.text !== text && only !== 'translated') this.viewTimer = setTimeout(() => this.resend(), Math.max(30, CONFIG.captions.pairWaitMs - age + 10));   // (the newest words wait for their translation, at most pairWaitMs)
     },
     /** The words again with new translations (a translation arrived after them). */
     resend() { if (this.on && this.shown) this.show(this.shown); },
-    /** Puts the text in the caption bar of this window (also called for a message from the other window). lines: [{ lang, text }] translations; only: '' or 'translated'. */
-    display(text, hold, lines, lang, only) {
-      readingView.caption(text, hold, lines, lang, only);   // (the reading view shows them in big type)
+    /** Puts a caption in the bar of this window (also for a message from the other window). caption: { text (the original, '' none), hold (a
+        narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place }. */
+    display(caption) {
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom' } = caption || {};
+      readingView.caption(caption || {});   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
-      paintCaption(bar, text, lang, lines, only || '');
-      bar.classList.toggle('is-shown', !!text);
-      stage.classList.toggle('has-captions', !!text);   // (the slide makes room for the bar: css review-narrated)
+      paintCaption(bar, text, lang, lines, only, listening);
+      const shown = !!(text || (lines && lines.length) || listening);
+      bar.classList.toggle('is-shown', shown);
+      if (shown) this.place(bar, place);
       clearTimeout(this.hideTimer);
-      if (text && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); stage.classList.remove('has-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+      if (shown && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+    },
+    /** Puts the bar over the slide at the chosen place, or in the window's empty band above or below the slide when it fits there (captionSpot). */
+    place(bar, place) {
+      const box = stage.getBoundingClientRect(), outer = (stage.parentElement || document.body).getBoundingClientRect();
+      const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
+      const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
+      const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
+      bar.dataset.spot = captionSpot(place, free, bar.offsetHeight, room);
     },
   };

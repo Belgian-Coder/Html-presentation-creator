@@ -144,6 +144,7 @@
       languageSelect.addEventListener('change', () => liveCaptions.saveLanguage(languageSelect.value));
       byId('captionsOn').addEventListener('change', event => { if (event.target.checked) liveCaptions.start(); else liveCaptions.stop(); });
       byId('captionsPause').addEventListener('input', event => { liveCaptions.save({ pauseMs: Number(event.target.value) * 1000 }); this.renderBoothAndCaptions(); });
+      byId('captionsPlace').addEventListener('change', event => { liveCaptions.save({ place: event.target.value }); liveCaptions.resend(); });   // (top or bottom of the slide; the slide keeps its size)
       captionControls.wireSettings();   // offline state, download, translated languages (16-caption-translation)
       byId('calmMotion').addEventListener('change', event => calmMotion.set(event.target.checked));
       byId('letterKeys').addEventListener('change', event => letterKeys.set(event.target.checked));

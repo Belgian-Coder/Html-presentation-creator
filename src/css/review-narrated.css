@@ -40,14 +40,20 @@
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
 .deck.is-kiosk :is(#btnEditor, #btnPresenter, #btnSettings) { display: none; }   /* a kiosk (?booth=): visitors never reach the editor, the presenter view or the settings */
 
-/* live captions: a bar at the bottom of the slide (inside the stage, so it scales with it); while it shows, the slide shrinks a little toward
-   its top (js 16 liveCaptions.display: has-captions), so the bar sits in the room freed below it and covers no chart labels */
+/* live captions: a box over the slide (inside the stage, so it scales with it) with a dark backdrop that keeps it readable on any slide; the
+   slide never shrinks for it. Settings › Live captions › Place puts it at the bottom or the top; when the window has an empty band above or
+   below the slide, high enough for the box, it sits there instead (js 16 liveCaptions.place: data-spot) */
 .live-captions { position: absolute; left: 50%; bottom: 8px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 8px 24px; border-radius: 14px;
-  background: rgba(0, 0, 0, .7); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 1.8rem; line-height: 1.25; text-align: center;
+  background: rgba(0, 0, 0, .78); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 1.8rem; line-height: 1.25; text-align: center;
   opacity: 0; transition: opacity var(--duration-fast) ease, translate var(--duration-medium) var(--ease-in-out); pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
-.deck:not(.is-idle) .live-captions { translate: 0 -72px; }   /* (above the controls bar while it shows) */
-.stage.has-captions:not(.is-zoomed):not([data-step-zoomed]) > .scene.is-active { scale: .9; transform-origin: 50% 0; }
+.live-captions[data-spot="top"] { bottom: auto; top: 8px; }
+.live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
+.live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
+.deck:not(.is-idle) .live-captions[data-spot="bottom"], .deck:not(.is-idle) .live-captions:not([data-spot]) { translate: 0 -72px; }   /* (above the controls bar while it shows) */
+.cap-listening { display: block; width: .5em; height: .5em; margin: .15em auto; border-radius: 50%; background: currentColor; opacity: .5; animation: cap-listen 1.4s ease-in-out infinite; }
+@keyframes cap-listen { 50% { opacity: .15; scale: .7; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cap-listening { animation: none; } }
 .deck.is-talk-end .live-captions { display: none; }   /* (the closing grid of the talk: no captions over its tiles) */
 /* translated live captions (round 39): the original, then up to two translations, each with a small language tag (also the reading view and the overlay) */
 .cap-line { display: flex; justify-content: center; align-items: baseline; gap: .5em; }

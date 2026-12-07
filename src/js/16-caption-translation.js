@@ -1,14 +1,22 @@
 //@ Section 16: captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view).
-//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, mergeCaptionWords, captionStatusKey, captionNetKind, internetBadge, setInternetBadge, isOffline, microphone, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone, 16-voice-follow)
+//@ uses: CONFIG, byId, ui, escapeHtml, showToast, presenter, settingsPanel, deckLanguages, LANGUAGE_NAMES, liveCaptions, captionBase, captionTargetChoices, captionTargets, captionStatusKey, captionNetKind, internetBadge, setInternetBadge, isOffline, microphone, voiceFollow (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 10-timer, 13-settings-panel, 16-caption-helpers, 16-live-captions, 16-microphone, 16-voice-follow)
 //@ where: shared
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
-     The presenting window translates each finished caption line (and, at most every CONFIG.captions.translateInterimMs, the words
-     still being spoken) with the browser's Translator, on this computer: a language pair is downloaded once by the browser, then
-     works offline. The translations go with the `caption` message ({ text, lang, lines: [{ lang, text }] }); older windows ignore them. */
+     The presenting window translates the caption line as it grows (the words still being spoken too) with the browser's Translator,
+     on this computer: a language pair is downloaded once by the browser, then works offline. One round translates the line as it is
+     into every language; when it is done, the next round takes the line as it is then (a round of an older line is dropped), so the
+     translation follows the voice closely. Each round's result is a pair (the words and their translations): liveCaptions shows them
+     together (captionView). The translations go with the `caption` message ({ text, lang, lines: [{ lang, text }], only, listening }). */
   const captionTranslation = {
     items: {},            // code -> { state, progress, translator, pending (the promise while it is made), final, interim, seq, timer, chain }
     checkedFor: '',       // the spoken language the states belong to
     checkedAt: 0,
+    pair: null,           // the last round done: { source (the line it translated), lines: [{ lang, text }], at (when that line was heard) }
+    line: 0,              // counts the caption lines (a round of an older line is dropped)
+    wanted: '',           // the line to translate next ('' nothing new)
+    wantedAt: 0,
+    busy: false,          // a round runs
+    roundTimer: 0,
 
     supported() { return typeof window.Translator !== 'undefined' && typeof window.Translator.create === 'function'; },
     source() { return captionBase(liveCaptions.language()); },
@@ -17,7 +25,9 @@
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
-    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, final: '', interim: '', seq: 0, line: 0, timer: 0 }); },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, line: 0 }); },
+    /** The languages picked whose translator is ready (the ones a caption can wait for). */
+    ready() { return this.targets().filter(code => this.item(code).translator); },
 
     /** Asks the browser, for each language one can pick, whether the pair is on this computer (available), can be downloaded, or not at all. */
     async check() {
@@ -69,34 +79,39 @@
       captionControls.render();
       liveCaptions.resend();
     },
-    /** A new caption start: no old translated words. */
-    reset() { Object.values(this.items).forEach(item => { item.final = ''; item.interim = ''; item.seq++; item.line = (item.line || 0) + 1; clearTimeout(item.timer); }); },
-    /** New words: `added` finished (translated in order), `interim` still being spoken (translated a little later). */
-    heard(added, interim) {
-      this.targets().forEach(code => {
-        const item = this.item(code);
-        if (!item.translator) return;
-        clearTimeout(item.timer);
-        if (added) {
-          const seq = ++item.seq, line = item.line;
-          item.chain = (item.chain || Promise.resolve()).then(() => item.translator.translate(added)).then(text => {
-            if (line !== item.line) return;   // (a new line started meanwhile: these words are gone from the original too)
-            item.final = mergeCaptionWords(item.final, text, CONFIG.captions.keepWords);
-            if (seq === item.seq) item.interim = '';
-            liveCaptions.resend();
-          }, () => { /* a line that could not be translated is left out */ });
-        }
-        if (interim) {
-          item.timer = setTimeout(() => {
-            const seq = item.seq;
-            item.translator.translate(interim).then(text => { if (seq === item.seq) { item.interim = text; liveCaptions.resend(); } }, () => { /* left out */ });
-          }, CONFIG.captions.translateInterimMs);
-        }
-      });
+    /** A new caption line: no old translated words; a round still running for the old line is dropped when it ends. */
+    reset() {
+      this.line++;
+      Object.values(this.items).forEach(item => { item.line = this.line; });
+      this.pair = null;
+      this.wanted = '';
+      clearTimeout(this.roundTimer);
+      this.roundTimer = 0;
     },
-    /** The translated lines to show: [{ lang, text }], each the last words like the original. */
-    lines() {
-      return this.targets().map(code => ({ lang: code, text: mergeCaptionWords(this.item(code).final, this.item(code).interim, CONFIG.captions.showWords) })).filter(line => line.text);
+    /** The line heard so far (the words still being spoken too): translated soon, in one round for every language (a short wait gathers quick changes). */
+    request(text) {
+      if (!text || !this.ready().length) return;
+      this.wanted = text;
+      this.wantedAt = performance.now();
+      if (!this.busy && !this.roundTimer) this.roundTimer = setTimeout(() => this.round(), CONFIG.captions.translateInterimMs);
+    },
+    /** Translates the wanted line into every ready language; keeps the pair (unless a new line began meanwhile), shows it and starts the next round when the line grew. */
+    round() {
+      this.roundTimer = 0;
+      const source = this.wanted, at = this.wantedAt, line = this.line, codes = this.ready();
+      if (!source || !codes.length) return;
+      this.wanted = '';
+      this.busy = true;
+      Promise.all(codes.map(code => {
+        const item = this.item(code);
+        return item.translator.translate(source).then(text => ({ lang: code, text: String(text || ''), line: item.line }), () => null);   // (a language that could not translate is left out)
+      })).then(results => {
+        this.busy = false;
+        if (this.wanted && !this.roundTimer) this.roundTimer = setTimeout(() => this.round(), CONFIG.captions.translateInterimMs);   // (the line grew meanwhile)
+        if (line !== this.line) return;   // (a new line started meanwhile: these words are gone from the original too)
+        const lines = results.filter(result => result && result.line === line && result.text).map(result => ({ lang: result.lang, text: result.text }));
+        if (lines.length) { this.pair = { source, lines, at }; liveCaptions.resend(); }
+      });
     },
   };
 

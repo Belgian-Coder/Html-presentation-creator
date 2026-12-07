@@ -33,15 +33,43 @@
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
     return words.slice(-keep).join(' ');
   }
-  /** The lines a caption box shows: the original (labelled by `lang`), then each translation; `only` keeps one language (a code)
-      or every translation ('translated'), falling back to the original when there is none yet. */
+  /** The lines a caption box shows: the original (labelled by `lang`, left out when empty), then each translation; `only` keeps one
+      language (a code, falling back to the original when that one is not there yet) or every translation ('translated': never the original). */
   function captionLines(text, lang, lines, only) {
-    const all = [{ lang: captionBase(lang), text: String(text || ''), original: true }]
-      .concat((Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: String(line.text), original: false })));
-    if (!all[0].text) return [];
+    const original = String(text || '') ? [{ lang: captionBase(lang), text: String(text), original: true }] : [];
+    const translated = (Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: String(line.text), original: false }));
+    if (only === 'translated') return translated;
+    const all = original.concat(translated);
     if (!only) return all;
-    const picked = all.filter(line => (only === 'translated' ? !line.original : line.lang === only));
-    return picked.length ? picked : all.slice(0, 1);
+    const picked = all.filter(line => line.lang === only);
+    return picked.length ? picked : original;
+  }
+  /** What the caption box shows now (the presenting window decides; the other windows paint it). `now`: text (the line heard so far),
+      pair (the last translation round: { source (the words it translated), lines: [{ lang, text }] }, or null), targets (how many
+      languages can translate now), only ('' or 'translated'), age (ms since the pair's words were heard, or since the line's first words
+      when there is no pair), waitMs (how long the original may wait for its translation), behind (newer words than the pair's already
+      show: they never go back to older ones, so nothing flickers). Returns { text (the original to show, '' none),
+      lines (the translations to show), listening (words are heard but nothing may show yet: a quiet dot) }. With 'translated' the spoken
+      words never show; with the original, it shows with its own translation (a slightly older pair while the newest words are translated),
+      and alone or with the last translation only after waitMs. */
+  function captionView(now) {
+    const text = String(now.text || ''), pair = now.pair || null;
+    const lines = pair && Array.isArray(pair.lines) ? pair.lines.filter(line => line && line.text) : [];
+    if (!text) return { text: '', lines: [], listening: false };
+    if (now.only === 'translated') return { text: '', lines, listening: !lines.length };
+    if (!now.targets) return { text, lines: [], listening: false };
+    if (pair && pair.source === text) return { text, lines, listening: false };
+    if (now.age < now.waitMs && !now.behind) return pair && pair.source ? { text: pair.source, lines, listening: false } : { text: '', lines: [], listening: true };
+    return { text, lines, listening: false };
+  }
+  /** Where the live captions go: over the slide at its top or bottom (`place`), or in the empty band of the window above or below the
+      slide when that band is high enough for the box (`free`: { above, below } and `height`, in the same pixels; `room`: what must stay
+      clear at the window's foot, the controls bar). Returns 'top', 'bottom', 'band-top' or 'band-bottom'; the slide itself never shrinks. */
+  function captionSpot(place, free, height, room = 0) {
+    const top = place === 'top', gap = 8;
+    if (top && free.above >= height + 2 * gap) return 'band-top';
+    if (!top && free.below >= height + 2 * gap + room) return 'band-bottom';
+    return top ? 'top' : 'bottom';
   }
 
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).

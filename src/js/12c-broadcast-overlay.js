@@ -147,7 +147,7 @@
     /** The presenter's message: show, hide or config. */
     receive(payload) {
       if (!this.box) return;
-      if (payload.cmd === 'config') { this.wantCaptions = !!payload.captions; if (!this.wantCaptions) this.caption(''); this.applyLook(); }
+      if (payload.cmd === 'config') { this.wantCaptions = !!payload.captions; if (!this.wantCaptions) this.caption({}); this.applyLook(); }
       else if (payload.cmd === 'hide') this.hideThird();
       else if (payload.cmd === 'show') this.showThird(payload);
     },
@@ -179,12 +179,13 @@
       this.visible = false;
       setTimeout(() => sendToPeer('overlay-ack', { shown: false }), 0);
     },
-    /** A line of live captions with its translations (an empty text clears it); it goes by itself after a silence. */
-    caption(text, lines, lang, only) {
+    /** A line of live captions with its translations, as the presenting window paired them (`caption` message; empty clears it); it goes by itself after a silence. */
+    caption(caption) {
       if (!this.box) return;
-      const bar = this.box.querySelector('.ov-caption');
-      paintCaption(bar, this.wantCaptions ? text : '', lang, lines, only || '');
-      bar.hidden = !this.wantCaptions || !text;
+      const { text = '', lines = [], lang = '', only = '', listening = false } = caption || {};
+      const bar = this.box.querySelector('.ov-caption'), shown = this.wantCaptions && !!(text || (lines && lines.length) || listening);
+      paintCaption(bar, shown ? text : '', lang, shown ? lines : [], only, shown && listening);
+      bar.hidden = !shown;
       clearTimeout(this.captionTimer);
       if (!bar.hidden) this.captionTimer = setTimeout(() => { bar.hidden = true; }, CONFIG.captions.hideAfterMs);
     },
@@ -224,6 +225,6 @@
   Object.assign(WINDOW_KINDS.overlay, {
     receive: { overlay: payload => broadcastOverlay.receive(payload) }, reply: { 'overlay-ack': (item, payload) => broadcastOverlay.onAck(payload) },   // (a lower third came up or went)
     greet: item => { broadcastOverlay.sendConfig(item); broadcastOverlay.onAck({ shown: false }); },   // (a window that says hello has just loaded: no lower third is up in it)
-    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: (text, lines, lang, only) => broadcastOverlay.caption(text, lines, lang, only),
+    setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: caption => broadcastOverlay.caption(caption),
   });
 /* PRESENTER-ONLY-END */

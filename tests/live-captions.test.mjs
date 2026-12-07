@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionMode', 'captionStatusKey', 'captionNetKind']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionView', 'captionSpot', 'captionMode', 'captionStatusKey', 'captionNetKind']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -90,13 +90,43 @@ test('line merging: words kept, tail shown, lines labelled and filtered', () => 
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, '')).map(line => line.lang), ['nl', 'fr', 'en']);
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'fr')), [{ lang: 'fr', text: 'bonjour', original: false }]);
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'de')).map(line => line.lang), ['nl']);
-  assert.deepEqual(plain(h.captionLines('', 'nl', lines, '')), []);
+  assert.deepEqual(plain(h.captionLines('', 'nl', [], '')), []);
+  assert.deepEqual(plain(h.captionLines('', 'nl', lines, '')).map(line => line.lang), ['fr', 'en']);   // (only translations sent: no empty original)
 });
 
-test('captionLines: translated keeps every translation without the original, else the original', () => {
+test('captionLines: translated keeps every translation and never the original, not even before the first translation', () => {
   const lines = [{ lang: 'fr', text: 'bonjour' }, { lang: 'en', text: 'hello' }];
   assert.deepEqual(plain(h.captionLines('hallo', 'nl', lines, 'translated')).map(line => line.lang), ['fr', 'en']);
-  assert.deepEqual(plain(h.captionLines('hallo', 'nl', [], 'translated')).map(line => line.lang), ['nl']);
+  assert.deepEqual(plain(h.captionLines('hallo', 'nl', [], 'translated')), []);
+  assert.deepEqual(plain(h.captionLines('', 'nl', [], 'nl')), []);   // (a reading viewer who picked the spoken language gets nothing when it is not sent)
+});
+
+const pairOf = (source, at = 0) => ({ source, at, lines: [{ lang: 'fr', text: 'T(' + source + ')' }] });
+const view = now => plain(h.captionView({ targets: 1, only: '', age: 0, waitMs: 600, behind: false, ...now }));
+test('captionView translated only: never the spoken words; a quiet dot until the first translation, then the latest translation', () => {
+  assert.deepEqual(view({ text: 'hallo', pair: null, only: 'translated' }), { text: '', lines: [], listening: true });
+  assert.deepEqual(view({ text: 'hallo daar', pair: pairOf('hallo'), only: 'translated', age: 5000 }), { text: '', lines: [{ lang: 'fr', text: 'T(hallo)' }], listening: false });
+  assert.deepEqual(view({ text: 'hallo', pair: null, only: 'translated', targets: 0 }), { text: '', lines: [], listening: true });   // (no translator ready yet: still nothing spoken)
+  assert.deepEqual(view({ text: '', pair: null, only: 'translated' }), { text: '', lines: [], listening: false });
+});
+test('captionView with the original: shown with its own translation at the same moment', () => {
+  assert.deepEqual(view({ text: 'hallo', pair: pairOf('hallo') }), { text: 'hallo', lines: [{ lang: 'fr', text: 'T(hallo)' }], listening: false });
+  assert.deepEqual(view({ text: 'hallo', pair: null, age: 100 }), { text: '', lines: [], listening: true });   // (the first words wait a moment for their translation)
+  assert.deepEqual(view({ text: 'hallo daar', pair: pairOf('hallo'), age: 200 }), { text: 'hallo', lines: [{ lang: 'fr', text: 'T(hallo)' }], listening: false });   // (the newest words wait: the pair before them shows)
+});
+test('captionView with a slow translator: the original shows after the wait, with the last translation; never back to older words', () => {
+  assert.deepEqual(view({ text: 'hallo', pair: null, age: 700 }), { text: 'hallo', lines: [], listening: false });
+  assert.deepEqual(view({ text: 'hallo daar', pair: pairOf('hallo'), age: 900 }), { text: 'hallo daar', lines: [{ lang: 'fr', text: 'T(hallo)' }], listening: false });
+  assert.deepEqual(view({ text: 'hallo daar jij', pair: pairOf('hallo daar'), age: 100, behind: true }).text, 'hallo daar jij');
+  assert.deepEqual(view({ text: 'hallo', pair: null, targets: 0 }), { text: 'hallo', lines: [], listening: false });   // (no translation chosen: the words at once)
+});
+test('captionSpot: over the slide at the chosen place, or in an empty band of the window when the box fits there', () => {
+  assert.equal(h.captionSpot('bottom', { above: 0, below: 0 }, 60), 'bottom');
+  assert.equal(h.captionSpot('top', { above: 0, below: 0 }, 60), 'top');
+  assert.equal(h.captionSpot('bottom', { above: 100, below: 100 }, 60), 'band-bottom');
+  assert.equal(h.captionSpot('bottom', { above: 100, below: 100 }, 60, 72), 'bottom');   // (the controls bar would cover it)
+  assert.equal(h.captionSpot('top', { above: 100, below: 0 }, 60), 'band-top');
+  assert.equal(h.captionSpot('top', { above: 70, below: 0 }, 60), 'top');
 });
 
 test('captionPaused: a new line after a pause longer than the gap, and for the first words', () => {

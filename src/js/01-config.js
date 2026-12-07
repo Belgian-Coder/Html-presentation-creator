@@ -111,7 +111,8 @@
       maxQuickRestarts: 5,                            // recognition that keeps stopping at once is given up (with a message)
       quickEndMs: 1500,                               // recognition that ends sooner than this after its start counts as a quick restart
       retryMs: 15000,                                 // the speech server failed while the connection seems up: try again after this
-      translateInterimMs: 700,                        // the words still being spoken are translated at most this often
+      translateInterimMs: 120,                        // a translation round starts this soon after new words (quick changes are gathered; the next round follows the last)
+      pairWaitMs: 600,                                // the original waits at most this long for its translation (then it shows with the last one)
       maxTargets: 2,                                  // translated caption lines under the original
     },
     voice: { phrases: { en: 'next slide', nl: 'volgende dia', fr: 'diapositive suivante' }, cooldownMs: 2500, recentWords: 5, minScore: 0.4, doneShare: 0.7 },   // the slides follow your voice: the default spoken Next per language, its cooldown; the last key words compared, the share that places a line, the share of a line that counts as said
