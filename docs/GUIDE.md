@@ -871,7 +871,11 @@ Tips for single layouts:
 **Translations window.** *Slide › Languages › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions. The same words used more than once (the presentation title, a slide title and its heading) show once, marked *3×*: their translation goes to all of them.
 - **Buttons.** **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step).
 - **Import rules.** A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped.
-- **What is left.** *Only texts not translated yet* shows it. A part without words (a letter such as A, a number, a symbol) counts as done.
+- **What is left.** The **Show** list picks the rows: *To do* (not translated yet), *To check* (translated by the browser, not read yet), *Changed* (the original was edited after it was translated) or *Not finished* (all three). A part without words (a letter such as A, a number, a symbol) counts as done. Each slide heading counts them.
+- **Checking.** Read a row, change it if needed, then press **Checked**, or **Ctrl+Enter** in the text (it goes on to the next row). **Alt+↓** and **Alt+↑** move between rows. **Check all** on a slide heading checks the whole slide. A machine translation not checked yet has a faint dotted line under it on the slide (in the editor only).
+- **Preview.** **Preview** on a slide heading shows the slide in the language you translate into. **Open this slide in …** closes the window and shows it on the canvas.
+- **Translate what is left.** With the browser's own translator (Chrome or Edge), this button translates every text to do or changed, on this computer, and marks them *To check*. **Stop** keeps what is done; press again to go on. A text that fails is marked and the rest goes on. **Ctrl+Z** takes the whole run back. **Translate** on a row does one text.
+- **Glossary.** **Glossary…** lists words the translator must follow, kept in the file (one undo step): a word alone on a line (a name, a product: *PowerPoint*) is never translated; a line like `slide = dia` always gives that word. It is put in as written: check the words around it (*de* or *het*, *le* or *la*). For Dutch and French, choose how the audience is addressed (*je* or *u*, *tu* or *vous*): the browser's translator mixes them, and the rows that use the other form are marked. The glossary stays out of copies without the editor.
 
 ![The Translations window](translations-window.png)
 
@@ -879,7 +883,9 @@ Tips for single layouts:
 - **Result.** It is stored as a language of the deck, like a translation you type. Check it in *Translations…*. **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language.
 - **Your work.** *Keep translations that are already there* leaves your own work alone.
 - **Left out.** Numbers that count up, code, drawings, chart rows, and texts without words.
-- **Formatting.** A text with bold or links keeps its formatting only when the translator keeps every tag. Otherwise it gets the words alone (*Translations…* marks it *Formatting lost*).
+- **Quality.** Each text goes whole, with its bold, links and highlighted words, so a highlighted word is translated inside its sentence. Web and e-mail addresses, file names, keys (*Ctrl+S*, *press E*), codes and the glossary's words stay as they are. The first letter keeps the case of the original. French gets its spaces before `? ! :` and its apostrophes.
+- **Formatting.** When the translator loses the formatting, the text gets the words alone (*Translations…* marks it *Formatting lost*).
+- **To check.** Every text it writes is marked *To check* in *Translations…* until you check it. *Keep translations that are already there* still translates texts whose original changed since.
 - **Wrong language.** When the pasted text or the slides look like another language than the one set, both windows say so and offer **Language of the slides…**. The translation then starts from the language found.
 - Which browsers and computers it runs on: [AI on this computer](#ai-on-this-computer).
 

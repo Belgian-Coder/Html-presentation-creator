@@ -100,6 +100,16 @@ class Validate(DeckFile):
         self.assertTrue(any('data-narration-captions-fr without data-narration-fr' in warning for warning in warnings))
         self.assertFalse(any('data-narration-tts' in line and 'nl' in line and 'not in data-languages' in line for line in warnings))
 
+    def test_translation_state_and_glossary(self):
+        body = '<h2 data-tr-nl="Hallo" data-trans-state="nl:1x2y:mt fr:3z bad">Hello</h2>'
+        text = page([slide('one', body=body)]).replace('<div id="deck">', '<div id="deck" data-glossary=\'{"keep": ["Acme"], "terms": {"nl": [["slide"]]}, "register": {"nl": "jij"}}\' data-languages=\'[{"code":"nl","name":"Nederlands"}]\'>')
+        errors, warnings = deckpy.validate(self.open(text))
+        self.assertTrue(any('terms of "nl"' in error for error in errors))
+        self.assertTrue(any('register of "nl"' in warning for warning in warnings))
+        self.assertTrue(any('names "fr" but the element has no data-tr-fr' in warning for warning in warnings))
+        self.assertTrue(any('"bad" is not "code:hash"' in warning for warning in warnings))
+        self.assertFalse(any('"nl:1x2y:mt"' in warning for warning in warnings))
+
 class PackedBlocks(DeckFile):
     """A block the build packed (gzip in base64) is read and written as its JSON, and stays packed."""
 

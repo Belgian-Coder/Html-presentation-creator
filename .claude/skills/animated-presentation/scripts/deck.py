@@ -805,6 +805,34 @@ def check_languages(deck, slides, errors, warnings):
                 warnings.append('%s: <%s> has %s but no text of its own to translate' % (where, node.tag, attribute))
     for code, count in unknown.items():
         warnings.append('%d element(s) carry data-tr-%s but "%s" is not in data-languages on #deck (they are never shown)' % (count, code, code))
+    # the editor's review marks (round 192): data-trans-state="nl:hash fr:hash:mt" (the original a translation was made from, :mt = machine, not checked)
+    for node in deck.nodes:
+        state = node.get('data-trans-state')
+        if state is None or node.in_template:
+            continue
+        slide = deck.slide_of(node)
+        where = 'slide ' + ((slide.get('data-name') if slide else None) or 'deck')
+        for token in state.split():
+            found = re.match(r'^([a-z]{2,3}(?:-[a-z0-9]{2,8})?):([0-9a-z]+)(:mt)?$', token)
+            if not found:
+                warnings.append('%s: data-trans-state "%s" is not "code:hash" or "code:hash:mt" (the editor writes it; remove it if in doubt)' % (where, token))
+            elif node.get('data-tr-' + found.group(1)) is None:
+                warnings.append('%s: data-trans-state names "%s" but the element has no data-tr-%s' % (where, found.group(1), found.group(1)))
+    glossary = deck_node.get('data-glossary') if deck_node else None
+    if glossary:
+        try:
+            value = json.loads(glossary)
+            if not isinstance(value, dict) or not isinstance(value.get('keep', []), list) or not isinstance(value.get('terms', {}), dict) or not isinstance(value.get('register', {}), dict):
+                errors.append('data-glossary on #deck: must be {"keep": [words], "terms": {"nl": [["from", "to"]]}, "register": {"nl": "je"}}')
+            else:
+                for code, pairs in value.get('terms', {}).items():
+                    if not isinstance(pairs, list) or not all(isinstance(pair, list) and len(pair) == 2 and all(isinstance(word, str) for word in pair) for pair in pairs):
+                        errors.append('data-glossary on #deck: terms of "%s" must be a list of ["from", "to"] pairs' % code)
+                for code, register in value.get('register', {}).items():
+                    if register not in ('je', 'u', 'tu', 'vous'):
+                        warnings.append('data-glossary on #deck: register of "%s" is "%s" (je, u, tu or vous)' % (code, register))
+        except ValueError as error:
+            errors.append('data-glossary on #deck: not valid JSON (%s)' % error)
     for code in sorted(language_codes - {original_language}):
         if not translated.get(code):
             warnings.append('language "%s" (data-languages on #deck) has no translation yet' % code)
