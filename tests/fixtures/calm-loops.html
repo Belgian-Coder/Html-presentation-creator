@@ -1,0 +1,120 @@
+<!-- Fixture for tests/calm_loops.mjs: slides with decorative endless loops (iceberg waves, orbit, constellation, a slow zoom (ken burns),
+     a drifting background, parallax, cube). The check puts them into a copy of Presentation.html and asks that each loops
+     without Calm motion and stands still with it (the calm-motion rules in src/css/print.css). Each slide name starts with calm-. -->
+  <section class="scene" data-name="calm-iceberg" data-title="Calm: iceberg" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Below the surface</div>
+        <h2 class="reveal" style="--order:1">What you see is only <span class="highlight">the tip</span></h2>
+        <div class="fx-iceberg reveal" style="--order:2">
+          <span class="fx-step" data-reveal-step="1"></span>
+          <div class="fx-camera">
+            <svg class="fx-art" viewBox="0 0 1280 500" aria-hidden="true">
+              <rect class="fx-water-body" x="0" y="170" width="1280" height="400"/>
+              <path class="fx-berg-deep" d="M470 170 L830 170 L930 250 L960 340 L880 430 L760 485 L600 490 L470 455 L370 380 L360 290 L410 215 Z"/>
+              <path class="fx-berg-tip" d="M470 170 L540 100 L600 122 L680 40 L770 112 L830 170 Z"/>
+            </svg>
+            <svg class="fx-wave fx-wave-back" viewBox="0 0 2560 28" aria-hidden="true"><path d="M0 14 q40 -12 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L2560 28 L0 28 Z"/></svg>
+            <svg class="fx-wave fx-wave-front" viewBox="0 0 2560 28" aria-hidden="true"><path d="M0 14 q40 -12 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L2560 28 L0 28 Z"/></svg>
+            <ul class="fx-above" data-label="Above the water" data-edit-attr="data-label">
+              <li>Visible item</li>
+              <li>Another one</li>
+              <li>A third</li>
+            </ul>
+            <ul class="fx-below" data-label="Below the water" data-edit-attr="data-label">
+              <li>Hidden item</li>
+              <li>Another hidden one</li>
+              <li>Deeper still</li>
+              <li>The real cost</li>
+              <li>Old habits</li>
+              <li>Surprises</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  <section class="scene" data-name="calm-orbit" data-title="Calm: orbit" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">The big picture</div>
+        <h2 class="reveal" style="--order:1">Everything circles <span class="highlight">one idea</span></h2>
+        <div class="fx-orbit reveal" style="--order:2">
+          <div class="fx-core">Core idea</div>
+          <ul class="fx-items">
+            <li><b>People</b><span>Who does the work and who benefits</span></li>
+            <li><b>Process</b><span>How the work flows from start to end</span></li>
+            <li><b>Tools</b><span>What makes the work faster and safer</span></li>
+            <li><b>Data</b><span>What we measure to know it works</span></li>
+            <li><b>Culture</b><span>The habits that keep it going</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  <section class="scene" data-name="calm-constellation" data-title="Calm: constellation" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">A new idea</div>
+        <h2 class="reveal" style="--order:1">Connect the dots, <span class="highlight">see the idea</span></h2>
+        <div class="fx-constellation reveal" style="--order:2" data-points="35,64 24,53 20,38 24,23 35,12 50,8 65,12 76,23 80,38 76,53 65,64 60,76 40,76 35,64; 40,76 40,87 60,87 60,76; 44,93 56,93; 44,52 50,40 56,52" data-edit-attr="data-points">
+          <span class="fx-step" data-reveal-step="1"></span>
+          <div class="fx-words">
+            <p class="fx-name">A bright idea</p>
+            <p class="fx-sub">One short line about it</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  <section class="scene" data-name="calm-parallax" data-title="Calm: parallax" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Depth</div>
+        <h2 class="reveal" style="--order:1">A scene with <span class="highlight">depth</span></h2>
+        <div class="fx-parallax">
+          <div class="fx-parallax-layer fx-parallax-sky" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-sun"></span><span class="fx-parallax-cloud one"></span><span class="fx-parallax-cloud two"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-far" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-hill a"></span><span class="fx-parallax-hill b"></span><span class="fx-parallax-hill c"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-near" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-hill a"></span><span class="fx-parallax-hill b"></span><span class="fx-parallax-hill c"></span></div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-text">
+            <div class="fx-parallax-drift">
+              <h3 class="fx-parallax-title">Reach the summit</h3>
+              <p class="fx-parallax-subtitle" data-reveal-step="1">One step at a time</p>
+            </div>
+          </div>
+          <div class="fx-parallax-layer fx-parallax-front" aria-hidden="true">
+            <div class="fx-parallax-drift"><span class="fx-parallax-pine a"></span><span class="fx-parallax-pine b"></span><span class="fx-parallax-pine c"></span><span class="fx-parallax-pine d"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  <section class="scene" data-name="calm-cube" data-title="Calm: cube" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Four topics</div>
+        <h2 class="reveal" style="--order:1">One cube, <span class="highlight">four faces</span></h2>
+        <div class="fx-cube">
+          <span data-reveal-step="1"></span>
+          <span data-reveal-step="2"></span>
+          <span data-reveal-step="3"></span>
+          <div class="fx-cube-stage">
+            <div class="fx-cube-box">
+              <div class="fx-cube-face"><b>Plan</b><span>Decide what matters most.</span></div>
+              <div class="fx-cube-face"><b>Build</b><span>Make the smallest useful thing.</span></div>
+              <div class="fx-cube-face"><b>Test</b><span>Learn from real people.</span></div>
+              <div class="fx-cube-face"><b>Share</b><span>Tell the story clearly.</span></div>
+            </div>
+          </div>
+          <div class="fx-cube-shadow" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+  <section class="scene" data-name="calm-ken-burns" data-title="Calm: slow zoom">
+    <div class="content">
+      <h2>A picture that zooms slowly</h2>
+      <div class="image-frame"><img data-asset="img/logo-placeholder.svg" data-ken-burns="" alt="Logo"></div>
+    </div>
+  </section>
+  <section class="scene" data-name="calm-drift" data-title="Calm: drifting background" data-background-drift style="--background-gradient: linear-gradient(135deg, #12343b, #2d545e 50%, #c89666)">
+    <div class="content">
+      <h2>A background that drifts</h2>
+    </div>
+  </section>

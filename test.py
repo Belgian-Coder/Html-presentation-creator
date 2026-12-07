@@ -2,7 +2,7 @@
 """All checks, side by side; prints the time of each step and the output of any step that fails.
 
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
-                            render_check --fast (every slide, split over SHARDS browsers)
+                            render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
   python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies)
 
@@ -63,6 +63,7 @@ def main():
     slow = []
     if '--quick' not in sys.argv:
         slow += browser('render_check.mjs', 'render_check')
+        slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), PAGE]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
     if slow:

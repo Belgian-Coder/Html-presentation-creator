@@ -129,6 +129,7 @@
     /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);

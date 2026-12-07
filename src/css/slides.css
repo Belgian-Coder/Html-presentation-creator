@@ -140,22 +140,29 @@
    SLIDE 12-spectrum · a scale of options
    Four option cards: each click adds the next one and dims the others; the last click shows the choice.
    --------------------------------------------------------------------------- */
-.spectrum-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
+.spectrum-ends { display: flex; align-items: center; gap: 24px; justify-content: space-between; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .1em; }
+.spectrum-ends::before { content: ""; order: 1; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--color-line), var(--color-accent)); }   /* (a thin line from one end to the other) */
+.spectrum-ends > :last-child { order: 2; }
+/* the option chosen (.spectrum-chosen) is marked on the last click: an accent edge and tint laid over its card (.spectrum-pick, a click item) */
+.spectrum-chosen { position: relative; }
+.spectrum-pick { position: absolute; inset: -1px; border: 3px solid var(--color-accent); border-radius: inherit; background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
+.scene.has-focus .spectrum-pick.is-focus-now.is-focus-now { outline: none; box-shadow: none; }   /* (it is its own mark: no second ring around it; the other options dim) */
 .mode-description { margin-top: 36px; min-height: 3.6em; font-family: var(--font-display); font-weight: 700; font-size: 2.8rem; line-height: 1.2; text-wrap: balance; }
 
 /* ---------------------------------------------------------------------------
    SLIDE 15-swimlanes · swimlanes: who does what
    Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
-   the arrows are a fixed drawing that fades in after the step they lead to.
+   the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
+   are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
    --------------------------------------------------------------------------- */
-.swimlanes { margin-inline: -80px; position: relative; display: grid; grid-template-columns: 170px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
+.swimlanes { margin-inline: 0 -80px; position: relative; display: grid; grid-template-columns: 160px repeat(9, minmax(0, 1fr)); grid-template-rows: 140px 140px 172px; column-gap: 16px; }
 /* a lane class sets the lane's row and colour */
 .lane-analyst { --lane-color: var(--color-accent); grid-row: 1; }
 .lane-developer { --lane-color: var(--color-violet); grid-row: 2; }
 .lane-harness { --lane-color: var(--color-teal); grid-row: 3; }
 .lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
 .lane-name { grid-column: 1; align-self: center; padding-left: 18px; font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .04em; text-transform: uppercase; color: var(--lane-color); z-index: 1; }
-.flow-step { z-index: 2; align-self: center; background: var(--color-surface); border: 2px solid var(--lane-color); border-radius: calc(14px * var(--radius-scale)); padding: 12px 2px; min-height: 92px; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; line-height: 1.12; position: relative; }
+.flow-step { z-index: 2; align-self: center; background: var(--color-surface); border: 2px solid var(--lane-color); border-radius: calc(14px * var(--radius-scale)); padding: 12px 4px; min-height: 100px; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.12; position: relative; }
 .flow-step .check-badge { position: absolute; top: -16px; right: -12px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--color-teal); color: var(--color-background); font-size: 1.4rem; font-weight: 800; }
 .flow-links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .flow-links path { fill: none; stroke: var(--color-text); stroke-opacity: .55; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
