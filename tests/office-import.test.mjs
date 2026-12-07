@@ -91,3 +91,52 @@ test('a slide of many points goes on over more slides; one heading level makes s
   const one = plain(ctx.officeOutline.docxSlides([{ type: 'para', text: 'A', level: 0, list: -1, pictures: [] }, { type: 'para', text: 'x', level: -1, list: -1, pictures: [] }, { type: 'para', text: 'B', level: 0, list: -1, pictures: [] }]));
   assert.deepEqual(one.map(slide => slide.title + ':' + slide.layout), ['A:', 'B:']);
 });
+test('a Word or PowerPoint table keeps its cells and header row; a merged cell leaves an empty place; a one-row table stays points', () => {
+  const xml = '<w:tbl xmlns:w="w"><w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>Region</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>2026</w:t></w:r></w:p></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>North</w:t></w:r></w:p></w:tc><w:tc><w:p/></w:tc><w:tc><w:p><w:r><w:t>12.4</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>South</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const table = ctx.xmlTree.first(ctx.xmlTree.parse(xml), 'tbl');
+  assert.deepEqual(plain(ctx.officeOutline.tableOf(table)), { rows: [['Region', '', '2026'], ['North', '', '12.4'], ['South', '', '']] });
+  const one = ctx.xmlTree.first(ctx.xmlTree.parse('<a:tbl xmlns:a="a"><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Key</a:t></a:r></a:p></a:txBody></a:tc><a:tc hMerge="1"/><a:tc><a:txBody><a:p><a:r><a:t>Value</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl>'), 'tbl');
+  assert.equal(ctx.officeOutline.tableOf(one), null);
+  assert.deepEqual(plain(ctx.officeOutline.tableRows(one)), ['Key · Value']);
+});
+test('a table becomes table slides: the header on each, rows cut at TABLE_ROWS, numbers told, the cut reported', () => {
+  const rows = [['Region', 'Q1', 'Q2']].concat(Array.from({ length: 13 }, (row, k) => ['R' + k, String(k * 3), '1,2' + k + '%']));
+  const blocks = [{ type: 'para', text: 'Report', level: 0, list: -1, pictures: [] }, { type: 'para', text: 'An intro line', level: -1, list: -1, pictures: [] },
+    { type: 'table', rows: [], table: { rows } }, { type: 'para', text: 'After', level: 0, list: -1, pictures: [] }, { type: 'table', rows: [], table: { rows: [['Name', 'Role'], ['Ann', 'Lead']] } }];
+  const records = plain(ctx.officeOutline.docxSlides(blocks));
+  assert.deepEqual(records.map(record => record.title + ':' + record.points.length + ':' + (record.table ? record.table.rows.length : 0)), ['Report:1:0', 'Report:0:14', 'After:0:2']);
+  const info = {}, slides = plain(ctx.officeOutline.plan(records, decide, info));
+  assert.deepEqual(slides.map(slide => slide.title), ['Report', 'Report', 'Report (2)', 'After']);
+  assert.deepEqual(slides.slice(1).map(slide => slide.kind), ['table', 'table', 'table']);
+  const tables = slides.filter(slide => slide.kind === 'table');
+  assert.deepEqual(tables.map(slide => slide.table.rows.length), [10, 3, 1]);
+  assert.deepEqual(tables[1].table.header, ['Region', 'Q1', 'Q2']);
+  assert.deepEqual(tables.map(slide => slide.table.numbers), [true, true, false]);
+  assert.deepEqual(plain(info.split), [{ title: 'Report', parts: 2 }]);
+  assert.equal(ctx.officeOutline.numericTable([['a', '€ 3.5', '−7'], ['b', '1 284', '4k']]), true);
+  assert.equal(ctx.officeOutline.numericTable([['a', 'yes']]), false);
+});
+test('empty PowerPoint slides are counted as left out; a slide of many points is reported as split', () => {
+  const empty = { title: '', subtitle: '', points: [], pictures: [], notes: [], hidden: false, layout: '' };
+  const many = Object.assign({}, empty, { title: 'Long', points: Array.from({ length: 20 }, (item, k) => ({ text: 'A point that is long enough to never be a card ' + k, level: 0 })) });
+  const info = {}, slides = plain(ctx.officeOutline.plan([Object.assign({}, empty, { title: 'Start', layout: 'title' }), empty, many, empty], decide, info));
+  assert.equal(slides.length, 4);
+  assert.equal(info.empty, 2);
+  assert.deepEqual(plain(info.split), [{ title: 'Long', parts: 3 }]);
+});
+test('a Word file without headings is cut at empty lines and every few paragraphs, each part titled by its own first sentence', () => {
+  const para = text => ({ type: 'para', text, level: -1, list: -1, pictures: [] });
+  const blocks = Array.from({ length: 14 }, (item, k) => para('Plain paragraph number ' + k + ' with some words.'))
+    .concat([para(''), para('Second part. It goes on here.'), para('More words.'), para('Long ' + 'word '.repeat(40) + 'end.')]);
+  const records = plain(ctx.officeOutline.docxSlides(blocks));
+  assert.deepEqual(records.map(record => record.title), ['Plain paragraph number 0 with some words', 'Plain paragraph number 6 with some words', 'Plain paragraph number 12 with some words', 'Second part']);
+  assert.deepEqual(records.map(record => record.points.length), [5, 5, 1, 3]);
+  assert.equal(records[3].points[0].text, 'It goes on here.');
+  assert.equal(records[3].notes.length, 1);
+  const slides = plain(ctx.officeOutline.plan(records, decide));
+  assert.ok(slides.every(slide => !/\(\d\)$/.test(slide.title) && !/^Plain paragraph number \d+ with some words\.$/.test(slide.title)), slides.map(slide => slide.title).join(' | '));
+  assert.equal(ctx.officeOutline.firstSentence('Dr. No'), 'Dr. No');
+  assert.equal(ctx.officeOutline.firstSentence('One sentence here! Two.'), 'One sentence here!');
+});

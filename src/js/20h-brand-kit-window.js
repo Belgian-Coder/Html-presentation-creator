@@ -1,5 +1,5 @@
 //@ Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal).
-//@ uses: editor, editorCanvas, editorLanguages, themeLibrary, colorSettings, cleanThemeName, inkOnFills, isDarkColor, hexToHsv, brandColours, brandOfColours, brandThemes, officeThemeOf, brandOfOffice, brandFontStack, zipEntriesOf, officeThemePath, zipEntryText, addAsset, writeAssetsOf, scaleThumbnails, fitHeroTitles, storage, motion, glide, showToast, escapeHtml, uiIcon, runSafely, ui (from 17-editor-core, 18-editor-canvas, 17-editor-languages, 13-themes, 20h-brand-kit, 15-images, 17-editor-layouts, 07-cover-title, 03-helpers, 05-sync, 03c-interface, 03b-icons, 04-texts)
+//@ uses: editor, editorCanvas, editorLanguages, themeLibrary, colorSettings, cleanThemeName, inkOnFills, brandColours, brandLookOf, brandNameOf, brandOfColours, brandThemes, officeThemeOf, brandOfOffice, brandFontStack, zipEntriesOf, officeThemePath, zipEntryText, addAsset, writeAssetsOf, scaleThumbnails, fitHeroTitles, storage, motion, glide, showToast, escapeHtml, uiIcon, runSafely, countText, ui (from 17-editor-core, 18-editor-canvas, 17-editor-languages, 13-themes, 20h-brand-kit, 15-images, 17-editor-layouts, 07-cover-title, 03-helpers, 05-sync, 03c-interface, 03b-icons, 04-texts)
 //@ where: editor-only
   /** The three themes a brand gives, in the order shown: [kind, interface text of its name]. */
   const BRAND_KINDS = [['light', 'brand.kindLight'], ['dark', 'brand.kindDark'], ['bold', 'brand.kindBold']];
@@ -90,13 +90,11 @@
             canvas.height = Math.max(1, Math.round(height * scale));
             const context = canvas.getContext('2d', { willReadFrequently: true });
             context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-            const colours = brandColours(context.getImageData(0, 0, canvas.width, canvas.height).data, 4);
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data, colours = brandColours(pixels, 4);
             if (!colours.length) { this.say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
-            const brand = brandOfColours(colours), themes = brandThemes(brand);
-            // a logo on a dark page (mostly a dark colour), or made for one (light colours on nothing): the dark theme first
-            const picked = (hexToHsv(colours[0].hex)[2] <= .35 && colours[0].share >= .4) || (!brand.paper && colours.every(colour => !isDarkColor(colour.hex))) ? 'dark' : 'light';
-            resolve({ name: editorCanvas.logoNameOf(file.name) || ui('brand.defaultName'), themes, picked, logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
-              summary: ui('brand.foundColours', { file: file.name, count: colours.length }) });
+            const themes = brandThemes(brandOfColours(colours));
+            resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
+              summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) });
           };
           picture.onerror = () => { this.say(ui('editor.pictureCannotShow')); resolve(null); };
           picture.src = reader.result;
@@ -140,10 +138,11 @@
         return Math.abs(context.measureText(sample).width - plain) > .5;
       });
     },
-    /** The name a theme of this brand gets: "Acme light"; never a built-in theme's name. */
+    /** The name a theme of this brand gets: "Acme light"; never the name of a theme there is already (built in, in the file or kept in this browser): then "Acme light 2". */
     themeName(kind) {
+      const taken = themeLibrary.names().map(name => name.toLowerCase());
       let name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind), ui('brand.defaultName'));
-      for (let n = 2; themeLibrary.isBuiltIn(name); n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
+      for (let n = 2; taken.includes(name.toLowerCase()) && n < 100; n++) name = cleanThemeName(this.found.name + ' ' + ui('brand.kindSuffix_' + kind) + ' ' + n, ui('brand.defaultName'));
       return name;
     },
     /** The three themes as tiles: the title slide in each theme's colours and fonts (the logo in its corner), the chosen one marked. */
