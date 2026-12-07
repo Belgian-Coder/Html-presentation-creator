@@ -1,5 +1,5 @@
 //@ Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile.
-//@ uses: effects, clamp, glide, CONFIG, seededRandom, revealStepOf (from 07-effects-registry, 03-helpers, 01-config)
+//@ uses: chartPart, effects, clamp, glide, CONFIG, seededRandom, revealStepOf (from 07-effects-registry, 03-helpers, 01-config, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-balance: the beam tips with the weight (data-weight) of the items dropped on each pan ---- */
   effects.push({
@@ -194,6 +194,7 @@
       if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
     },
     build(el) { this.show(el, this.at(el)); },
+    /** The slide comes: the turn starts again (not with Back or less motion). */
     enter(el, scene, info) {
       el.classList.remove('is-tilting');
       if (info && (info.showEndState || info.reduced)) return;
@@ -214,16 +215,10 @@
     build(el) {
       const url = el.querySelector('.fx-url');
       const text = url ? url.textContent.trim() : '';
-      const typed = document.createElement('span');
-      typed.className = 'fx-typed';
-      typed.setAttribute('data-fx-runtime', '');
-      typed.setAttribute('aria-hidden', 'true');
+      const typed = chartPart('span', 'fx-typed');
       typed.textContent = text;
       typed.style.setProperty('--n', Math.max(1, text.length));
-      const loading = document.createElement('span');
-      loading.className = 'fx-loading';
-      loading.setAttribute('data-fx-runtime', '');
-      loading.setAttribute('aria-hidden', 'true');
+      const loading = chartPart('span', 'fx-loading');
       el.appendChild(typed);
       el.appendChild(loading);
     },
@@ -252,10 +247,7 @@
     selector: '.fx-chat',
     /** Adds the "typing..." bubble as the last child. */
     build(el) {
-      const typing = document.createElement('div');
-      typing.className = 'fx-msg them fx-typing';
-      typing.setAttribute('data-fx-runtime', '');
-      typing.setAttribute('aria-hidden', 'true');
+      const typing = chartPart('div', 'fx-msg them fx-typing');
       typing.innerHTML = '<span class="fx-avatar"></span><span class="fx-bubble"><i></i><i></i><i></i></span>';
       el.appendChild(typing);
     },

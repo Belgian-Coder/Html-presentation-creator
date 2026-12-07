@@ -561,12 +561,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
 .scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; transition: background-size .5s var(--ease-out); }
 .scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
-/* underline: an accent line draws in under it; shake (round 183: no shaking any more): an accent ring swells out from it once and fades, to point at it (both there before their click) */
+/* underline: an accent line draws in under it; shake (no shaking): an accent ring swells out from it once and fades, to point at it (both there before their click) */
 .scene [data-reveal-step][data-reveal-effect="underline"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; padding-bottom: .08em; transition: background-size .6s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="underline"].is-revealed { background-size: 100% .12em; }
 @keyframes reveal-shake { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent); } to { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-accent) 0%, transparent); } }
 .scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .5s var(--ease-out) 2; }
-/* pulse: it grows a little and back, once · jump (round 183: no bouncing any more): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
+/* pulse: it grows a little and back, once · jump (no bouncing): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
 @keyframes reveal-pulse { 0%, 100% { scale: 1; } 40% { scale: 1.14; } 70% { scale: .97; } }
 @keyframes reveal-jump { 0% { translate: 0 0; background-size: 0% .12em; background-position: 0 100%; } 40% { translate: 0 -6px; } 50% { background-size: 100% .12em; background-position: 0 100%; } 100% { translate: 0 0; background-size: 0% .12em; background-position: 100% 100%; } }
 .scene [data-reveal-step][data-reveal-effect="jump"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; }   /* (longhands: a card keeps its own background colour) */
@@ -1232,7 +1232,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-line-draw.fx-live .dot { offset-distance: 0%; opacity: 0; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
-/* (round 183: one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
+/* (one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
 .fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards; }
 .fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
 .fx-line-draw.fx-live.is-drawing .area { opacity: 1; }   /* (the field opens with the line's leading edge: js sweepArea clips it) */
@@ -1824,7 +1824,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
 }
 
-/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (round 183: no endless spin) ---- */
+/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (no endless spin) ---- */
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
@@ -1952,7 +1952,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
 }
 .fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */
-/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
+/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (no blur, no overshoot, no shake); the key word is the accent ---- */
 /* (its size: 11rem, smaller for a long word (--kin-word: it fits the column) or a long sentence (--kin-len: about four lines fit under a title); both from js build) */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: max(var(--label-size), min(calc(11rem * var(--title-scale, 1)), calc(1280px / (var(--kin-word, 4) * .62)), calc(sqrt(680000 / var(--kin-len, 20)) * 1px))); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
@@ -2201,7 +2201,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
-/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (round 183: no slam, no shake, no flicker) ---- */
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (no slam, no shake, no flicker) ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
@@ -3344,11 +3344,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes draw-stroke { to { stroke-dashoffset: 0; } }   /* lines with stroke-dasharray: 1 and pathLength="1" */
 
 /* ===========================================================================
-   7. PER-SLIDE STYLES (in slide order)
+   7. PER-SLIDE STYLES (the layouts and slides with their own look)
    =========================================================================== */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 02-big-letters · a title in big letters and a tagline
+   A title in big letters and a tagline
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
@@ -3366,21 +3366,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   60% { opacity: .2; filter: blur(1.5px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 06-three-options · three options, one gets chosen
+   Three options, one gets chosen
    The cards pop in, their drawings draw themselves, and 2 s after the last
    card lands the "Chosen" stamp hits the chosen one (the others dim).
    --------------------------------------------------------------------------- */
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
 .scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
-@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
-@keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
-@keyframes choose-stroke { to { stroke: var(--color-accent); } }
-@keyframes dim-card { to { opacity: .75; } }
+@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (it settles onto the card) */
 /* end state (entered with Back): everything at once, the row rises in as a whole */
 .scene.is-finished .chosen-stamp { animation-delay: 0s !important; animation-duration: 1ms !important; }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 07-road · the road: planned date and actual date
+   The road: planned date and actual date
    Click 1: the car drives to the goal (the line is drawn behind it). Click 2: the plan is struck
    through, the actual date, the old deadline's fading marker, the saved months and the result come.
    (Positions use `translate`, so the click effects' own `transform` leaves them alone.)
@@ -3393,7 +3390,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .milestone i { width: 2px; height: 40px; background: var(--color-text-muted); }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
+   Six stat cards that count up (see animateCountUps)
    --------------------------------------------------------------------------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
 .stat { container-type: inline-size; position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
@@ -3403,16 +3400,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 15-swimlanes · swimlanes: who does what
-   Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
-   the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
-   are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
-   --------------------------------------------------------------------------- */
-/* a lane class sets the lane's row and colour */
-.lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 18-quality · checks and a dashboard card
+   Checks and a dashboard card
    Six checks light up one by one; the dashboard card (.sonar) fills its ring
    and gets its "passed" stamp.
    --------------------------------------------------------------------------- */
@@ -3427,16 +3415,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .gate-badge { animation: gate-stamp .5s var(--ease-pop) both 2s, gate-ring 1s ease-out 2.45s; }
 @keyframes gate-stamp { from { opacity: 0; transform: scale(1.9) rotate(-6deg); } to { opacity: 1; transform: none; } }
 @keyframes gate-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-teal) 70%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
-@keyframes coverage-fill { to { stroke-dashoffset: 7.8; } }   /* 100 - 92.2 % coverage */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 30-principles · a statement and a list that wipes in
-   The lines wipe in from the left.
-   --------------------------------------------------------------------------- */
-@keyframes wipe-in { from { clip-path: inset(-10% 100% -10% 0); opacity: .3; } to { clip-path: inset(-10% -2% -10% 0); opacity: 1; } }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 10-four-cards · four cards in a frame
+   Four cards in a frame
    A thin teal frame, closed all round, wipes in from the left around the four cards. It stands 18 px outside them; the
    row keeps that room above and below (margin), so the frame never comes close to the heading.
    --------------------------------------------------------------------------- */
@@ -3447,7 +3428,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes frame-wipe { from { opacity: 0; clip-path: inset(0 100% 0 0); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 09-three-points · points that zoom in
+   Points that zoom in
    The lines zoom in from the right with a short speed trail.
    --------------------------------------------------------------------------- */
 .big-list.zoom-in li { position: relative; }
@@ -3460,7 +3441,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes speed-trail { 0% { opacity: .9; transform: translateX(120px) scaleX(1); } 70% { opacity: .5; } 100% { opacity: 0; transform: translateX(0) scaleX(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 08-product-tour · a product tour: screenshots and feature cards
+   A product tour: screenshots and feature cards
    A browser window with four screenshots and four feature cards. Each click brings the next
    screenshot over the last one and the next card (the others dim).
    --------------------------------------------------------------------------- */
@@ -3478,7 +3459,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 35-next · next steps and a car that leaves
+   Next steps and a car that leaves
    A small car drives off the slide, leaving an amber line behind it.
    --------------------------------------------------------------------------- */
 .exit-road { position: relative; height: 47px; margin-top: 10px; overflow: hidden; }
@@ -3489,7 +3470,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 38-thanks · thank you, contact and a QR code
+   Thank you, contact and a QR code
    --------------------------------------------------------------------------- */
 .closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); }
 .closing h1.drop-in-words span { display: inline-block; }
@@ -3548,7 +3529,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene :is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b { min-width: 0; zoom: var(--word-fit, 1); }   /* (no wider than its box, whatever its longest word; the fitted size: run time only, never saved) */
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
-.stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room, round 181) */
+.stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room) */
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
@@ -22978,7 +22959,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; if (curve(find[0], find[1], u) < t) lo = u; else hi = u; }
     return curve(give[0], give[1], (lo + hi) / 2);
   }
-  /* ---- Counting chart numbers (round 183): a number counts up from zero while its bar grows; one frame loop for all of them ---- */
+  /* ---- Counting chart numbers: a number counts up from zero while its bar grows; one frame loop for all of them ---- */
   /** The written number in `text` at `share` (0 to 1) of its way up from zero, with its own sign, unit, decimals and thousands marks ("€1,245.5" at .5 is "€622.8"); `mark` is its decimal mark ('' for none). */
   function chartCountText(text, share, mark) {
     return String(text).replace(/\d(?:[\d\s.,']*\d)?/, digits => {
@@ -23055,7 +23036,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const count = Math.max(1, ...rows.map(row => row.values.length));
     return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
   }
-  /** A series' story highlight (round 183): { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
+  /** A series' story highlight: { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
   function chartFocusOf(cell) {
     const step = cell ? parseInt(cell.getAttribute('data-focus-step'), 10) : NaN;
     return { focus: Number.isFinite(step) && step >= 0 ? step : null, takeaway: Number.isFinite(step) ? (cell.getAttribute('data-takeaway') || '').trim() : '' };
@@ -24025,7 +24006,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartNotesOf(rows) {
     return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
   }
-  /** The takeaways of a story highlight (round 183): a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
+  /** The takeaways of a story highlight: a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
   function chartTakeawaysOf(figure, rows) {
     const series = chartSeriesOf(figure, rows);
     if (series.length < 2) return [];
@@ -24672,10 +24653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         scene.querySelectorAll(':scope > .scene-bg-video').forEach(old => old.remove());
         const name = scene.getAttribute('data-background-video');
         if (!name) return;
-        const layer = document.createElement('div');
-        layer.className = 'scene-bg-video';
-        layer.setAttribute('data-fx-runtime', '');
-        layer.setAttribute('aria-hidden', 'true');
+        const layer = chartPart('div', 'scene-bg-video');
         const video = document.createElement('video');
         video.className = 'slide-bg-video';
         video.defaultMuted = true;
@@ -25169,7 +25147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- An agenda card opens into its chapter (round 175) ----
+  /* ---- An agenda card opens into its chapter ----
      A slide change with a named morph pair whose old part sits in an agenda card (.agenda-item): the new slide grows out of that card's
      frame to the whole stage, over the old one, while the pair glides and the chapter title rises in as usual. Back to the agenda
      closes the slide into its card. Calm or reduced motion: the slide's own transition. */
@@ -25904,10 +25882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.columns = [];
       const valueText = el.querySelector('.fx-odometer-value');
       if (!valueText) return;
-      const roll = document.createElement('div');
-      roll.className = 'fx-od-roll';
-      roll.setAttribute('data-fx-runtime', '');
-      roll.setAttribute('aria-hidden', 'true');
+      const roll = chartPart('div', 'fx-od-roll');
       const prefix = this.affix(el, '.fx-odometer-prefix');
       if (prefix) roll.appendChild(prefix);
       Array.from(this.shown(valueText.textContent)).forEach(character => {
@@ -26024,15 +25999,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
-    circle(className) {
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('cx', '200');
-      circle.setAttribute('cy', '200');
-      circle.setAttribute('r', '150');
-      circle.setAttribute('pathLength', '100');
-      circle.setAttribute('class', className);
-      return circle;
-    },
+    circle(className) { return chartSvg('circle', { cx: '200', cy: '200', r: '150', pathLength: '100', class: className }); },
     /** Builds the ring with one segment per item and the total in the middle (the finished picture). */
     build(el) {
       const fx = this.state(el);
@@ -26045,10 +26012,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       chartGroupFor(items.map(entry => ({ value: entry.value, text: '' })).concat([{ value: fx.total, text: '' }]));
       fx.groupFrom = chartGroupFrom;
       fx.segments = [];
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 400 400');
-      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      group.setAttribute('transform', 'rotate(-90 200 200)');   // the first segment starts at twelve o'clock
+      const svg = chartSvg('svg', { viewBox: '0 0 400 400' });
+      const group = chartSvg('g', { transform: 'rotate(-90 200 200)' });   // the first segment starts at twelve o'clock
       group.appendChild(this.circle('fx-donut-track'));
       let start = 0;
       items.forEach((entry, index) => {
@@ -26075,10 +26040,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const width = Array.from(total.textContent).reduce((sum, char) => sum + (/[0-9A-Za-z%€$£]/.test(char) ? 1 : 0.45), 0);
       if (width > 4.5) total.style.setProperty('--fx-total-size', Math.max(2.4, 5.4 * 4.5 / width).toFixed(2) + 'rem');   // (a long total shrinks to fit the hole, never below 2.4rem)
       fx.totalNode = total;
-      const ring = document.createElement('div');
-      ring.className = 'fx-donut-ring';
-      ring.setAttribute('data-fx-runtime', '');
-      ring.setAttribute('aria-hidden', 'true');
+      const ring = chartPart('div', 'fx-donut-ring');
       ring.appendChild(svg);
       ring.appendChild(total);
       el.appendChild(ring);
@@ -26229,10 +26191,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const everyValue = data.items.reduce((all, item) => all.concat(item.values), []);
       fx.max = Math.max(1e-9, ...everyValue);   // one scale for all periods, so bars really grow
       fx.period = Math.max(data.periods.length - 1, 0);
-      const chart = document.createElement('div');
-      chart.className = 'fx-br-chart';
-      chart.setAttribute('data-fx-runtime', '');
-      chart.setAttribute('aria-hidden', 'true');
+      const chart = chartPart('div', 'fx-br-chart');
       chart.style.setProperty('--rows', String(Math.max(data.items.length, 1)));
       fx.rows = data.items.map((item, index) => {
         const row = document.createElement('div');
@@ -26415,10 +26374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.querySelectorAll(':scope > .fx-waffle-grid, :scope > .fx-waffle-count').forEach(part => part.remove());
       fx.value = this.valueOf(el);
       fx.gap = Math.min(24, 2000 / Math.max(fx.value, 1));   // ms between two squares (a full grid still takes about 2 s)
-      const grid = document.createElement('div');
-      grid.className = 'fx-waffle-grid';
-      grid.setAttribute('data-fx-runtime', '');
-      grid.setAttribute('aria-hidden', 'true');
+      const grid = chartPart('div', 'fx-waffle-grid');
       for (let row = 0; row < 10; row++) {
         for (let column = 0; column < 10; column++) {
           const order = (9 - row) * 10 + column;   // fills from the bottom row up, left to right
@@ -26529,12 +26485,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return el._fx;
     },
     /** One half-circle path (length 100, so a dash is a percentage of the dial). */
-    arc(className) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M 50 300 A 250 250 0 0 1 550 300');
-      path.setAttribute('pathLength', '100');
-      path.setAttribute('class', className);
-      return path;
+    arc(className) { return chartSvg('path', { d: 'M 50 300 A 250 250 0 0 1 550 300', pathLength: '100', class: className }); },
+    /** The dial's svg: the three zone tracks, their fills (kept in `fx.zones`), the end numbers 0 and 100, the needle (kept in `fx.needle`), its hub and pin. */
+    dialSvg(fx) {
+      const svg = chartSvg('svg', { viewBox: '0 0 600 340' });
+      const zones = [[0, 33, 1], [34, 66, 2], [67, 100, 3]];
+      fx.zones = [];
+      zones.forEach(([from, to, number]) => {
+        const track = this.arc('fx-gauge-zone fx-gauge-z' + number);
+        track.setAttribute('stroke-dasharray', (to - from) + ' 200');
+        track.setAttribute('stroke-dashoffset', String(-from));
+        svg.appendChild(track);
+      });
+      zones.forEach(([from, to, number]) => {
+        const fill = this.arc('fx-gauge-fill fx-gauge-z' + number);
+        fill.setAttribute('stroke-dashoffset', String(-from));
+        svg.appendChild(fill);
+        fx.zones.push({ node: fill, from, to });
+      });
+      [[50, '0'], [550, '100']].forEach(([x, text]) => svg.appendChild(chartSvg('text', { class: 'fx-gauge-tick', x: String(x), y: '334' }, text)));
+      fx.needle = chartSvg('g', { class: 'fx-gauge-needle' });
+      fx.needle.appendChild(chartSvg('path', { d: 'M 294 300 L 300 95 L 306 300 Z' }));
+      svg.appendChild(fx.needle);
+      svg.appendChild(chartSvg('circle', { class: 'fx-gauge-hub', cx: '300', cy: '300', r: '20' }));
+      svg.appendChild(chartSvg('circle', { class: 'fx-gauge-pin', cx: '300', cy: '300', r: '7' }));
+      return svg;
     },
     /** Builds the dial (three zones, needle, end numbers) and the counting copy of the value (the finished picture). */
     build(el) {
@@ -26542,51 +26517,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stop(el);
       el.querySelectorAll(':scope > .fx-gauge-dial, :scope > .fx-gauge-readout').forEach(part => part.remove());
       fx.value = this.adjust.read(el);
-      const svgNamespace = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(svgNamespace, 'svg');
-      svg.setAttribute('viewBox', '0 0 600 340');
-      fx.zones = [];
-      [[0, 33, 1], [34, 66, 2], [67, 100, 3]].forEach(([from, to, number]) => {
-        const track = this.arc('fx-gauge-zone fx-gauge-z' + number);
-        track.setAttribute('stroke-dasharray', (to - from) + ' 200');
-        track.setAttribute('stroke-dashoffset', String(-from));
-        svg.appendChild(track);
-      });
-      [[0, 33, 1], [34, 66, 2], [67, 100, 3]].forEach(([from, to, number]) => {
-        const fill = this.arc('fx-gauge-fill fx-gauge-z' + number);
-        fill.setAttribute('stroke-dashoffset', String(-from));
-        svg.appendChild(fill);
-        fx.zones.push({ node: fill, from, to });
-      });
-      [[50, '0'], [550, '100']].forEach(([x, text]) => {
-        const tick = document.createElementNS(svgNamespace, 'text');
-        tick.setAttribute('class', 'fx-gauge-tick');
-        tick.setAttribute('x', String(x));
-        tick.setAttribute('y', '334');
-        tick.textContent = text;
-        svg.appendChild(tick);
-      });
-      const needle = document.createElementNS(svgNamespace, 'g');
-      needle.setAttribute('class', 'fx-gauge-needle');
-      const blade = document.createElementNS(svgNamespace, 'path');
-      blade.setAttribute('d', 'M 294 300 L 300 95 L 306 300 Z');
-      needle.appendChild(blade);
-      svg.appendChild(needle);
-      const hub = document.createElementNS(svgNamespace, 'circle');
-      hub.setAttribute('class', 'fx-gauge-hub');
-      hub.setAttribute('cx', '300'); hub.setAttribute('cy', '300'); hub.setAttribute('r', '20');
-      svg.appendChild(hub);
-      const pin = document.createElementNS(svgNamespace, 'circle');
-      pin.setAttribute('class', 'fx-gauge-pin');
-      pin.setAttribute('cx', '300'); pin.setAttribute('cy', '300'); pin.setAttribute('r', '7');
-      svg.appendChild(pin);
-      const dial = document.createElement('div');
-      dial.className = 'fx-gauge-dial';
-      dial.setAttribute('data-fx-runtime', '');
-      dial.setAttribute('aria-hidden', 'true');
-      dial.appendChild(svg);
+      const dial = chartPart('div', 'fx-gauge-dial');
+      dial.appendChild(this.dialSvg(fx));
       el.appendChild(dial);
-      fx.needle = needle;
       fx.valueNode = null;
       const written = el.querySelector('.fx-gauge-value');
       if (written) {
@@ -26725,6 +26658,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return end.text + ' (' + (change < 0 ? '\u2212' : '+') + percentText(Math.abs(change)) + ')';
   }
 
+  /** Places the points of a line-draw chart (in order, each with a `value`) on a plot `width` wide from `top` to `base`: sets each point's x, y and `at`, its share of the line's length
+      (the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true)). The scale starts at 0 (or the lowest value below it) and leaves 8% room above the highest. */
+  function lineDrawPlace(points, width, top, base) {
+    const low = Math.min(0, ...points.map(point => point.value));
+    let high = Math.max(...points.map(point => point.value)) * 1.08;
+    if (high <= low) high = low + 1;
+    const lengths = [0];
+    points.forEach((point, index) => {
+      point.x = (index + 0.5) * width / points.length;
+      point.y = base - (point.value - low) / (high - low) * (base - top);
+      if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
+    });
+    const total = lengths[lengths.length - 1] || 1;
+    points.forEach((point, index) => { point.at = lengths[index] / total; });
+  }
+  /** The svg markup of a line-draw chart: the fill gradient `gradient`, three grid lines and the base, the area under the line `line` (a path), the empty focus paths and a circle per point. */
+  function lineDrawSvg(points, line, width, height, top, base, gradient) {
+    const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
+    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none"><defs><linearGradient id="' + gradient + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop class="stop-a" offset="0"/><stop class="stop-b" offset="1"/></linearGradient></defs>';
+    for (let row = 1; row <= 3; row++) {
+      const y = base - row * (base - top) / 3;
+      svg += '<line class="grid" x1="0" x2="' + width + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    }
+    svg += '<line class="base" x1="0" x2="' + width + '" y1="' + base + '" y2="' + base + '"/>';
+    svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
+    svg += '<path class="area-focus" d="" fill="url(#' + gradient + ')"/>';
+    svg += '<path class="line" d="' + line + '" pathLength="1"/>';
+    svg += '<path class="line-focus" d=""/>';
+    points.forEach(point => {
+      svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
   let lineDrawCount = 0;   // makes the gradient name of each chart unique
   effects.push({
     name: 'line-draw',
@@ -26751,39 +26720,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return { value: parseWrittenNumber(text).value, text: text.trim(), label: chartText(item.querySelector('span')), callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
       });
       if (points.length < 2) return;
-      const low = Math.min(0, ...points.map(point => point.value));
-      let high = Math.max(...points.map(point => point.value)) * 1.08;
-      if (high <= low) high = low + 1;
-      const lengths = [0];
-      points.forEach((point, index) => {
-        point.x = (index + 0.5) * width / points.length;
-        point.y = base - (point.value - low) / (high - low) * (base - top);
-        if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
-      });
-      const total = lengths[lengths.length - 1] || 1;
-      points.forEach((point, index) => { point.at = lengths[index] / total; });   // (its share of the line's length; the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true))
+      lineDrawPlace(points, width, top, base);
       const line = 'M' + points.map(point => point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' L');
-      const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
-      const gradient = 'fx-line-draw-fill-' + (lineDrawCount++);
-      let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none"><defs><linearGradient id="' + gradient + '" x1="0" y1="0" x2="0" y2="1">'
-        + '<stop class="stop-a" offset="0"/><stop class="stop-b" offset="1"/></linearGradient></defs>';
-      for (let row = 1; row <= 3; row++) {
-        const y = base - row * (base - top) / 3;
-        svg += '<line class="grid" x1="0" x2="' + width + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
-      }
-      svg += '<line class="base" x1="0" x2="' + width + '" y1="' + base + '" y2="' + base + '"/>';
-      svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
-      svg += '<path class="area-focus" d="" fill="url(#' + gradient + ')"/>';
-      svg += '<path class="line" d="' + line + '" pathLength="1"/>';
-      svg += '<path class="line-focus" d=""/>';
-      points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
-      });
-      svg += '</svg>';
-      const plot = document.createElement('div');
-      plot.className = 'fx-line-draw-plot';
-      plot.setAttribute('data-fx-runtime', '');
-      plot.setAttribute('aria-hidden', 'true');
+      const svg = lineDrawSvg(points, line, width, height, top, base, 'fx-line-draw-fill-' + (lineDrawCount++));
+      const plot = chartPart('div', 'fx-line-draw-plot');
       plot.innerHTML = svg;
       const dot = document.createElement('div');
       dot.className = 'dot';
@@ -26991,10 +26931,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         (stages.length > 5 ? ' :scope { --fx-funnel-row: ' + Math.floor(540 / (stages.length * 1.46 - 0.46)) + 'px; --fx-funnel-gap: ' + Math.floor(540 / (stages.length * 1.46 - 0.46) * 0.46) + 'px; }' : '') + ' }';   // (six stages or more: lower rows, so the funnel stays on the slide)
       el.appendChild(style);
       for (let index = 1; index < stages.length; index++) {
-        const badge = document.createElement('div');
-        badge.className = 'badge';
-        badge.setAttribute('data-fx-runtime', '');
-        badge.setAttribute('aria-hidden', 'true');
+        const badge = chartPart('div', 'badge');
         badge.style.setProperty('--i', index - 1);
         badge.textContent = numbers[index - 1] > 0 ? percentText(Math.round(numbers[index] / numbers[index - 1] * 100)) : '–';
         el.appendChild(badge);
@@ -27030,10 +26967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       const digits = (el.getAttribute('data-levels') || '').replace(/[^0-4]/g, '');
       const weeks = Math.max(1, Math.ceil(digits.length / 7));
-      const grid = document.createElement('div');
-      grid.className = 'grid';
-      grid.setAttribute('data-fx-runtime', '');
-      grid.setAttribute('aria-hidden', 'true');
+      const grid = chartPart('div', 'grid');
       grid.style.setProperty('--weeks', weeks);
       for (let index = 0; index < weeks * 7; index++) {
         const cell = document.createElement('div');
@@ -27129,10 +27063,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const centerX = width / 2, centerY = height / 2;
       const centerText = (el.querySelector('.mm-center') || {}).textContent || '';
       const items = Array.from(el.querySelectorAll('.mm-topics > li'));
-      const stage = document.createElement('div');
-      stage.className = 'mm-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'mm-stage');
       const svgNs = 'http://www.w3.org/2000/svg';
       const lines = document.createElementNS(svgNs, 'svg');
       lines.setAttribute('class', 'mm-lines');
@@ -27210,10 +27141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       const centerX = 640, centerY = 270, radius = 200;
       const items = Array.from(el.querySelectorAll('.cy-steps > li'));
-      const stage = document.createElement('div');
-      stage.className = 'cy-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'cy-stage');
       stage.innerHTML = '<div class="cy-ring"></div><div class="cy-progress"></div><div class="cy-comet"><div class="cy-tail"></div><div class="cy-head"></div></div>';
       // a small arrowhead halfway between two steps, pointing clockwise
       items.forEach((item, index) => {
@@ -27370,10 +27298,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(element) {
       if (element._fx) element._fx.timers.forEach(clearTimeout);
       element._fx = { timers: [], plan: [] };
-      const ghosts = document.createElement('div');
-      ghosts.className = 'fx-ghosts';
-      ghosts.setAttribute('data-fx-runtime', '');
-      ghosts.setAttribute('aria-hidden', 'true');
+      const ghosts = chartPart('div', 'fx-ghosts');
       let click = 0;
       element.querySelectorAll('.fx-cards > .fx-card').forEach(card => {
         const path = (card.getAttribute('data-path') || '').toLowerCase().split(/\s+/).filter(word => word in this.lanes).map(word => this.lanes[word]);
@@ -27390,10 +27315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       element.appendChild(ghosts);
       for (let number = 1; number <= click; number++) {
-        const marker = document.createElement('i');
-        marker.className = 'fx-step';
-        marker.setAttribute('data-fx-runtime', '');
-        marker.setAttribute('aria-hidden', 'true');
+        const marker = chartPart('i', 'fx-step');
         marker.setAttribute('data-reveal-step', number);
         element.appendChild(marker);
       }
@@ -27463,17 +27385,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const count = element.querySelectorAll('.fx-items > li').length;
       fxRuntimeVars(element, { '--orbit-word': longestWordLength(element.querySelectorAll('.fx-items > li > b')), '--orbit-core-word': longestWordLength(element.querySelectorAll('.fx-core')) });   // (the CSS makes the names smaller for a long word, so none breaks)
       for (let number = 1; number <= count; number++) {
-        const marker = document.createElement('i');
-        marker.className = 'fx-step';
-        marker.setAttribute('data-fx-runtime', '');
-        marker.setAttribute('aria-hidden', 'true');
+        const marker = chartPart('i', 'fx-step');
         marker.setAttribute('data-reveal-step', number);
         element.appendChild(marker);
       }
-      const caption = document.createElement('div');
-      caption.className = 'fx-caption';
-      caption.setAttribute('data-fx-runtime', '');
-      caption.setAttribute('aria-hidden', 'true');
+      const caption = chartPart('div', 'fx-caption');
       caption.appendChild(document.createElement('b'));
       caption.appendChild(document.createElement('span'));
       element.appendChild(caption);
@@ -27638,10 +27554,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const title = el.querySelector(':scope > .fx-decode-title');
       if (!title) return;
       const text = title.textContent.replace(/\s+/g, ' ').trim();
-      const layer = document.createElement('div');
-      layer.className = 'fx-decode-glyphs';
-      layer.setAttribute('data-fx-runtime', '');
-      layer.setAttribute('aria-hidden', 'true');
+      const layer = chartPart('div', 'fx-decode-glyphs');
       const letters = [];
       text.split(' ').forEach((word, wordIndex) => {
         if (wordIndex > 0) layer.appendChild(document.createTextNode(' '));
@@ -27966,10 +27879,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-terminal',
     /** Reads the lines and adds the live screen: one row per line, all hidden, and the empty prompt. */
     build(el) {
-      const screen = document.createElement('div');
-      screen.className = 'fx-term-screen';
-      screen.setAttribute('data-fx-runtime', '');
-      screen.setAttribute('aria-hidden', 'true');
+      const screen = chartPart('div', 'fx-term-screen');
       const rows = terminalGroups(el).map(group => ({
         command: terminalRow('cmd', group.command),
         outputs: group.outputs.map(text => terminalRow('out', text)),
@@ -28283,6 +28193,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
     },
     build(el) { this.show(el, this.at(el)); },
+    /** The slide comes: the turn starts again (not with Back or less motion). */
     enter(el, scene, info) {
       el.classList.remove('is-tilting');
       if (info && (info.showEndState || info.reduced)) return;
@@ -28303,16 +28214,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       const url = el.querySelector('.fx-url');
       const text = url ? url.textContent.trim() : '';
-      const typed = document.createElement('span');
-      typed.className = 'fx-typed';
-      typed.setAttribute('data-fx-runtime', '');
-      typed.setAttribute('aria-hidden', 'true');
+      const typed = chartPart('span', 'fx-typed');
       typed.textContent = text;
       typed.style.setProperty('--n', Math.max(1, text.length));
-      const loading = document.createElement('span');
-      loading.className = 'fx-loading';
-      loading.setAttribute('data-fx-runtime', '');
-      loading.setAttribute('aria-hidden', 'true');
+      const loading = chartPart('span', 'fx-loading');
       el.appendChild(typed);
       el.appendChild(loading);
     },
@@ -28341,10 +28246,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-chat',
     /** Adds the "typing..." bubble as the last child. */
     build(el) {
-      const typing = document.createElement('div');
-      typing.className = 'fx-msg them fx-typing';
-      typing.setAttribute('data-fx-runtime', '');
-      typing.setAttribute('aria-hidden', 'true');
+      const typing = chartPart('div', 'fx-msg them fx-typing');
       typing.innerHTML = '<span class="fx-avatar"></span><span class="fx-bubble"><i></i><i></i><i></i></span>';
       el.appendChild(typing);
     },
@@ -28525,10 +28427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       if (el._fx) this.stop(el);   // an old loop of an earlier build must not survive
       el._fx = { raf: 0, start: 0, anims: [], state: 'idle', still: false };
-      const live = document.createElement('div');
-      live.className = 'timer-live';
-      live.setAttribute('data-fx-runtime', '');
-      live.setAttribute('aria-hidden', 'true');
+      const live = chartPart('div', 'timer-live');
       live.innerHTML = '<svg class="timer-ring" viewBox="0 0 400 400"><circle class="timer-arc-live" cx="200" cy="200" r="180" pathLength="100"></circle></svg><span class="timer-readout"></span><span class="timer-burst"></span>';
       el.appendChild(live);
       this.reset(el);
@@ -28677,10 +28576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<text transform="rotate(' + (mid - 90) + ')" x="' + (radius - 22) + '" y="0" text-anchor="end" dominant-baseline="central" font-size="' + (name.length > 11 ? 20 : 26) + '"></text></g>';
       });
       svg += '</g></svg></div><span class="wheel-hub"></span>';
-      const stage = document.createElement('div');
-      stage.className = 'wheel-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'wheel-stage');
       stage.innerHTML = svg + '<span class="wheel-pointer"></span>';
       stage.querySelectorAll('.seg text').forEach((text, i) => { text.textContent = names[i].length > 16 ? names[i].slice(0, 15) + '…' : names[i]; });
       // the result: "Spinning…" while it turns (seen, not read out), then the winner, read out once (a live region)
@@ -28819,6 +28715,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.clear(el);
       this.inks(el);
     },
+    /** Click `step`: the wheel at rest at a New round, else it spins to the name of that click (Back undoes the spins after it). */
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx || !el.querySelector('.wheel-rot')) return;
@@ -28873,10 +28770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     spoken(el) { return ui('sr.scratch', { answer: this.target(el).trim() }); },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
-      const canvas = document.createElement('canvas');
-      canvas.className = 'scratch-foil';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'scratch-foil');
       el.appendChild(canvas);
       const fx = el._fx = { canvas, raf: 0, auto: false, open: false, down: false, moved: false, last: null, from: null, cells: new Set(), sentAt: 0, remote: false, w: 860, h: 380, scale: 2, brush: 32, cols: 40, rows: 18 };
       const position = event => {
@@ -29069,15 +28963,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rowsOf(el) { return Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')); },
     /** Adds the bar and the percent to a row. */
     build(el) {
-      const track = document.createElement('span');
-      track.className = 'poll-track';
-      track.setAttribute('data-fx-runtime', '');
-      track.setAttribute('aria-hidden', 'true');
+      const track = chartPart('span', 'poll-track');
       track.innerHTML = '<span class="poll-fill"></span>';
-      const percent = document.createElement('span');
-      percent.className = 'poll-percent';
-      percent.setAttribute('data-fx-runtime', '');
-      percent.setAttribute('aria-hidden', 'true');
+      const percent = chartPart('span', 'poll-percent');
       el.appendChild(track);
       el.appendChild(percent);
       if (el.parentElement) fxRuntimeVars(el.parentElement, { '--poll-word': longestWordLength(this.rowsOf(el).map(row => row.querySelector('.poll-label') || row)) });   // (the CSS makes every answer smaller for a long word, so it does not break)
@@ -29120,6 +29008,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const percent = el.querySelector(':scope > .poll-percent');
       if (percent && percent.dataset.value !== undefined) percent.textContent = percentText(Number(percent.dataset.value) || 0);
     },
+    /** The slide comes: the bars start empty (or finished at once with Back or less motion). */
     enter(el, scene, info) {
       this.stopCount(el);
       el.classList.remove('is-grown');
@@ -29133,6 +29022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (step >= 1 && !grown && !el.classList.contains('is-instant')) this.countUp(el);
       else if (step < 1) this.stopCount(el);
     },
+    /** The slide goes: the counting stops and the bars are empty again. */
     leave(el) {
       this.stopCount(el);
       el.classList.remove('is-grown', 'is-instant');
@@ -29154,15 +29044,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Adds the row of emoji at the bottom and the layer the showers fall in. */
     build(el) {
       el._fx = { timers: [], anims: [], last: 0 };
-      const row = document.createElement('div');
-      row.className = 'rain-row';
-      row.setAttribute('data-fx-runtime', '');
-      row.setAttribute('aria-hidden', 'true');
+      const row = chartPart('div', 'rain-row');
       this.list(el).forEach(emoji => { const item = document.createElement('span'); item.textContent = emoji; row.appendChild(item); });
-      const layer = document.createElement('div');
-      layer.className = 'rain-layer';
-      layer.setAttribute('data-fx-runtime', '');
-      layer.setAttribute('aria-hidden', 'true');
+      const layer = chartPart('div', 'rain-layer');
       el.appendChild(row);
       el.appendChild(layer);
     },
@@ -29246,10 +29130,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     selector: '.fx-checklist',
     /** Adds the progress bar (a run-time part; the CSS shows it above the list). */
     build(el) {
-      const meter = document.createElement('div');
-      meter.className = 'cl-meter';
-      meter.setAttribute('data-fx-runtime', '');
-      meter.setAttribute('aria-hidden', 'true');
+      const meter = chartPart('div', 'cl-meter');
       meter.innerHTML = '<span class="cl-track"><i class="cl-fill"></i></span><b class="cl-count"></b>';
       el.appendChild(meter);
       this.show(el, 0);
@@ -29517,10 +29398,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Adds the canvas (a run-time part) and the state kept on the element. */
     build(el) {
       particlesStop(el);
-      const canvas = document.createElement('canvas');
-      canvas.className = 'fx-particles-canvas';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'fx-particles-canvas');
       el.appendChild(canvas);
       el._fx = { canvas, context: canvas.getContext('2d'), token: 0, wanted: 0, which: 0, ready: false, running: false, frame: 0, particles: [], sets: [], pointer: null };
     },
@@ -29834,10 +29712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Adds the canvas (a run-time part) and the state kept on the element. */
     build(el) {
       fireworksStop(el);
-      const canvas = document.createElement('canvas');
-      canvas.className = 'fx-fireworks-canvas';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'fx-fireworks-canvas');
       el.appendChild(canvas);
       el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900 };
     },
@@ -29930,7 +29805,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     });
   }
-  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  /** The number of a waterfall bar counts up in step with its bar's growth: a run-time copy stands in for the written one, which stays as typed. */
   function waterfallCount(item, bar) {
     const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
     const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');
@@ -30062,8 +29937,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     name: 'multiples',
     selector: '.fx-multiples',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
-    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     canvasFlags: ['fx-mul-many', 'fx-mul-two', 'fx-mul-four'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
+    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     build(el) {
       const panels = multiplesPanels(el);
       const periods = el.querySelectorAll(':scope > ol > li').length;
@@ -30369,6 +30244,57 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return 'M' + n(x0) + ' ' + n(y0) + ' C' + n(mid) + ' ' + n(y0) + ' ' + n(mid) + ' ' + n(y1) + ' ' + n(x1) + ' ' + n(y1)
       + ' L' + n(x1) + ' ' + n(y1 + thick) + ' C' + n(mid) + ' ' + n(y1 + thick) + ' ' + n(mid) + ' ' + n(y0 + thick) + ' ' + n(x0) + ' ' + n(y0 + thick) + ' Z';
   }
+  /** The colour class of a sankey node or band: c0 to c4 by its row. */
+  function sankeyColour(node) { return 'c' + (node.row % 5); }
+  /** The size of a sankey drawing for `flows` in `el`: a little taller for a crowded column, label columns as wide as the names need; sets the scoped styles that follow from it. Returns { width, height, room, layout }, or null without flows. */
+  function sankeyFit(el, flows) {
+    const width = 1280;
+    const probe = flows.length ? sankeyLayout(flows, width, 440) : null;
+    if (!probe) return null;
+    const crowd = Math.max(...probe.columns.map(column => column.length));
+    const height = Math.max(440, Math.min(500, 440 + (crowd - 6) * 20));   // (many nodes in a column: a little taller)
+    const room = sankeyLabelRoom(el, probe);   // (the label columns: as wide as the longest names need, long names in lines)
+    const middle = probe.nodes.filter(node => node.depth > 0 && node.out.length);
+    const above = middle.length ? Math.max(...middle.map(node => (room.lines.get(node.name) || [node.name]).length * 26 + 14)) : 0;   // (a middle label stands in a pill over its node, beside the bands instead of on them)
+    const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right, above });
+    if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 18px; } .lab .v, .lab .amt { font-size: 18px; }');   // (a very crowded column: smaller labels, so they do not touch)
+    if (room.left !== 260 || room.right !== 260) chartScopedStyle(el, ':scope > .fx-sankey-heads { padding: 0 ' + (room.right - 26) + 'px 0 ' + room.left + 'px; }');   // (the column heads stay over their columns)
+    return { width, height, room, layout };
+  }
+  /** The nodes of a sankey drawing with their labels: each node's rectangle (data-hit: the sources that reach it), a middle node's words in a pill over it, and per source the amount that arrives. */
+  function sankeyNodeLayer(nodes, sources, share, estimated, room) {
+    const nodeLayer = chartSvg('g', { class: 'nodes' });
+    nodes.forEach(node => {
+      const hit = sources.map((source, index) => (source === node || share[index] && node.in.some(link => (share[index].get(link) || 0) > 0)) ? index + 1 : 0).filter(Boolean);
+      const rect = chartSvg('rect', { class: 'nd ' + sankeyColour(node), x: node.x, y: node.y, width: node.w, height: Math.max(3, node.h), rx: 4 });
+      rect.setAttribute('data-hit', hit.join(' '));
+      nodeLayer.appendChild(rect);
+      const isSource = node.depth === 0, isOutcome = !node.out.length;
+      const rows = room.lines.get(node.name) || [node.name];
+      // a middle node: its words sit in a pill just over the node, so no band runs under them; the other labels stand on the page
+      const inPill = !isSource && !isOutcome, pillHeight = rows.length * 26 + 6, pillY = node.y - pillHeight - 8;
+      const labelX = isSource ? node.x - 14 : inPill ? node.x + 8 : node.x + node.w + 14;
+      if (inPill) {
+        const pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
+        const pill = chartSvg('rect', { class: 'pill', x: node.x - 4, y: pillY, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
+        pill.setAttribute('data-w', pillWidth);
+        nodeLayer.appendChild(pill);
+      }
+      const label = chartSvg('text', {
+        class: 'lab' + (isSource || inPill ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
+        x: labelX, y: inPill ? pillY + pillHeight / 2 : node.y + node.h / 2,
+      });
+      if (rows.length === 1) label.setAttribute('dy', '.35em');
+      rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
+      label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
+      if (!isSource) sources.forEach((source, index) => {
+        const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
+        if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', Object.assign({ class: 'amt ' + sankeyColour(source) + (guess ? ' is-estimate' : '') }, isOutcome ? { x: labelX, dy: '1.25em' } : { dx: 10 }), sankeyAmountText(amount, isOutcome ? source.name : '', guess)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
+      });
+      nodeLayer.appendChild(label);
+    });
+    return nodeLayer;
+  }
   effects.push({
     name: 'sankey',
     selector: '.fx-sankey',
@@ -30377,20 +30303,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the bands, the nodes and their labels from data-flows, and one traced ribbon per source and band (hidden until its click). */
     build(el) {
       const flows = sankeyFlows(el.getAttribute('data-flows'));
-      const width = 1280;
-      const probe = flows.length ? sankeyLayout(flows, width, 440) : null;
-      if (!probe) return;
-      const crowd = Math.max(...probe.columns.map(column => column.length));
-      const height = Math.max(440, Math.min(500, 440 + (crowd - 6) * 20));   // (many nodes in a column: a little taller)
-      const room = sankeyLabelRoom(el, probe);   // (the label columns: as wide as the longest names need, long names in lines)
-      const middle = probe.nodes.filter(node => node.depth > 0 && node.out.length);
-      const above = middle.length ? Math.max(...middle.map(node => (room.lines.get(node.name) || [node.name]).length * 26 + 14)) : 0;   // (a middle label stands in a pill over its node, beside the bands instead of on them)
-      const layout = sankeyLayout(flows, width, height, { left: room.left, right: room.right, above });
-      if (height / crowd < 24) chartScopedStyle(el, '.lab { font-size: 18px; } .lab .v, .lab .amt { font-size: 18px; }');   // (a very crowded column: smaller labels, so they do not touch)
-      if (room.left !== 260 || room.right !== 260) chartScopedStyle(el, ':scope > .fx-sankey-heads { padding: 0 ' + (room.right - 26) + 'px 0 ' + room.left + 'px; }');   // (the column heads stay over their columns)
+      const fit = sankeyFit(el, flows);
+      if (!fit) return;
+      const { width, height, room, layout } = fit;
       const { nodes, links, columns, scale } = layout;
       const sources = columns[0];
-      const colourOf = node => 'c' + (node.row % 5);
       const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + (height + 6), width, height: height + 6, class: 'fx-sankey-plot' });
       svg.setAttribute('data-fx-runtime', '');
       svg.setAttribute('aria-hidden', 'true');
@@ -30400,48 +30317,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const { share, estimated } = sankeyShares(sources, links, sankeyPaths(el.getAttribute('data-flows')));
       links.forEach(link => {
         const x0 = link.a.x + link.a.w, x1 = link.b.x;
-        bandLayer.appendChild(chartSvg('path', { class: 'band ' + colourOf(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, Math.max(3, link.thick)) }));   // (a thin flow keeps a visible band)
+        bandLayer.appendChild(chartSvg('path', { class: 'band ' + sankeyColour(link.a.depth === 0 ? link.a : link.b), d: sankeyRibbon(x0, link.y0, x1, link.y1, Math.max(3, link.thick)) }));   // (a thin flow keeps a visible band)
         let offset = 0;
         sources.forEach((source, index) => {
           const amount = share[index].get(link) || 0;
           if (amount <= 0) return;
-          const trace = chartSvg('path', { class: 'trace ' + colourOf(source) + (estimated[index].has(link) ? ' is-estimate' : ''), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, Math.max(2, amount * scale)) });
+          const trace = chartSvg('path', { class: 'trace ' + sankeyColour(source) + (estimated[index].has(link) ? ' is-estimate' : ''), d: sankeyRibbon(x0, link.y0 + offset, x1, link.y1 + offset, Math.max(2, amount * scale)) });
           trace.setAttribute('data-s', index + 1);
           trace.setAttribute('style', '--hop:' + link.a.depth);
           traceLayer.appendChild(trace);
           offset += amount * scale;
         });
       });
-      const nodeLayer = chartSvg('g', { class: 'nodes' });
-      nodes.forEach(node => {
-        const hit = sources.map((source, index) => (source === node || share[index] && node.in.some(link => (share[index].get(link) || 0) > 0)) ? index + 1 : 0).filter(Boolean);
-        const rect = chartSvg('rect', { class: 'nd ' + colourOf(node), x: node.x, y: node.y, width: node.w, height: Math.max(3, node.h), rx: 4 });
-        rect.setAttribute('data-hit', hit.join(' '));
-        nodeLayer.appendChild(rect);
-        const isSource = node.depth === 0, isOutcome = !node.out.length;
-        const rows = room.lines.get(node.name) || [node.name];
-        // a middle node: its words sit in a pill just over the node, so no band runs under them; the other labels stand on the page
-        const inPill = !isSource && !isOutcome, pillHeight = rows.length * 26 + 6, pillY = node.y - pillHeight - 8;
-        const labelX = isSource ? node.x - 14 : inPill ? node.x + 8 : node.x + node.w + 14;
-        if (inPill) {
-          const pillWidth = Math.ceil((room.middleWidth.get(node.name) || 120) + 24);
-          const pill = chartSvg('rect', { class: 'pill', x: node.x - 4, y: pillY, width: pillWidth, height: pillHeight, rx: Math.min(16, pillHeight / 2) });
-          pill.setAttribute('data-w', pillWidth);
-          nodeLayer.appendChild(pill);
-        }
-        const label = chartSvg('text', {
-          class: 'lab' + (isSource || inPill ? '' : ' halo'), 'text-anchor': isSource ? 'end' : 'start',
-          x: labelX, y: inPill ? pillY + pillHeight / 2 : node.y + node.h / 2,
-        });
-        if (rows.length === 1) label.setAttribute('dy', '.35em');
-        rows.forEach((row, at) => label.appendChild(chartSvg('tspan', rows.length === 1 ? {} : { x: labelX, dy: at === 0 ? (0.35 - 0.6 * (rows.length - 1)) + 'em' : '1.2em' }, row)));   // (a long name in lines, centred on the node)
-        label.appendChild(chartSvg('tspan', { class: 'v', dx: 8 }, Math.round(node.total * 100) / 100 + ''));
-        if (!isSource) sources.forEach((source, index) => {
-          const amount = node.in.reduce((sum, link) => sum + (share[index].get(link) || 0), 0);
-          if (amount > 0.0001) { const guess = node.in.some(link => estimated[index].has(link)); const tail = chartSvg('tspan', Object.assign({ class: 'amt ' + colourOf(source) + (guess ? ' is-estimate' : '') }, isOutcome ? { x: labelX, dy: '1.25em' } : { dx: 10 }), sankeyAmountText(amount, isOutcome ? source.name : '', guess)); tail.setAttribute('data-s', index + 1); label.appendChild(tail); }
-        });
-        nodeLayer.appendChild(label);
-      });
+      const nodeLayer = sankeyNodeLayer(nodes, sources, share, estimated, room);
       svg.appendChild(bandLayer); svg.appendChild(traceLayer); svg.appendChild(nodeLayer);
       el.appendChild(svg);
       const said = document.createElement('ul');   // (the flows as words for screen readers; the drawing is hidden from them)
@@ -31536,6 +31424,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const [measure] = svgTextMeters(el, svg, [text]);
     return { width: words => measure(words) * 1.04 || String(words).length * 11.5 };
   }
+  /** The value range of a what-if chart: from `bottom` to `top` with 8% room on each side (a flat line gets 1 above and below first). */
+  function whatIfRange(bottom, top) {
+    let low = bottom, high = top;
+    if (high - low < 1e-9) { low -= 1; high += 1; }
+    const room = (high - low) * 0.08;
+    return { low: low - room, high: high + room };
+  }
+  /** The svg path of a what-if curve: `values` at the slider places 0 to `count` (at most about 60 points), placed by `x(index)` and `y(value)`; a place with no number lifts the pen. */
+  function whatIfCurvePath(values, count, x, y) {
+    const every = Math.max(1, Math.ceil(count / 60)), points = [];
+    for (let index = 0; index <= count; index += every) points.push(index);
+    if (points[points.length - 1] !== count) points.push(count);
+    let path = '', pen = false;
+    points.forEach(index => {
+      if (!Number.isFinite(values[index])) { pen = false; return; }
+      path += (pen ? ' L' : ' M') + x(index).toFixed(1) + ' ' + y(values[index]).toFixed(1);
+      pen = true;
+    });
+    return path.trim();
+  }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
   function whatIfChart(el, model, series, rows) {
@@ -31548,11 +31456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);
     if (!finite.length) return { figure, move() {} };
-    const topValue = Math.max(...finite), bottomValue = Math.min(...finite);
-    let low = bottomValue, high = topValue;
-    if (high - low < 1e-9) { low -= 1; high += 1; }
-    const room = (high - low) * 0.08;
-    low -= room; high += room;
+    const topValue = Math.max(...finite), bottomValue = Math.min(...finite), { low, high } = whatIfRange(bottomValue, topValue);
     const highText = rows.measure.look.format(topValue, rows.measure.decimals), lowText = rows.measure.look.format(bottomValue, rows.measure.decimals);
     const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
     const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
@@ -31563,16 +31467,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const label = (cls, px, py, anchor, words) => svg.appendChild(chartSvg('text', { class: 'wi-lab ' + cls, x: px, y: py, 'text-anchor': anchor }, words));
     line('wi-axis', left, BOTTOM, WIDTH, BOTTOM);
     if (low < 0 && high > 0) line('wi-axis', left, y(0), WIDTH, y(0));
-    const every = Math.max(1, Math.ceil(slider.count / 60)), points = [];
-    for (let index = 0; index <= slider.count; index += every) points.push(index);
-    if (points[points.length - 1] !== slider.count) points.push(slider.count);
-    let path = '', pen = false;
-    points.forEach(index => {   // (a place with no number lifts the pen)
-      if (!Number.isFinite(values[index])) { pen = false; return; }
-      path += (pen ? ' L' : ' M') + x(index).toFixed(1) + ' ' + y(values[index]).toFixed(1);
-      pen = true;
-    });
-    svg.appendChild(chartSvg('path', { class: 'wi-curve', d: path.trim() }));
+    svg.appendChild(chartSvg('path', { class: 'wi-curve', d: whatIfCurvePath(values, slider.count, x, y) }));
     label('', left - 10, TOP + 6, 'end', highText);
     label('', left - 10, BOTTOM - 4, 'end', lowText);
     label('', x(0), BOTTOM + 26, 'start', rows.input.look.format(slider.at(0), rows.input.decimals));
@@ -32688,6 +32583,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return cells.join(' | ');
     });
   }
+  /** The Rows lines of an interval chart as rows: { group (a "# Name" line), label, numbers (up to three texts), step (its click) }.
+      A group starts the next click and its rows share it; rows before the first group share the first click; without groups each row is a click. */
+  function intervalParse(lines) {
+    const parsed = lines.map(line => {
+      const group = /^#/.test(line.trim()), cells = fxParts(line.trim().replace(/^#\s*/, ''));
+      return { group, label: cells[0] || '', numbers: cells.slice(1, 4) };
+    });
+    const hasGroups = parsed.some(item => item.group);
+    let step = 0;
+    parsed.forEach(item => { if (item.group || !hasGroups) step++; else if (!step) step = 1; item.step = step; });
+    return parsed;
+  }
   effectSettings('interval', [
     { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', numbers: [1, 2, 3], heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
       problems: intervalProblems,
@@ -32695,13 +32602,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       write(el, lines) {
         const list = el.querySelector(':scope > ul');
         if (!list) return;
-        const parsed = lines.map(line => {
-          const group = /^#/.test(line.trim()), cells = fxParts(line.trim().replace(/^#\s*/, ''));
-          return { group, label: cells[0] || '', numbers: cells.slice(1, 4) };
-        });
-        const hasGroups = parsed.some(item => item.group);
-        let step = 0;
-        parsed.forEach(item => { if (item.group || !hasGroups) step++; else if (!step) step = 1; item.step = step; });   // (a group starts the next click; rows before the first group share the first)
+        const parsed = intervalParse(lines);
         const doc = list.ownerDocument, old = Array.from(list.querySelectorAll(':scope > li:not([data-fx-runtime])'));
         const gap = old[0] && old[0].previousSibling && old[0].previousSibling.nodeType === Node.TEXT_NODE && !old[0].previousSibling.nodeValue.trim() ? old[0].previousSibling.nodeValue : '\n            ';
         old.slice(parsed.length).forEach(item => { if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove(); item.remove(); });

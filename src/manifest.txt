@@ -55,8 +55,10 @@ shell/stage-start.html
 @slides
 shell/stage-end.html
 templates/layouts.html
+templates/layouts-1b.html
 templates/layouts-2.html
 templates/layouts-3.html
+templates/layouts-3b.html
 templates/layouts-4.html
 data/starters.html
 data/icon-library.html
@@ -88,6 +90,7 @@ js/07-chart-helpers.js
 js/07-components-charts.js
 js/07-qr-code.js
 js/07-components-charts-2.js
+js/07-components-charts-multi.js
 js/07-components-charts-3.js
 js/07-components-charts-4.js
 js/07-components-media.js
@@ -107,6 +110,7 @@ js/07-fx-sankey-decision.js
 js/07-fx-charts-3.js
 js/07-fx-live-screen.js
 js/07-fx-what-if.js
+js/07-fx-interval.js
 js/07-effect-settings.js
 js/07-effect-settings-2.js
 js/07-effect-settings-charts-3.js

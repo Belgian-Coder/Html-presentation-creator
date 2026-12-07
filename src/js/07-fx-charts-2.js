@@ -1,5 +1,5 @@
 //@ Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click).
-//@ uses: effects, clamp, parseWrittenNumber, percentText, setPlainText, revealStepOf, chartText, escapeHtml, countUpRange, countUpText, stopCountUp (from 07-effects-registry, 03-helpers, 05b-numbers, 05c-count-ups, 07-chart-helpers)
+//@ uses: effects, chartSvg, chartPart, clamp, parseWrittenNumber, percentText, setPlainText, revealStepOf, chartText, escapeHtml, countUpRange, countUpText, stopCountUp (from 07-effects-registry, 03-helpers, 05b-numbers, 05c-count-ups, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-gauge: a half-circle gauge; the needle swings, overshoots and settles while the colour zones fill ---- */
   effects.push({
@@ -27,12 +27,31 @@
       return el._fx;
     },
     /** One half-circle path (length 100, so a dash is a percentage of the dial). */
-    arc(className) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M 50 300 A 250 250 0 0 1 550 300');
-      path.setAttribute('pathLength', '100');
-      path.setAttribute('class', className);
-      return path;
+    arc(className) { return chartSvg('path', { d: 'M 50 300 A 250 250 0 0 1 550 300', pathLength: '100', class: className }); },
+    /** The dial's svg: the three zone tracks, their fills (kept in `fx.zones`), the end numbers 0 and 100, the needle (kept in `fx.needle`), its hub and pin. */
+    dialSvg(fx) {
+      const svg = chartSvg('svg', { viewBox: '0 0 600 340' });
+      const zones = [[0, 33, 1], [34, 66, 2], [67, 100, 3]];
+      fx.zones = [];
+      zones.forEach(([from, to, number]) => {
+        const track = this.arc('fx-gauge-zone fx-gauge-z' + number);
+        track.setAttribute('stroke-dasharray', (to - from) + ' 200');
+        track.setAttribute('stroke-dashoffset', String(-from));
+        svg.appendChild(track);
+      });
+      zones.forEach(([from, to, number]) => {
+        const fill = this.arc('fx-gauge-fill fx-gauge-z' + number);
+        fill.setAttribute('stroke-dashoffset', String(-from));
+        svg.appendChild(fill);
+        fx.zones.push({ node: fill, from, to });
+      });
+      [[50, '0'], [550, '100']].forEach(([x, text]) => svg.appendChild(chartSvg('text', { class: 'fx-gauge-tick', x: String(x), y: '334' }, text)));
+      fx.needle = chartSvg('g', { class: 'fx-gauge-needle' });
+      fx.needle.appendChild(chartSvg('path', { d: 'M 294 300 L 300 95 L 306 300 Z' }));
+      svg.appendChild(fx.needle);
+      svg.appendChild(chartSvg('circle', { class: 'fx-gauge-hub', cx: '300', cy: '300', r: '20' }));
+      svg.appendChild(chartSvg('circle', { class: 'fx-gauge-pin', cx: '300', cy: '300', r: '7' }));
+      return svg;
     },
     /** Builds the dial (three zones, needle, end numbers) and the counting copy of the value (the finished picture). */
     build(el) {
@@ -40,51 +59,9 @@
       this.stop(el);
       el.querySelectorAll(':scope > .fx-gauge-dial, :scope > .fx-gauge-readout').forEach(part => part.remove());
       fx.value = this.adjust.read(el);
-      const svgNamespace = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(svgNamespace, 'svg');
-      svg.setAttribute('viewBox', '0 0 600 340');
-      fx.zones = [];
-      [[0, 33, 1], [34, 66, 2], [67, 100, 3]].forEach(([from, to, number]) => {
-        const track = this.arc('fx-gauge-zone fx-gauge-z' + number);
-        track.setAttribute('stroke-dasharray', (to - from) + ' 200');
-        track.setAttribute('stroke-dashoffset', String(-from));
-        svg.appendChild(track);
-      });
-      [[0, 33, 1], [34, 66, 2], [67, 100, 3]].forEach(([from, to, number]) => {
-        const fill = this.arc('fx-gauge-fill fx-gauge-z' + number);
-        fill.setAttribute('stroke-dashoffset', String(-from));
-        svg.appendChild(fill);
-        fx.zones.push({ node: fill, from, to });
-      });
-      [[50, '0'], [550, '100']].forEach(([x, text]) => {
-        const tick = document.createElementNS(svgNamespace, 'text');
-        tick.setAttribute('class', 'fx-gauge-tick');
-        tick.setAttribute('x', String(x));
-        tick.setAttribute('y', '334');
-        tick.textContent = text;
-        svg.appendChild(tick);
-      });
-      const needle = document.createElementNS(svgNamespace, 'g');
-      needle.setAttribute('class', 'fx-gauge-needle');
-      const blade = document.createElementNS(svgNamespace, 'path');
-      blade.setAttribute('d', 'M 294 300 L 300 95 L 306 300 Z');
-      needle.appendChild(blade);
-      svg.appendChild(needle);
-      const hub = document.createElementNS(svgNamespace, 'circle');
-      hub.setAttribute('class', 'fx-gauge-hub');
-      hub.setAttribute('cx', '300'); hub.setAttribute('cy', '300'); hub.setAttribute('r', '20');
-      svg.appendChild(hub);
-      const pin = document.createElementNS(svgNamespace, 'circle');
-      pin.setAttribute('class', 'fx-gauge-pin');
-      pin.setAttribute('cx', '300'); pin.setAttribute('cy', '300'); pin.setAttribute('r', '7');
-      svg.appendChild(pin);
-      const dial = document.createElement('div');
-      dial.className = 'fx-gauge-dial';
-      dial.setAttribute('data-fx-runtime', '');
-      dial.setAttribute('aria-hidden', 'true');
-      dial.appendChild(svg);
+      const dial = chartPart('div', 'fx-gauge-dial');
+      dial.appendChild(this.dialSvg(fx));
       el.appendChild(dial);
-      fx.needle = needle;
       fx.valueNode = null;
       const written = el.querySelector('.fx-gauge-value');
       if (written) {
@@ -223,6 +200,42 @@
     return end.text + ' (' + (change < 0 ? '\u2212' : '+') + percentText(Math.abs(change)) + ')';
   }
 
+  /** Places the points of a line-draw chart (in order, each with a `value`) on a plot `width` wide from `top` to `base`: sets each point's x, y and `at`, its share of the line's length
+      (the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true)). The scale starts at 0 (or the lowest value below it) and leaves 8% room above the highest. */
+  function lineDrawPlace(points, width, top, base) {
+    const low = Math.min(0, ...points.map(point => point.value));
+    let high = Math.max(...points.map(point => point.value)) * 1.08;
+    if (high <= low) high = low + 1;
+    const lengths = [0];
+    points.forEach((point, index) => {
+      point.x = (index + 0.5) * width / points.length;
+      point.y = base - (point.value - low) / (high - low) * (base - top);
+      if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
+    });
+    const total = lengths[lengths.length - 1] || 1;
+    points.forEach((point, index) => { point.at = lengths[index] / total; });
+  }
+  /** The svg markup of a line-draw chart: the fill gradient `gradient`, three grid lines and the base, the area under the line `line` (a path), the empty focus paths and a circle per point. */
+  function lineDrawSvg(points, line, width, height, top, base, gradient) {
+    const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
+    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none"><defs><linearGradient id="' + gradient + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop class="stop-a" offset="0"/><stop class="stop-b" offset="1"/></linearGradient></defs>';
+    for (let row = 1; row <= 3; row++) {
+      const y = base - row * (base - top) / 3;
+      svg += '<line class="grid" x1="0" x2="' + width + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    }
+    svg += '<line class="base" x1="0" x2="' + width + '" y1="' + base + '" y2="' + base + '"/>';
+    svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
+    svg += '<path class="area-focus" d="" fill="url(#' + gradient + ')"/>';
+    svg += '<path class="line" d="' + line + '" pathLength="1"/>';
+    svg += '<path class="line-focus" d=""/>';
+    points.forEach(point => {
+      svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
   let lineDrawCount = 0;   // makes the gradient name of each chart unique
   effects.push({
     name: 'line-draw',
@@ -249,39 +262,10 @@
         return { value: parseWrittenNumber(text).value, text: text.trim(), label: chartText(item.querySelector('span')), callout: item.getAttribute('data-callout') || '', tip: chartText(item.querySelector('span')) + ': ' + text.trim() };
       });
       if (points.length < 2) return;
-      const low = Math.min(0, ...points.map(point => point.value));
-      let high = Math.max(...points.map(point => point.value)) * 1.08;
-      if (high <= low) high = low + 1;
-      const lengths = [0];
-      points.forEach((point, index) => {
-        point.x = (index + 0.5) * width / points.length;
-        point.y = base - (point.value - low) / (high - low) * (base - top);
-        if (index > 0) lengths.push(lengths[index - 1] + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y));
-      });
-      const total = lengths[lengths.length - 1] || 1;
-      points.forEach((point, index) => { point.at = lengths[index] / total; });   // (its share of the line's length; the time the line, on the curve of css --ease-in-out, reaches it is cubicBezier(..., true))
+      lineDrawPlace(points, width, top, base);
       const line = 'M' + points.map(point => point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' L');
-      const area = line + ' L' + points[points.length - 1].x.toFixed(1) + ' ' + base + ' L' + points[0].x.toFixed(1) + ' ' + base + ' Z';
-      const gradient = 'fx-line-draw-fill-' + (lineDrawCount++);
-      let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none"><defs><linearGradient id="' + gradient + '" x1="0" y1="0" x2="0" y2="1">'
-        + '<stop class="stop-a" offset="0"/><stop class="stop-b" offset="1"/></linearGradient></defs>';
-      for (let row = 1; row <= 3; row++) {
-        const y = base - row * (base - top) / 3;
-        svg += '<line class="grid" x1="0" x2="' + width + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
-      }
-      svg += '<line class="base" x1="0" x2="' + width + '" y1="' + base + '" y2="' + base + '"/>';
-      svg += '<path class="area" d="' + area + '" fill="url(#' + gradient + ')"/>';
-      svg += '<path class="area-focus" d="" fill="url(#' + gradient + ')"/>';
-      svg += '<path class="line" d="' + line + '" pathLength="1"/>';
-      svg += '<path class="line-focus" d=""/>';
-      points.forEach((point, index) => {
-        svg += '<circle class="pt' + (point.callout ? ' is-marked' : '') + '" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="' + (point.callout ? 9 : 6) + '" data-tip="' + escapeHtml(point.tip) + '" style="--at:' + cubicBezier(.5, 0, .2, 1, point.at, true).toFixed(3) + '"/>';
-      });
-      svg += '</svg>';
-      const plot = document.createElement('div');
-      plot.className = 'fx-line-draw-plot';
-      plot.setAttribute('data-fx-runtime', '');
-      plot.setAttribute('aria-hidden', 'true');
+      const svg = lineDrawSvg(points, line, width, height, top, base, 'fx-line-draw-fill-' + (lineDrawCount++));
+      const plot = chartPart('div', 'fx-line-draw-plot');
       plot.innerHTML = svg;
       const dot = document.createElement('div');
       dot.className = 'dot';

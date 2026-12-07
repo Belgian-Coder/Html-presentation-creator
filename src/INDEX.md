@@ -42,7 +42,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-live-screen.css, 53 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 156 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 178 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 210 lines: Sections 6-7: shared animations, per-slide styles
+- css/slides.css, 191 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 118 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 196 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 153 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
@@ -81,9 +81,11 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
 - slides/ (26 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
 - shell/stage-end.html, 6 lines: End of the slides: the "new slides go above" marker and the closing of #stage
-- templates/layouts.html [editor], 507 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords). Opens the EDITOR-ONLY block
+- templates/layouts.html [editor], 206 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords), part 1: the basics (title, bullets, cards, numbers, quote, quiz, steps, agenda, click effects). Opens the EDITOR-ONLY block
+- templates/layouts-1b.html [editor], 304 lines: Hidden slide layouts for + Slide, part 1b (charts and tables, morph, video, QR code, break timer, backup, odometer, donut, big number, roadmap, thank you)
 - templates/layouts-2.html [editor], 444 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
-- templates/layouts-3.html [editor], 469 lines: Hidden slide layouts for + Slide, part 3 (from the word and compare layouts)
+- templates/layouts-3.html [editor], 322 lines: Hidden slide layouts for + Slide, part 3 (word effects, compare layouts, phone and browser mockups)
+- templates/layouts-3b.html [editor], 150 lines: Hidden slide layouts for + Slide, part 3b (chart effects: waterfall, radar, slope, dumbbell, bubble, small multiples)
 - templates/layouts-4.html [editor], 472 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
 - data/starters.html [editor], 1149 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
@@ -114,28 +116,30 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-chart-helpers.js, 224 lines: Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures
 - js/07-components-charts.js, 347 lines: Section 7: the chart component (bars, lines, ring, gridlines, labels) and the hover tooltip
 - js/07-qr-code.js, 241 lines: Section 7: the QR code encoder (byte mode, level M, versions 1 to 10), short links and the .qr-code drawing
-- js/07-components-charts-2.js, 396 lines: Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click
+- js/07-components-charts-2.js, 182 lines: Section 7: charts with several series, the shared parts (stacked bars are in charts-4, the drawings in charts-multi): units and amounts, legend, target line, delta label, series colours, one series per click
+- js/07-components-charts-multi.js, 217 lines: Section 7: drawing charts with several series: grouped columns and lines (multiColumnScale, multiColumnSeries, multiColumnTarget), horizontal bars (drawMultiHBars) and drawMultiChart, which draws and shows the series of the click
 - js/07-components-charts-3.js, 282 lines: Section 7: story charts (one state per click: bars and lines that morph, rows that change places) and click-in callouts (data-note on a cell)
 - js/07-components-charts-4.js, 210 lines: Section 7: stacked bars (upright, in rows, or as shares of 100%): a colour for each section, names for thin sections outside the bar, totals, gaps, one section per click
-- js/07-components-media.js, 499 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
+- js/07-components-media.js, 496 lines: Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 344 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
 - js/07-effects-registry.js, 295 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
-- js/07-fx-charts.js, 658 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
-- js/07-fx-charts-2.js, 474 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
-- js/07-fx-diagrams.js, 592 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
-- js/07-fx-text.js, 530 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
-- js/07-fx-compare-media.js, 416 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
-- js/07-fx-audience.js, 362 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
-- js/07-fx-audience-poll.js, 431 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
-- js/07-fx-special.js, 593 lines: Effects: particles, parallax, cube, zoom detail, fireworks
+- js/07-fx-charts.js, 636 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
+- js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
+- js/07-fx-diagrams.js, 568 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
+- js/07-fx-text.js, 524 lines: Effects: kinetic, decode, split flap, word cloud, terminal (text effects)
+- js/07-fx-compare-media.js, 408 lines: Effects: before/after, balance, versus, plans, ranking, device, browser, chat, notifications, code diff, photo pile
+- js/07-fx-audience.js, 357 lines: Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js)
+- js/07-fx-audience-poll.js, 415 lines: Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js)
+- js/07-fx-special.js, 587 lines: Effects: particles, parallax, cube, zoom detail, fireworks
 - js/07-fx-analysis.js, 275 lines: Effects: waterfall and small multiples
-- js/07-fx-sankey-decision.js, 427 lines: Effects: sankey and decision tree
+- js/07-fx-sankey-decision.js, 440 lines: Effects: sankey and decision tree
 - js/07-fx-charts-3.js, 311 lines: Effects: radar, slope chart, dumbbell, bubble chart (comparison charts drawn from a written list)
 - js/07-fx-live-screen.js, 453 lines: Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers
-- js/07-fx-what-if.js, 591 lines: Effects: what-if (slider and formula) and interval chart. Ends the EFFECTS block
+- js/07-fx-what-if.js, 462 lines: Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart)
+- js/07-fx-interval.js, 139 lines: Effects: interval chart (dots with interval bars on one scale and a reference line). Ends the EFFECTS block
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
-- js/07-effect-settings-2.js [editor], 415 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
+- js/07-effect-settings-2.js [editor], 421 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
 - js/07-cover-title.js, 181 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
 - js/08-navigation.js, 320 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene

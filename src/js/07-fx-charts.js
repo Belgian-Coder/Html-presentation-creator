@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block.
-//@ uses: effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText, numberGroupFrom (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
+//@ uses: chartSvg, chartPart, effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText, numberGroupFrom (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */
@@ -57,10 +57,7 @@
       fx.columns = [];
       const valueText = el.querySelector('.fx-odometer-value');
       if (!valueText) return;
-      const roll = document.createElement('div');
-      roll.className = 'fx-od-roll';
-      roll.setAttribute('data-fx-runtime', '');
-      roll.setAttribute('aria-hidden', 'true');
+      const roll = chartPart('div', 'fx-od-roll');
       const prefix = this.affix(el, '.fx-odometer-prefix');
       if (prefix) roll.appendChild(prefix);
       Array.from(this.shown(valueText.textContent)).forEach(character => {
@@ -177,15 +174,7 @@
       return formatWrittenNumber(value, { decimals: fx.decimals, mark: like.mark, group: digits >= (fx.groupFrom || 5) ? group || (like.mark === ',' ? '.' : ',') : '' });
     },
     /** One circle of the ring (a full circle of length 100, so a dash is a percentage). */
-    circle(className) {
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('cx', '200');
-      circle.setAttribute('cy', '200');
-      circle.setAttribute('r', '150');
-      circle.setAttribute('pathLength', '100');
-      circle.setAttribute('class', className);
-      return circle;
-    },
+    circle(className) { return chartSvg('circle', { cx: '200', cy: '200', r: '150', pathLength: '100', class: className }); },
     /** Builds the ring with one segment per item and the total in the middle (the finished picture). */
     build(el) {
       const fx = this.state(el);
@@ -198,10 +187,8 @@
       chartGroupFor(items.map(entry => ({ value: entry.value, text: '' })).concat([{ value: fx.total, text: '' }]));
       fx.groupFrom = chartGroupFrom;
       fx.segments = [];
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 400 400');
-      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      group.setAttribute('transform', 'rotate(-90 200 200)');   // the first segment starts at twelve o'clock
+      const svg = chartSvg('svg', { viewBox: '0 0 400 400' });
+      const group = chartSvg('g', { transform: 'rotate(-90 200 200)' });   // the first segment starts at twelve o'clock
       group.appendChild(this.circle('fx-donut-track'));
       let start = 0;
       items.forEach((entry, index) => {
@@ -228,10 +215,7 @@
       const width = Array.from(total.textContent).reduce((sum, char) => sum + (/[0-9A-Za-z%€$£]/.test(char) ? 1 : 0.45), 0);
       if (width > 4.5) total.style.setProperty('--fx-total-size', Math.max(2.4, 5.4 * 4.5 / width).toFixed(2) + 'rem');   // (a long total shrinks to fit the hole, never below 2.4rem)
       fx.totalNode = total;
-      const ring = document.createElement('div');
-      ring.className = 'fx-donut-ring';
-      ring.setAttribute('data-fx-runtime', '');
-      ring.setAttribute('aria-hidden', 'true');
+      const ring = chartPart('div', 'fx-donut-ring');
       ring.appendChild(svg);
       ring.appendChild(total);
       el.appendChild(ring);
@@ -382,10 +366,7 @@
       const everyValue = data.items.reduce((all, item) => all.concat(item.values), []);
       fx.max = Math.max(1e-9, ...everyValue);   // one scale for all periods, so bars really grow
       fx.period = Math.max(data.periods.length - 1, 0);
-      const chart = document.createElement('div');
-      chart.className = 'fx-br-chart';
-      chart.setAttribute('data-fx-runtime', '');
-      chart.setAttribute('aria-hidden', 'true');
+      const chart = chartPart('div', 'fx-br-chart');
       chart.style.setProperty('--rows', String(Math.max(data.items.length, 1)));
       fx.rows = data.items.map((item, index) => {
         const row = document.createElement('div');
@@ -568,10 +549,7 @@
       el.querySelectorAll(':scope > .fx-waffle-grid, :scope > .fx-waffle-count').forEach(part => part.remove());
       fx.value = this.valueOf(el);
       fx.gap = Math.min(24, 2000 / Math.max(fx.value, 1));   // ms between two squares (a full grid still takes about 2 s)
-      const grid = document.createElement('div');
-      grid.className = 'fx-waffle-grid';
-      grid.setAttribute('data-fx-runtime', '');
-      grid.setAttribute('aria-hidden', 'true');
+      const grid = chartPart('div', 'fx-waffle-grid');
       for (let row = 0; row < 10; row++) {
         for (let column = 0; column < 10; column++) {
           const order = (9 - row) * 10 + column;   // fills from the bottom row up, left to right

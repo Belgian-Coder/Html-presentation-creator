@@ -25,7 +25,7 @@
   function chartNotesOf(rows) {
     return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
   }
-  /** The takeaways of a story highlight (round 183): a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
+  /** The takeaways of a story highlight: a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
   function chartTakeawaysOf(figure, rows) {
     const series = chartSeriesOf(figure, rows);
     if (series.length < 2) return [];

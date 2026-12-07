@@ -51,7 +51,7 @@
       }
     });
   }
-  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  /** The number of a waterfall bar counts up in step with its bar's growth: a run-time copy stands in for the written one, which stays as typed. */
   function waterfallCount(item, bar) {
     const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
     const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');
@@ -183,8 +183,8 @@
     name: 'multiples',
     selector: '.fx-multiples',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
-    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     canvasFlags: ['fx-mul-many', 'fx-mul-two', 'fx-mul-four'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
+    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     build(el) {
       const panels = multiplesPanels(el);
       const periods = el.querySelectorAll(':scope > ol > li').length;

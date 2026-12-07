@@ -48,11 +48,11 @@
 @keyframes draw-stroke { to { stroke-dashoffset: 0; } }   /* lines with stroke-dasharray: 1 and pathLength="1" */
 
 /* ===========================================================================
-   7. PER-SLIDE STYLES (in slide order)
+   7. PER-SLIDE STYLES (the layouts and slides with their own look)
    =========================================================================== */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 02-big-letters · a title in big letters and a tagline
+   A title in big letters and a tagline
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
@@ -70,21 +70,18 @@
   60% { opacity: .2; filter: blur(1.5px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 06-three-options · three options, one gets chosen
+   Three options, one gets chosen
    The cards pop in, their drawings draw themselves, and 2 s after the last
    card lands the "Chosen" stamp hits the chosen one (the others dim).
    --------------------------------------------------------------------------- */
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
 .scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
-@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
-@keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
-@keyframes choose-stroke { to { stroke: var(--color-accent); } }
-@keyframes dim-card { to { opacity: .75; } }
+@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (it settles onto the card) */
 /* end state (entered with Back): everything at once, the row rises in as a whole */
 .scene.is-finished .chosen-stamp { animation-delay: 0s !important; animation-duration: 1ms !important; }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 07-road · the road: planned date and actual date
+   The road: planned date and actual date
    Click 1: the car drives to the goal (the line is drawn behind it). Click 2: the plan is struck
    through, the actual date, the old deadline's fading marker, the saved months and the result come.
    (Positions use `translate`, so the click effects' own `transform` leaves them alone.)
@@ -97,7 +94,7 @@
 .milestone i { width: 2px; height: 40px; background: var(--color-text-muted); }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
+   Six stat cards that count up (see animateCountUps)
    --------------------------------------------------------------------------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
 .stat { container-type: inline-size; position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
@@ -107,16 +104,7 @@
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 15-swimlanes · swimlanes: who does what
-   Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
-   the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
-   are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
-   --------------------------------------------------------------------------- */
-/* a lane class sets the lane's row and colour */
-.lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 18-quality · checks and a dashboard card
+   Checks and a dashboard card
    Six checks light up one by one; the dashboard card (.sonar) fills its ring
    and gets its "passed" stamp.
    --------------------------------------------------------------------------- */
@@ -131,16 +119,9 @@
 .scene.is-visible .gate-badge { animation: gate-stamp .5s var(--ease-pop) both 2s, gate-ring 1s ease-out 2.45s; }
 @keyframes gate-stamp { from { opacity: 0; transform: scale(1.9) rotate(-6deg); } to { opacity: 1; transform: none; } }
 @keyframes gate-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-teal) 70%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
-@keyframes coverage-fill { to { stroke-dashoffset: 7.8; } }   /* 100 - 92.2 % coverage */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 30-principles · a statement and a list that wipes in
-   The lines wipe in from the left.
-   --------------------------------------------------------------------------- */
-@keyframes wipe-in { from { clip-path: inset(-10% 100% -10% 0); opacity: .3; } to { clip-path: inset(-10% -2% -10% 0); opacity: 1; } }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 10-four-cards · four cards in a frame
+   Four cards in a frame
    A thin teal frame, closed all round, wipes in from the left around the four cards. It stands 18 px outside them; the
    row keeps that room above and below (margin), so the frame never comes close to the heading.
    --------------------------------------------------------------------------- */
@@ -151,7 +132,7 @@
 @keyframes frame-wipe { from { opacity: 0; clip-path: inset(0 100% 0 0); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 09-three-points · points that zoom in
+   Points that zoom in
    The lines zoom in from the right with a short speed trail.
    --------------------------------------------------------------------------- */
 .big-list.zoom-in li { position: relative; }
@@ -164,7 +145,7 @@
 @keyframes speed-trail { 0% { opacity: .9; transform: translateX(120px) scaleX(1); } 70% { opacity: .5; } 100% { opacity: 0; transform: translateX(0) scaleX(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 08-product-tour · a product tour: screenshots and feature cards
+   A product tour: screenshots and feature cards
    A browser window with four screenshots and four feature cards. Each click brings the next
    screenshot over the last one and the next card (the others dim).
    --------------------------------------------------------------------------- */
@@ -182,7 +163,7 @@
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 35-next · next steps and a car that leaves
+   Next steps and a car that leaves
    A small car drives off the slide, leaving an amber line behind it.
    --------------------------------------------------------------------------- */
 .exit-road { position: relative; height: 47px; margin-top: 10px; overflow: hidden; }
@@ -193,7 +174,7 @@
 @keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 38-thanks · thank you, contact and a QR code
+   Thank you, contact and a QR code
    --------------------------------------------------------------------------- */
 .closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); }
 .closing h1.drop-in-words span { display: inline-block; }

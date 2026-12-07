@@ -127,7 +127,7 @@
   html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
 }
 
-/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (round 183: no endless spin) ---- */
+/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (no endless spin) ---- */
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }

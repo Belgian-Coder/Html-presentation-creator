@@ -30,7 +30,7 @@
     const count = Math.max(1, ...rows.map(row => row.values.length));
     return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
   }
-  /** A series' story highlight (round 183): { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
+  /** A series' story highlight: { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
   function chartFocusOf(cell) {
     const step = cell ? parseInt(cell.getAttribute('data-focus-step'), 10) : NaN;
     return { focus: Number.isFinite(step) && step >= 0 ? step : null, takeaway: Number.isFinite(step) ? (cell.getAttribute('data-takeaway') || '').trim() : '' };

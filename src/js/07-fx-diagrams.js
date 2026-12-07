@@ -1,5 +1,5 @@
 //@ Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation.
-//@ uses: effects, fxRuntimeVars, longestWordLength, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05b-numbers, 03-helpers, 05-sync, 07-chart-helpers)
+//@ uses: chartPart, effects, fxRuntimeVars, longestWordLength, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05b-numbers, 03-helpers, 05-sync, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({
@@ -18,10 +18,7 @@
         (stages.length > 5 ? ' :scope { --fx-funnel-row: ' + Math.floor(540 / (stages.length * 1.46 - 0.46)) + 'px; --fx-funnel-gap: ' + Math.floor(540 / (stages.length * 1.46 - 0.46) * 0.46) + 'px; }' : '') + ' }';   // (six stages or more: lower rows, so the funnel stays on the slide)
       el.appendChild(style);
       for (let index = 1; index < stages.length; index++) {
-        const badge = document.createElement('div');
-        badge.className = 'badge';
-        badge.setAttribute('data-fx-runtime', '');
-        badge.setAttribute('aria-hidden', 'true');
+        const badge = chartPart('div', 'badge');
         badge.style.setProperty('--i', index - 1);
         badge.textContent = numbers[index - 1] > 0 ? percentText(Math.round(numbers[index] / numbers[index - 1] * 100)) : '–';
         el.appendChild(badge);
@@ -57,10 +54,7 @@
     build(el) {
       const digits = (el.getAttribute('data-levels') || '').replace(/[^0-4]/g, '');
       const weeks = Math.max(1, Math.ceil(digits.length / 7));
-      const grid = document.createElement('div');
-      grid.className = 'grid';
-      grid.setAttribute('data-fx-runtime', '');
-      grid.setAttribute('aria-hidden', 'true');
+      const grid = chartPart('div', 'grid');
       grid.style.setProperty('--weeks', weeks);
       for (let index = 0; index < weeks * 7; index++) {
         const cell = document.createElement('div');
@@ -156,10 +150,7 @@
       const centerX = width / 2, centerY = height / 2;
       const centerText = (el.querySelector('.mm-center') || {}).textContent || '';
       const items = Array.from(el.querySelectorAll('.mm-topics > li'));
-      const stage = document.createElement('div');
-      stage.className = 'mm-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'mm-stage');
       const svgNs = 'http://www.w3.org/2000/svg';
       const lines = document.createElementNS(svgNs, 'svg');
       lines.setAttribute('class', 'mm-lines');
@@ -237,10 +228,7 @@
     build(el) {
       const centerX = 640, centerY = 270, radius = 200;
       const items = Array.from(el.querySelectorAll('.cy-steps > li'));
-      const stage = document.createElement('div');
-      stage.className = 'cy-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'cy-stage');
       stage.innerHTML = '<div class="cy-ring"></div><div class="cy-progress"></div><div class="cy-comet"><div class="cy-tail"></div><div class="cy-head"></div></div>';
       // a small arrowhead halfway between two steps, pointing clockwise
       items.forEach((item, index) => {
@@ -397,10 +385,7 @@
     build(element) {
       if (element._fx) element._fx.timers.forEach(clearTimeout);
       element._fx = { timers: [], plan: [] };
-      const ghosts = document.createElement('div');
-      ghosts.className = 'fx-ghosts';
-      ghosts.setAttribute('data-fx-runtime', '');
-      ghosts.setAttribute('aria-hidden', 'true');
+      const ghosts = chartPart('div', 'fx-ghosts');
       let click = 0;
       element.querySelectorAll('.fx-cards > .fx-card').forEach(card => {
         const path = (card.getAttribute('data-path') || '').toLowerCase().split(/\s+/).filter(word => word in this.lanes).map(word => this.lanes[word]);
@@ -417,10 +402,7 @@
       });
       element.appendChild(ghosts);
       for (let number = 1; number <= click; number++) {
-        const marker = document.createElement('i');
-        marker.className = 'fx-step';
-        marker.setAttribute('data-fx-runtime', '');
-        marker.setAttribute('aria-hidden', 'true');
+        const marker = chartPart('i', 'fx-step');
         marker.setAttribute('data-reveal-step', number);
         element.appendChild(marker);
       }
@@ -490,17 +472,11 @@
       const count = element.querySelectorAll('.fx-items > li').length;
       fxRuntimeVars(element, { '--orbit-word': longestWordLength(element.querySelectorAll('.fx-items > li > b')), '--orbit-core-word': longestWordLength(element.querySelectorAll('.fx-core')) });   // (the CSS makes the names smaller for a long word, so none breaks)
       for (let number = 1; number <= count; number++) {
-        const marker = document.createElement('i');
-        marker.className = 'fx-step';
-        marker.setAttribute('data-fx-runtime', '');
-        marker.setAttribute('aria-hidden', 'true');
+        const marker = chartPart('i', 'fx-step');
         marker.setAttribute('data-reveal-step', number);
         element.appendChild(marker);
       }
-      const caption = document.createElement('div');
-      caption.className = 'fx-caption';
-      caption.setAttribute('data-fx-runtime', '');
-      caption.setAttribute('aria-hidden', 'true');
+      const caption = chartPart('div', 'fx-caption');
       caption.appendChild(document.createElement('b'));
       caption.appendChild(document.createElement('span'));
       element.appendChild(caption);

@@ -354,6 +354,18 @@
       return cells.join(' | ');
     });
   }
+  /** The Rows lines of an interval chart as rows: { group (a "# Name" line), label, numbers (up to three texts), step (its click) }.
+      A group starts the next click and its rows share it; rows before the first group share the first click; without groups each row is a click. */
+  function intervalParse(lines) {
+    const parsed = lines.map(line => {
+      const group = /^#/.test(line.trim()), cells = fxParts(line.trim().replace(/^#\s*/, ''));
+      return { group, label: cells[0] || '', numbers: cells.slice(1, 4) };
+    });
+    const hasGroups = parsed.some(item => item.group);
+    let step = 0;
+    parsed.forEach(item => { if (item.group || !hasGroups) step++; else if (!step) step = 1; item.step = step; });
+    return parsed;
+  }
   effectSettings('interval', [
     { key: 'rows', label: 'fx.set.intervalRows', note: 'fx.set.intervalRowsNote', type: 'list', min: 2, max: 24, grid: { mode: 'pipes', numbers: [1, 2, 3], heads: ['grid.name', 'grid.estimate', 'grid.low', 'grid.high'] },
       problems: intervalProblems,
@@ -361,13 +373,7 @@
       write(el, lines) {
         const list = el.querySelector(':scope > ul');
         if (!list) return;
-        const parsed = lines.map(line => {
-          const group = /^#/.test(line.trim()), cells = fxParts(line.trim().replace(/^#\s*/, ''));
-          return { group, label: cells[0] || '', numbers: cells.slice(1, 4) };
-        });
-        const hasGroups = parsed.some(item => item.group);
-        let step = 0;
-        parsed.forEach(item => { if (item.group || !hasGroups) step++; else if (!step) step = 1; item.step = step; });   // (a group starts the next click; rows before the first group share the first)
+        const parsed = intervalParse(lines);
         const doc = list.ownerDocument, old = Array.from(list.querySelectorAll(':scope > li:not([data-fx-runtime])'));
         const gap = old[0] && old[0].previousSibling && old[0].previousSibling.nodeType === Node.TEXT_NODE && !old[0].previousSibling.nodeValue.trim() ? old[0].previousSibling.nodeValue : '\n            ';
         old.slice(parsed.length).forEach(item => { if (item.previousSibling && item.previousSibling.nodeType === Node.TEXT_NODE && !item.previousSibling.nodeValue.trim()) item.previousSibling.remove(); item.remove(); });

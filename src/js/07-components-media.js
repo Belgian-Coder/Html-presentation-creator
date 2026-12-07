@@ -1,5 +1,5 @@
 //@ Section 7: break timer, video and sound (sync, narration mix, captions); agenda and morph are in 07-components-agenda-morph.js.
-//@ uses: CONFIG, byId, assetUrl, stage, scenes, runSafely, slideTimeout, currentScene, formatDuration, formatClockTime, storage, showToast, ui, motion, sync, peerWindow, sendToPeer, presenter, logPresenterEvent, wcagContrast, playsByItself (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-timer, 10-presenter-bridges, 13-themes, 16-booth-captions)
+//@ uses: chartPart, CONFIG, byId, assetUrl, stage, scenes, runSafely, slideTimeout, currentScene, formatDuration, formatClockTime, storage, showToast, ui, motion, sync, peerWindow, sendToPeer, presenter, logPresenterEvent, wcagContrast, playsByItself (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 10-timer, 10-presenter-bridges, 13-themes, 16-booth-captions, 07-chart-helpers)
 //@ where: shared
   /* ---- Break timer: "Back at 14:30" and a countdown ----
      <div class="break-timer"> with <time class="break-time" data-minutes="10">; the minutes can be
@@ -186,10 +186,7 @@
         scene.querySelectorAll(':scope > .scene-bg-video').forEach(old => old.remove());
         const name = scene.getAttribute('data-background-video');
         if (!name) return;
-        const layer = document.createElement('div');
-        layer.className = 'scene-bg-video';
-        layer.setAttribute('data-fx-runtime', '');
-        layer.setAttribute('aria-hidden', 'true');
+        const layer = chartPart('div', 'scene-bg-video');
         const video = document.createElement('video');
         video.className = 'slide-bg-video';
         video.defaultMuted = true;
