@@ -2,14 +2,50 @@
 //@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- The settings panel ---- */
-  /** The groups of cards of the panel, in the order of the tasks: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left.
-      Rare cards of a group sit in its closed More fold (details.settings-more in the markup). */
-  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['devices', 'check', 'settings.navDevices'], ['present', 'present', 'settings.navPresent'],
-    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess']];
+  /** The pages of the panel, in the order of the tasks: the id (data-page of a .settings-page), its icon (UI_ICONS) and the text of its button in the list on the left (a tab strip on a phone).
+      Rare cards of a page sit in its closed More fold (details.settings-more in the markup). */
+  const SETTINGS_GROUPS = [['talk', 'clock', 'settings.navTalk'], ['devices', 'panel', 'settings.navDevices'], ['voice', 'mic', 'settings.navVoice'], ['look', 'palette', 'settings.navLook'],
+    ['files', 'printer', 'settings.navFiles'], ['advanced', 'sliders', 'settings.navAdvanced']];
   /** The picture of each card's heading, by the heading's interface text key. */
-  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
-    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
-    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
+  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'route', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
+    'settings.boothHeading': 'repeat', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
+    'settings.captionsHeading': 'text', 'settings.captionsTranslate': 'globe', 'settings.transcriptHeading': 'file', 'settings.voiceNextHeading': 'mic', 'settings.readAloudHeading': 'volume', 'settings.modelsHeading': 'download',
+    'settings.captionsMore': 'sliders', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'upload', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer',
+    'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck', 'settings.keptHeading': 'history', 'settings.letterHeading': 'keyboard', 'devices.heading': 'sliders' };
+  /** The state a card shows beside its heading, by the heading's text key: [words, needs attention]; '' shows nothing. Read after the cards were drawn. */
+  const SETTINGS_STATES = {
+    'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui('theme.customNotSaved') : themeLibrary.labelOf(colorSettings.activeThemeName())],
+    'lang.heading': () => [selectedText('slideLanguage')],
+    'route.heading': () => [selectedText('routeSelect').split(' \u00b7 ')[0]],   // (the version's name, without its slides and time)
+    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(timePlan.totalMs() / 60000)) })],
+    'rehearse.heading': () => [rehearsals.saved().length ? ui('settings.stateKept', { count: rehearsals.saved().length }) : ''],
+    'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
+    'settings.captionsHeading': () => captionsState(),
+    'settings.captionsTranslate': () => [captionTranslation.targets().map(code => captionTranslation.nameOf(code)).join(', ') || ui('settings.stateOff')],
+    'settings.transcriptHeading': () => [switchState('transcriptKeep')],
+    'settings.voiceNextHeading': () => [switchState('voiceNext')],
+    'settings.spotlightHeading': () => [spotlightSettings.current().sizePercent + ' %'],
+    'settings.calmHeading': () => [switchState('calmMotion')],
+    'settings.letterHeading': () => [switchState('letterKeys')],
+    'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
+    'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
+    'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
+  };
+  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],
+    ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
+    ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
+  /** The text of the chosen option of the select `id` ('' when there is none). */
+  function selectedText(id) { const option = byId(id) && byId(id).selectedOptions[0]; return option ? option.text : ''; }
+  /** On or Off, as the switch `id` stands. */
+  function switchState(id) { return ui(byId(id).checked ? 'settings.stateOn' : 'settings.stateOff'); }
+  /** The live captions' state: Off, On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
+  function captionsState() {
+    if (!liveCaptions.isSupported()) return [ui('settings.stateUnavailable')];
+    if (!liveCaptions.on) return [ui('settings.stateOff')];
+    if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
+    return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
+  }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
@@ -51,8 +87,7 @@
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
       if (byId('settingsSearch').value) this.search('');
       this.element.hidden = false;
-      byId('settingsSections').scrollTop = 0;
-      this.renderNav();   // (after the panel is shown: the cards have a place)
+      this.showPage(this.page);   // (the page last shown, from its top)
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       const close = byId('btnCloseSettings');
       close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
@@ -135,7 +170,7 @@
       onSpotlightChange('spotlightSize', 'input', input => ({ sizePercent: Number(input.value) }));
       onSpotlightChange('spotlightDim', 'input', input => ({ dimPercent: Number(input.value) }));
       onSpotlightChange('spotlightFollow', 'change', input => ({ followEnabled: input.checked }));
-      onClick('btnResetSpotlight', () => { spotlightSettings.reset(); pointerTools.applySpotlightSettings(); });
+      onClick('btnResetLook', () => this.resetLook());
 
       // booth mode and live captions
       byId('boothSeconds').addEventListener('change', event => {
@@ -278,7 +313,7 @@
       });
     },
 
-    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
+    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
       this.element.querySelectorAll('#settingsSections section > h3').forEach(heading => {
         const head = document.createElement('div');
@@ -286,44 +321,136 @@
         heading.before(head);
         head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
         head.append(heading);
+        if (SETTINGS_STATES[heading.dataset.ui]) head.insertAdjacentHTML('beforeend', '<span class="settings-state" hidden></span>');
       });
     },
-    /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
+    /** The page list on the left (a tab strip on a phone): one button per page (SETTINGS_GROUPS); a press shows that page, the arrow keys move along the list. */
     buildNav() {
-      const nav = byId('settingsNav'), list = byId('settingsSections');
-      nav.innerHTML = SETTINGS_GROUPS.map(([group, icon, key]) => '<button data-group="' + group + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span></button>').join('');
+      const nav = byId('settingsNav');
+      nav.innerHTML = SETTINGS_GROUPS.map(([page, icon, key]) => '<button type="button" data-page="' + page + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span><i class="settings-nav-dot" hidden></i></button>').join('');
       nav.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (button) list.scrollTo({ top: this.firstCard(button.dataset.group).offsetTop - 8 });   // (smooth: css scroll-behavior)
+        if (!button) return;
+        if (byId('settingsSearch').value) this.search('');
+        this.showPage(button.dataset.page);
       });
-      list.addEventListener('scroll', () => this.renderNav());
+      nav.addEventListener('keydown', event => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        const buttons = Array.from(nav.children).filter(button => !button.hidden), at = buttons.indexOf(document.activeElement);
+        if (at < 0) return;
+        event.preventDefault();
+        buttons[(at + step + buttons.length) % buttons.length].focus();
+      });
+      byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
+        if (event.key !== 'Enter' || !event.target.value.trim()) return;
+        event.preventDefault();
+        const first = this.firstHit();
+        if (first) { this.search(''); this.reveal(first); }
+      });
+      byId('settingsSections').addEventListener('change', () => this.renderStates());   // (a switch, choice or slider changed: the states and the chips follow)
+      this.element.querySelector('.settings-now').addEventListener('click', event => {
+        const chip = event.target.closest('button[data-jump]');
+        if (chip) this.reveal(this.headOf(chip.dataset.jump));
+      });
     },
-    /** The first card of a group that is shown now (a group of cards that are all hidden or filtered out has none). */
-    firstCard(group) { return this.element.querySelector('#settingsSections section[data-group="' + group + '"]:not([hidden], .is-filtered-out)'); },
-    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. A More fold without a card shown is hidden. */
+    /** The page shown now (one of SETTINGS_GROUPS; Talk first). */
+    page: 'talk',
+    /** Shows the page `page` (the others hide) from its top. */
+    showPage(page) {
+      this.page = page;
+      this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();
+      this.renderStates();   // (a card that showed itself meanwhile gets its state)
+    },
+    /** The heading row of the card whose heading has the text key `key`. */
+    headOf(key) { const heading = this.element.querySelector('#settingsSections section > .settings-head > h3[data-ui="' + key + '"]'); return heading && heading.parentElement; },
+    /** Shows the page of `target` (a card, its heading or a row), opens its folds, scrolls it into view, lights it up a moment and puts the keyboard on its first control. */
+    reveal(target) {
+      if (!target) return;
+      const card = target.closest('section') || target, lit = target.matches('.settings-head') ? card : target;
+      this.showPage(target.closest('.settings-page').dataset.page);
+      for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
+      lit.scrollIntoView({ block: 'center', behavior: 'instant' });
+      lit.classList.remove('is-flash');
+      void lit.offsetWidth;   // (the light-up plays again on a second jump)
+      lit.classList.add('is-flash');
+      lit.addEventListener('animationend', () => lit.classList.remove('is-flash'), { once: true });
+      const firstControl = part => part.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled), summary');
+      const control = target.matches('input, select, button') ? target : (lit !== card && firstControl(target)) || firstControl(card);
+      if (control) control.focus({ preventScroll: true });
+    },
+    /** Opens the panel at the card that holds the element `id`, with the keyboard on it (Connect, Devices, See report). */
+    openAt(id) {
+      this.open();
+      this.reveal(byId(id));
+    },
+    /** The list shows only the pages that have a card; the page shown is marked (aria-current); while searching, the pages with a match get a dot. Empty More folds and the models card without content hide. */
     renderNav() {
-      const list = byId('settingsSections');
+      const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
+      byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
-      const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
-      const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
-      const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
-      buttons.forEach(button => { button.classList.toggle('is-current', button === current); if (button === current) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current'); });
-      if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
+      Array.from(byId('settingsNav').children).forEach(button => {
+        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
+        button.hidden = !shown.length;
+        button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
+        button.classList.toggle('is-current', current);
+        if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+        if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
+      });
+    },
+    /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
+    renderStates() {
+      byId('btnResetLook').disabled = !this.lookChanged();
+      const states = {};
+      this.element.querySelectorAll('#settingsSections .settings-state').forEach(place => {
+        const key = place.previousElementSibling.dataset.ui, card = place.closest('section');
+        if (card.hidden) return;
+        const [text, attention] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+        states[key] = [text, attention];
+        place.textContent = text;
+        place.hidden = !text;
+        place.classList.toggle('is-attention', !!attention);
+      });
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
+      const now = byId('settingsNow');
+      if (now.innerHTML !== chips) now.innerHTML = chips;
+      byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
 
-    /** Shows only the cards whose texts (headings, notes, labels) or search words (data-keywords: English, Dutch and French) hold the words typed
-        in the search field, case and accents left out; the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
+    cardText(card) { return Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .settings-actions > button:not([hidden])')); },
+    /** The first row lit up by the search (else the heading of the first card found). */
+    firstHit() {
+      const card = Array.from(this.element.querySelectorAll('#settingsSections section')).find(part => !part.hidden && !part.classList.contains('is-filtered-out'));
+      return card && (card.querySelector('.is-hit:not(.settings-head)') || card.querySelector('.settings-head'));
+    },
+    /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
+        the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
-      const searching = !!query.trim();
+      const searching = !!query.trim(), list = byId('settingsSections');
       byId('settingsSearch').value = query;
+      list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
+      let found = 0;
       cards.forEach(card => {
-        const text = Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : '');
-        card.classList.toggle('is-filtered-out', !settingsMatch(query, text));
+        const hit = settingsMatch(query, this.cardText(card));
+        card.classList.toggle('is-filtered-out', !hit);
+        if (hit && !card.hidden) found++;
+        this.rowsOf(card).forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+      });
+      list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
+        page.hidden = !searching && page.dataset.page !== this.page;
+        page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
-      byId('settingsNoMatch').hidden = !searching || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
-      byId('settingsSections').scrollTop = 0;
+      if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
+      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      list.scrollTop = 0;
       this.renderNav();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
@@ -336,4 +463,14 @@
       pointerTools.applySpotlightSettings();
       if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
+    /** Reset of the Look page: after a yes, the theme and colours, the spotlight and calm motion go back to the file's (in the editor, the colours are one undo step). */
+    resetLook() {
+      if (!this.lookChanged() || !askToConfirm(ui('confirm.resetLook'))) return;
+      colorSettings.reset();
+      spotlightSettings.reset();
+      pointerTools.applySpotlightSettings();
+      calmMotion.set(false);
+    },
+    /** True when the Look page has something of this browser's to reset. */
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
 

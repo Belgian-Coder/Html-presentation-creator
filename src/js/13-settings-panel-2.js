@@ -190,7 +190,7 @@
     /** Says where the current settings come from, so a surprise is explainable; Reset everything kept in this browser shows when there is something. */
     renderSource() {
       const fromBrowser = editorIsOpen() ? [] : this.browserValues();
-      byId('btnResetBrowser').hidden = !fromBrowser.length;
+      byId('btnResetBrowser').disabled = !fromBrowser.length;
       const themeNote = byId('settingsThemeNote');
       themeNote.dataset.ui = editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote';   // (data-ui: a later applyInterfaceTexts keeps it)
       themeNote.textContent = ui(themeNote.dataset.ui);
@@ -202,9 +202,11 @@
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
-      this.element.querySelectorAll('.settings-more > summary').forEach(summary => {   // (More: Look, More: Time…: the group it belongs to)
-        const group = SETTINGS_GROUPS.find(([id]) => id === summary.parentElement.querySelector('section').dataset.group);
-        summary.textContent = ui('settings.more', { group: ui(group[2]) });
+      this.element.querySelectorAll('.settings-page').forEach(page => {   // (More: Talk…, and the page's name over its cards while searching)
+        const name = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]);
+        page.dataset.label = name;
+        const summary = page.querySelector('.settings-more > summary');
+        if (summary) summary.textContent = ui('settings.more', { group: name });
       });
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
@@ -236,6 +238,7 @@
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.checked = printOnWhite.isOn(kind.toLowerCase()); });
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
+      this.renderStates();
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {
@@ -258,6 +261,7 @@
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
       transcriptKeeper.renderSettings();   // (Show captions on the slide, Keep a transcript)
+      this.renderStates();
     },
     /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {

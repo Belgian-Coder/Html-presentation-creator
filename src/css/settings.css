@@ -45,72 +45,101 @@
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
 .settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }   /* (backwards: while the browser is still busy opening it, the first frame is the faded one, never the open panel that then fades in again) */
-.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
+.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1080px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 18px 24px 20px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out) backwards; }
 .settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
-.settings-header h2 { font-size: 1.5rem; }
-/* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
-.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
-.settings-nav { display: flex; flex-direction: column; gap: 4px; align-content: start; }
-.settings-card .settings-nav button { display: flex; align-items: center; gap: 10px; border-color: transparent; background: none; color: var(--color-text-muted); transition: var(--state-transition); }
+.settings-header h2 { font-size: 1.4rem; }
+/* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
+.settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.settings-now:empty { display: none; }
+.settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: 999px; border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: .84rem; white-space: nowrap; }
+.settings-chip > span { color: var(--color-text-muted); }
+.settings-chip > b { font-weight: 600; }
+.settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
+.settings-chip.is-attention > b::before, .settings-state.is-attention::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--color-rose, #e5484d); vertical-align: 1px; }
+/* the body: the page list on the left, the page shown in a list that scrolls (a narrow window: the list becomes a strip of tabs above it) */
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
+.settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
+.settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: .95rem; transition: var(--state-transition); }
 .settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
 .settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
-.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding-right: 6px; scroll-behavior: smooth; }
+.settings-card .settings-nav button.is-attention::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-rose, #e5484d); }   /* (a page with something that needs you, e.g. a download) */
+.settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
+.settings-nav-dot[hidden] { display: none; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 8px 2px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
-.settings-sections section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
-.settings-card h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+/* a page: its cards one under the other; while searching every page shows, under its name */
+.settings-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.settings-sections.is-searching .settings-page.is-empty { display: none; }   /* (js search: a page without a match) */
+.settings-sections.is-searching .settings-page::before { content: attr(data-label); margin: 10px 0 -4px; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.settings-sections.is-searching .settings-page-foot { display: none; }
+.settings-search-status { margin: 0 2px 8px; }
+.settings-search-status:empty { display: none; }
+.settings-sections section { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); }
+.settings-card h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 700; }
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
+.settings-head + .settings-note { margin-top: 2px; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-actions > button[hidden] { display: none; }
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
-.speech-row .settings-note, .speech-row h4 { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
-.speech-row h4 { margin-top: 10px; }   /* (Read aloud and voice, in the Speech card) */
-.speech-row .theme-choice, .speech-row .theme-choice select { min-width: 0; max-width: 100%; }   /* (a long voice name never scrolls the card sideways on a phone) */
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
+.settings-card .theme-choice, .settings-card .theme-choice > :is(select, input) { min-width: 0; max-width: 100%; }   /* (a long voice or version name never scrolls the card sideways on a phone) */
+.settings-card button { all: unset; cursor: pointer; min-height: 32px; box-sizing: border-box; font-size: .9rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
-.settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.settings-card button:focus-visible, .settings-card input:focus-visible, .settings-card select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .settings-card button.is-first-focus:focus { outline: 2px solid var(--color-text-muted); outline-offset: 2px; }   /* (Close, focused as the panel opens: a quiet ring; a Tab to it later gets the accent one) */
+/* the foot of a page: what its one Reset puts back, and the button */
+.settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+.settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: .85rem; }
+/* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
+.settings-card .is-hit { border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.settings-card .is-flash { animation: settings-flash 1.6s var(--ease-out); }
+@keyframes settings-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--color-accent-text, var(--color-accent)); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (max-width: 760px) {
-  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; }
+  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; gap: 10px; }
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .settings-nav { flex-direction: row; flex-wrap: wrap; }   /* (wraps: every label whole, never cut at the edge) */
-  .settings-card .settings-nav button { flex: none; padding: 4px 9px; }
+  .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }   /* (wraps: every label whole, never cut at the edge) */
+  .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav .ic { display: none; }
+  .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
   .settings-side { gap: 8px; }
   .settings-card .estimate-wrap { max-height: none; }   /* (the time table grows with the list: one scroll, not one inside another) */
 }
-/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet) */
+/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet); the pages are tabs in one row, the chips one row, both scroll sideways */
 @media (max-width: 600px) {
   .settings-panel { place-items: end center; }
-  .settings-card { width: 100%; height: min(92%, 760px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
+  .settings-card { width: 100%; height: min(94%, 780px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
   .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
-  .settings-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 4px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
-  .settings-nav::-webkit-scrollbar { display: none; }
-  .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; }
+  .settings-nav, .settings-now { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
+  .settings-nav { border-bottom: 1px solid var(--color-line); padding-bottom: 0; gap: 2px; }
+  :is(.settings-nav, .settings-now)::-webkit-scrollbar { display: none; }
+  .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: 8px 8px 0 0; }
+  .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
+  .settings-card .settings-chip { flex: none; }
+  .settings-sections { padding-right: 2px; }
+  .settings-sections section { padding: 14px; }
 }
-/* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
+/* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: 1.15rem; }
-  .settings-top > .settings-source { display: none; }
-  .settings-top { margin: 0 0 6px; }
+  .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
 }
-/* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card */
-.settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
-.settings-top > .settings-source { flex: 1 1 320px; margin: 0; }
-.settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.settings-card .text-field.settings-search { width: 100%; box-sizing: border-box; }
+/* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
-.settings-no-match { margin: 8px 4px; }
-.settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; padding: 6px 12px; border-radius: 8px; color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
+.settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: 8px; color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
 .settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.settings-more > section { margin-top: 16px; }
+.settings-more > summary::marker, .settings-fold > summary::marker { content: ""; }
+.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
+:is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
+.settings-more > section { margin-top: 12px; }
 .settings-fold { margin-top: 12px; }
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }
@@ -122,10 +151,16 @@
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
-/* a section's heading with a small picture tile (js settingsPanel.buildHeads) */
-.settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.settings-head > .ic { flex: none; width: 20px; height: 20px; padding: 7px; border-radius: 11px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
-.settings-head > h3 { margin: 0; }
+/* a card's heading: a small picture tile, the name and its state on the right ("On · Dutch"; js settingsPanel.buildHeads, renderStates) */
+.settings-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
+.settings-head > .ic { flex: none; width: 18px; height: 18px; padding: 7px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.settings-head > h3 { flex: 1 1 8em; margin: 0; min-width: 0; }
+.settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.settings-state[hidden] { display: none; }
+.settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
+/* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
+.settings-models { display: grid; gap: 8px; }
+.settings-card .check-field > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
 /* a setting: its name with a one-line hint under it */
 .settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: .95rem; }
 .settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; }

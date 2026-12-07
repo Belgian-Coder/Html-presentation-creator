@@ -276,11 +276,7 @@
       try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }
     },
     /** More › Devices…: Settings at the Devices card. */
-    openPanel() {
-      settingsPanel.open();
-      const section = byId('devicesSection');
-      if (section) byId('settingsSections').scrollTo({ top: section.offsetTop - 8 });
-    },
+    openPanel() { settingsPanel.openAt('devicesSection'); },
     /** The Tech check's step: a press on a connected device (skipped without one). */
     async techStep() {
       if (!navigator.hid) return { status: 'skip', detail: ui('devices.notSupported') };
