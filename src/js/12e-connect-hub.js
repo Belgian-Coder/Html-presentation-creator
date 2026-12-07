@@ -1,5 +1,5 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
-//@ uses: deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 03c-interface, 12c-screens, 10b-presenter-view, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone)
+//@ uses: deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 03c-interface, 12c-screens, 10b-presenter-view, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions)
 //@ where: presenter-only
   /* ---- Connect (presenter More › Connect…, Settings › Before you present, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
@@ -37,7 +37,9 @@
         ]],
       ];
     },
-    rows() { return this.groups().flatMap(group => group[1]); },
+    /** The rows under the microphone: live captions (they use it) open their card in Settings. */
+    micRows() { return [{ id: 'captions', label: 'connect.captionsLabel', note: 'connect.captionsNote', run: () => this.settingsAt('captionsOn'), on: () => liveCaptions.on, back: true }]; },
+    rows() { return this.groups().flatMap(group => group[1]).concat(this.micRows()); },
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
     open(from) {
@@ -71,7 +73,7 @@
       settingsPanel.open();
       const button = byId(id);
       if (!button) return;
-      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8 });
+      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8, behavior: 'instant' });   // (at once: a long glide on a phone)
       button.focus({ preventScroll: true });
     },
     /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
@@ -92,11 +94,14 @@
           this.groups().map(([heading, items, more]) => more
             ? '<details class="connect-group connect-more"><summary><span data-ui="' + heading + '"></span><span class="connect-on" data-ui="connect.isOn" hidden></span></summary>' + list(items) + '</details>'
             : '<section class="connect-group"><h3 data-ui="' + heading + '"></h3>' + list(items) + '</section>').join('') +
-          '<section class="connect-group connect-mic"><h3 data-ui="mic.label"></h3></section>' +
+          '<section class="connect-group connect-mic"><h3 id="connectMicHeading" data-ui="mic.label"></h3>' + list(this.micRows()) + '</section>' +
           '<section class="connect-group connect-last"><h3 data-ui="connect.checkHeading"></h3><ul class="second-open-list"><li><span class="connect-text"><b>' + label('tech.button') + '</b><small data-ui="tech.tooltip"></small></span>' +
             '<button type="button" class="second-open" data-connect-run="tech" data-ui="tech.open"></button></li></ul></section>' +
         '</div>';
-      element.querySelector('.connect-mic').appendChild(microphone.picker(false));   // the choice, its level meter and its test (16-microphone)
+      const picker = microphone.picker(false);   // the choice, its level meter and its test (16-microphone)
+      picker.querySelector('.mic-choice > span').hidden = true;   // (the heading says Microphone once; the list is named by it)
+      picker.querySelector('.mic-select').setAttribute('aria-labelledby', 'connectMicHeading');
+      element.querySelector('.connect-mic h3').after(picker);
       deck.appendChild(element);
       applyInterfaceTexts(element);
       element.querySelector('.second-close').addEventListener('click', () => this.close());

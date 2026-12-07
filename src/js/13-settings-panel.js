@@ -1,4 +1,4 @@
-//@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2).
+//@ Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2).
 //@ uses: printOnWhite, byId, whenIdle, CONFIG, ui, showToast, timePlan, rehearsals, themeLibrary, colorSettings, downloadFile, downloadJson, exportFileName, buildRunReport, importFile, buildPresentationCopy, projectorCheck, colorPicker, textEditor, boothMode, narratedPlay, liveCaptions, captionControls, fileSlug (from 02-state, 01-config, 03-helpers, 04-texts, 03c-interface, 10-timer, 10-rehearsals, 13-themes, 13-files-import, 13-copy-policy, 13-projector-check, 13-colour-picker, 14-texts, 16-booth-captions, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- The settings panel ---- */
@@ -10,6 +10,13 @@
   const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
     'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
     'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
+  /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
+  function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+  /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
+  function settingsMatch(query, text) {
+    const folded = ' ' + foldSearchText(text);
+    return foldSearchText(query).split(' ').filter(Boolean).every(word => folded.includes(' ' + word));
+  }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -97,7 +104,6 @@
       byId('btnProjectorCheck').addEventListener('click', () => { this.close(); projectorCheck.open(); });   // (a preview: nothing saved)
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
-      if (hasPresenterView()) byId('btnScreens').addEventListener('click', () => { this.close(); openScreens(); });   // the screens and the window for screen sharing
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
@@ -300,19 +306,18 @@
       if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
     },
 
-    /** Shows only the cards whose texts (headings, notes, labels) hold the words typed in the search field, case and accents left out;
-        the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    /** Shows only the cards whose texts (headings, notes, labels) or search words (data-keywords: English, Dutch and French) hold the words typed
+        in the search field, case and accents left out; the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
-      const fold = text => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
-      const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+      const searching = !!query.trim();
       byId('settingsSearch').value = query;
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
       cards.forEach(card => {
-        const text = fold(Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' '));
-        card.classList.toggle('is-filtered-out', !words.every(word => text.includes(word)));
+        const text = Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : '');
+        card.classList.toggle('is-filtered-out', !settingsMatch(query, text));
       });
-      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = words.length > 0; });
-      byId('settingsNoMatch').hidden = !words.length || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
+      this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      byId('settingsNoMatch').hidden = !searching || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
       byId('settingsSections').scrollTop = 0;
       this.renderNav();
     },

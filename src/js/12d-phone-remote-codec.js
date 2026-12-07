@@ -2,7 +2,7 @@
 //@ where: shared
   /* ---- Phone as remote: the codes (round 39; js 12d phoneRemote uses them) ----
      No server: the laptop's offer and the phone's answer travel as QR codes (or a typed code). A data-channel description
-     is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 80 bytes
+     is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 75 bytes
      for a phone, base64url in a QR), `buildSdp` writes a full description again. A description that does not fit that
      shape is deflated whole (CompressionStream). A body is "c" + packed or "z" + deflated, in base64url. A QR holds one
      chunk: R1, the kind (O offer, A answer), a 2-letter id, its number and the count, then a piece of the body. */
@@ -39,29 +39,40 @@
         'a=end-of-candidates', 'a=ice-ufrag:' + info.ufrag, 'a=ice-pwd:' + info.pwd, 'a=ice-options:trickle', 'a=fingerprint:sha-256 ' + hex,
         'a=setup:' + info.setup, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144'].join('\r\n') + '\r\n';
     },
-    /** The parts as bytes: version 1, setup, ufrag, pwd, fingerprint, then each candidate (4: IPv4, 16: a .local name, 0: a name) and its port. */
+    /** The parts as bytes. Version 2 (the usual one): setup in the first byte (2 + 16 x setup), ICE name and password as their base64 bytes
+        (length byte + 128: 3 bytes for "Wz7q" in place of 4), then the fingerprint and the candidates (4: IPv4, 16: a .local name, 0: a name)
+        with their ports. Version 1 (first byte 1, then setup; texts as they are) when a text does not fit version 2. */
     pack(info) {
-      const out = [1, this.SETUPS.indexOf(info.setup)];
-      const text = value => { const bytes = Array.from(new TextEncoder().encode(value)); out.push(bytes.length, ...bytes); };
-      text(info.ufrag);
-      text(info.pwd);
-      out.push(...info.fingerprint, info.candidates.length);
+      const encoder = new TextEncoder();
+      const plainText = value => { const bytes = Array.from(encoder.encode(value)); return [bytes.length, ...bytes]; };
+      const compactText = value => {
+        if (/^[A-Za-z0-9+/]+$/.test(value) && value.length % 4 === 0) { const bytes = Array.from(atob(value), char => char.charCodeAt(0)); if (bytes.length < 128 && btoa(String.fromCharCode(...bytes)) === value) return [128 + bytes.length, ...bytes]; }
+        const bytes = plainText(value);
+        return bytes[0] < 128 ? bytes : null;
+      };
+      const texts = [info.ufrag, info.pwd, ...info.candidates.map(candidate => candidate.address)];
+      const compact = texts.every(value => compactText(value));   // (a text of 128 bytes or more: version 1)
+      const text = compact ? compactText : plainText;
+      const out = compact ? [2 + 16 * this.SETUPS.indexOf(info.setup)] : [1, this.SETUPS.indexOf(info.setup)];
+      out.push(...text(info.ufrag), ...text(info.pwd), ...info.fingerprint, info.candidates.length);
       info.candidates.forEach(({ address, port }) => {
         const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address), uuid = this.UUID.exec(address);
         if (ipv4 && ipv4.slice(1).every(part => Number(part) < 256)) out.push(4, ...ipv4.slice(1).map(Number));
         else if (uuid) out.push(16, ...uuid.slice(1).join('').match(/../g).map(pair => parseInt(pair, 16)));
-        else { out.push(0); text(address); }
+        else out.push(0, ...plainText(address));
         out.push(port >> 8, port & 255);
       });
       return new Uint8Array(out);
     },
-    /** The parts from pack's bytes (throws on bytes it did not make). */
+    /** The parts from pack's bytes, version 1 or 2 (throws on bytes it did not make). */
     unpack(bytes) {
       let at = 0;
       const take = count => { if (at + count > bytes.length) throw new Error('short code'); const part = Array.from(bytes.slice(at, at + count)); at += count; return part; };
-      const text = () => new TextDecoder().decode(new Uint8Array(take(take(1)[0])));
-      const [version, setupIndex] = take(2);
-      if (version !== 1 || !this.SETUPS[setupIndex]) throw new Error('unknown code');
+      const plainText = () => new TextDecoder().decode(new Uint8Array(take(take(1)[0])));
+      const compactText = () => { const length = take(1)[0]; return length >= 128 ? btoa(String.fromCharCode(...take(length - 128))) : new TextDecoder().decode(new Uint8Array(take(length))); };
+      const first = take(1)[0], version = first === 1 ? 1 : first & 15, setupIndex = version === 1 ? take(1)[0] : first >> 4;
+      if ((version !== 1 && version !== 2) || !this.SETUPS[setupIndex]) throw new Error('unknown code');
+      const text = version === 2 ? compactText : plainText;
       const info = { setup: this.SETUPS[setupIndex], ufrag: text(), pwd: text(), fingerprint: take(32), candidates: [] };
       const count = take(1)[0];
       for (let index = 0; index < count; index++) {
@@ -69,7 +80,7 @@
         let address;
         if (kind === 4) address = take(4).join('.');
         else if (kind === 16) { const hex = take(16).map(byte => byte.toString(16).padStart(2, '0')).join(''); address = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-') + '.local'; }
-        else if (kind === 0) address = text();
+        else if (kind === 0) address = plainText();
         else throw new Error('unknown candidate');
         const [high, low] = take(2);
         info.candidates.push({ address, port: high * 256 + low });
@@ -113,8 +124,13 @@
       if (kind === 'z') return this.inflate(bytes);
       throw new Error('unknown code');
     },
-    /** A body as the code to type: base32 of its kind letter and its bytes. */
-    typedCode(body) { const bytes = this.fromBase64url(String(body).slice(1)); return this.toBase32(Uint8Array.from([String(body).charCodeAt(0), ...bytes])); },
+    /** A body as the code to type: base32 of its kind letter and its bytes; a packed version 2 body leaves the letter out (its first byte tells it). */
+    typedCode(body) {
+      const bytes = this.fromBase64url(String(body).slice(1));
+      return this.toBase32(String(body).charAt(0) === 'c' && this.isCompactStart(bytes[0]) ? bytes : Uint8Array.from([String(body).charCodeAt(0), ...bytes]));
+    },
+    /** True for the first byte of a version 2 pack (2, 18 or 34: never "c" or "z"). */
+    isCompactStart(byte) { return (byte & 15) === 2 && byte >> 4 < this.SETUPS.length; },
     /** The 2-letter id of a pairing, made from its offer's body: a typed offer (no QR chunk to carry the id) gives the phone the same id. */
     pairId(body) {
       const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -125,7 +141,9 @@
     /** A typed code back to a body, or null. */
     bodyOfTyped(text) {
       const bytes = this.fromBase32(text);
-      if (!bytes || bytes.length < 2 || (bytes[0] !== 99 && bytes[0] !== 122)) return null;   // ("c" or "z")
+      if (!bytes || bytes.length < 2) return null;
+      if (this.isCompactStart(bytes[0])) return 'c' + this.toBase64url(bytes);   // (a version 2 pack, typed without its "c")
+      if (bytes[0] !== 99 && bytes[0] !== 122) return null;   // ("c" or "z")
       return String.fromCharCode(bytes[0]) + this.toBase64url(bytes.slice(1));
     },
     /** The body cut into QR chunks of at most `size` letters of body each (at most 9 chunks; null when it needs more). */

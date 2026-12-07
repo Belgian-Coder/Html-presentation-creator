@@ -39,6 +39,21 @@ test('remoteCodec.pack and unpack: the same parts back, a phone answer in under 
   assert.throws(() => remoteCodec.unpack(remoteCodec.pack(info).slice(0, 20)));
 });
 
+test('remoteCodec.pack version 2: ICE texts as their base64 bytes, version 1 codes still read, odd texts fall back to version 1', () => {
+  const info = remoteCodec.parseSdp(OFFER), answer = { ...info, setup: 'active', candidates: info.candidates.slice(0, 1) };
+  const packed = remoteCodec.pack(answer);
+  assert.equal(packed[0], 2 + 16 * 1);
+  assert.ok(packed.length <= 76, packed.length + ' bytes');
+  assert.deepEqual(plain(remoteCodec.unpack(packed)), plain(answer));
+  // a version 1 code, as an older copy of the file makes it
+  const text = value => { const bytes = Array.from(new TextEncoder().encode(value)); return [bytes.length, ...bytes]; };
+  const v1 = Uint8Array.from([1, 1, ...text('Wz7q'), ...text('4Qn5Kp2sW9xY1bC8dE3fG6hJ'), ...answer.fingerprint, 1, 4, 192, 168, 1, 20, 195, 80]);
+  assert.deepEqual(plain(remoteCodec.unpack(v1)), plain({ ...answer, candidates: [{ address: '192.168.1.20', port: 50000 }] }));
+  const odd = { ...answer, ufrag: 'abc', pwd: 'x'.repeat(200) };   // (not base64 bytes, and too long for version 2)
+  assert.equal(remoteCodec.pack(odd)[0], 1);
+  assert.deepEqual(plain(remoteCodec.unpack(remoteCodec.pack(odd))), plain(odd));
+});
+
 test('remoteCodec.buildSdp writes a description that parses to the same parts', () => {
   const info = remoteCodec.parseSdp(OFFER);
   const again = remoteCodec.parseSdp(remoteCodec.buildSdp(info));
@@ -85,6 +100,11 @@ test('remoteCodec.typedCode and bodyOfTyped: base32 in groups, typed in lower ca
   assert.equal(remoteCodec.bodyOfTyped(typed.toLowerCase().replace(/ /g, '-')), body);
   assert.equal(remoteCodec.bodyOfTyped('hello world!'), null);
   assert.equal(remoteCodec.bodyOfTyped('AAAA'), null);
+  const answer = { ...info, candidates: info.candidates.slice(0, 1) };
+  const short = remoteCodec.typedCode('c' + remoteCodec.toBase64url(remoteCodec.pack(answer))).replace(/ /g, '');
+  assert.ok(short.length <= 122, short.length + ' letters to type for a phone answer');   // (version 1 with the "c": 136)
+  const v1body = 'c' + remoteCodec.toBase64url(Uint8Array.from([1, 1, 4, 87, 122, 55, 113, 24, ...new TextEncoder().encode('4Qn5Kp2sW9xY1bC8dE3fG6hJ'), ...answer.fingerprint, 0]));
+  assert.equal(remoteCodec.bodyOfTyped(remoteCodec.typedCode(v1body)), v1body);
 });
 
 test('remoteCodec.pairId: the same 2-letter id from the offer typed on the phone as on the laptop; a QR chunk carries it', async () => {

@@ -35,13 +35,14 @@
       paceTracker.reset(state.currentIndex);
     },
     /** The clock as a reload keeps it: elapsed time, paused, waiting for the first Next. */
-    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance }; },
+    snapshot() { return { ms: this.elapsedMs(), paused: this.paused, waiting: this.waitingForFirstAdvance, pace: paceTracker.snapshot() }; },
     /** Puts a kept clock back (the presenter view is open): a running clock went on while the page reloaded. */
     restoreClock(clock, goneMs) {
       this.accumulatedMs = clock.ms + (clock.paused ? 0 : goneMs);
       this.startedAt = Date.now();
       this.paused = clock.paused;
       this.waitingForFirstAdvance = clock.waiting;
+      if (clock.pace) paceTracker.restore(clock.pace);   // (the plan keeps its start slide, so the time left does not jump)
       this.render();
     },
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
@@ -155,6 +156,16 @@
       this.enteredAtMs = presenterTimer.elapsedMs();
       this.startIndex = clamp(atIndex, 0, mainSlideCount - 1);   // opened on a backup slide: the plan starts at the last slide
       this.furthestIndex = this.startIndex;
+    },
+    /** The tracker as a reload keeps it (with the clock). */
+    snapshot() { return { spent: this.spentMs.slice(), entered: this.enteredAtMs, start: this.startIndex, furthest: this.furthestIndex }; },
+    /** Puts a kept tracker back (restoreClock); a tracker of another number of slides is left as it is. */
+    restore(kept) {
+      if (!kept || !Array.isArray(kept.spent) || kept.spent.length !== scenes.length) return;
+      this.spentMs = kept.spent.map(ms => (Number.isFinite(ms) ? ms : 0));
+      this.enteredAtMs = Number(kept.entered) || 0;
+      this.startIndex = clamp(Number(kept.start) || 0, 0, mainSlideCount - 1);
+      this.furthestIndex = clamp(Number(kept.furthest) || 0, 0, scenes.length - 1);
     },
     /** Books the time spent on the slide we leave. */
     onSlideChange(previousIndex, nextIndex) {

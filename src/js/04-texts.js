@@ -44,6 +44,11 @@
       const table = this.fromLanguages[(root.getAttribute('lang') || '').split('-')[0].toLowerCase()];
       return table && typeof table === 'object' ? table : null;
     },
+    /** A key's texts in every language of the file (English, Dutch, French), one after the other: the settings search takes words of any of them. */
+    everyLanguage(key) {
+      if (!this.fromLanguages) this.fromLanguages = dataBlocks.read('deckUiTextsLang', {});
+      return [this.file(), ...Object.values(this.fromLanguages)].map(table => (table && hasOwn(table, key) && typeof table[key] === 'string' ? table[key] : '')).join(' ');
+    },
     /** The texts changed in this browser (key -> text), read once from storage. */
     overrides() {
       if (!this.changed) {

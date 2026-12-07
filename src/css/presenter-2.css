@@ -159,13 +159,15 @@
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: 1rem; }
 .connect-hub li[hidden] { display: none; }
-.connect-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.connect-hub .second-open-list li { flex-wrap: wrap; }   /* (a long button, as in French on a phone, goes under the text instead of over it) */
+.connect-text { display: grid; gap: 2px; flex: 1 1 12em; min-width: 0; }
+.connect-hub .second-open-list li > button { flex: none; max-width: 100%; margin-left: auto; white-space: normal; text-align: center; }
 .connect-text small { font-size: .82rem; color: var(--color-text-muted); }
 .connect-on { flex: none; font-size: .8rem; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
+.connect-mic .second-open-list { margin-top: 4px; }
 .connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
-.connect-mic .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the heading says Microphone: the label stays for screen readers only, as .sr-only) */
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
 .connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .connect-group[hidden] { display: none; }

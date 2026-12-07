@@ -129,12 +129,16 @@
         '<div class="ov-guides" hidden aria-hidden="true"></div>' +
         '<div class="ov-third" aria-live="polite"><span class="ov-chapter"></span><div class="ov-plate"><b class="ov-name"></b><span class="ov-role"></span></div></div>' +
         '<div class="ov-caption" hidden></div>' +
-        '<div class="ov-help" hidden data-ui="overlay.help"></div>';
+        '<div class="ov-help" hidden data-ui="overlay.help"></div>' +
+        '<div class="ov-start" data-ui="overlay.waiting"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
+      this.startTimer = setTimeout(() => this.dropStartLabel(), CONFIG.overlayLabelMs);   // (blank until a lower third comes: it says what it is for a while)
       this.third = box.querySelector('.ov-third');
       this.applyLook();
     },
+    /** Removes the label the window shows when it opens. */
+    dropStartLabel() { clearTimeout(this.startTimer); const label = this.box && this.box.querySelector('.ov-start'); if (label) label.remove(); },
     /** The background, the safe-area guides and the side, as set. */
     applyLook() {
       const settings = this.settings, box = this.box;
@@ -159,6 +163,7 @@
         this.hideTimer = setTimeout(() => this.showThird(lines), 650);
         return;
       }
+      this.dropStartLabel();
       const third = this.third;
       third.querySelector('.ov-chapter').textContent = lines.chapter || '';
       third.querySelector('.ov-chapter').hidden = !lines.chapter;
