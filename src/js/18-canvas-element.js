@@ -162,7 +162,7 @@
       if (own) return own;
       const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
         ['.icon-art', 'editor.iconArtName'], ['.formula', 'editor.formulaName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.quiz-answers', 'editor.partAnswers'], ['.cards', 'editor.partCards'],
-        ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
+        ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'], ['.fx-webcam', 'editor.blockCamera'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));

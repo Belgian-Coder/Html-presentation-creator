@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole.
-//@ uses: editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
+//@ uses: cameraBubble, CAMERA_CORNERS, cameraNext, editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 07-fx-live-camera, 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -12,7 +12,6 @@
      recording (real time; a take of one whole run is its own file), downloads it and empties the store; Discard empties it. Nothing is uploaded
      and nothing is saved in the presentation. */
 
-  const TAKE_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move camera goes to the next one)
   const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
 
   /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
@@ -357,37 +356,28 @@
     /** Turns the camera on and shows the bubble in its corner (on the stage, so it is in the video); false when there is no picture. */
     async cameraOn() {
       if (!this.camera) {
-        try { this.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); } catch (error) { showToast(ui('take.noCamera')); return false; }
+        try { this.camera = await cameraBubble.open(); } catch (error) { showToast(ui('take.noCamera')); return false; }
       }
-      if (!this.bubble) {
-        const bubble = this.bubble = document.createElement('div');
-        bubble.className = 'take-cam';
-        bubble.setAttribute('aria-hidden', 'true');
-        bubble.setAttribute('data-fx-runtime', '');
-        bubble.innerHTML = '<video muted playsinline></video>';
-        stage.appendChild(bubble);
-      }
-      this.bubble.dataset.corner = this.corner || TAKE_CORNERS[0];
-      const video = this.bubble.querySelector('video');
-      video.srcObject = this.camera;
-      video.play().catch(() => {});
+      if (!this.bubble) this.bubble = cameraBubble.make(this.camera);
+      else cameraBubble.show(this.bubble, this.camera);
+      this.bubble.dataset.corner = this.corner || CAMERA_CORNERS[0];
       return true;
     },
     /** Turns the camera off and removes the bubble. */
     cameraOff() {
-      if (this.camera) this.camera.getTracks().forEach(track => track.stop());
+      cameraBubble.stop(this.camera);
       if (this.bubble) this.bubble.remove();
       this.camera = this.bubble = null;
     },
     /** The bar's Camera button: the bubble on (in the last corner) or off. */
     async toggleCamera() {
-      if (this.camera) { this.cameraOff(); this.corner = ''; } else { this.corner = this.corner || this.options.camera || TAKE_CORNERS[0]; if (!await this.cameraOn()) this.corner = ''; }
+      if (this.camera) { this.cameraOff(); this.corner = ''; } else { this.corner = this.corner || this.options.camera || CAMERA_CORNERS[0]; if (!await this.cameraOn()) this.corner = ''; }
       this.renderBar();
     },
     /** The bar's Move camera button: the bubble goes to the next corner, clockwise. */
     moveCamera() {
       if (!this.bubble) return;
-      this.corner = TAKE_CORNERS[(TAKE_CORNERS.indexOf(this.bubble.dataset.corner) + 1) % TAKE_CORNERS.length];
+      this.corner = cameraNext(CAMERA_CORNERS, this.bubble.dataset.corner);
       this.bubble.dataset.corner = this.corner;
     },
     /** The status bar over the page (outside the stage, so not in the video when the slide is cut out): the red dot, the time, Camera, Move camera, Stop. */
@@ -498,7 +488,7 @@
     fromAddress() {
       const found = videoAddressOptions('take');
       if (!found) return;
-      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: TAKE_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
+      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: CAMERA_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };

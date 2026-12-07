@@ -2994,6 +2994,65 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* the presenter view's Live screen row */
 .presenter-live-row .presenter-live-state { color: var(--color-text-muted); font-size: 13px; }
+/* ---- The camera bubble: part of the stage (so in a take's video), in its corner; mirrored like a mirror unless data-mirror="off" ---- */
+.cam-bubble { position: absolute; z-index: 40; width: 240px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 5px solid var(--color-surface); box-shadow: 0 10px 32px rgba(0, 0, 0, .45); background: #000; pointer-events: none; transition: width .3s var(--ease-out), border-radius .3s var(--ease-out); }
+.cam-bubble video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-bubble[data-mirror="off"] video { transform: none; }
+.cam-bubble[data-corner="bottom-right"] { right: 40px; bottom: 40px; }
+.cam-bubble[data-corner="bottom-left"] { left: 40px; bottom: 40px; }
+.cam-bubble[data-corner="top-right"] { right: 40px; top: 40px; }
+.cam-bubble[data-corner="top-left"] { left: 40px; top: 40px; }
+.cam-bubble[data-size="s"] { width: 170px; }
+.cam-bubble[data-size="l"] { width: 340px; }
+.cam-bubble[data-shape="rounded"] { border-radius: calc(28px * var(--radius-scale, 1)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cam-bubble { transition: none; } }
+@media print { .cam-bubble { display: none !important; } }
+
+/* ---- fx-webcam: a camera placed on a slide. As written a placeholder (a camera icon); live, in the window that holds the camera, the picture ---- */
+.fx-webcam { position: relative; display: grid; place-items: center; width: 360px; max-width: 100%; aspect-ratio: 1; justify-self: center; align-self: center; overflow: hidden; border-radius: calc(28px * var(--radius-scale, 1)); border: 2px dashed color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); color: var(--color-accent); }
+.fx-webcam[data-shape="circle"] { border-radius: 50%; }
+.fx-webcam > svg { width: 34%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fx-webcam [data-fx-runtime] { display: none; }
+.fx-webcam.is-on { border: 5px solid var(--color-surface); background: #000; box-shadow: 0 10px 32px rgba(0, 0, 0, .35); }
+.fx-webcam.is-on > svg { visibility: hidden; }
+.fx-webcam.is-on > .fx-webcam-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.fx-webcam.is-mirrored > .fx-webcam-video { transform: scaleX(-1); }
+.fx-webcam.is-elsewhere > .fx-webcam-note { position: absolute; left: 8%; right: 8%; bottom: 14%; display: block; font-size: 18px; line-height: 1.3; text-align: center; color: var(--color-text-muted); }
+
+/* ---- The presenter view's Camera row: a red dot while the camera is live ---- */
+.presenter-cam-row .presenter-cam-look { display: contents; }
+.presenter-cam-row .presenter-cam-look[hidden] { display: none; }
+.presenter-cam-row button[aria-pressed="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, var(--color-background)); }
+.presenter-cam-row .presenter-cam-state { color: var(--color-text-muted); font-size: 13px; }
+.presenter-cam-row.is-live .presenter-prompter-label::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #e5484d; vertical-align: middle; animation: cam-pulse 1.6s ease-in-out infinite; }
+@keyframes cam-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cam-row.is-live .presenter-prompter-label::before { animation: none; } }
+
+/* ---- fx-applause: a wide gauge that the room's applause fills, a mark at the loudest moment, and the stamp "Loudest 87" at the click.
+   As written (and in still copies) the gauge stands at the sample (--applause-sample, set from .applause-value); live (.is-measured) the
+   run-time fill and mark move, and the stamp shows the measured number ---- */
+.fx-applause { position: relative; display: grid; justify-items: center; gap: 34px; width: 1100px; max-width: 100%; justify-self: center; align-self: center; }
+.fx-applause .applause-meter { position: relative; width: 100%; height: 96px; border-radius: 999px; overflow: hidden; border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+.fx-applause .applause-meter::before, .fx-applause .applause-fill { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 35%, var(--color-surface)), var(--color-accent) 60%, #e5484d); clip-path: inset(0 calc((1 - var(--applause-level, var(--applause-sample, .87))) * 100%) 0 0); }
+.fx-applause .applause-meter::after, .fx-applause .applause-peak { content: ""; position: absolute; top: 10px; bottom: 10px; left: calc(1.5% + var(--applause-peak, var(--applause-sample, .87)) * 97%); width: 6px; margin-left: -3px; border-radius: 3px; background: var(--color-text); }
+.fx-applause [data-fx-runtime] { display: none; }
+.fx-applause.is-measured .applause-meter::before, .fx-applause.is-measured .applause-meter::after { display: none; }
+.fx-applause.is-measured .applause-fill { display: block; transition: clip-path 70ms linear; }
+.fx-applause.is-measured .applause-peak:not([hidden]) { display: block; transition: left 120ms linear; }
+.fx-applause.is-measured .applause-value { display: none; }
+.fx-applause.is-measured .applause-result { display: inline; }
+.fx-applause .applause-stamp { margin: 0; padding: 10px 34px; display: inline-flex; align-items: baseline; gap: 18px; border: 6px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale, 1)); color: var(--color-accent); font-family: var(--font-display); font-weight: 800; transform: rotate(-4deg); }
+.fx-applause .applause-label { font-size: 2.6rem; letter-spacing: .08em; text-transform: uppercase; }
+.fx-applause :is(.applause-value, .applause-result) { font-size: 5.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg) scale(1.6); transition: opacity .25s var(--ease-out), transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.scene .fx-applause .applause-stamp[data-reveal-step].is-revealed { transform: rotate(-4deg); }
+.fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -18px 0 0; font-size: 20px; color: var(--color-text-muted); }
+html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
+html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .2s; }
+  html:not(.force-motion) .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
+}
 /* ---- fx-zoom-detail: a CSS-drawn dashboard with numbered spots; each click zooms into one (data-zoom-in) ---- */
 .fx-zoom-detail { display: flex; flex-direction: column; gap: 36px; }
 .fx-zoom-detail .zd-picture { position: relative; height: 440px; }
@@ -8047,13 +8106,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .take-slides .take-slide-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .take-slides .take-slide-time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .narrated-start .take-slides button.is-secondary { font-size: .9rem; padding: 4px 14px; }
-/* the round camera bubble: part of the stage (so in the video), in its corner, mirrored like a mirror */
-.take-cam { position: absolute; z-index: 40; width: 240px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 5px solid var(--color-surface); box-shadow: 0 10px 32px rgba(0, 0, 0, .45); background: #000; pointer-events: none; }
-.take-cam video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-.take-cam[data-corner="bottom-right"] { right: 40px; bottom: 40px; }
-.take-cam[data-corner="bottom-left"] { left: 40px; bottom: 40px; }
-.take-cam[data-corner="top-right"] { right: 40px; top: 40px; }
-.take-cam[data-corner="top-left"] { left: 40px; top: 40px; }
+/* the round camera bubble: .cam-bubble, shared with the live camera (css/effects-live-camera.css) */
 /* the status bar: the red dot, the time, Camera, Move camera, Stop */
 .take-bar { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 99px; background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-size: .85rem; box-shadow: 0 6px 22px rgba(0, 0, 0, .3); }
 .take-bar .take-dot { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; animation: take-pulse 1.6s ease-in-out infinite; }
@@ -8064,7 +8117,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .take-bar .take-stop .ic { width: 1em; height: 1em; fill: currentColor; }
 .take-bar button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 @keyframes take-pulse { 50% { opacity: .35; } }
-@media print { .take-bar, .take-cam { display: none !important; } }
+@media print { .take-bar { display: none !important; } }
 /* ==== Outline view (js 17-editor-outline-view editorOutline): a calm, centred column of rows; a title per slide with its
    number, its points a level deeper, chips for the parts the outline leaves alone ==== */
 .editor .editor-oview { grid-row: 2; grid-column: 2; position: relative; z-index: 4; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
@@ -8345,7 +8398,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="In dit ene bestand" data-tr-fr="Dans ce seul fichier">In this one file</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="De cijfers" data-tr-fr="Les chiffres">The numbers</h2>
       <div class="stats">
-        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="94">94</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
+        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="97">97</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
         <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="10">10</span></div><div class="stat-label" data-tr-nl="thema’s, licht en donker" data-tr-fr="thèmes, clairs et sombres">themes, light and dark</div></div>
         <div class="stat reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="8">8</span></div><div class="stat-label" data-tr-nl="extra vensters, zoals een teleprompter" data-tr-fr="fenêtres en plus, dont un prompteur">extra windows, such as a teleprompter</div></div>
         <div class="stat reveal" style="--order:5"><div class="stat-value"><span class="count-up" data-to="3">3</span></div><div class="stat-label" data-tr-nl="talen voor het publiek" data-tr-fr="langues pour le public">languages for the audience</div></div>
@@ -8443,7 +8496,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <h2 class="reveal" style="--order:1" data-tr-nl="Een dia aanpassen in <span class='highlight'>vier stappen</span>" data-tr-fr="Modifier une diapositive en <span class='highlight'>quatre étapes</span>">Change a slide in <span class="highlight">four steps</span></h2>
       <ol class="process-steps">
         <li data-reveal-step="1"><b data-tr-nl="Druk op E" data-tr-fr="Appuyez sur E">Press E</b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
-        <li data-reveal-step="2"><b>+ Slide</b><span data-tr-nl="Kies een van 94 layouts" data-tr-fr="Choisissez parmi 94 mises en page">Pick one of 94 layouts</span></li>
+        <li data-reveal-step="2"><b>+ Slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
         <li data-reveal-step="3"><b data-tr-nl="Typ eroverheen" data-tr-fr="Tapez par-dessus">Type over the words</b><span data-tr-nl="Of sleep er een foto op" data-tr-fr="Ou déposez-y une photo">Or drop a picture on it</span></li>
         <li data-reveal-step="4"><b>Ctrl+S</b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
       </ol>
@@ -10324,6 +10377,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p>To change the card, type over the label and the answer. The foil text is the line "Scratch me".</p>
       </aside>
     </section>
+    <section class="scene" data-name="template-applause" data-category="audience" data-keywords="applause meter clap cheer loud noise vote agree microphone gauge applaudir applaudissements bruit voter micro jauge applaus klappen juichen lawaai stemmen microfoon meter" data-title="Template: Applause meter" data-estimate="40">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Your turn</div>
+        <h2 class="reveal" style="--order:1">Clap if you <span class="highlight">agree</span></h2>
+        <div class="fx-applause reveal" style="--order:2">
+          <div class="applause-meter" aria-hidden="true"></div>
+          <p class="applause-stamp" data-reveal-step="1"><span class="applause-label">Loudest</span> <b class="applause-value">87</b></p>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>Ask the room to clap if they agree. The gauge follows the applause live through the microphone of this computer (asked on this slide only; nothing is recorded).</p>
+        <p data-note-step="1">Click once: the loudest moment is stamped. Back before the click starts a new round.</p>
+      </aside>
+    </section>
+    <section class="scene" data-name="template-camera" data-category="media" data-keywords="camera webcam video face presenter live me caméra webcam visage présentateur direct gezicht spreker" data-title="Template: Camera" data-estimate="45">
+      <div class="content">
+        <div class="eyebrow reveal" style="--order:0">Live</div>
+        <h2 class="reveal" style="--order:1">Nice to <span class="highlight">meet you</span></h2>
+        <div class="two-columns">
+          <ul class="big-list reveal" style="--order:2">
+            <li><span>Who I am</span></li>
+            <li><span>What I work on</span></li>
+            <li><span>Why it matters to you</span></li>
+          </ul>
+          <div class="fx-webcam reveal" style="--order:3" data-shape="circle" role="img" aria-label="Live camera"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 8.5 19 6v12l-4.5-2.5"/><rect x="3" y="6" width="11.5" height="12" rx="2.5"/></svg></div>
+        </div>
+      </div>
+      <aside class="speaker-notes">
+        <p>While presenting, your camera shows in the circle (in the audience window when there is one). The browser asks for the camera when this slide comes; thumbnails and print show the camera icon.</p>
+      </aside>
+    </section>
 
     <!-- TEMPLATE · poll results: edit the question and answers; type the vote counts live (hover a row) or in the numbers -->
     <section class="scene" data-name="template-poll" data-category="audience" data-keywords="poll vote results survey peiling stemmen enquête sondage vote" data-title="Template: Poll results" data-estimate="40">
@@ -10568,7 +10652,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        [one text per language in "languages"]. A starter, New presentation's title and a layout added with + Slide use them when
        the slides are written in that language (<html lang>); a text node is matched whole (spaces trimmed). A key
        "previous text|text" is used before "text" when the text node before it in the same heading or paragraph is "previous text". -->
-  <script type="application/x-gzip-base64" id="deckSampleWords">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</script>
+  <script type="application/x-gzip-base64" id="deckSampleWords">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</script>
   <!-- ==================== ICON LIBRARY (editor only) ====================
        The icons of Insert > Icon from the library: Lucide, 2124 icons, inline SVG of a 24 x 24 box.
        Lucide is under the ISC licence (https://lucide.dev); its notice must stay with these icons:
@@ -12901,6 +12985,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.ls.noCamera": "No camera found: the window is shared without it.",
   "fx.ls.cameraFailed": "The camera could not start: the window is shared without it.",
   "fx.ls.rowLabel": "Live screen",
+  "cam.rowLabel": "Camera",
+  "cam.turnOn": "Turn on",
+  "cam.turnOff": "Turn off",
+  "cam.move": "Move",
+  "cam.size": "Size {size}",
+  "cam.round": "Round",
+  "cam.rounded": "Rounded",
+  "cam.mirror": "Mirror",
+  "cam.blur": "Blur background",
+  "cam.asking": "Asking for the camera…",
+  "cam.liveHere": "Live in this window",
+  "cam.liveAudience": "Live in the audience window",
+  "cam.slideOnly": "Live on this slide",
+  "cam.denied": "The camera was not allowed.",
+  "cam.none": "No camera found.",
+  "cam.failed": "The camera could not start.",
+  "cam.on": "Camera on",
+  "cam.off": "Camera off",
+  "fx.camera.elsewhere": "Your camera shows in the audience window",
+  "fx.applause.asking": "Asking for the microphone…",
+  "fx.applause.noMic": "No microphone: the gauge stays still.",
   "fx.ls.stateHere": "Shown in this window",
   "fx.ls.stateDirect": "Also live in the audience window",
   "fx.ls.stateRelay": "Sent to the audience window as pictures (about 10 a second)",
@@ -13227,6 +13332,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.hint.device": "The devices tilt in as the slide comes on; click 1 brings the phone forward. Screens show a drawn app in the theme's colours until you put in your own.",
   "fx.hint.liveScreen": "While presenting, Share a window… shows another window, tab or screen live here (the browser asks each time). Thumbnails and print show this card with the name you type.",
   "fx.set.lsCamera": "Webcam bubble",
+  "fx.hint.camera": "While presenting, your camera shows here live (in the audience window when there is one); the browser asks for it when this slide comes. Thumbnails and print show the camera icon.",
+  "fx.set.camShape": "Shape",
+  "fx.set.camCircle": "Round",
+  "fx.set.camRounded": "Rounded square",
+  "fx.hint.applause": "While presenting, the microphone of this computer is asked on this slide and the room’s applause fills the gauge live (nothing is recorded). The stamp’s click shows the loudest moment. Thumbnails and print show the number you type.",
+  "fx.set.applauseSample": "Number in thumbnails and print",
   "fx.set.lsCameraOff": "None (the Camera button can add it)",
   "fx.set.lsBottomRight": "Bottom right",
   "fx.set.lsBottomLeft": "Bottom left",
@@ -14410,6 +14521,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.blockVideo": "Video…",
   "editor.blockQuote": "Quote",
   "editor.blockQr": "QR code",
+  "editor.blockCamera": "Camera",
   "editor.blockBreak": "Break timer",
   "editor.blockAgenda": "Agenda",
   "editor.sectionText": "Text",
@@ -15725,6 +15837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "keys.pen": "Pen: draw on the slide (again: stop)",
   "keys.highlighter": "Highlighter",
   "keys.wipeInk": "Wipe the drawing on this slide",
+  "keys.camera": "Your camera on the slides; again: off",
   "toast.penOn": "Pen: draw on the slide (Esc stops, X wipes)",
   "toast.inkWipeAction": "Wipe",
   "toast.highlighterOn": "Highlighter: draw over what matters (Esc stops, X wipes)",
@@ -15748,6 +15861,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.feedback.withInk": "With drawings",
   "share.privInk": "the drawings kept from the talk",
   "cmd.insertSound": "Insert a sound or background music…",
+  "cmd.insertCamera": "Camera",
   "editor.blockSound": "Sound…",
   "editor.sectionSound": "Sound",
   "editor.replaceSound": "Replace the sound…",
@@ -17451,6 +17565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.pen": "Pen: tekenen op de dia (nog eens: stoppen)",
 "keys.highlighter": "Markeerstift",
 "keys.wipeInk": "De tekening op deze dia wissen",
+"keys.camera": "Je camera op de dia’s; nog eens: uit",
 "toast.penOn": "Pen: teken op de dia (Esc stopt, X wist)",
 "toast.inkWipeAction": "Wissen",
 "toast.highlighterOn": "Markeerstift: markeer wat telt (Esc stopt, X wist)",
@@ -18477,6 +18592,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.noCamera": "Geen camera gevonden: het venster wordt zonder gedeeld.",
 "fx.ls.cameraFailed": "De camera kon niet starten: het venster wordt zonder gedeeld.",
 "fx.ls.rowLabel": "Live scherm",
+"cam.rowLabel": "Camera",
+"cam.turnOn": "Aanzetten",
+"cam.turnOff": "Uitzetten",
+"cam.move": "Verplaatsen",
+"cam.size": "Grootte {size}",
+"cam.round": "Rond",
+"cam.rounded": "Afgerond",
+"cam.mirror": "Spiegelen",
+"cam.blur": "Achtergrond vervagen",
+"cam.asking": "De camera wordt gevraagd…",
+"cam.liveHere": "Live in dit venster",
+"cam.liveAudience": "Live in het publieksvenster",
+"cam.slideOnly": "Live op deze dia",
+"cam.denied": "De camera werd niet toegestaan.",
+"cam.none": "Geen camera gevonden.",
+"cam.failed": "De camera kon niet starten.",
+"cam.on": "Camera aan",
+"cam.off": "Camera uit",
+"fx.camera.elsewhere": "Je camera is te zien in het publieksvenster",
+"fx.applause.asking": "De microfoon wordt gevraagd…",
+"fx.applause.noMic": "Geen microfoon: de meter blijft stil.",
 "fx.ls.stateHere": "Getoond in dit venster",
 "fx.ls.stateDirect": "Ook live in het publieksvenster",
 "fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)",
@@ -19100,6 +19236,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.pen": "Stylo : dessiner sur la diapositive (à nouveau : arrêter)",
 "keys.highlighter": "Surligneur",
 "keys.wipeInk": "Effacer le dessin de cette diapositive",
+"keys.camera": "Votre caméra sur les diapositives ; encore une fois : éteinte",
 "toast.penOn": "Stylo : dessinez sur la diapositive (Échap arrête, X efface)",
 "toast.inkWipeAction": "Effacer",
 "toast.highlighterOn": "Surligneur : soulignez l’essentiel (Échap arrête, X efface)",
@@ -20126,6 +20263,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.noCamera": "Aucune caméra trouvée : la fenêtre est partagée sans elle.",
 "fx.ls.cameraFailed": "La caméra n’a pas pu démarrer : la fenêtre est partagée sans elle.",
 "fx.ls.rowLabel": "Écran en direct",
+"cam.rowLabel": "Caméra",
+"cam.turnOn": "Allumer",
+"cam.turnOff": "Éteindre",
+"cam.move": "Déplacer",
+"cam.size": "Taille {size}",
+"cam.round": "Ronde",
+"cam.rounded": "Arrondie",
+"cam.mirror": "Miroir",
+"cam.blur": "Flouter l’arrière-plan",
+"cam.asking": "Demande de la caméra…",
+"cam.liveHere": "En direct dans cette fenêtre",
+"cam.liveAudience": "En direct dans la fenêtre du public",
+"cam.slideOnly": "En direct sur cette diapositive",
+"cam.denied": "La caméra n’a pas été autorisée.",
+"cam.none": "Aucune caméra trouvée.",
+"cam.failed": "La caméra n’a pas pu démarrer.",
+"cam.on": "Caméra allumée",
+"cam.off": "Caméra éteinte",
+"fx.camera.elsewhere": "Votre caméra s’affiche dans la fenêtre du public",
+"fx.applause.asking": "Demande du micro…",
+"fx.applause.noMic": "Pas de micro : la jauge reste immobile.",
 "fx.ls.stateHere": "Affiché dans cette fenêtre",
 "fx.ls.stateDirect": "Aussi en direct dans la fenêtre du public",
 "fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)",
@@ -20394,6 +20552,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       booth: 'booth',
       captions: 'captions',
       language: 'language',                           // the language of the slides chosen in Settings
+      liveCamera: 'liveCamera',                       // the camera bubble's look: { corner, size, shape, mirror, blur } (js 07-fx-live-camera)
       calmMotion: 'calmMotion',                       // Settings › Calm motion: true = the decorative loops stay still
       letterKeys: 'letterKeys',                       // Settings › Letter keys: false = keys of one character do nothing
       mediaCaptions: 'mediaCaptions',                 // captions of videos and sounds shown or not
@@ -22064,6 +22223,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        image                  { key, dataUrl? }  an image was swapped (section 15): read it from the browser
                               database, or use dataUrl when the browser could not save it
        caption                { text }  live captions (section 16)
+       camera                 { on, look }  presenter -> audience: the camera bubble on or off, its look (section 7, liveCamera)
+       camera-state           { on, live, asking, error, blur }  audience -> presenter: the camera's state there
        hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
@@ -22155,7 +22316,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
-  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang', 'camera', 'camera-state'];
   const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -22233,7 +22394,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(type)) return true;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return true;
@@ -22343,6 +22504,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
         if (!sync.isAudience) showToast(String(payload.text || ''));
         break;
+      case 'camera':   // the camera bubble on or off (the audience window holds the camera)
+        liveCamera.fromPresenter(payload);
+        break;
+      case 'camera-state':   // the camera's state in the audience window
+        liveCamera.fromAudience(payload);
+        break;
       case 'caption':
         liveCaptions.display(payload);   // (lines: the translations, paired with the original by the presenting window)
         if (sync.kind.onCaption) sync.kind.onCaption(payload);   // (the broadcast overlay has its own caption line)
@@ -22366,7 +22533,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
-      values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
+      values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
+      camera: onlyWindow ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window)
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -22395,6 +22563,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     showBlank(payload.blank, payload.white);
+    if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
@@ -31557,6 +31726,451 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     message: (el, data) => liveScreen.message(el, data),
     settled: () => true,
   });
+  /* ---- Live camera ----
+     The bubble: V (or the presenter view's Camera row) shows your camera on the slides, in a corner, round or rounded, small, medium or large,
+     mirrored or not, the background blurred when the browser offers it itself (no library: only a camera that can blur, e.g. Windows Studio
+     Effects). The camera is asked only when it is turned on. It lives in the window that shows the slides: the audience window when there is one
+     (a picture cannot be sent from window to window of a file opened from disk), else this window. The presenting window then sends `camera`
+     { on, look } and the audience window answers `camera-state` { on, live, asking, error, blur }. Nothing is saved in the file; the look is kept
+     in this browser. The camera stops at the end of the talk (the closing grid), when the presenter view closes, the editor opens or the page goes.
+     The element: <div class="fx-webcam" data-shape="circle"> placed on a slide like a picture (Insert › Camera). As written (editor, thumbnails,
+     print, still copies, exports) it is a placeholder with a camera icon; live, in the window that holds the camera, it shows the camera while its
+     slide is on screen (asked when the slide comes, let go when it leaves unless the bubble is on). */
+  const CAMERA_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move goes to the next one)
+  const CAMERA_SIZES = ['s', 'm', 'l'];
+  const CAMERA_SHAPES = ['circle', 'rounded'];
+  const CAMERA_LOOK = { corner: 'bottom-right', size: 'm', shape: 'circle', mirror: true, blur: false };
+
+  /** A look (corner, size, shape, mirror, blur) made safe: unknown values become the defaults. */
+  function cameraLookOf(value) {
+    const look = value && typeof value === 'object' ? value : {};
+    return {
+      corner: CAMERA_CORNERS.includes(look.corner) ? look.corner : CAMERA_LOOK.corner,
+      size: CAMERA_SIZES.includes(look.size) ? look.size : CAMERA_LOOK.size,
+      shape: CAMERA_SHAPES.includes(look.shape) ? look.shape : CAMERA_LOOK.shape,
+      mirror: look.mirror !== false,
+      blur: look.blur === true,
+    };
+  }
+  /** The next value of a list after `value` (the first after the last). */
+  function cameraNext(list, value) { return list[(list.indexOf(value) + 1) % list.length]; }
+  /** What a failed getUserMedia of the camera means for people (a ui key). */
+  function cameraErrorKey(error) {
+    const name = error && error.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError') return 'cam.denied';
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'cam.none';
+    return 'cam.failed';
+  }
+
+  /* The camera bubble: shared by the live camera and Record a take (js 20e) */
+  const cameraBubble = {
+    /** True when this browser can ask for a camera. */
+    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    /** Asks the browser for the camera (a square picture, the front camera); the stream, or an error thrown. */
+    open() { return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); },
+    /** A bubble on the stage showing `stream` (a run-time part, never saved): a div with a muted video. */
+    make(stream) {
+      const bubble = document.createElement('div');
+      bubble.className = 'cam-bubble';
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.setAttribute('data-fx-runtime', '');
+      bubble.innerHTML = '<video muted playsinline></video>';
+      stage.appendChild(bubble);
+      this.show(bubble, stream);
+      return bubble;
+    },
+    /** Puts `stream` in the bubble's video and plays it. */
+    show(bubble, stream) {
+      const video = bubble.querySelector('video');
+      if (video.srcObject !== stream) video.srcObject = stream;
+      video.play().catch(() => {});
+    },
+    /** Stops every track of a stream. */
+    stop(stream) { if (stream) stream.getTracks().forEach(track => track.stop()); },
+  };
+
+  const liveCamera = {
+    stream: null,      // the camera, in the window that holds it
+    asking: null,      // the question to the browser while it is open (a promise)
+    error: '',         // the ui key of the last failure
+    on: false,         // the bubble is wanted (V, the presenter view)
+    bubble: null,
+    users: new Set(),  // the fx-webcam elements on the slide on screen that show the camera
+    blurOffered: false,
+    remote: { on: false, live: false, asking: false, error: '', blur: false },   // the presenting window: what the audience window said
+    /** The look chosen in this browser. */
+    look() { return cameraLookOf(storage.read(CONFIG.storageKeys.liveCamera)); },
+    /** True when the camera belongs in this window: the audience window, or a presenting window without one. */
+    isHost() { return sync.isAudience ? sync.view === '' : !peerWindow(); },
+    /** V or the presenter view's button: the bubble on or off (in the audience window when there is one). */
+    toggle() {
+      if (this.isHost()) { this.set(!this.on, this.look()); return; }
+      const want = !(this.remote.on || this.remote.asking);
+      this.remote = Object.assign({}, this.remote, { on: want, asking: want, error: '' });
+      sendToPeer('camera', { on: want, look: this.look() });
+      updatePresenterView();
+    },
+    /** Changes the look (corner, size, shape, mirror, blur), keeps it in this browser and shows it where the camera is. */
+    change(part) {
+      const look = cameraLookOf(Object.assign(this.look(), part));
+      storage.write(CONFIG.storageKeys.liveCamera, look);
+      if (this.isHost()) this.set(this.on, look);
+      else { sendToPeer('camera', { on: this.remote.on, look }); updatePresenterView(); }
+    },
+    /** In the window that holds it: the bubble on or off with this look; the camera is asked when it is needed, let go when nothing needs it. */
+    async set(on, look) {
+      const was = this.on;
+      this.on = !!on;
+      this.shownLook = cameraLookOf(look);
+      if (this.on || this.users.size) await this.start();
+      else this.release();
+      this.render();
+      if (this.on !== was && !sync.isAudience) showToast(ui(this.on && this.stream ? 'cam.on' : 'cam.off'));
+    },
+    /** Asks for the camera once (a second call waits for the same question); true when there is a picture. */
+    async start() {
+      if (this.stream) { this.applyBlur(); return true; }
+      if (!cameraBubble.supported()) { this.fail('cam.none'); return false; }
+      if (!this.asking) {
+        this.error = '';
+        this.report();
+        this.asking = cameraBubble.open().then(stream => {
+          if (!this.on && !this.users.size) { cameraBubble.stop(stream); return; }   // (turned off while the browser asked)
+          this.stream = stream;
+          const track = stream.getVideoTracks()[0];
+          if (track) track.addEventListener('ended', () => { this.stream = null; this.on = false; this.render(); });   // (the camera was taken away)
+          const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+          this.blurOffered = Array.isArray(caps.backgroundBlur) && caps.backgroundBlur.includes(true) && caps.backgroundBlur.includes(false);   // (the browser can switch it: only then is Blur offered)
+          this.applyBlur();
+        }).catch(error => this.fail(cameraErrorKey(error))).finally(() => { this.asking = null; });
+      }
+      await this.asking;
+      return !!this.stream;
+    },
+    /** A failure: kept for the presenter view, said once in a window the presenter sees. */
+    fail(key) {
+      this.error = key;
+      this.on = false;
+      if (!sync.isAudience) showToast(ui(key));
+      this.render();
+    },
+    /** Blurs the background when the browser offers it and the look asks for it. */
+    applyBlur() {
+      const track = this.stream && this.stream.getVideoTracks()[0];
+      if (!track || !this.blurOffered) return;
+      track.applyConstraints({ advanced: [{ backgroundBlur: !!(this.shownLook || this.look()).blur }] }).catch(() => {});
+    },
+    /** Stops the camera when neither the bubble nor a slide needs it. */
+    release() {
+      if (this.on || this.users.size) return;
+      cameraBubble.stop(this.stream);
+      this.stream = null;
+    },
+    /** Shows the bubble and the slide's camera elements as they are now, and tells the presenting window. */
+    render() {
+      const look = this.shownLook || this.look();
+      if (this.on && this.stream) {
+        if (!this.bubble) this.bubble = cameraBubble.make(this.stream);
+        else cameraBubble.show(this.bubble, this.stream);
+        Object.assign(this.bubble.dataset, { corner: look.corner, size: look.size, shape: look.shape, mirror: look.mirror ? 'on' : 'off' });
+        this.bubble.classList.add('live-cam');
+      } else if (this.bubble) { this.bubble.remove(); this.bubble = null; }
+      this.users.forEach(el => this.showIn(el));
+      this.report();
+    },
+    /** Sends the state to the presenting window (from the audience window), or refreshes the presenter view here. */
+    report() {
+      if (sync.isAudience) {
+        const other = peerWindow();
+        if (other && sync.view === '') postToWindow(other, 'camera-state', { on: this.on && !!this.stream, live: !!this.stream, asking: !!this.asking, error: this.error, blur: this.blurOffered });
+        return;
+      }
+      updatePresenterView();
+    },
+    /** Ends the camera here (the end of the talk, the editor, the page goes); `tellPeer`: the audience window ends it too. */
+    stopAll(tellPeer) {
+      if (tellPeer && !sync.isAudience && peerWindow() && (this.remote.on || this.remote.live)) sendToPeer('camera', { on: false, look: this.look() });
+      this.remote = { on: false, live: false, asking: false, error: '', blur: this.remote.blur };
+      this.on = false;
+      this.letGo();
+    },
+    /** Lets the camera go here: the slide's elements stop showing it and the bubble goes. */
+    letGo() {
+      const users = Array.from(this.users);
+      this.users.clear();
+      this.release();
+      this.render();
+      users.forEach(el => this.showIn(el));
+    },
+    /** The audience window: the presenter's `camera` message (only the audience window itself holds the camera). */
+    fromPresenter(payload) {
+      if (!sync.isAudience || sync.view !== '' || !payload) return;
+      runSafely('camera', () => this.set(!!payload.on, payload.look));
+    },
+    /** The presenting window: the audience window's `camera-state`. */
+    fromAudience(payload) {
+      if (sync.isAudience || !payload) return;
+      this.remote = { on: !!payload.on, live: !!payload.live, asking: !!payload.asking, error: String(payload.error || ''), blur: !!payload.blur };
+      if (this.remote.error && !this.remote.asking) showToast(ui(this.remote.error));
+    },
+    /** For the snapshot a new audience window gets: the bubble as it is wanted. A camera running here moves there (this window lets it go). */
+    snapshot() {
+      if (sync.isAudience) return null;
+      if (this.stream || this.on) {
+        const was = this.on;
+        this.on = false;
+        this.letGo();
+        this.remote = Object.assign({}, this.remote, { on: was, asking: was });
+        return { on: was, look: this.look() };
+      }
+      return { on: !!this.remote.on, look: this.look() };
+    },
+
+    /* ---- The fx-webcam element on a slide ---- */
+    /** True for an element of a live slide (not a still copy, a thumbnail or the editor's canvas). */
+    isLive(el) { return scenes.includes(el.closest('section.scene')); },
+    /** Adds the run-time parts of a live element: the video, and the note of a window that does not hold the camera. */
+    build(el) {
+      if (!this.isLive(el)) return;
+      const video = document.createElement('video');
+      video.className = 'fx-webcam-video';
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('aria-hidden', 'true');
+      video.setAttribute('data-fx-runtime', '');
+      el.appendChild(video);
+      const note = document.createElement('span');
+      note.className = 'fx-webcam-note';
+      note.setAttribute('data-fx-runtime', '');
+      el.appendChild(note);
+    },
+    /** Its slide comes: in the window that holds the camera, the camera is asked and shown in it. */
+    enter(el) {
+      if (!this.isLive(el)) return;
+      if (!this.isHost()) { this.showIn(el); return; }
+      this.users.add(el);
+      this.showIn(el);
+      this.shownLook = this.shownLook || this.look();
+      runSafely('camera', () => this.start().then(() => this.render()));
+    },
+    /** Its slide goes: the camera is let go unless the bubble or another element needs it. */
+    leave(el) {
+      if (!this.users.delete(el)) { this.showIn(el); return; }
+      this.release();
+      this.render();
+    },
+    /** Shows the state of one element: the camera live in it, or a note that it is live in the audience window. */
+    showIn(el) {
+      const video = el.querySelector('.fx-webcam-video'), note = el.querySelector('.fx-webcam-note');
+      const live = this.users.has(el) && !!this.stream;
+      el.classList.toggle('is-on', live);
+      el.classList.toggle('is-mirrored', live && (this.shownLook || this.look()).mirror);
+      if (video) {
+        if (live) { if (video.srcObject !== this.stream) video.srcObject = this.stream; video.play().catch(() => {}); }
+        else video.srcObject = null;
+      }
+      const elsewhere = !sync.isAudience && !this.isHost() && el.closest('section.scene') === currentScene();
+      el.classList.toggle('is-elsewhere', elsewhere);
+      if (note) note.textContent = elsewhere ? ui('fx.camera.elsewhere') : '';
+    },
+
+    /* ---- The presenter view's Camera row ---- */
+    /** The state this window shows: its own camera, or what the audience window said. */
+    state() {
+      return this.isHost() ? { on: this.on && !!this.stream, live: !!this.stream, asking: !!this.asking, error: this.error, blur: this.blurOffered, here: true }
+        : Object.assign({ here: false }, this.remote);
+    },
+    /** The presenter view's Camera row (its panel calls this at every slide and click): on or off, and the look while it is on. */
+    updateRow() {
+      const panel = presenter.panel;
+      if (!panel || sync.isAudience) return;
+      if (!peerWindow() && !this.isHost()) this.remote = { on: false, live: false, asking: false, error: '', blur: false };
+      let row = panel.querySelector('.presenter-cam-row');
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'presenter-stage-row presenter-cam-row';
+        row.innerHTML = '<span class="presenter-prompter-label"></span><button type="button" class="presenter-cam-toggle"></button>' +
+          '<span class="presenter-cam-look"><button type="button" data-cam="corner"></button><button type="button" data-cam="size"></button><button type="button" data-cam="shape"></button>' +
+          '<button type="button" data-cam="mirror"></button><button type="button" data-cam="blur"></button></span><span class="presenter-cam-state" role="status"></span>';
+        const before = panel.querySelector('.presenter-next-row');
+        if (before) before.before(row); else panel.appendChild(row);
+        row.querySelector('.presenter-cam-toggle').addEventListener('click', () => runSafely('camera', () => this.toggle()));
+        row.querySelector('.presenter-cam-look').addEventListener('click', event => {
+          const button = event.target.closest('button[data-cam]');
+          if (!button) return;
+          const look = this.look(), part = button.dataset.cam;
+          runSafely('camera', () => this.change(part === 'corner' ? { corner: cameraNext(CAMERA_CORNERS, look.corner) } : part === 'size' ? { size: cameraNext(CAMERA_SIZES, look.size) }
+            : part === 'shape' ? { shape: cameraNext(CAMERA_SHAPES, look.shape) } : { [part]: !look[part] }));
+        });
+      }
+      row.hidden = !cameraBubble.supported();
+      const state = this.state(), look = this.look();
+      row.classList.toggle('is-live', state.live);
+      row.querySelector('.presenter-prompter-label').textContent = ui('cam.rowLabel');
+      const toggle = row.querySelector('.presenter-cam-toggle');
+      toggle.textContent = ui(state.on || state.asking ? 'cam.turnOff' : 'cam.turnOn');
+      toggle.setAttribute('aria-pressed', String(!!state.on));
+      row.querySelector('.presenter-cam-look').hidden = !state.on;
+      const words = { corner: ui('cam.move'), size: ui('cam.size', { size: look.size.toUpperCase() }), shape: ui(look.shape === 'circle' ? 'cam.round' : 'cam.rounded'), mirror: ui('cam.mirror'), blur: ui('cam.blur') };
+      row.querySelectorAll('button[data-cam]').forEach(button => {
+        const part = button.dataset.cam;
+        button.textContent = words[part];
+        if (part === 'mirror' || part === 'blur') button.setAttribute('aria-pressed', String(!!look[part]));
+      });
+      row.querySelector('[data-cam="blur"]').hidden = !state.blur;
+      row.querySelector('.presenter-cam-state').textContent = state.asking ? ui('cam.asking') : state.error ? ui(state.error)
+        : !state.live ? '' : !state.on ? ui('cam.slideOnly') : ui(state.here ? 'cam.liveHere' : 'cam.liveAudience');
+    },
+  };
+  window.addEventListener('pagehide', () => { cameraBubble.stop(liveCamera.stream); liveCamera.stream = null; });   // (the page goes: the camera light goes out at once)
+
+  effects.push({
+    name: 'camera',
+    selector: '.fx-webcam',
+    build: el => liveCamera.build(el),
+    enter: el => liveCamera.enter(el),
+    leave: el => liveCamera.leave(el),
+    settled: () => true,
+  });
+  /* ---- fx-applause: "Clap if you agree" ----
+     As written (editor, thumbnails, print, still copies) the gauge stands at the sample in .applause-value (87) and the stamp shows it.
+     Live, the presenting window asks for the microphone when the slide comes (never before, never on another slide), and the room's loudness
+     (listenToLevel, Web Audio on this computer: nothing is recorded or sent anywhere) fills the gauge with a mark at the loudest moment. The
+     click of the stamp (its data-reveal-step) freezes the loudest moment and shows it as a stamp; the microphone is let go then. Back to before
+     that click starts a new round. The audience window gets the level by effectSend (about 14 times a second) and the final number. With calm
+     or reduced motion the gauge only grows with the loudest moment (no jumping) and the stamp comes without its bounce. */
+  const APPLAUSE = { sendEveryMs: 70, fall: 0.9, curve: 1.4 };
+
+  /** A microphone level (0 to 1) as the gauge's part (0 to 1): a gentle curve, so a quiet room stays low and loud applause is near the top. */
+  function applausePart(level) { return Math.pow(clamp(Number(level) || 0, 0, 1), APPLAUSE.curve); }
+  /** A gauge part (0 to 1) as the number on the stamp (0 to 100). */
+  function applauseScore(part) { return Math.round(clamp(Number(part) || 0, 0, 1) * 100); }
+  /** The sample number written in the element (0 to 100; 87 when there is none). */
+  function applauseSample(el) {
+    const node = el.querySelector('.applause-value'), number = parseInt(node ? node.textContent : '', 10);
+    return Number.isFinite(number) ? clamp(number, 0, 100) : 87;
+  }
+
+  const applauseMeter = {
+    /** True for an element of a live slide (a still copy shows the sample). */
+    isLive(el) { return scenes.includes(el.closest('section.scene')); },
+    /** The click that stamps the result (the stamp's data-reveal-step; 1 when it has none). */
+    stampStep(el) { const stamp = el.querySelector('.applause-stamp'); return stamp ? revealStepOf(stamp) || 1 : 1; },
+    /** True while the gauge must not jump (calm or reduced motion). */
+    calm() { return motion.reduced || isCalmMotion(); },
+    /** Live: the moving fill, the peak mark, the live number on the stamp and the status line. A still copy: the sample's gauge. */
+    build(el) {
+      fxRuntimeVars(el, { '--applause-sample': String(applauseSample(el) / 100) });
+      if (!this.isLive(el)) return;
+      el.classList.add('is-measured');
+      const meter = el.querySelector('.applause-meter') || el;
+      meter.appendChild(chartPart('span', 'applause-fill'));
+      meter.appendChild(chartPart('span', 'applause-peak'));
+      const value = el.querySelector('.applause-value');
+      const result = chartPart('b', 'applause-result');
+      if (value) value.after(result); else (el.querySelector('.applause-stamp') || el).appendChild(result);
+      if (!sync.isAudience) {
+        const status = chartPart('p', 'applause-msg');
+        status.removeAttribute('aria-hidden');
+        status.setAttribute('role', 'status');
+        el.appendChild(status);
+      }
+      const kept = el._ap || {};
+      el._ap = { shown: 0, peak: 0, final: kept.final === undefined ? null : kept.final, stop: null, mic: null, sentAt: 0, token: 0 };
+      this.draw(el);
+    },
+    /** The slide comes: a new round (the microphone is asked here, in the presenting window); with Back the last result stays. */
+    enter(el, scene, info) {
+      const ap = el._ap;
+      if (!ap) return;
+      if (!(info && info.showEndState)) { ap.shown = 0; ap.peak = 0; ap.final = null; }
+      this.draw(el);
+    },
+    /** A click: at the stamp's click the loudest moment is frozen and the microphone let go; before it the gauge listens. */
+    step(el, step) {
+      const ap = el._ap;
+      if (!ap) return;
+      if (step >= this.stampStep(el)) {
+        this.stopListening(el);
+        if (ap.final === null) ap.final = applauseScore(ap.peak);
+        ap.shown = ap.peak;
+        if (!sync.isAudience) effectSend(el, { kind: 'result', score: ap.final, peak: ap.peak });
+      } else {
+        if (ap.final !== null) { ap.final = null; ap.peak = 0; ap.shown = 0; }   // (Back before the stamp: a new round)
+        if (!sync.isAudience && el.closest('section.scene') === currentScene()) this.listen(el);
+      }
+      el.classList.toggle('is-stamped', ap.final !== null);
+      this.draw(el);
+    },
+    /** The slide goes: the microphone is let go. */
+    leave(el) { this.stopListening(el); },
+    /** Asks for the microphone (once a round) and follows its level. */
+    async listen(el) {
+      const ap = el._ap;
+      if (!ap || ap.stop || ap.mic || ap.asking) return;
+      const token = ++ap.token;
+      ap.asking = true;
+      this.say(el, ui('fx.applause.asking'));
+      const stream = await microphone.open();
+      ap.asking = false;
+      if (token !== ap.token || el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
+      if (!stream) { this.say(el, ui('fx.applause.noMic')); return; }
+      ap.mic = stream;
+      el.classList.add('is-listening');
+      this.say(el, '');
+      ap.stop = listenToLevel(stream, level => this.hear(el, level));
+    },
+    /** Stops following the microphone and lets it go. */
+    stopListening(el) {
+      const ap = el._ap;
+      if (!ap) return;
+      ap.token++;
+      if (ap.stop) ap.stop();
+      if (ap.mic) microphone.close(ap.mic);
+      ap.stop = ap.mic = null;
+      el.classList.remove('is-listening');
+    },
+    /** One level of the microphone: the gauge (falling back slowly), the loudest moment, and now and then the audience window. */
+    hear(el, level) {
+      const ap = el._ap, part = applausePart(level);
+      ap.peak = Math.max(ap.peak, part);
+      ap.shown = this.calm() ? ap.peak : Math.max(part, ap.shown * APPLAUSE.fall);
+      this.draw(el);
+      const now = performance.now();
+      if (now - ap.sentAt >= APPLAUSE.sendEveryMs) { ap.sentAt = now; effectSend(el, { kind: 'level', shown: ap.shown, peak: ap.peak }); }
+    },
+    /** The presenting window's level or result, in the audience window. */
+    message(el, data) {
+      const ap = el._ap;
+      if (!ap || !data || !sync.isAudience) return;
+      if (data.kind === 'level' && ap.final === null) { ap.peak = clamp(Number(data.peak) || 0, 0, 1); ap.shown = this.calm() ? ap.peak : clamp(Number(data.shown) || 0, 0, 1); }
+      if (data.kind === 'result') { ap.peak = clamp(Number(data.peak) || 0, 0, 1); ap.shown = ap.peak; ap.final = clamp(Math.round(Number(data.score) || 0), 0, 100); el.classList.add('is-stamped'); }
+      this.draw(el);
+    },
+    /** Draws the fill, the peak mark and the number. */
+    draw(el) {
+      const ap = el._ap;
+      if (!ap) return;
+      const fill = el.querySelector('.applause-fill'), peak = el.querySelector('.applause-peak'), result = el.querySelector('.applause-result');
+      if (fill) fill.style.setProperty('--applause-level', ap.shown.toFixed(3));
+      if (peak) { peak.style.setProperty('--applause-peak', ap.peak.toFixed(3)); peak.hidden = !(ap.peak > 0); }
+      if (result) setPlainText(result, String(ap.final === null ? applauseScore(ap.peak) : ap.final));
+    },
+    /** The status line of the presenting window (asking, no microphone). */
+    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; },
+  };
+
+  effects.push({
+    name: 'applause',
+    selector: '.fx-applause',
+    canvasDrawing: true,
+    build: el => applauseMeter.build(el),
+    enter: (el, scene, info) => applauseMeter.enter(el, scene, info),
+    step: (el, step) => applauseMeter.step(el, step),
+    leave: el => applauseMeter.leave(el),
+    message: (el, data) => applauseMeter.message(el, data),
+    settled: () => true,
+  });
   /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
      read by formulaParse below, a small parser for numbers, names, + - × ÷ and brackets that never runs the text as code.
@@ -32981,6 +33595,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       read: el => el.getAttribute('data-crop') || '',
       write(el, text) { const crop = parseLiveCrop(text); if (crop) el.setAttribute('data-crop', liveCropText(crop)); else el.removeAttribute('data-crop'); } },
   ], 'fx.hint.liveScreen');
+  /* the camera on a slide: round or rounded */
+  effectSettings('camera', [
+    { key: 'shape', label: 'fx.set.camShape', type: 'choice', options: () => [['circle', ui('fx.set.camCircle')], ['rounded', ui('fx.set.camRounded')]],
+      read: el => el.getAttribute('data-shape') === 'rounded' ? 'rounded' : 'circle',
+      write: (el, value) => el.setAttribute('data-shape', value === 'rounded' ? 'rounded' : 'circle') },
+  ], 'fx.hint.camera');
+  /* the applause meter: the number thumbnails and print show */
+  effectSettings('applause', [fxTextSetting('sample', 'fx.set.applauseSample', '.applause-value')], 'fx.hint.applause');
   /* EDITOR-ONLY-END */
 
   /* EDITOR-ONLY-START: "Export without editor" leaves the effect settings out (only the editor's Effect section uses them) */
@@ -34130,6 +34752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.element || state.currentIndex < 0) return;
       this.talkMs = presenterTimer.elapsedMs();
       transcriptKeeper.talkEnded();   // (a transcript was kept: Export subtitles… is offered)
+      liveCamera.stopAll();   // (the talk is over: the camera goes off, here and in the audience window, which opens its closing grid too)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
       const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
@@ -35089,6 +35712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
     highlighter: ['h', 'H'],             // draw with a highlighter
     wipeInk: ['x', 'X'],                 // the lines on this slide go
+    camera: ['v', 'V'],                  // your camera in a bubble on the slides; again: off (V for video: C is the chapter list and captions)
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
@@ -35411,6 +36035,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'pen')) ink.toggle('pen');
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (isKey(event, 'camera') && !sync.kind.follows) { if (!event.repeat) liveCamera.toggle(); }
     else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();
@@ -38149,6 +38774,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const index = state.currentIndex;
     const left = stepsLeft();
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
+    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && !left;
@@ -38989,7 +39615,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
-    close: hidePresenterView,
+    close: () => { liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)
     applyTexts: translatePresenterView,
     updateChapterTitles: retitleChapterList,
     routeChanged: reorderChapterList,
@@ -39164,7 +39790,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      The keys come from KEYS (section 9), the texts from the interface texts ("keys.<action>").
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
-  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
+  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
@@ -52512,6 +53138,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.isOpen()) this.titleBefore = document.title;
       if (!this.isOpen()) this.returnFocus = focusReturn.take(this.element);   // (Close gives the keyboard back to it)
       boothMode.stop();
+      liveCamera.stopAll();   // (the camera of the talk goes off)
       if (!this.model || this.modelLoading) await (this.modelLoading || (this.modelLoading = this.loadModel().finally(() => { this.modelLoading = null; })));   // (a second E press waits for the same question)
       dataBlocks.remember(this.model);   // (the data blocks that cannot be read as opened: every save writes their text back, also after a change made to one)
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
@@ -66182,7 +66809,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (own) return own;
       const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
         ['.icon-art', 'editor.iconArtName'], ['.formula', 'editor.formulaName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.quiz-answers', 'editor.partAnswers'], ['.cards', 'editor.partCards'],
-        ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'],
+        ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'], ['.fx-webcam', 'editor.blockCamera'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));
@@ -67543,6 +68170,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<span class="progress-track"><span class="progress-fill"></span></span><span class="progress-value" data-no-edit>70 %</span></div>',   // (the number follows Filled (%), Element tab)
         quote: '<blockquote class="quote reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newQuote')) + '</blockquote>',
         qr: fromTemplate('template-qr', '.qr-block'),
+        camera: '<div class="fx-webcam reveal" style="--order:' + order + '; width: 30%" data-shape="circle" role="img" aria-label="' + escapeHtml(ui('editor.blockCamera')) + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 8.5 19 6v12l-4.5-2.5"/><rect x="3" y="6" width="11.5" height="12" rx="2.5"/></svg></div>',   // (Insert › Camera: live while presenting, a placeholder everywhere else)
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',
@@ -80117,7 +80745,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const COMMANDS = [
     ['insert-textbox', 'cmd.insertTextbox', '', { insert: 'textbox' }], ['insert-label', 'cmd.insertLabel', '', { insert: 'label' }], ['insert-note', 'cmd.insertNote', '', { insert: 'note' }], ['insert-icon', 'cmd.insertIcon', '', { insert: 'icon' }], ['insert-heading', 'cmd.insertHeading', '', { insert: 'heading' }],
     ['insert-text', 'cmd.insertText', '', { insert: 'text' }], ['insert-list', 'cmd.insertList', '', { insert: 'list' }], ['insert-columns', 'cmd.insertColumns', '', { insert: 'columns' }],
-    ['insert-image', 'cmd.insertImage', '', { insert: 'image' }], ['insert-video', 'cmd.insertVideo', '', { insert: 'video' }], ['insert-sound', 'cmd.insertSound', '', { insert: 'sound' }],
+    ['insert-image', 'cmd.insertImage', '', { insert: 'image' }], ['insert-video', 'cmd.insertVideo', '', { insert: 'video' }], ['insert-sound', 'cmd.insertSound', '', { insert: 'sound' }], ['insert-camera', 'cmd.insertCamera', '', { insert: 'camera' }],
     ['insert-chart', 'cmd.insertChart', '', { insert: 'chart' }], ['insert-cards', 'cmd.insertCards', '', { insert: 'cards' }],
     ['insert-numbers', 'cmd.insertNumbers', '', { insert: 'numbers' }], ['insert-progress', 'cmd.insertProgress', '', { insert: 'progress' }], ['insert-ring', 'cmd.insertRing', '', { insert: 'ring' }], ['insert-steps', 'cmd.insertSteps', '', { insert: 'steps' }], ['insert-roadmap', 'cmd.insertRoadmap', '', { insert: 'roadmap' }], ['insert-table', 'cmd.insertTable', '', { insert: 'table' }], ['insert-quote', 'cmd.insertQuote', '', { insert: 'quote' }],
     ['insert-qr', 'cmd.insertQr', '', { insert: 'qr' }], ['insert-formula', 'cmd.insertFormula', '', { insert: 'formula' }], ['insert-agenda', 'cmd.insertAgenda', '', { insert: 'agenda' }],
@@ -80271,7 +80899,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
       ['menu.subMoreText', ['insert-label', 'insert-note', 'insert-date', 'insert-slide-number', 'insert-footer', 'insert-link']],
-      { heading: 'menu.secMedia' }, 'insert-image', 'insert-video', 'insert-sound', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-icon-library', 'insert-web-picture', 'insert-qr', 'insert-formula']],
+      { heading: 'menu.secMedia' }, 'insert-image', 'insert-video', 'insert-sound', 'insert-camera', 'insert-icon', ['menu.subMoreMedia', ['captions', 'captions-edit', 'insert-icon-library', 'insert-web-picture', 'insert-qr', 'insert-formula']],
       { heading: 'menu.secData' }, 'insert-table', 'insert-chart', '-',
       ['menu.subBlocks', ['insert-cards', 'insert-numbers', 'insert-progress', 'insert-ring', 'insert-steps', 'insert-roadmap', 'insert-agenda', 'insert-reusable', 'insert-break']],
       ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],
@@ -80351,7 +80979,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
-    'brand-kit': 'brand logo company colours colors corporate template potx thmx theme from logo huisstijl charte', 'make-it-mine': 'my logo personal brand name date make it mine', 'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    'brand-kit': 'brand logo company colours colors corporate template potx thmx theme from logo huisstijl charte', 'make-it-mine': 'my logo personal brand name date make it mine', 'insert-camera': 'camera webcam video me face bubble live cameo', 'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
@@ -84613,7 +85241,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      recording (real time; a take of one whole run is its own file), downloads it and empties the store; Discard empties it. Nothing is uploaded
      and nothing is saved in the presentation. */
 
-  const TAKE_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move camera goes to the next one)
   const TAKE_STORES = { segments: { keyPath: 'id' }, chunks: { keyPath: ['id', 'seq'] } };
 
   /** The deck id a take is kept under: the `deck=` of the take tab's address (the deck it was opened from), else `own`. */
@@ -84958,37 +85585,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Turns the camera on and shows the bubble in its corner (on the stage, so it is in the video); false when there is no picture. */
     async cameraOn() {
       if (!this.camera) {
-        try { this.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); } catch (error) { showToast(ui('take.noCamera')); return false; }
+        try { this.camera = await cameraBubble.open(); } catch (error) { showToast(ui('take.noCamera')); return false; }
       }
-      if (!this.bubble) {
-        const bubble = this.bubble = document.createElement('div');
-        bubble.className = 'take-cam';
-        bubble.setAttribute('aria-hidden', 'true');
-        bubble.setAttribute('data-fx-runtime', '');
-        bubble.innerHTML = '<video muted playsinline></video>';
-        stage.appendChild(bubble);
-      }
-      this.bubble.dataset.corner = this.corner || TAKE_CORNERS[0];
-      const video = this.bubble.querySelector('video');
-      video.srcObject = this.camera;
-      video.play().catch(() => {});
+      if (!this.bubble) this.bubble = cameraBubble.make(this.camera);
+      else cameraBubble.show(this.bubble, this.camera);
+      this.bubble.dataset.corner = this.corner || CAMERA_CORNERS[0];
       return true;
     },
     /** Turns the camera off and removes the bubble. */
     cameraOff() {
-      if (this.camera) this.camera.getTracks().forEach(track => track.stop());
+      cameraBubble.stop(this.camera);
       if (this.bubble) this.bubble.remove();
       this.camera = this.bubble = null;
     },
     /** The bar's Camera button: the bubble on (in the last corner) or off. */
     async toggleCamera() {
-      if (this.camera) { this.cameraOff(); this.corner = ''; } else { this.corner = this.corner || this.options.camera || TAKE_CORNERS[0]; if (!await this.cameraOn()) this.corner = ''; }
+      if (this.camera) { this.cameraOff(); this.corner = ''; } else { this.corner = this.corner || this.options.camera || CAMERA_CORNERS[0]; if (!await this.cameraOn()) this.corner = ''; }
       this.renderBar();
     },
     /** The bar's Move camera button: the bubble goes to the next corner, clockwise. */
     moveCamera() {
       if (!this.bubble) return;
-      this.corner = TAKE_CORNERS[(TAKE_CORNERS.indexOf(this.bubble.dataset.corner) + 1) % TAKE_CORNERS.length];
+      this.corner = cameraNext(CAMERA_CORNERS, this.bubble.dataset.corner);
       this.bubble.dataset.corner = this.corner;
     },
     /** The status bar over the page (outside the stage, so not in the video when the slide is cut out): the red dot, the time, Camera, Move camera, Stop. */
@@ -85099,7 +85717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fromAddress() {
       const found = videoAddressOptions('take');
       if (!found) return;
-      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: TAKE_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
+      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: CAMERA_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };

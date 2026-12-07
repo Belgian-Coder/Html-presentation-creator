@@ -22,6 +22,7 @@
     pen: ['d', 'D'],                     // draw on the slide (pen); again: off
     highlighter: ['h', 'H'],             // draw with a highlighter
     wipeInk: ['x', 'X'],                 // the lines on this slide go
+    camera: ['v', 'V'],                  // your camera in a bubble on the slides; again: off (V for video: C is the chapter list and captions)
     chapters: ['c', 'C'],                // presenter view: keep the chapter list open
     mediaCaptions: ['c', 'C'],           // captions of a video or sound on or off (on a slide that has them; there C does not open the chapter list)
     chaptersShift: ['Shift+C'],          // presenter view: the chapter list also with Shift+C (the way to it on a slide whose C is captions; checked by hand, not by isKey)
@@ -344,6 +345,7 @@
     else if (isKey(event, 'pen')) ink.toggle('pen');
     else if (isKey(event, 'highlighter')) ink.toggle('highlighter');
     else if (isKey(event, 'wipeInk')) ink.wipe();
+    else if (isKey(event, 'camera') && !sync.kind.follows) { if (!event.repeat) liveCamera.toggle(); }
     else if (event.shiftKey && event.key === 'C' && presenter.panel) chapterDrawer.toggle();   // (Shift+C: the chapters on every slide, also where C is captions)
     else if (isKey(event, 'mediaCaptions') && mediaCaptions.available()) { if (!event.repeat) mediaCaptions.toggle(); }   // (before Chapters: the same key; captions first on a slide that has them)
     else if (isKey(event, 'chapters') && presenter.panel) chapterDrawer.toggle();

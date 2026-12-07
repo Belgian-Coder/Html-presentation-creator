@@ -84,7 +84,7 @@
      The keys come from KEYS (section 9), the texts from the interface texts ("keys.<action>").
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
-  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
+  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */

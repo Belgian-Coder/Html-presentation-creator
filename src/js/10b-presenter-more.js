@@ -336,7 +336,7 @@
     closeMore: () => presenterMore.close() || closeOpenDrawer(),   // Esc closes the toolbar's More list or an open drawer (?, G, C, T) first
     moreKey: event => presenterMore.onKey(event),   // arrows inside the More list move between its items
     open: showPresenterView,
-    close: hidePresenterView,
+    close: () => { liveCamera.stopAll(true); hidePresenterView(); },   // (the camera goes off with the presenter view, in the audience window too)
     applyTexts: translatePresenterView,
     updateChapterTitles: retitleChapterList,
     routeChanged: reorderChapterList,

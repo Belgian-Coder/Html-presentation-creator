@@ -1,0 +1,62 @@
+/*@ Section 5b: live camera (the camera bubble on the stage, shared with Record a take; the fx-webcam element and its placeholder; the presenter view's Camera row) and the applause meter (gauge, peak mark, stamp). Inside the EFFECTS CSS block. */
+/*@ uses: design tokens (var(--color-*), var(--font-*), var(--radius-scale), var(--ease-out)) of css/base.css; .presenter-stage-row of css/presenter-2.css */
+/*@ where: shared */
+/* ---- The camera bubble: part of the stage (so in a take's video), in its corner; mirrored like a mirror unless data-mirror="off" ---- */
+.cam-bubble { position: absolute; z-index: 40; width: 240px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 5px solid var(--color-surface); box-shadow: 0 10px 32px rgba(0, 0, 0, .45); background: #000; pointer-events: none; transition: width .3s var(--ease-out), border-radius .3s var(--ease-out); }
+.cam-bubble video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.cam-bubble[data-mirror="off"] video { transform: none; }
+.cam-bubble[data-corner="bottom-right"] { right: 40px; bottom: 40px; }
+.cam-bubble[data-corner="bottom-left"] { left: 40px; bottom: 40px; }
+.cam-bubble[data-corner="top-right"] { right: 40px; top: 40px; }
+.cam-bubble[data-corner="top-left"] { left: 40px; top: 40px; }
+.cam-bubble[data-size="s"] { width: 170px; }
+.cam-bubble[data-size="l"] { width: 340px; }
+.cam-bubble[data-shape="rounded"] { border-radius: calc(28px * var(--radius-scale, 1)); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cam-bubble { transition: none; } }
+@media print { .cam-bubble { display: none !important; } }
+
+/* ---- fx-webcam: a camera placed on a slide. As written a placeholder (a camera icon); live, in the window that holds the camera, the picture ---- */
+.fx-webcam { position: relative; display: grid; place-items: center; width: 360px; max-width: 100%; aspect-ratio: 1; justify-self: center; align-self: center; overflow: hidden; border-radius: calc(28px * var(--radius-scale, 1)); border: 2px dashed color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); color: var(--color-accent); }
+.fx-webcam[data-shape="circle"] { border-radius: 50%; }
+.fx-webcam > svg { width: 34%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fx-webcam [data-fx-runtime] { display: none; }
+.fx-webcam.is-on { border: 5px solid var(--color-surface); background: #000; box-shadow: 0 10px 32px rgba(0, 0, 0, .35); }
+.fx-webcam.is-on > svg { visibility: hidden; }
+.fx-webcam.is-on > .fx-webcam-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.fx-webcam.is-mirrored > .fx-webcam-video { transform: scaleX(-1); }
+.fx-webcam.is-elsewhere > .fx-webcam-note { position: absolute; left: 8%; right: 8%; bottom: 14%; display: block; font-size: 18px; line-height: 1.3; text-align: center; color: var(--color-text-muted); }
+
+/* ---- The presenter view's Camera row: a red dot while the camera is live ---- */
+.presenter-cam-row .presenter-cam-look { display: contents; }
+.presenter-cam-row .presenter-cam-look[hidden] { display: none; }
+.presenter-cam-row button[aria-pressed="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 18%, var(--color-background)); }
+.presenter-cam-row .presenter-cam-state { color: var(--color-text-muted); font-size: 13px; }
+.presenter-cam-row.is-live .presenter-prompter-label::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #e5484d; vertical-align: middle; animation: cam-pulse 1.6s ease-in-out infinite; }
+@keyframes cam-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-cam-row.is-live .presenter-prompter-label::before { animation: none; } }
+
+/* ---- fx-applause: a wide gauge that the room's applause fills, a mark at the loudest moment, and the stamp "Loudest 87" at the click.
+   As written (and in still copies) the gauge stands at the sample (--applause-sample, set from .applause-value); live (.is-measured) the
+   run-time fill and mark move, and the stamp shows the measured number ---- */
+.fx-applause { position: relative; display: grid; justify-items: center; gap: 34px; width: 1100px; max-width: 100%; justify-self: center; align-self: center; }
+.fx-applause .applause-meter { position: relative; width: 100%; height: 96px; border-radius: 999px; overflow: hidden; border: 2px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+.fx-applause .applause-meter::before, .fx-applause .applause-fill { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 35%, var(--color-surface)), var(--color-accent) 60%, #e5484d); clip-path: inset(0 calc((1 - var(--applause-level, var(--applause-sample, .87))) * 100%) 0 0); }
+.fx-applause .applause-meter::after, .fx-applause .applause-peak { content: ""; position: absolute; top: 10px; bottom: 10px; left: calc(1.5% + var(--applause-peak, var(--applause-sample, .87)) * 97%); width: 6px; margin-left: -3px; border-radius: 3px; background: var(--color-text); }
+.fx-applause [data-fx-runtime] { display: none; }
+.fx-applause.is-measured .applause-meter::before, .fx-applause.is-measured .applause-meter::after { display: none; }
+.fx-applause.is-measured .applause-fill { display: block; transition: clip-path 70ms linear; }
+.fx-applause.is-measured .applause-peak:not([hidden]) { display: block; transition: left 120ms linear; }
+.fx-applause.is-measured .applause-value { display: none; }
+.fx-applause.is-measured .applause-result { display: inline; }
+.fx-applause .applause-stamp { margin: 0; padding: 10px 34px; display: inline-flex; align-items: baseline; gap: 18px; border: 6px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale, 1)); color: var(--color-accent); font-family: var(--font-display); font-weight: 800; transform: rotate(-4deg); }
+.fx-applause .applause-label { font-size: 2.6rem; letter-spacing: .08em; text-transform: uppercase; }
+.fx-applause :is(.applause-value, .applause-result) { font-size: 5.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg) scale(1.6); transition: opacity .25s var(--ease-out), transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.scene .fx-applause .applause-stamp[data-reveal-step].is-revealed { transform: rotate(-4deg); }
+.fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -18px 0 0; font-size: 20px; color: var(--color-text-muted); }
+html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
+html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .2s; }
+  html:not(.force-motion) .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
+}

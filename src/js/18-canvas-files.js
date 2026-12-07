@@ -244,6 +244,7 @@
           '<span class="progress-track"><span class="progress-fill"></span></span><span class="progress-value" data-no-edit>70 %</span></div>',   // (the number follows Filled (%), Element tab)
         quote: '<blockquote class="quote reveal" style="--order:' + order + '">' + escapeHtml(ui('editor.newQuote')) + '</blockquote>',
         qr: fromTemplate('template-qr', '.qr-block'),
+        camera: '<div class="fx-webcam reveal" style="--order:' + order + '; width: 30%" data-shape="circle" role="img" aria-label="' + escapeHtml(ui('editor.blockCamera')) + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 8.5 19 6v12l-4.5-2.5"/><rect x="3" y="6" width="11.5" height="12" rx="2.5"/></svg></div>',   // (Insert › Camera: live while presenting, a placeholder everywhere else)
         break: fromTemplate('template-break', '.break-timer'),
         agenda: '<div class="agenda">' + otherSlides.map((scene, n) => '<button class="agenda-item reveal" style="--order:' + (order + n) + '" data-goto="' + escapeHtml(scene.getAttribute('data-name')) + '"><span class="agenda-number">' +
           String(n + 1).padStart(2, '0') + '</span><b>' + escapeHtml(scene.getAttribute('data-title') || '') + '</b><small>' + escapeHtml(ui('editor.newAgendaNote')) + '</small></button>').join('') + '</div>',

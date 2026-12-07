@@ -417,5 +417,13 @@
       read: el => el.getAttribute('data-crop') || '',
       write(el, text) { const crop = parseLiveCrop(text); if (crop) el.setAttribute('data-crop', liveCropText(crop)); else el.removeAttribute('data-crop'); } },
   ], 'fx.hint.liveScreen');
+  /* the camera on a slide: round or rounded */
+  effectSettings('camera', [
+    { key: 'shape', label: 'fx.set.camShape', type: 'choice', options: () => [['circle', ui('fx.set.camCircle')], ['rounded', ui('fx.set.camRounded')]],
+      read: el => el.getAttribute('data-shape') === 'rounded' ? 'rounded' : 'circle',
+      write: (el, value) => el.setAttribute('data-shape', value === 'rounded' ? 'rounded' : 'circle') },
+  ], 'fx.hint.camera');
+  /* the applause meter: the number thumbnails and print show */
+  effectSettings('applause', [fxTextSetting('sample', 'fx.set.applauseSample', '.applause-value')], 'fx.hint.applause');
   /* EDITOR-ONLY-END */
 
