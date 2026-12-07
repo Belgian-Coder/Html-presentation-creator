@@ -4163,7 +4163,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: .96; }
-@media (pointer: fine) { @container pv-side (max-width: 440px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 40px; min-height: 40px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
+@media (pointer: fine) { @container pv-side (max-width: 440px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 36px; min-height: 40px; padding-inline: 3px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row */
 .presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 380px); box-sizing: border-box; display: grid; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
@@ -36333,8 +36333,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return true;
-    // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return true;
+    // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;
@@ -39028,8 +39028,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
-    const previewStage = box.querySelector('.presenter-preview-stage');
-    if (previewStage) previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+    box.querySelectorAll('.presenter-preview-stage').forEach(previewStage => { previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')'; });   // (the new picture and, while it fades in, the old one)
     qaPreview.scale();   // the private preview (section 11b)
   }
 

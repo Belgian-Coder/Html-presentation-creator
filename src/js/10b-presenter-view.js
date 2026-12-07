@@ -321,8 +321,7 @@
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
-    const previewStage = box.querySelector('.presenter-preview-stage');
-    if (previewStage) previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+    box.querySelectorAll('.presenter-preview-stage').forEach(previewStage => { previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')'; });   // (the new picture and, while it fades in, the old one)
     qaPreview.scale();   // the private preview (section 11b)
   }
 

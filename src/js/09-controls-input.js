@@ -380,8 +380,8 @@
     // Space or Enter on a focused button in a drawer presses that button, never Next
     const active = document.activeElement;
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.presenter-drawer button, .presenter-phone-nav button, .presenter-checks button, .review-bar button, .review-pin')) return true;
-    // (the keyboard is back on a button of the bar or the presenter view after Settings: Space or Enter presses it)
-    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-tools button:focus-visible, .presenter-log button:focus-visible')) return true;
+    // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
+    if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
     if (textEditor.isTyping()) {
       if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;
