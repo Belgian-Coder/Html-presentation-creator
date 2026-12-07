@@ -1,4 +1,4 @@
-//@ Section 7: the cover title (.hero h1) shrinks to fit its room.
+//@ Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room.
 //@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours, 07-components-agenda-morph)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
@@ -26,12 +26,16 @@
     waiting.style.contentVisibility = 'visible';
     try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
-  /** Fits a cover title now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
+  /** Whether a giant gradient word (.fx-fill-word) fits: no word wider than its column, and at most two lines. */
+  function fillWordFits(word) {
+    return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
+  }
+  /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title) {
     title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
-    const room = heroTitleRoom(title);
-    const fits = () => heroTitleFits(title, room);
+    const room = title.matches('.fx-fill-word') ? 0 : heroTitleRoom(title);
+    const fits = room ? () => heroTitleFits(title, room) : () => fillWordFits(title);
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
     let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
     for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
@@ -54,9 +58,9 @@
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
     Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
   }
-  /** Every cover title in `container` (a slide, the stage, a list of pictures) fitted again. */
+  /** Every cover title and giant gradient word in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
-    if (container) container.querySelectorAll('.hero h1').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+    if (container) container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
   }
 
   const slideComponents = {

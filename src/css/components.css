@@ -157,6 +157,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
+/* six steps or more: smaller text and less padding, so each column keeps room for its words */
+.process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; }
 
 /* click-reveal helper: data-reveal-step="1", "2", ... appear one per Next click (no script needed) */
 .scene [data-reveal-step] { opacity: 0; transform: translateY(18px); transition: opacity var(--duration-medium) var(--ease-out), transform var(--duration-medium) var(--ease-out); }

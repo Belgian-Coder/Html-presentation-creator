@@ -171,13 +171,14 @@
     selector: '.fx-multiples',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
     /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
-    canvasFlags: ['fx-mul-many', 'fx-mul-two'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
+    canvasFlags: ['fx-mul-many', 'fx-mul-two', 'fx-mul-four'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
     build(el) {
       const panels = multiplesPanels(el);
       const periods = el.querySelectorAll(':scope > ol > li').length;
       const panelList = el.querySelector(':scope > ul');
       el.classList.toggle('fx-mul-many', periods >= 9);   // (the CSS makes everything smaller for nine periods or more; no :has())
       el.classList.toggle('fx-mul-two', !!panelList && (panelList.children.length === 2 || panelList.children.length === 4));   // (two columns)
+      el.classList.toggle('fx-mul-four', !!panelList && panelList.children.length > 6);   // (seven panels or more: four columns of lower panels)
       const count = Math.max(periods, ...panels.map(panel => panel.values.length));
       if (!panels.length || count < 2) return;
       const every = [].concat(...panels.map(panel => panel.values)).filter(value => value !== null);

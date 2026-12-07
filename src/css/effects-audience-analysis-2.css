@@ -103,6 +103,8 @@
 .fx-multiples { width: 1280px; display: grid; gap: 16px; }
 .fx-multiples > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; }
 .fx-multiples.fx-mul-two > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (two or four panels: two columns; the script marks it, see fx-multiples in the script) */
+.fx-multiples.fx-mul-four > ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; }   /* (seven panels or more: four columns, lower plots) */
+.fx-multiples.fx-mul-four .fx-mul-plot { height: 76px; }
 .fx-multiples > ul > li { min-width: 0; display: grid; gap: 4px; padding: 12px 20px 8px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); }
 .fx-multiples > ul > li b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1.15; }
 .fx-multiples > ul > li span { font-family: var(--font-mono); font-size: 1.15rem; color: var(--color-text-muted); }
