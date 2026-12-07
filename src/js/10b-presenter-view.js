@@ -215,8 +215,9 @@
   /** The small preview of slide `index` at click `step` (0: the slide as it opens); -1 shows "End of the presentation" (or "Last backup slide"). */
   function renderNextSlidePreview(index, step) {
     const box = presenter.panel.querySelector('.presenter-preview');
-    box.innerHTML = '';
-    const label = presenter.panel.querySelector('.presenter-next-text .presenter-label > span[data-ui]');
+    const old = Array.from(box.children);   // (the picture before: the new one fades in over it, then it goes)
+    if (index < 0) box.innerHTML = '';
+    const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
@@ -234,6 +235,13 @@
     }
     box.appendChild(previewStage);
     scalePreview();
+    crossFadePreview(previewStage, old.filter(child => child !== previewStage));
+  }
+
+  /** The next-slide picture changes softly: the new one fades in over the old one, which then goes (at once with less motion). */
+  function crossFadePreview(picture, old) {
+    if (motion.reduced || !old.length || !picture.animate) { old.forEach(child => child.remove()); return; }
+    picture.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }).finished.then(() => old.forEach(child => child.remove()), () => old.forEach(child => child.remove()));
   }
 
   /* ---- Speaker notes: <aside class="speaker-notes"> inside a slide ---- */
@@ -260,7 +268,7 @@
         if (isCurrent && !first) first = line;
       });
       if (first && (first.offsetTop < box.scrollTop || first.offsetTop + first.offsetHeight > box.scrollTop + box.clientHeight)) {
-        box.scrollTop = Math.max(0, first.offsetTop - 8);
+        box.scrollTo({ top: Math.max(0, first.offsetTop - 8), behavior: motion.reduced ? 'auto' : 'smooth' });   // (the line of this click glides into view)
       }
     },
     /** The notes' text size kept in this browser (1: normal). */
@@ -313,8 +321,7 @@
   function scaleNextSlidePreview() {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
-    const previewStage = box.querySelector('.presenter-preview-stage');
-    if (previewStage) previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')';
+    box.querySelectorAll('.presenter-preview-stage').forEach(previewStage => { previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')'; });   // (the new picture and, while it fades in, the old one)
     qaPreview.scale();   // the private preview (section 11b)
   }
 
@@ -336,6 +343,7 @@
     const isLastClick = isLastSlide && !left;
     const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
     clicksBadge.hidden = badge.hidden;
+    panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !badge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
     clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(badge.key, { clicks: left });
     clicksBadge.title = !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
@@ -363,7 +371,8 @@
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
-    presenterMore.markBusy();
+    presenterStates.render(panel);   // the live states in the time card
+    presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
     chapterListButtons().forEach((button, buttonIndex) => {
       button.classList.toggle('is-current', buttonIndex === index);
       button.classList.toggle('is-past', talkPosition(buttonIndex) < talkPosition(index) && !isBackupSlide(buttonIndex));   // (along the route when one is chosen)

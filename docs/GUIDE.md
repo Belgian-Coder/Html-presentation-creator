@@ -112,43 +112,45 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 ![Presenter view](presenter-view.png)
 
+The slide sits at the top left in its own 16:9 frame. Your notes fill the width under it. The side column shows what comes next, the time and the buttons.
+
 | Part | What it shows |
 |---|---|
-| Timer | Time since your first Next. Click it to pause. **Reset** starts again |
-| Countdown | The planned time left. Past zero it turns rose (*+00:40 over*) |
-| Clock | The time of day |
-| Pace line | Ahead (teal), on schedule, behind (amber), far behind (rose) |
-| Back, Next | **‹** and **›** with the slide number (*4 / 38*) between them, and **Full screen** |
-| Next | What the next click does, with a small picture of it: the slide after that click (*Next click*), or the next slide after the last click. *waits for your click* means an effect rests until you click |
+| Top bar | **Slides** (G) and the keyboard button (K or ?) open their drawers. **Full screen** and **Exit** sit in the corner |
+| Next | A chip (*Next slide*, *2 clicks left*) and what the next click does, on one line. Under it a large picture of the next slide, or of the slide after the next click. *waits for your click* means an effect rests until you click |
+| Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. A bar along the bottom fills as the plan is spent |
+| Live states | A strip in the time card for what runs now: *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
-| Notes | Your speaker notes. **A−** and **A+** change the size |
-| Bottom bar | Each slide as wide as its planned time. A white marker shows where the plan says you should be |
+| Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
 
-**Buttons.** **Start** (the timer) and **Exit** sit beside the slide number. One row holds **Hold**, **Black**, **Pen**, **Spotlight**, **Zoom** and **More**. A button that is on is lit.
+**Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
 
-**Audience sees.** While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide.
+**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, whether to record every run. After the first Next it goes away. *More › Set up* brings it back; **Done** hides it.
+
+**Your own look.** The presenter view keeps calm dark colours, also with a light theme, so it never lights up a dark room. The slides keep their theme. To give the presenter view the colours of the slides, tick *Settings › Look › Presenter view in the colours of the slides*.
+
+**Audience sees.** While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide. Messages appear over the bottom of the slide frame, never over your notes or the time.
 
 **Break slide.** On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**. The countdown changes in every window. Nothing is saved.
 
-**More.** Live actions sit behind one **More** button. A dot on **More** says a rehearsal or the log is on. A click elsewhere or Esc closes the list.
+**More.** The rest sits behind one **More** button, in two groups. A click elsewhere or Esc closes the list.
 
 ![The More list](presenter-more.png)
 
 | In More | What it does |
 |---|---|
-| Find, White screen, Hold message… | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold |
-| Reset timer, Rehearse, Record voice, Coach me | Reset the timer. Record a run. Record your voice in the run. Coach your speaking in the run |
-| Play narrated | Plays the narration (shown only when slides have one) |
-| Chapters, Event log | The chapter list. The event log of the talk |
-| Save drawings as a PDF, Clear all drawings | Print the slides with your pen lines. Remove all pen lines (shown once you drew) |
-| Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
-| Settings | Open settings |
+| **Now:** Find, White screen, Hold message…, Reset timer | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold. Reset the timer |
+| **Now:** Save drawings as a PDF, Clear all drawings | Print the slides with your pen lines. Remove all pen lines (shown once you drew) |
+| **Set up and rehearse:** Set up | The talk version and the camera again |
+| **Set up and rehearse:** Rehearse, Record voice, Coach me | Record a run. Record your voice in the run. Coach your speaking in the run |
+| **Set up and rehearse:** Play narrated | Plays the narration (shown only when slides have one) |
+| **Set up and rehearse:** Connect…, Event log, Settings | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check. The event log of the talk. Open settings |
 
-**Check row.** The row of small dots under the next cue checks the audience window, full screen, second screen, battery and fonts. Teal is fine, amber is worth a look, rose is a problem. The checks never block anything.
+**Check row.** Only what needs a look shows, above the buttons: the audience window (with **Open**, **Reconnect** or **Resync**), full screen, a second screen, the battery, the fonts and script errors. Amber is worth a look, rose is a problem. When all is well the row is empty. The checks never block anything.
 
 ![The check row](presenter-checks.png)
 
-**Four drawers** hide at the edges. Point at a tab to open it, or press its key to keep it open. With the keyboard, Tab to a tab and press Enter.
+**Four drawers.** **Chapters** (right edge) and **Texts** (left edge) have a small tab with an icon: point at it to open the drawer. **Slides** and **Keys** open with their buttons in the top bar. A key keeps a drawer open. With the keyboard, Tab to a tab or button and press Enter.
 
 | Key | Drawer | What it does |
 |---|---|---|
@@ -177,17 +179,17 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 **Reload and reconnect.** An audience window opened again or reloaded starts black. Then it shows exactly where the talk is: slide, click, each video or sound, the break countdown, the numbers you changed and the talk version. A reloaded presenter window goes on where the talk was a few seconds earlier. If it is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note.
 
-**Event log.** *More › Log* lists what happened, with clock time and time elapsed: each slide you reached, the hold, the black screen, timer pauses and captions on or off. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
+**Event log.** *More › Event log* lists what happened, with clock time and time elapsed: each slide you reached, the hold, the black screen, timer pauses and captions on or off. **Export log** saves a `.txt` or `.csv` file. **Clear** forgets it. The log stays in this browser tab and is never saved in the presentation.
 
-**Time recovery.** Chapters can be marked *can be left out* (in the Talk versions window). When the talk runs late, a box under the next cue says how far behind you are and which of those chapters win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
+**Time recovery.** Chapters can be marked *can be left out* (in the Talk versions window). When the talk runs late, a box in the side column says how far behind you are and which of those chapters win the time back. **Skip for this run** leaves them out for this run only. The plan and countdown shrink at once. **Put back**, a timer **Reset** or a reload brings them back. The audience sees none of it.
 
 **Speaker handoffs.** The presenter view shows who speaks. From three slides before a handoff it also shows who is next, how long their turn is planned and their opening line (the first line of their notes).
 
 **On a phone or tablet.** Tap the presenter button. On a phone held upright, tap **⋯**, then **Presenter view**. No second window opens: the screen is your own view.
-- **One column.** Under 700 px wide (and on an upright tablet): the slide, the timer, the next cue, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches.
+- **One column.** Under 700 px wide (and on an upright tablet): the slide, the time card, the next cue, **Black** and **More**, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches.
 - **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on).
-- **More** opens a sheet from the bottom. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.
-- A tablet lying down keeps the side-by-side layout.
+- **More** opens a sheet from the bottom; it also holds **Chapters**. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.
+- A tablet lying down keeps the side-by-side layout, with larger buttons and tabs for a finger.
 
 ## 4. Connect the room
 
@@ -635,7 +637,7 @@ Tips for single layouts:
 - **Element tab.** Choose the bubble's corner (it then starts with the sharing), hide the *LIVE* badge, or set the part to show as `left top width height` in percent. Type the name of what you will show on the card: thumbnails, print, PDF and pictures show that card.
 - **Audience window.** Your window holds the capture, because only it got your click. From a web address (http or https), the audience window gets the same live picture, at full speed. From a file on disk, Chrome keeps the two windows apart: your window then sends about 10 pictures a second. That is fine for a demo but not for video. The presenter view's row says which one is used. The second-language and side-by-side windows get those pictures too.
 
-**Live camera.** Press **V** while presenting to show your camera in a bubble on the slides; press it again to turn it off. The presenter view's *Camera* row does the same and, while it is on, sets the bubble: **Move** (the next corner), **Size** (S, M or L), round or rounded, **Mirror**, and **Blur background** when the browser and camera offer it themselves. The browser asks for the camera only when you turn it on. With an audience window, the camera runs there and the row says so; a red dot shows it is live. The camera goes off at the end of the talk, when the presenter view closes and when the page closes.
+**Live camera.** Press **V** while presenting to show your camera in a bubble on the slides; press it again to turn it off. The presenter view's *Camera* row (in the *Set up* box: before the first Next, or *More › Set up*) does the same and, while it is on, sets the bubble: **Move** (the next corner), **Size** (S, M or L), round or rounded, **Mirror**, and **Blur background** when the browser and camera offer it themselves. The browser asks for the camera only when you turn it on. With an audience window, the camera runs there and the row says so; a red dot shows it is live, and the time card shows *Camera on* with **Stop**. The camera goes off at the end of the talk, when the presenter view closes and when the page closes.
 - **On one slide.** The *Camera* layout (or *Insert › Camera*) places a camera on the slide like a picture. It is live only while presenting, and only on its slide. The editor, thumbnails, print and exports show a camera icon. The Element tab makes it round or a rounded square. While it is live, the corner camera (**V**) hides, so you are never on screen twice.
 
 **Applause meter.** The *Applause meter* layout asks the room to clap. On that slide the browser asks for the microphone of this computer, and the gauge follows the applause live, with a mark at the loudest moment. Your next click stamps the result (for example *Loudest 87*) and lets the microphone go. Nothing is recorded. With calm or reduced motion the gauge only grows and the stamp comes without a bounce. Thumbnails and print show the number you type in the Element tab.
@@ -797,13 +799,13 @@ Tips for single layouts:
 - A copy without the presenter view has no Rehearsals section.
 
 **Hear what you said.** Tick **Record my voice while I rehearse** (*Settings › Rehearsals*, or **Voice** in the presenter More list). The next rehearsal also records your voice, with a mark at every slide and click. The browser asks for the microphone only then.
-- **While it records** a red **REC 0:12** pill sits next to the presenter timer. Press it to stop the rehearsal. The Voice dot swells with your voice.
+- **While it records** the *Rehearsing* state in the presenter view's time card shows **REC 0:12**. Its **Stop** ends the rehearsal. The Voice dot swells with your voice.
 - **Play back.** In the Rehearsals report a press on a slide card, a run's bar or a click time plays what you said there. The report ends with a list of recordings to play or delete.
 - **Where it stays.** Recordings stay in this browser. In the editor, **Keep in the file** stores one in the presentation like a narration. The file grows and anyone who has it can hear it. Audience and review copies never carry it.
 
 **Presenter Coach.** Tick **Coach me while I rehearse** (*Settings › Rehearsals*, or **Coach** in the presenter More list). The next rehearsal listens to you in the language of the slides. Chrome or Edge (139 or later) recognises the speech on this computer. Nothing leaves it, and the words are not kept: only the counts.
 - **Report.** Per run and per slide: words a minute against a calm pace (120 to 160), filler words (such as *eh*, *dus*, *euh*, *du coup*, *um*, *you know*), slides where you read the text aloud, long pauses (5 s or more) and slides with no speech.
-- **Pace hint.** Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note by the timer.
+- **Pace hint.** Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note in the *Coach listening* state of the time card.
 - **Language missing.** When the language is not on the computer yet, the message offers a download.
 
 **Realized times.** The presenter view measures real times, so rehearse with **P** first. They live only in that window: export them before you close it. *Settings › Talk › Talk length › Time per slide* has **Export realized times** (Excel CSV or JSON). **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.

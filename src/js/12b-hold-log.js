@@ -66,8 +66,9 @@
       const button = panel.querySelector('.presenter-hold');
       button.classList.toggle('is-on', this.on);
       button.setAttribute('aria-pressed', String(this.on));
-      button.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
-      button.textContent = ui(button.dataset.ui);
+      const label = button.querySelector('.presenter-tool-label');   // (the word under the icon)
+      label.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
+      label.textContent = ui(label.dataset.ui);
       const input = panel.querySelector('.presenter-hold-message');
       input.closest('.presenter-hold-row').hidden = !this.on && document.activeElement !== input;   // (while Hold is on, or while a message is typed first)
       phoneNav.renderHold(panel);

@@ -5,9 +5,10 @@
      12. CHECKS (bottom of the presenter view)
      A row of small checks: is the audience window there and on the right
      slide, is it full screen, is the projector connected, does the screen
-     stay awake, the battery, the fonts, script errors. A dot per check:
-     teal fine, amber worth a look, rose a problem. The checks only inform:
-     they never stop or block anything. Hover over a check for advice.
+     stay awake, the battery, the fonts, script errors. Only what needs a look
+     shows: amber worth a look, rose a problem (what is fine stays quiet).
+     The checks only inform: they never stop or block anything. Hover over a
+     check for advice.
      =========================================================================== */
 
   /* ---- Audience window: the presenter asks "are you there?" every second ----
@@ -166,9 +167,9 @@
       return items;
     },
 
-    /** Draws the row; only touches the page when something changed (so a tooltip stays put). */
+    /** Draws the row with only what needs a look (amber or rose: what is fine says nothing); only touches the page when something changed (so a tooltip stays put). */
     render(panel) {
-      const html = this.items().map(item =>
+      const html = this.items().filter(item => item.level !== 'ok').map(item =>
         '<span class="check is-' + item.level + '" title="' + escapeHtml(item.tip) + '"><i aria-hidden="true"></i>' + escapeHtml(item.text) +
         (item.action ? ' <button data-action="' + (item.act || 'reconnect') + '">' + escapeHtml(item.action) + '</button>' : '') + '</span>').join('');
       if (html === this.lastHtml) return;

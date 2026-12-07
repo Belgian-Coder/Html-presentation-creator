@@ -38,7 +38,6 @@
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }
 .presenter-log .presenter-label { margin: 0; font-size: .85rem; grid-area: label; }
 .presenter-log { flex: 0 0 auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label bar" "list list"; align-items: center; }   /* (the label and the buttons share a row, so the list has the room; the list shows at least five rows, the notes give way) */
-.presenter-side:has(.presenter-log:not([hidden])) .presenter-notes { min-height: 1.4em; }
 .presenter-log-list { grid-area: list; list-style: none; margin: 0; padding: 0; min-height: 6.4em; max-height: 9.5em; overflow: auto; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .78rem; }
 .presenter-log-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
 .presenter-log-list time { color: var(--color-text-muted); }
