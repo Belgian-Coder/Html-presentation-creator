@@ -4,10 +4,11 @@
   /* ===========================================================================
      19e. FORMULA WINDOW (Insert › Formula…)
        The source is kept on the element, so the formula can be changed again:
-         <div class="formula is-free" data-formula="\frac{a}{b}" role="math" aria-label="a over b" data-no-edit
+         <div class="formula is-free" data-formula="\frac{a}{b}" data-no-edit
               style="--x; --y; --w; --formula-size: 64px"><math display="block">…</math></div>
        The MathML is plain markup in the slide: the browser draws it (no script at run time), in the
-       theme's colour and font (css/05). aria-label: the formula in words (screen reader, reading view).
+       theme's colour and font (css/05). No aria-label: a screen reader reads the MathML itself, in the listener's
+       language (English words from latexToMathml would be wrong in a Dutch or French deck).
        data-no-edit: no typing on the slide, no translation, no find and replace in it.
      =========================================================================== */
   const editorFormula = {
@@ -93,12 +94,12 @@
       this.setSize(holder, this.pending.size);
       return holder.outerHTML;
     },
-    /** Writes the source, the MathML and the words for a screen reader into a formula element. */
+    /** Writes the source and the MathML into a formula element (a screen reader reads the MathML: no English label over it). */
     write(element, source) {
       const result = latexToMathml(source);
       element.setAttribute('data-formula', source);
-      element.setAttribute('role', 'math');
-      element.setAttribute('aria-label', result.words || source);
+      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader: round 190 wrote them)
+      element.removeAttribute('aria-label');
       element.setAttribute('data-no-edit', '');
       element.innerHTML = result.html;
     },

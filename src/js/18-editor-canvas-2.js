@@ -76,7 +76,45 @@
       if (!lifts) { frame.style.width = before; return; }
       frame.style.width = '30%';
       this.setFree(frame, true);
-      this.liftFreePicture(frame);
+      this.liftFreePicture(frame, true);
+    },
+    /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
+        boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside
+        the slide, the one that covers the least of them; then one inside the margin, below the first block (the heading), nearest the
+        middle. A full slide: its emptiest part. Returns {x, y}. */
+    freeSpotFor(size, slide, blocks, margin = 40) {
+      const width = Math.min(size.width, slide.width), height = Math.min(size.height, slide.height), gap = 16;
+      const maxX = slide.width - width, maxY = slide.height - height;
+      const covered = (x, y) => blocks.reduce((sum, b) => sum + Math.max(0, Math.min(x + width + gap, b.left + b.width) - Math.max(x - gap, b.left)) * Math.max(0, Math.min(y + height + gap, b.top + b.height) - Math.max(y - gap, b.top)), 0);
+      const middle = { x: maxX / 2, y: maxY / 2 };
+      const headingEnd = blocks.length ? blocks[0].top + blocks[0].height : 0;
+      const steps = (max) => { const list = []; for (let at = 0; at < max; at += 20) list.push(at); list.push(max); return list; };
+      let best = null;
+      steps(maxY).forEach(y => steps(maxX).forEach(x => {
+        const spot = { x, y, covered: covered(x, y), outside: (x < margin || y < margin || x > maxX - margin || y > maxY - margin) ? 1 : 0, above: y < headingEnd ? 1 : 0, far: Math.hypot(x - middle.x, y - middle.y) };
+        if (!best || (spot.covered - best.covered || spot.outside - best.outside || spot.above - best.above || spot.far - best.far) < 0) best = spot;
+      }));
+      return { x: Math.round(best.x), y: Math.round(best.y) };
+    },
+    /** Moves a new free element (on the slide or in its content box) to the spot of freeSpotFor: its measured size, away from the slide's visible blocks. */
+    placeFree(element) {
+      if (!this.scene || !element.isConnected || !this.isFree(element) || !this.scene.contains(element)) return;
+      const slide = this.boxInStage(this.scene), own = this.boxInStage(element);
+      const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
+        .filter(block => block !== element && !block.contains(element) && !element.contains(block) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
+        .flatMap(block => this.inkBoxesOf(block)).filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
+      const spot = this.freeSpotFor({ width: own.width, height: own.height }, { width: slide.width, height: slide.height }, blocks);
+      element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + spot.x - (own.left - slide.left)) + 'px');   // (--x and --y count from its parent: move by the difference)
+      element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + spot.y - (own.top - slide.top)) + 'px');
+    },
+    /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it), a picture, a drawing or a free block whole. */
+    inkBoxesOf(block) {
+      if (this.isFree(block) || !block.textContent.trim() || block.querySelector('img, svg, video, canvas, math, .fx-webcam')) return [this.boxInStage(block)];
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      const stageBox = this.stageElement.getBoundingClientRect();
+      const lines = Array.from(range.getClientRects()).slice(0, 400).map(box => ({ left: (box.left - stageBox.left) / this.scale, top: (box.top - stageBox.top) / this.scale, width: box.width / this.scale, height: box.height / this.scale }));
+      return lines.length ? lines : [this.boxInStage(block)];
     },
     /** True when the layout gives the element less height than it needs at its width (measured once out of the flow). */
     squeezed(element) {
@@ -87,14 +125,16 @@
       if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
       return height < own * 0.9 - 2;
     },
-    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide; over the slide's text,
-        a message says how to get it out of the way. */
-    liftFreePicture(frame) {
+    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
+        empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
+    liftFreePicture(frame, place) {
       const slide = this.boxInStage(this.scene);
       let box = this.boxInStage(frame);
       if (box.height > slide.height / 2) { frame.style.setProperty('--w', Math.round(this.freeValue(frame, '--w') * slide.height / 2 / box.height) + 'px'); box = this.boxInStage(frame); }
-      const over = box.top + box.height - (slide.top + slide.height) + 40;
+      const over = box.top + box.height - (slide.top + slide.height) + 40, right = box.left + box.width - (slide.left + slide.width);
       if (over > 0) frame.style.setProperty('--y', Math.max(0, Math.round(this.freeValue(frame, '--y') - over)) + 'px');
+      if (right > 0) frame.style.setProperty('--x', Math.max(0, Math.round(this.freeValue(frame, '--x') - right)) + 'px');   // (fully on the slide, sideways too)
+      if (place) this.placeFree(frame);   // (just taken out of the layout: the empty part of the slide)
       if (this.coversText(frame)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : 'editor.freeCoversText'));
     },
     /** True when the element lies over one of the slide's content blocks. */

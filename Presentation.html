@@ -722,6 +722,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .picture-popout { position: absolute; inset: 0; z-index: 7; background: rgba(0, 0, 0, .9); cursor: zoom-out; }
 .picture-popout-image { position: absolute; object-fit: contain; border-radius: 6px; box-shadow: 0 24px 80px rgba(0, 0, 0, .5); }
 .picture-popout-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.picture-popout-credit { position: absolute; inset: auto 80px 8px; margin: 0; text-align: center; font-size: 1rem; line-height: 1.3; color: rgba(255, 255, 255, .85); overflow-wrap: anywhere; }   /* the picture's credit (data-credit), small under it */
 .picture-popout-close .ic { width: 30px; height: 30px; }
 .picture-popout-close:hover { background: rgba(255, 255, 255, .28); }
 .picture-popout-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -31869,7 +31870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the bubble and the slide's camera elements as they are now, and tells the presenting window. */
     render() {
       const look = this.shownLook || this.look();
-      if (this.on && this.stream) {
+      if (this.on && this.stream && !this.users.size) {   // (a slide that shows the camera itself: no second one in the corner until it goes)
         if (!this.bubble) this.bubble = cameraBubble.make(this.stream);
         else cameraBubble.show(this.bubble, this.stream);
         Object.assign(this.bubble.dataset, { corner: look.corner, size: look.size, shape: look.shape, mirror: look.mirror ? 'on' : 'off' });
@@ -34566,6 +34567,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       close.title = ui('popout.close');
       close.innerHTML = uiIcon('close');
       layer.append(big, close);
+      const credit = (image.getAttribute('data-credit') || '').trim();   // (a picture from the web keeps its credit when it is shown large)
+      if (credit) { const caption = document.createElement('p'); caption.className = 'picture-popout-credit'; caption.textContent = credit; layer.append(caption); }
       const end = this.fullBox(image), from = this.boxOf(image);
       Object.assign(big.style, { left: end.left + 'px', top: end.top + 'px', width: end.width + 'px', height: end.height + 'px' });
       stage.appendChild(layer);
@@ -50460,7 +50463,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
       const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
       if (made !== null) return made;
-      if (element.matches('.formula')) return '<p role="math" aria-label="' + escapeHtml(element.getAttribute('aria-label') || '') + '">' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is, its words for a screen reader)
+      if (element.matches('.formula')) return '<p>' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is; a screen reader reads its MathML)
       if (element.getAttribute('role') === 'img' && element.getAttribute('aria-label')) return '<p>' + escapeHtml(element.getAttribute('aria-label')) + '</p>\n';   // (a drawing with words for screen readers: those words)
       if (tag === 'svg' || tag === 'SVG') return this.svgHtml(element);
       if (tag === 'FIGURE') return this.figureHtml(element);
@@ -65322,7 +65325,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!lifts) { frame.style.width = before; return; }
       frame.style.width = '30%';
       this.setFree(frame, true);
-      this.liftFreePicture(frame);
+      this.liftFreePicture(frame, true);
+    },
+    /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
+        boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside
+        the slide, the one that covers the least of them; then one inside the margin, below the first block (the heading), nearest the
+        middle. A full slide: its emptiest part. Returns {x, y}. */
+    freeSpotFor(size, slide, blocks, margin = 40) {
+      const width = Math.min(size.width, slide.width), height = Math.min(size.height, slide.height), gap = 16;
+      const maxX = slide.width - width, maxY = slide.height - height;
+      const covered = (x, y) => blocks.reduce((sum, b) => sum + Math.max(0, Math.min(x + width + gap, b.left + b.width) - Math.max(x - gap, b.left)) * Math.max(0, Math.min(y + height + gap, b.top + b.height) - Math.max(y - gap, b.top)), 0);
+      const middle = { x: maxX / 2, y: maxY / 2 };
+      const headingEnd = blocks.length ? blocks[0].top + blocks[0].height : 0;
+      const steps = (max) => { const list = []; for (let at = 0; at < max; at += 20) list.push(at); list.push(max); return list; };
+      let best = null;
+      steps(maxY).forEach(y => steps(maxX).forEach(x => {
+        const spot = { x, y, covered: covered(x, y), outside: (x < margin || y < margin || x > maxX - margin || y > maxY - margin) ? 1 : 0, above: y < headingEnd ? 1 : 0, far: Math.hypot(x - middle.x, y - middle.y) };
+        if (!best || (spot.covered - best.covered || spot.outside - best.outside || spot.above - best.above || spot.far - best.far) < 0) best = spot;
+      }));
+      return { x: Math.round(best.x), y: Math.round(best.y) };
+    },
+    /** Moves a new free element (on the slide or in its content box) to the spot of freeSpotFor: its measured size, away from the slide's visible blocks. */
+    placeFree(element) {
+      if (!this.scene || !element.isConnected || !this.isFree(element) || !this.scene.contains(element)) return;
+      const slide = this.boxInStage(this.scene), own = this.boxInStage(element);
+      const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
+        .filter(block => block !== element && !block.contains(element) && !element.contains(block) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
+        .flatMap(block => this.inkBoxesOf(block)).filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
+      const spot = this.freeSpotFor({ width: own.width, height: own.height }, { width: slide.width, height: slide.height }, blocks);
+      element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + spot.x - (own.left - slide.left)) + 'px');   // (--x and --y count from its parent: move by the difference)
+      element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + spot.y - (own.top - slide.top)) + 'px');
+    },
+    /** The boxes (stage pixels) a block really covers: a text line by line (a short title leaves room beside it), a picture, a drawing or a free block whole. */
+    inkBoxesOf(block) {
+      if (this.isFree(block) || !block.textContent.trim() || block.querySelector('img, svg, video, canvas, math, .fx-webcam')) return [this.boxInStage(block)];
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      const stageBox = this.stageElement.getBoundingClientRect();
+      const lines = Array.from(range.getClientRects()).slice(0, 400).map(box => ({ left: (box.left - stageBox.left) / this.scale, top: (box.top - stageBox.top) / this.scale, width: box.width / this.scale, height: box.height / this.scale }));
+      return lines.length ? lines : [this.boxInStage(block)];
     },
     /** True when the layout gives the element less height than it needs at its width (measured once out of the flow). */
     squeezed(element) {
@@ -65333,14 +65374,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
       return height < own * 0.9 - 2;
     },
-    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide; over the slide's text,
-        a message says how to get it out of the way. */
-    liftFreePicture(frame) {
+    /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
+        empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
+    liftFreePicture(frame, place) {
       const slide = this.boxInStage(this.scene);
       let box = this.boxInStage(frame);
       if (box.height > slide.height / 2) { frame.style.setProperty('--w', Math.round(this.freeValue(frame, '--w') * slide.height / 2 / box.height) + 'px'); box = this.boxInStage(frame); }
-      const over = box.top + box.height - (slide.top + slide.height) + 40;
+      const over = box.top + box.height - (slide.top + slide.height) + 40, right = box.left + box.width - (slide.left + slide.width);
       if (over > 0) frame.style.setProperty('--y', Math.max(0, Math.round(this.freeValue(frame, '--y') - over)) + 'px');
+      if (right > 0) frame.style.setProperty('--x', Math.max(0, Math.round(this.freeValue(frame, '--x') - right)) + 'px');   // (fully on the slide, sideways too)
+      if (place) this.placeFree(frame);   // (just taken out of the layout: the empty part of the slide)
       if (this.coversText(frame)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : 'editor.freeCoversText'));
     },
     /** True when the element lies over one of the slide's content blocks. */
@@ -68443,6 +68486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.selected = block;
           if (words) { block.textContent = words; block.removeAttribute('data-sample'); }
           runSafely('block size', () => this.fitNewPicture(block));
+          if (free && !at) runSafely('block place', () => this.placeFree(block));   // (the empty part of the slide, or below its last text: never over the title)
         }
       }, { rerender: true });
       this.placeholderStep = kind === 'image' ? editor.history[editor.history.length - 1] : null;   // (the chosen file joins this step: applyReplacement)
@@ -72452,7 +72496,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        Greek letters, \sum \prod \int \iint \oint \lim with limits, the common operators and arrows, \left( … \right),
        matrices (\begin{pmatrix} … \end{pmatrix}, bmatrix, vmatrix, Bmatrix, matrix, cases), \text{…}, \mathrm \mathbf
        \mathbb, accents (\hat \bar \vec \overline \dot \tilde), spaces (\, \; \quad), functions (\sin \log …).
-       The words are English, for a screen reader (aria-label of the formula).
+       The words are English (tests and English summaries); the slide itself carries no label: a screen reader reads the MathML.
      =========================================================================== */
   const LATEX = {
     GREEK: { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
@@ -72736,10 +72780,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ===========================================================================
      19e. FORMULA WINDOW (Insert › Formula…)
        The source is kept on the element, so the formula can be changed again:
-         <div class="formula is-free" data-formula="\frac{a}{b}" role="math" aria-label="a over b" data-no-edit
+         <div class="formula is-free" data-formula="\frac{a}{b}" data-no-edit
               style="--x; --y; --w; --formula-size: 64px"><math display="block">…</math></div>
        The MathML is plain markup in the slide: the browser draws it (no script at run time), in the
-       theme's colour and font (css/05). aria-label: the formula in words (screen reader, reading view).
+       theme's colour and font (css/05). No aria-label: a screen reader reads the MathML itself, in the listener's
+       language (English words from latexToMathml would be wrong in a Dutch or French deck).
        data-no-edit: no typing on the slide, no translation, no find and replace in it.
      =========================================================================== */
   const editorFormula = {
@@ -72825,12 +72870,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.setSize(holder, this.pending.size);
       return holder.outerHTML;
     },
-    /** Writes the source, the MathML and the words for a screen reader into a formula element. */
+    /** Writes the source and the MathML into a formula element (a screen reader reads the MathML: no English label over it). */
     write(element, source) {
       const result = latexToMathml(source);
       element.setAttribute('data-formula', source);
-      element.setAttribute('role', 'math');
-      element.setAttribute('aria-label', result.words || source);
+      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader: round 190 wrote them)
+      element.removeAttribute('aria-label');
       element.setAttribute('data-no-edit', '');
       element.innerHTML = result.html;
     },
@@ -75735,7 +75780,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Inserted blocks: text box and shapes, placed freely in the middle of the slide ---- */
     freeBlockHtml(kind, at) {
       // in the middle of the slide, or at a point (double-click, right-click "Add here"): a shape around it, a text box starting
-      // there; always inside the slide
+      // there; always inside the slide (no point: insertBlock then moves it to the empty part, editorCanvas.placeFree)
       // (in the middle, where another one already is: a little lower and to the right, so the new one is seen)
       const taken = (x, y) => !!editorCanvas.scene && Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(item => Math.round(editorCanvas.freeValue(item, '--x')) === x && Math.round(editorCanvas.freeValue(item, '--y')) === y);
       const place = (width, height, left, top) => {
@@ -75744,22 +75789,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return '--x:' + x + 'px; --y:' + y + 'px; --w:' + width + 'px' + (height ? '; --h:' + height + 'px' : '');
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
-      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid, below the first block (the heading) when there is room; none: the middle)
-      const freeSpot = (width, height) => {
-        const scene = editorCanvas.scene, box = scene && scene.getBoundingClientRect();
-        if (!box || !box.width) return null;
-        const scale = box.width / CONFIG.stage.width;
-        const blocks = Array.from(scene.querySelectorAll(':scope > .content > *, :scope > .is-free')).map(block => block.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
-        const middle = { x: CONFIG.stage.width / 2 - width / 2, y: CONFIG.stage.height / 2 - height / 2 };
-        const spots = [];
-        for (let y = 40; y <= CONFIG.stage.height - height - 40; y += 40) for (let x = 40; x <= CONFIG.stage.width - width - 40; x += 40) spots.push({ x, y });
-        const headingEnd = blocks.length ? (blocks[0].bottom - box.top) / scale : 0;
-        const above = spot => (spot.y < headingEnd ? 1 : 0);
-        spots.sort((a, b) => above(a) - above(b) || Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
-        return spots.find(spot => !blocks.some(rect => spot.x * scale < rect.left - box.left + rect.width && spot.x * scale + width * scale > rect.left - box.left && spot.y * scale < rect.top - box.top + rect.height && spot.y * scale + height * scale > rect.top - box.top)) || null;
-      };
-      const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
-      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : spot ? place(560, 160, spot.x, spot.y) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
+      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
       if (kind === 'icon-art') return editorIcons.blockHtml(centred(editorIcons.size, editorIcons.size));   // an icon of the library (section 19b)
       if (kind === 'formula') return editorFormula.blockHtml(centred(720, 160).replace(/; --h:\d+px/, ''));   // a formula of the Formula window (section 19e): as high as it is
       if (kind === 'icon') return '<div class="icon-badge is-free" style="' + centred(140, 140) + '">' + ICONS[0] + '</div>';   // a symbol in a round badge (css/05)

@@ -9,7 +9,7 @@
        Greek letters, \sum \prod \int \iint \oint \lim with limits, the common operators and arrows, \left( … \right),
        matrices (\begin{pmatrix} … \end{pmatrix}, bmatrix, vmatrix, Bmatrix, matrix, cases), \text{…}, \mathrm \mathbf
        \mathbb, accents (\hat \bar \vec \overline \dot \tilde), spaces (\, \; \quad), functions (\sin \log …).
-       The words are English, for a screen reader (aria-label of the formula).
+       The words are English (tests and English summaries); the slide itself carries no label: a screen reader reads the MathML.
      =========================================================================== */
   const LATEX = {
     GREEK: { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',

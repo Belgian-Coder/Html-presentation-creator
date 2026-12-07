@@ -119,6 +119,8 @@
       close.title = ui('popout.close');
       close.innerHTML = uiIcon('close');
       layer.append(big, close);
+      const credit = (image.getAttribute('data-credit') || '').trim();   // (a picture from the web keeps its credit when it is shown large)
+      if (credit) { const caption = document.createElement('p'); caption.className = 'picture-popout-credit'; caption.textContent = credit; layer.append(caption); }
       const end = this.fullBox(image), from = this.boxOf(image);
       Object.assign(big.style, { left: end.left + 'px', top: end.top + 'px', width: end.width + 'px', height: end.height + 'px' });
       stage.appendChild(layer);
