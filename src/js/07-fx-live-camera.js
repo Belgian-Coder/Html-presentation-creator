@@ -267,8 +267,8 @@
         row.innerHTML = '<span class="presenter-prompter-label"></span><button type="button" class="presenter-cam-toggle"></button>' +
           '<span class="presenter-cam-look"><button type="button" data-cam="corner"></button><button type="button" data-cam="size"></button><button type="button" data-cam="shape"></button>' +
           '<button type="button" data-cam="mirror"></button><button type="button" data-cam="blur"></button></span><span class="presenter-cam-state" role="status"></span>';
-        const before = panel.querySelector('.presenter-next-row');
-        if (before) before.before(row); else panel.appendChild(row);
+        const setup = panel.querySelector('.presenter-setup');   // (the set-up box: shown before the talk and from More › Set up)
+        if (setup) setup.insertBefore(row, setup.querySelector('.presenter-setup-done')); else panel.appendChild(row);
         row.querySelector('.presenter-cam-toggle').addEventListener('click', () => runSafely('camera', () => this.toggle()));
         row.querySelector('.presenter-cam-look').addEventListener('click', event => {
           const button = event.target.closest('button[data-cam]');

@@ -3,11 +3,11 @@
 //@ where: presenter-only
   /* ===========================================================================
      11. PRESENTER VIEW DRAWERS
-     Four drawers hide at the edges of the presenter view; only a thin tab
-     shows. A drawer slides in while the mouse is over its tab, or stays open
-     with its key. Only one drawer stays open at a time.
-       right edge:  Chapters (C, upper half)    Keys (K or ?, lower half)
-       left edge:   Slides (G, upper half)      Texts (T, lower half, section 14)
+     Four drawers hide at the edges of the presenter view. Chapters (C, right
+     edge) and Texts (T, left edge, section 14) show a small icon tab: a drawer
+     slides in while the mouse is over its tab. Slides (G, left) and Keys (K or
+     ?, right) open from the top bar of the side column. A key or a button keeps
+     a drawer open; only one drawer stays open at a time.
      =========================================================================== */
 
   /** A drawer of the presenter view (see CSS "drawers"). onOpen runs when its key opens it. */
@@ -58,29 +58,41 @@
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
     },
-    /** Enter on a drawer's tab: keep it open (the keyboard goes on into it with Tab), or close it. */
-    toggle(drawer) {
+    /** Enter on a drawer's tab, or its button in the top bar: keep it open (`intoIt`: the keyboard goes to its first button), or close it. */
+    toggle(drawer, intoIt) {
       const drawers = { 'chapters-drawer': chapterDrawer, 'keys-drawer': keysDrawer, 'slides-drawer': slidesDrawer, 'texts-drawer': textsDrawer };
       const kind = Object.keys(drawers).find(name => drawer.classList.contains(name));
       if (kind) drawers[kind].toggle();
+      if (intoIt && drawer.classList.contains('is-open')) setTimeout(() => {
+        this.sync(drawer);
+        const first = Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
+        if (first) first.focus({ preventScroll: true });
+      });
     },
-    /** Inert contents while the drawer is closed, aria-expanded on its tab; a drawer the keyboard closes (Esc, its key) gives the keyboard to its tab. */
+    /** The buttons that open `drawer`: its edge tab while it shows, else its button in the top bar. */
+    opener(drawer) {
+      const tab = drawer.querySelector('.presenter-drawer-tab');
+      if (tab && tab.getClientRects().length) return tab;
+      return Array.from(presenter.panel.querySelectorAll('.presenter-head [data-drawer]')).find(button => drawer.classList.contains(button.dataset.drawer) && button.getClientRects().length) || null;
+    },
+    /** Inert contents while the drawer is closed, aria-expanded on its tab and top-bar button; a drawer the keyboard closes (Esc, its key) gives the keyboard back to its opener. */
     sync(drawer) {
       const tab = drawer.querySelector('.presenter-drawer-tab'), open = drawer.classList.contains('is-open');
       const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
-      if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover') && tab && tab.getClientRects().length) tab.focus({ preventScroll: true });
+      if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const opener = this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); }
       this.wasOpen.set(drawer, open);
       const focused = inside(), shown = open || focused || drawer.matches(':hover');
       drawer.classList.toggle('is-focused', focused);
       if (tab) tab.setAttribute('aria-expanded', String(open));
+      presenter.panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => { if (drawer.classList.contains(button.dataset.drawer)) button.setAttribute('aria-expanded', String(open)); });
       Array.from(drawer.children).forEach(child => { if (child !== tab) child.inert = !shown; });
     },
   };
 
-  /* ---- Chapters (right, upper half): the list is built in buildPresenterPanel ---- */
+  /* ---- Chapters (right edge, icon tab): the list is built in buildPresenterPanel ---- */
   const chapterDrawer = makeDrawer('.chapters-drawer', () => scrollChapterListTo(state.currentIndex));
 
-  /* ---- Keys (right, lower half): what each key does ----
+  /* ---- Keys (right, from the top bar): what each key does ----
      The keys come from KEYS (section 9), the texts from the interface texts ("keys.<action>").
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
@@ -106,10 +118,10 @@
     return rows.join('');
   }
 
-  /* ---- Slides (left, upper half): every slide as a small picture; a click goes there ----
+  /* ---- Slides (left, from the top bar): every slide as a small picture; a click goes there ----
      The pictures are still copies (like the next-slide preview), drawn the first time the
      drawer opens and again after a text change. Backup slides have their own heading. */
-  /* ---- The Texts drawer (left edge, lower half): its editor is section 14 ---- */
+  /* ---- The Texts drawer (left edge, icon tab): its editor is section 14 ---- */
   const textsDrawer = makeDrawer('.texts-drawer', () => textEditor.render());
 
   const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {

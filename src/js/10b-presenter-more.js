@@ -116,12 +116,6 @@
       this.set(false);
       return true;
     },
-    /** The More button shows a dot while something in the list is switched on (a rehearsal recorded, the log open). */
-    markBusy() {
-      const panel = presenter.panel;
-      if (!panel) return;
-      panel.querySelector('.presenter-more').classList.toggle('is-on', !!panel.querySelector('.presenter-more-panel .is-on, .presenter-more-panel [aria-expanded="true"]'));
-    },
     /** Wires the button, the items and the click elsewhere (once per presenter view); a keyboard press moves into the list. */
     setUp(panel) {
       panel.querySelector('.presenter-more').addEventListener('click', event => {

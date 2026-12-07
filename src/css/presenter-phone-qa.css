@@ -2,35 +2,34 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
-   one column: the slide on top, the timer and the next cue, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
+   one column: the slide on top, the time card, the next cue and the tools, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
 .presenter-phone-nav, .presenter-sheet-close { display: none; }
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
-  .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
-  .deck.is-presenter .toast { bottom: 96px; }   /* (above the big Back and Next buttons) */
+  .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
+  .deck.is-presenter .toast { bottom: 96px; left: 50%; }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
-  .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
-  .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
-  .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
-  .deck.is-presenter .presenter-next-row { grid-template-rows: auto; flex: none; }   /* (no next-slide picture here: no room kept for it) */
-  .deck.is-presenter .presenter-countdown, .deck.is-presenter .presenter-clock { font-size: 1.05rem; }
-  .deck.is-presenter .presenter-tools { gap: 8px; }
-  .deck.is-presenter .presenter-tools .presenter-hold, .deck.is-presenter .presenter-tools .presenter-spotlight, .deck.is-presenter .presenter-tools .presenter-zoom, .deck.is-presenter .presenter-tools :is(.presenter-white, .presenter-pen),
-  .deck.is-presenter .presenter-tools .presenter-search, .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav > :not(.presenter-exit, .presenter-pause) { display: none; }   /* (the big Back / Next bar replaces the compact row; Exit stays) */
-  .deck.is-presenter .presenter-nav :is(.presenter-exit, .presenter-pause) { min-height: 44px; padding: 0 14px; font-size: 1rem; }
-  .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
-  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
+  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(0, 1fr); grid-template-areas: "slide" "side" "notes"; }
+  .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); }
+  .deck.is-presenter .presenter-side { max-height: 40dvh; gap: 6px; }
+  .deck.is-presenter .presenter-head { order: -2; }
+  .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
+  .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
+  .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }   /* (no next-slide picture here: no room kept for it) */
+  .deck.is-presenter .presenter-controls { margin-top: 0; }
+  .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
+  .deck.is-presenter .presenter-tools > :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-pen), .deck.is-presenter .presenter-preview, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
+  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; border: 1px solid var(--color-line); }
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
-  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
     border-radius: 16px 16px 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45); overscroll-behavior: contain; }
-  .deck.is-presenter .presenter-more-panel > button { flex: 1 1 calc(50% - 8px); white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
-  .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-flex; flex: 1 1 100%; justify-content: center; border-color: var(--color-accent); font-weight: 600; }
+  .deck.is-presenter .presenter-more-group button { flex: 1 1 calc(50% - 8px); min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .deck.is-presenter .presenter-more-panel .presenter-chapters-toggle { display: inline-flex; }   /* (no edge tabs on a phone) */
+  .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-flex; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
-  .deck.is-presenter .presenter-tools { flex-wrap: wrap; }
   .deck.is-presenter .presenter-cue { font-size: 1rem; }
-  .deck.is-presenter .presenter-notes-label { margin-top: 0; align-items: center; }
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: 1.1rem; padding: 0; }
   .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
   .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
@@ -58,7 +57,7 @@
   .presenter-phone-link.is-bad i { background: var(--color-rose); }
   /* the four drawers are sheets here: closed they are gone, open they rise from the bottom with a Close button */
   .deck.is-presenter .presenter-drawer { display: none; }
-  .deck.is-presenter .presenter-drawer.is-open { display: flex; position: fixed; inset: 10vh 0 0 0; width: auto; transform: none; clip-path: none; z-index: 40; overflow: auto; border: 1px solid var(--color-line);
+  .deck.is-presenter .presenter-drawer.is-open { display: flex; position: fixed; inset: 10vh 0 0 0; width: auto; transform: none; z-index: 40; overflow: auto; border: 1px solid var(--color-line);
     border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .4); padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
   .deck.is-presenter .presenter-drawer-tab { display: none; }
   .deck.is-presenter .presenter-drawer.is-open .presenter-sheet-close { display: grid; place-items: center; align-self: flex-end; min-width: 88px; min-height: 44px; box-sizing: border-box; cursor: pointer;

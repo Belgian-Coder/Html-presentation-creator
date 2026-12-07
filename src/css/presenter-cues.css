@@ -12,11 +12,6 @@
 .presenter-speaker-time.is-over { color: var(--color-rose); font-weight: 600; }
 .presenter-speaker-open { color: var(--color-text-muted); font-style: italic; overflow-wrap: anywhere; }
 .presenter-recover { border-color: var(--color-accent); }
-/* a full side column: the speaker and recovery boxes keep their whole text and buttons; the next-slide preview gives way first, so the notes keep their room */
-.presenter-side > :is(.presenter-speaker, .presenter-recover) { flex: none; min-height: min-content; }
-/* the next-slide preview row gives way at any window height: it starts at the column's width (16:9) and shrinks to 120 px high, keeping 16:9 from its height, so the side column never scrolls */
-.presenter-view .presenter-next-row { flex: 0 100 calc(var(--presenter-side-width) * 9 / 16 + 5em); grid-template-rows: auto minmax(120px, 1fr); }   /* (it shrinks first, to 120 px high: then the notes give way) */
-.presenter-view .presenter-next-row > .presenter-preview { width: auto; height: 100%; max-height: calc(var(--presenter-side-width) * 9 / 16); min-height: 120px; max-width: 100%; justify-self: center; }   /* (scaleNextSlidePreview follows the width) */
 .presenter-clicks { text-transform: none; }   /* ("2 clicks left" in the uppercase Next label) */
 .presenter-recover.is-done { border-color: var(--color-teal); }
 .presenter-recover-ask, .presenter-recover-done { display: grid; gap: 4px; }
@@ -62,7 +57,7 @@
 .tech-caption-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; background: var(--color-background); }
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 @media (pointer: coarse) { .presenter-notes-label :is(.notes-smaller, .notes-bigger) { min-width: 44px; justify-content: center; } .presenter-hold-message { min-height: 44px; } }
-@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } }
+@media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-more-panel button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } }
 /* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }

@@ -419,8 +419,8 @@
         row = document.createElement('div');
         row.className = 'presenter-stage-row presenter-live-row';
         row.innerHTML = '<span class="presenter-prompter-label"></span><button type="button" class="presenter-live-share"></button><button type="button" class="presenter-live-pause"></button><span class="presenter-live-state" role="status"></span>';
-        const before = panel.querySelector('.presenter-next-row');
-        if (before) before.before(row); else panel.appendChild(row);
+        const rows = panel.querySelector('.presenter-rows');   // (with the other rows that open on demand)
+        (rows || panel).appendChild(row);
         row.querySelector('.presenter-live-share').addEventListener('click', () => { const live = this.liveOf(); if (live) { if ((this.runs.get(live) || {}).stream) this.stop(live); else this.start(live); } });
         row.querySelector('.presenter-live-pause').addEventListener('click', () => { const live = this.liveOf(); if (live) this.pause(live, !(this.runs.get(live) || {}).paused); });
       }
