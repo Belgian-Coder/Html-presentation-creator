@@ -96,8 +96,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 351 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5905 lines, 360 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3578 lines, 228 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5906 lines, 360 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3580 lines, 228 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -198,7 +198,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-booth-captions.js, 527 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
 - js/16-lesson-paths.js, 507 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 287 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
-- js/16-caption-helpers.js, 266 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
+- js/16-caption-helpers.js, 267 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
 - js/16-model-helpers.js, 156 lines: Section 16: on-device models' pure helpers: the browser's model APIs under their old and new names (modelApiOf, speechModelApi), language codes, an answer read as a state, and that state in plain words with its button (modelStateView)
 - js/16-microphone.js, 250 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
 - js/16-live-captions.js, 345 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must

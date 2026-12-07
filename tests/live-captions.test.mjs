@@ -205,7 +205,7 @@ test('downloads: progress, a stall without progress, going on, a failure in plai
   assert.equal(h.downloadStep(state, { type: 'done' }, 1300, 1000).phase, 'done');
   const failed = h.downloadStep(state, { type: 'fail', error: { name: 'NetworkError', message: 'x' } }, 1300, 1000);
   assert.equal(h.downloadNoteKey(failed), 'download.failedNetwork');
-  assert.deepEqual([{ name: 'NotAllowedError' }, { name: 'QuotaExceededError' }, new Error('Not enough disk space'), new Error('odd')].map(h.downloadFailure), ['click', 'space', 'space', 'other']);
+  assert.deepEqual([{ name: 'NotAllowedError' }, { name: 'QuotaExceededError' }, new Error('Not enough disk space'), new Error('odd'), { name: 'NotSupportedError' }].map(h.downloadFailure), ['click', 'space', 'space', 'other', 'busy']);
   assert.equal(h.downloadNoteKey(null), '');
 });
 

@@ -207,10 +207,11 @@
     if (event.type === 'tick' && next.phase === 'downloading' && now - next.at >= stallMs) return { ...next, phase: 'stalled' };
     return next;
   }
-  /** What a failed download means: 'click' (the browser wants a click first), 'space' (not enough disk space), 'network' (no connection, or blocked: also a proxy) or 'other'. */
+  /** What a failed download means: 'click' (the browser wants a click first), 'space' (not enough disk space), 'network' (no connection, or blocked: also a proxy), 'busy' (another download still runs: try again in a moment) or 'other'. */
   function downloadFailure(error) {
     const name = String((error && error.name) || ''), text = String((error && error.message) || error || '');
     if (name === 'NotAllowedError' || /activation|gesture/i.test(text)) return 'click';
+    if (name === 'NotSupportedError') return 'busy';   // (Chrome says this now and then while another model is still downloading: a new try works)
     if (name === 'QuotaExceededError' || /disk|space|storage/i.test(text)) return 'space';
     if (name === 'NetworkError' || /network|proxy|connect|internet|download/i.test(text)) return 'network';
     return 'other';

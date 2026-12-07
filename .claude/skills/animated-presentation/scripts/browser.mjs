@@ -8,7 +8,7 @@
 // The browser is closed at the end, also when the script is force-stopped (a watchdog process closes it) or runs longer
 // than `minutes`; browsers left by earlier runs are swept; every browser call answers within 30 s.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir, homedir, platform } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -106,12 +106,13 @@ function sweepStaleBrowsers() {
 
 // Starts the browser and opens one page session. Returns { call, evaluate, waitFor, key, errors, close }.
 // errors collects the page's script errors and console errors; `close()` closes the browser and removes its profile.
-export async function launch({ width = 1600, height = 900, minutes = 15, args = [] } = {}) {   // (args: extra browser flags, e.g. a fake microphone)
+export async function launch({ width = 1600, height = 900, minutes = 15, args = [], profile: kept = '' } = {}) {   // (args: extra browser flags, e.g. a fake microphone; profile: a folder kept between runs, e.g. for downloaded models)
   const browserPath = findBrowser();
   sweepStaleBrowsers();
-  const profile = mkdtempSync(join(tmpdir(), 'deck-render-'));
+  const profile = kept ? resolve(kept) : mkdtempSync(join(tmpdir(), 'deck-render-'));
+  if (kept) { mkdirSync(profile, { recursive: true }); rmSync(join(profile, 'DevToolsActivePort'), { force: true }); }   // (a kept profile: the port of its last run is stale)
   writeFileSync(join(profile, 'owner.pid'), String(process.pid));   // (sweepStaleBrowsers: whose browser this is)
-  seedPasswordCheck(profile, browserPath);
+  if (!kept || !existsSync(join(profile, 'Local State'))) seedPasswordCheck(profile, browserPath);
   const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--allow-file-access-from-files', `--window-size=${width},${height}`, ...args, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
   let finished = false;
@@ -121,7 +122,7 @@ export async function launch({ width = 1600, height = 900, minutes = 15, args = 
     for (const pid of new Set([browserPid, child.pid])) {
       try { if (platform() === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-pid, 'SIGKILL'); } catch { /* gone */ }
     }
-    try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked: the temp folder is cleaned later */ }
+    if (!kept) try { rmSync(profile, { recursive: true, force: true }); } catch { /* locked: the temp folder is cleaned later */ }
   };
   process.on('exit', () => { if (!finished) kill(); });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
@@ -150,7 +151,7 @@ const timer = setInterval(() => {
   const send = (method, params = {}, sessionId) => new Promise(done => { const n = ++id; const timer = setTimeout(() => { if (pending.delete(n)) done({ error: { message: 'no answer in ' + CALL_TIMEOUT_MS / 1000 + ' s: ' + method } }); }, CALL_TIMEOUT_MS); pending.set(n, data => { clearTimeout(timer); done(data); }); try { socket.send(JSON.stringify(sessionId ? { id: n, method, params, sessionId } : { id: n, method, params })); } catch (e) { clearTimeout(timer); pending.delete(n); done({ error: { message: String(e) } }); } });
   // the real browser process (to close it and everything it started), then the watchdog for it
   try { const main = (await Promise.race([send('SystemInfo.getProcessInfo'), sleep(5000)]))?.result?.processInfo?.find(p => p.type === 'browser'); if (main?.id) browserPid = main.id; } catch { /* keep child.pid */ }
-  try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }
+  try { spawn(process.execPath, ['-e', WATCHDOG, String(process.pid), String(browserPid), kept ? '' : profile], { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch { /* the exit handler still closes the browser */ }
 
   const { targetId } = (await send('Target.createTarget', { url: 'about:blank' })).result;
   const { sessionId } = (await send('Target.attachToTarget', { targetId, flatten: true })).result;

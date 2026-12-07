@@ -1,7 +1,7 @@
 # make_voices.ps1: speaks each test talk (talks\<lang>.txt) with every installed Windows voice of that language into a WAV file.
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\Projects\Html-presentation-creator\tools\speech\make_voices.ps1 [-Out <folder>] [-Langs en,nl,fr]
 # Needs Windows PowerShell 5.1 (powershell.exe, not pwsh): it uses the Windows speech voices (OneCore, Settings > Time & language > Speech).
-# A blank line in a talk is a pause of 2.5 s (the captions start a new line after it). Writes <lang>-<voice>.wav and voices.json.
+# A blank line in a talk is a pause of 2.5 s (the captions start a new line after it). Writes <lang>-<locale>-<Voice>.wav (real_speech.mjs reads the folder).
 param([string]$Out = "$PSScriptRoot\..\..\.work\speech\voices", [string[]]$Langs = @('en', 'nl', 'fr'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -36,4 +36,3 @@ foreach ($lang in $Langs) {
   }
   if (-not $voices) { Write-Output "$lang  no Windows voice installed (Settings > Time & language > Speech > Add voices)" }
 }
-$list | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Out 'voices.json')

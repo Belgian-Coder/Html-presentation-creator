@@ -12042,6 +12042,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "download.failedClick": "The browser needs a click to start this download. Press Try again.",
   "download.failedSpace": "Not enough free disk space for this download. Free some space, then press Try again.",
   "download.failedNetwork": "The download failed. The browser downloads it through its own connection: a company network or proxy may block it. Try another network or ask IT to allow the browser's component downloads, then press Try again.",
+  "download.failedBusy": "The browser could not start this download yet, often because another download is still running. Wait a moment, then press Try again.",
   "download.failedOther": "The download failed ({reason}). Press Try again. If it keeps failing, open chrome://on-device-internals to see why.",
   "download.retry": "Try again",
   "download.retryName": "Try again: download {name}",
@@ -17703,6 +17704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.failedClick": "De browser heeft een klik nodig om deze download te starten. Druk op Opnieuw proberen.",
 "download.failedSpace": "Te weinig vrije schijfruimte voor deze download. Maak ruimte vrij en druk dan op Opnieuw proberen.",
 "download.failedNetwork": "De download is mislukt. De browser downloadt via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren. Probeer een ander netwerk of vraag IT om de componentdownloads van de browser toe te laten, en druk dan op Opnieuw proberen.",
+"download.failedBusy": "De browser kon deze download nog niet starten, vaak omdat er nog een andere download bezig is. Wacht even en druk dan op Opnieuw proberen.",
 "download.failedOther": "De download is mislukt ({reason}). Druk op Opnieuw proberen. Lukt het blijvend niet, open dan chrome://on-device-internals om te zien waarom.",
 "download.retry": "Opnieuw proberen",
 "download.retryName": "Opnieuw proberen: {name} downloaden",
@@ -19486,6 +19488,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.failedClick": "Le navigateur a besoin d’un clic pour lancer ce téléchargement. Appuyez sur Réessayer.",
 "download.failedSpace": "Pas assez d’espace disque libre pour ce téléchargement. Libérez de l’espace, puis appuyez sur Réessayer.",
 "download.failedNetwork": "Le téléchargement a échoué. Le navigateur télécharge par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer. Essayez un autre réseau ou demandez au service informatique d’autoriser les téléchargements de composants du navigateur, puis appuyez sur Réessayer.",
+"download.failedBusy": "Le navigateur n’a pas encore pu lancer ce téléchargement, souvent parce qu’un autre téléchargement est en cours. Patientez un instant, puis appuyez sur Réessayer.",
 "download.failedOther": "Le téléchargement a échoué ({reason}). Appuyez sur Réessayer. Si l’échec persiste, ouvrez chrome://on-device-internals pour voir pourquoi.",
 "download.retry": "Réessayer",
 "download.retryName": "Réessayer : télécharger {name}",
@@ -49607,10 +49610,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (event.type === 'tick' && next.phase === 'downloading' && now - next.at >= stallMs) return { ...next, phase: 'stalled' };
     return next;
   }
-  /** What a failed download means: 'click' (the browser wants a click first), 'space' (not enough disk space), 'network' (no connection, or blocked: also a proxy) or 'other'. */
+  /** What a failed download means: 'click' (the browser wants a click first), 'space' (not enough disk space), 'network' (no connection, or blocked: also a proxy), 'busy' (another download still runs: try again in a moment) or 'other'. */
   function downloadFailure(error) {
     const name = String((error && error.name) || ''), text = String((error && error.message) || error || '');
     if (name === 'NotAllowedError' || /activation|gesture/i.test(text)) return 'click';
+    if (name === 'NotSupportedError') return 'busy';   // (Chrome says this now and then while another model is still downloading: a new try works)
     if (name === 'QuotaExceededError' || /disk|space|storage/i.test(text)) return 'space';
     if (name === 'NetworkError' || /network|proxy|connect|internet|download/i.test(text)) return 'network';
     return 'other';

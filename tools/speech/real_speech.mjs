@@ -1,13 +1,13 @@
 // real_speech.mjs: tests the live captions and their translations on real speech. A Windows voice speaks a test talk (make_voices.ps1),
 // a headless Chrome hears it as its microphone, the presentation shows captions, and this script compares what was said with what showed.
-//   node D:\Projects\Html-presentation-creator\tools\speech\real_speech.mjs [--deck Presentation.html] [--voices .work\speech\voices\voices.json]
-//        [--lang en,nl,fr] [--voice Zira] [--fillers off|on|both] [--translate] [--out .work\speech\report.md]
-// First run make_voices.ps1 (it writes the WAV files and voices.json). Uses the internet: Chrome's speech service and its translation models.
+//   node D:\Projects\Html-presentation-creator\tools\speech\real_speech.mjs [--deck Presentation.html] [--voices .work\speech\voices]
+//        [--profile .work\\speech\\chrome-profile] [--lang en,nl,fr] [--voice Zira] [--fillers off|on|both] [--translate] [--out .work\speech\report.md]
+// First run make_voices.ps1 (it writes the WAV files). Uses the internet: Chrome's speech service and its translation models.
 // Per voice: the words heard against the talk (word error rate, fillers left), and with --translate each translated line against a
 // translation of the whole talk sentence by sentence (how far the live translation drifts), and when the first caption and translation showed.
 // Not part of test.py: it needs the internet and takes about a minute per voice.
 import { launch, openDeck, sleep } from '../../.claude/skills/animated-presentation/scripts/browser.mjs';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,9 +15,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : fallback; };
 const deckFile = resolve(option('deck', join(ROOT, 'Presentation.html')));
-const voiceList = JSON.parse(readFileSync(resolve(option('voices', join(ROOT, '.work', 'speech', 'voices', 'voices.json'))), 'utf8').replace(/^\uFEFF/, ''));
+const voiceFolder = resolve(option('voices', join(ROOT, '.work', 'speech', 'voices')));   // (the WAV files of make_voices.ps1: <lang>-<locale>-<Voice>.wav)
+const voiceList = readdirSync(voiceFolder).map(name => /^([a-z]{2})-([a-z]{2}-[A-Z]{2})-(.+)\.wav$/.exec(name)).filter(Boolean)
+  .map(([name, lang, locale, voice]) => ({ file: join(voiceFolder, name), lang, locale, voice, talk: join(ROOT, 'tools', 'speech', 'talks', lang + '.txt') }));
 const langs = option('lang', 'en,nl,fr').split(','), voiceFilter = option('voice', ''), fillerModes = { off: [false], on: [true], both: [false, true] }[option('fillers', 'off')];
 const translate = args.includes('--translate'), outFile = resolve(option('out', join(ROOT, '.work', 'speech', 'report.md')));
+const profileFolder = resolve(option('profile', join(ROOT, '.work', 'speech', 'chrome-profile')));   // (kept: the translation models download once, as for a real user)
 const LOCALE = { en: 'en-US', nl: 'nl-BE', fr: 'fr-BE' };   // the caption languages of CONFIG.captions.languages
 const FILLER = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+m+|e+r+m+)$/;
 
@@ -69,7 +72,7 @@ function wavSeconds(file) {
 async function runVoice(voice, noFillers) {
   const lang = voice.lang, targets = translate ? langs.filter(l => l !== lang).concat(['en', 'nl', 'fr'].filter(l => l !== lang && !langs.includes(l))).slice(0, 2).map(l => LOCALE[l]) : [];
   const seconds = wavSeconds(voice.file);
-  const browser = await launch({ width: 1366, height: 768, minutes: 6, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${voice.file}`] });
+  const browser = await launch({ width: 1366, height: 768, minutes: 9, profile: profileFolder, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${voice.file}`] });
   const { call, evaluate, waitFor, errors, close } = browser;
   try {
     if (!await openDeck({ call, waitFor }, deckFile)) return { error: 'the presentation did not start' };
@@ -80,10 +83,18 @@ async function runVoice(voice, noFillers) {
       localStorage.setItem('deck-tools.microphone', JSON.stringify({ label: input.label, id: input.deviceId }));
       localStorage.setItem(((document.getElementById('deck').dataset.deckId || 'deck').replace(/[^\\w-]/g, '') || 'deck') + '-deck.captions', ${JSON.stringify(JSON.stringify(settings))});
       return true; })()`);
+    // the translation models first, each from its own click (the browser starts one download per click): the test measures the
+    // captions and translations, not the download (ui_flows and the unit tests cover the Download buttons)
+    const gesture = async expression => { const r = await call('Runtime.evaluate', { expression, userGesture: true, awaitPromise: true, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : null; };
+    for (const target of targets) {   // (Chrome sometimes refuses a first download, NotSupportedError, while another runs: a new try works)
+      let made = '';
+      for (let attempt = 0; attempt < 4 && made !== 'made'; attempt++) {
+        await call('Runtime.evaluate', { expression: `window.__made = 'waiting'; Translator.create({ sourceLanguage: '${lang}', targetLanguage: '${target.slice(0, 2)}' }).then(() => __made = 'made', e => __made = e.name), 0`, userGesture: true });
+        for (let i = 0; i < 40 && (made = await evaluate('window.__made')) === 'waiting'; i++) await sleep(3000);
+      }
+      if (made !== 'made') return { error: `the ${lang} to ${target} translation model did not download (${made})` };
+    }
     await openDeck({ call, waitFor }, deckFile);   // (again: the settings are read at start-up)
-    // one click per translation language: the browser starts one model download per click
-    for (let i = 0; i < targets.length; i++) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: 3, y: 3, button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 3, y: 3, button: 'left', clickCount: 1 }); await sleep(400); }
-    if (targets.length) await waitFor(`(async () => { for (const t of ${JSON.stringify(targets)}) if (await Translator.availability({ sourceLanguage: '${lang}', targetLanguage: t.slice(0, 2) }) !== 'available') return false; return true; })()`, 120000);
     const started = await evaluate(`(() => {
       window.__caps = []; const t0 = performance.now();
       const snap = () => { const bar = document.querySelector('.live-captions'); if (!bar) return;
@@ -95,15 +106,19 @@ async function runVoice(voice, noFillers) {
       const box = document.getElementById('captionsOn'); if (!box) return 'no captionsOn';
       box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); return 'ok'; })()`);
     if (started !== 'ok') return { error: 'captions did not start: ' + started };
+    // the page asks for a click before it makes each translator (the browser hides which models are here until a page used them):
+    // one click per language, as a person would after ticking them
+    for (let i = 0; i < targets.length; i++) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: 3, y: 3, button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 3, y: 3, button: 'left', clickCount: 1 }); await sleep(1500); }
     await sleep((seconds * 2 + 4) * 1000);   // (two passes of the looping talk: one is whole whatever the start)
     const caps = JSON.parse(await evaluate(`JSON.stringify(window.__caps)`));
+    const state = await evaluate(`[(document.getElementById('captionsState') || {}).textContent, (document.getElementById('captionsDetail') || {}).textContent].filter(Boolean).join(' / ')`);
     const talk = readFileSync(voice.talk, 'utf8').replace(/^\uFEFF/, '');
     const reference = {};
     if (targets.length) {
       const sentences = talk.split(/(?<=[.!?])\s+|\n\s*\n/).map(s => s.trim()).filter(Boolean);
-      for (const target of targets) reference[target.slice(0, 2)] = await evaluate(`(async () => { const tr = await Translator.create({ sourceLanguage: '${lang}', targetLanguage: '${target.slice(0, 2)}' }); const out = []; for (const s of ${JSON.stringify(sentences)}) out.push(await tr.translate(s)); return out.join(' '); })()`);
+      for (const target of targets) reference[target.slice(0, 2)] = await gesture(`(async () => { const tr = await Translator.create({ sourceLanguage: '${lang}', targetLanguage: '${target.slice(0, 2)}' }); const out = []; for (const s of ${JSON.stringify(sentences)}) out.push(await tr.translate(s)); return out.join(' '); })()`);
     }
-    return { caps, talk, reference, targets, errors: errors.filter(e => !/did not start/.test(e)) };
+    return { caps, talk, reference, targets, state, errors: errors.filter(e => !/did not start/.test(e)) };
   } finally { await close(); }
 }
 
@@ -148,6 +163,8 @@ for (const voice of picked) for (const noFillers of fillerModes) {
     details.push(`**${key} shown${key === voice.lang ? '' : ' (what stayed 0.8 s or more)'}:** ${v.text}`, '');
     if (v.reference) details.push(`**${key} whole-sentence translation:** ${v.reference}`, '');
   }
+  if (run.state) details.push('**Captions state:** ' + run.state, '');
+  if (!run.caps.length) console.log('  no captions; captions state: ' + run.state + (run.errors.length ? '; page errors: ' + run.errors.join(' / ') : ''));
   if (run.errors.length) details.push('**Page errors:** ' + run.errors.join(' / '), '');
 }
 mkdirSync(dirname(outFile), { recursive: true });
