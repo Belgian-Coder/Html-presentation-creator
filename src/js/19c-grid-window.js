@@ -42,7 +42,7 @@
       return dataHasHeader(rows) || rows[0].filter(cell => names.includes(cell.toLowerCase())).length * 2 >= rows[0].length;
     },
 
-    /** Opens the window for a list field (its textarea): the lines as a grid; changes show on the slide after a pause; closing it (Done, Esc, Ctrl+Enter) writes the last ones. */
+    /** Opens the window for a list field (its textarea): the lines as a grid; changes show on the slide after a pause; closing it (Done, Esc, Ctrl+Enter; Esc in a cell just typed in first takes the typing back) writes the last ones. */
     open(button) {
       const area = button.closest('.editor-field'), field = area.querySelector('textarea'), spec = JSON.parse(button.dataset.grid);
       const rows = field.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => this.split(line, spec));

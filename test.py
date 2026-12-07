@@ -4,7 +4,8 @@
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
                             render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
-  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies)
+  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies) and ui_flows
+                            (subtitles zip download, grid window Esc, animation row reorder)
 
 The quick steps run at the same time; then the browser steps run at the same time, each split into SHARDS parts
 (--shard i/n; set TEST_SHARDS to change it). Standard library only.
@@ -67,6 +68,7 @@ def main():
         slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), PAGE]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
+        slow.append(('ui_flows (tests/ui_flows.mjs)', ['node', os.path.join(ROOT, 'tests', 'ui_flows.mjs'), PAGE]))
     if slow:
         steps += len(slow)
         if not run_all(slow):

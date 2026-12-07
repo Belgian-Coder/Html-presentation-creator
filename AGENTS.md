@@ -53,7 +53,7 @@ A new part: add the file (with a header) and a line in `src/manifest.txt`, then 
 and a line in `src/slides/order.txt`. Extract finds a part by its first lines after the header (or its own `====` banner), so start every part with lines no other part has.
 
 - **Commands:** `python build.py` (build), `python build.py --check` (exit 1 when the built file differs),
-  `python test.py` (unit tests, build check, index check, `tools/find_unused.py`, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast`).
+  `python test.py` (unit tests, build check, index check, `tools/find_unused.py`, `deck.py validate`, `render_check --fast`, under 3 minutes; `--quick` skips the browser; `--full` adds `cue_parity --fast` and `tests/ui_flows.mjs`).
   `python tools/find_unused.py` lists what nothing uses any more: interface text keys and `docs/` pictures fail the test, unused CSS rules, top-level names, methods and CONFIG entries are warnings (`css --fix` removes dead CSS rules; `--uncertain` also lists the names that may be built at run time).
 - **A file saved by the editor** (File › Save, or a copy of it): `python build.py --extract SAVED.html [PREFIX ...]` writes what changed
   back into `src/`: slides (new, removed and reordered ones too), data blocks, and other parts. A part is left alone when the
