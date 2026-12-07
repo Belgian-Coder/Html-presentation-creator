@@ -40,6 +40,8 @@
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
+        'brand-kit': () => brandKit.open(false),   // Theme from a brand… (a logo or a PowerPoint theme)
+        'make-it-mine': () => brandKit.open(true),   // Make it mine… (your logo, its theme, your name on the title slide)
       };
       if (actions[action]) runSafely('editor: ' + action, actions[action]);
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);

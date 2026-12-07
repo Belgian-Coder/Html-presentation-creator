@@ -354,7 +354,7 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 **On a tablet or phone.** Tap the pencil at the bottom. On a phone held upright, tap **⋯**, then **Edit**.
 
-**First start.** A start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this** (**Look around the example** in a file never saved). Then three small tips point at **+ Slide**, the panel and **Present from this slide**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
+**First start.** A start screen offers **Start from a template** (it has the keyboard), **Import slides** or **Keep working on this** (**Look around the example** in a file never saved). Under them, **Make it mine** takes your logo: drop it on the start screen. Then three small tips point at **+ Slide**, the panel and **Present from this slide**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
 
 ![The guided tour](editor-tour.png)
 
@@ -444,6 +444,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **Themes.** In **All slides**, *Theme* shows every theme as a small slide. A click uses it for all slides. Ten themes: Dark, Light, High contrast, Editorial, Swiss, Boardroom, Studio, Forest, Nocturne, Launch.
 - **Hero art.** The title, section and *Thank you* layouts carry a calm shape on their right side, drawn by each theme in its own colours (class `hero-art` on the slide; remove it for a plain slide).
 - **Logo.** The example logo (*Your logo*) shows only in the editor. While presenting, the corner stays empty until you set your own.
+- **Theme from a brand.** *All slides › Theme from a brand…* takes a logo picture or a PowerPoint theme (.potx, .pptx or .thmx). From a logo it finds the 2 to 4 main colours; from a PowerPoint file it reads the theme's colours and its heading and text fonts. You get three themes, **Light**, **Dark** and **Bold**, each shown as your title slide, and every colour pair passes the contrast check. A font that is not on this computer gets the closest built-in font, and the window says which. **Use this theme** keeps it (one undo step); *Save* writes it into the file's themes.
+- **Make it mine.** On the start screen, drop your logo on **Make it mine** (or click it to pick the picture). Type your name once: this browser keeps it. In one undo step the theme takes the logo's colours, the logo goes in the corner of every slide, and the title slide gets your name and today's date. The slide glows once (not with reduced motion).
 - **Fonts** are set in *All slides › Fonts*.
 
 | Light | High contrast |
