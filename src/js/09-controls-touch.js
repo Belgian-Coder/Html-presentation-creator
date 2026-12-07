@@ -68,6 +68,7 @@
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when it went to another slide or step. */
     tapped(x, y, time) {
+      if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
         if (time - this.lastTap < 320) this.fit();
         this.lastTap = time;

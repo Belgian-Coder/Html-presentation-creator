@@ -125,6 +125,7 @@
       fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
+      runSafely('picture pop-out', () => picturePopout.prepare(scene));   // (its pictures that open full screen take a click and Enter, section 8)
     },
     /** A step (click) of the slide's videos; also called right after enter with its first step. */
     step(scene, step) {

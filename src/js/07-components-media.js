@@ -117,7 +117,7 @@
   function resetVideo(video) {
     video.pause();
     video.playRequested = false;
-    try { video.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    try { video.currentTime = mediaTrim.range(video).start; } catch (e) { /* not loaded yet */ }   // (a trimmed clip: its Start at)
   }
 
   /* ---- Video and sound follow the presenter live ----

@@ -80,6 +80,7 @@
        hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
+       popout                 { slideName, index, open }  a picture of the slide was shown full screen (index: its place among the slide's <img>) or closed (section 8)
        mediacaptions          { on }  the captions of videos and sounds were switched on or off (section 7)
        hold                   { on, message }  presenter -> audience: the hold screen (deck title and the message) is up or gone
        talkend                { on }  the closing grid after the last slide of the talk opened or closed (section 8, talkEnd)
@@ -332,6 +333,9 @@
         break;
       case 'narrationmix':   // the voice of Play narrated speaks in the other window: the clips here go quiet
         narrationMix.apply(payload);
+        break;
+      case 'popout':   // a picture shown full screen, or closed, in the other window
+        picturePopout.apply(payload);
         break;
       case 'mediacaptions':   // captions of a video or sound switched on or off in the other window
         mediaCaptions.setOn(!!payload.on, true);

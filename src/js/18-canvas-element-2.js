@@ -99,6 +99,9 @@
         loop: () => { media.toggleAttribute('loop', !!value); },   // a clip or sound that starts again at its end (background music)
         autoplay: () => { if (value) media.removeAttribute('data-play-step'); else media.setAttribute('data-play-step', '1'); },   // with the slide, or on its first click (the number is chosen next to it)
         soundHidden: () => { element.toggleAttribute('data-badge-hidden', !!value); },   // its speaker not shown while presenting (css/05)
+        popout: () => { if (!!value === picturePopout.byDefault(media)) media.removeAttribute('data-popout'); else media.setAttribute('data-popout', value ? 'on' : 'off'); },   // opens full screen when clicked (the default needs no mark)
+        trimStart: () => videoTrim.typed(media, 'trimStart', value),   // the part of the video that plays (js 18-canvas-video-trim)
+        trimEnd: () => videoTrim.typed(media, 'trimEnd', value),
         countUp: () => {
           const parts = splitCountUpTyped(value);   // ("1,2 Md €": 1,2 counts, " Md €" goes into the text after it)
           if (!parts) { showToast(this.badNumberText()); return; }

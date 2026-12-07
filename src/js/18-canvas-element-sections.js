@@ -12,12 +12,14 @@
         const image = element.matches('img') ? element : element.querySelector('img');
         html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
+          '<label class="editor-check"><input type="checkbox" data-element-field="popout"' + (picturePopout.opens(image) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.popout')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08)
           pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
           editorTools.imageFitHtml(image);
       } else if (kind === 'video') {
         const video = element.matches('video') ? element : element.querySelector('video');
         html += '<h4 data-ui="editor.sectionVideo"></h4><div class="editor-buttons"><button data-action="replace-video" data-ui="' + (video.getAttribute('data-asset') ? 'editor.replaceVideo' : 'editor.chooseVideoButton') + '"></button></div>' +
           this.mediaTogglesHtml(video, ['sound', 'loop', 'autoplay']) +
+          (video.getAttribute('data-asset') ? videoTrim.sectionHtml(video) : '') +   // Start at, End at and the strip (js 18-canvas-video-trim)
           editorTools.frameFieldHtml(video) +   // a browser window, a phone or a polaroid around it
           editorCaptions.sectionHtml(video);   // Captions…
       } else if (kind === 'sound') {   // a sound (Insert › Sound): when it plays, again and again, its speaker shown or not

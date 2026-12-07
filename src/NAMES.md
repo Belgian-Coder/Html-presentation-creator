@@ -6,6 +6,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/transitions.css: 4. SLIDE TRANSITIONS
 - css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
 - css/components-media-charts.css: Building blocks of the newer templat
+- css/picture-popout.css: Picture pop-out
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
 - css/effects-diagrams.css: fx-equation, fx-mind-map, fx-org-tree, fx-venn, fx-cycle, fx-pyramid, fx-iceberg
 - css/effects-boards.css: fx-matrix, fx-kanban, fx-orbit, fx-constellation
@@ -42,7 +43,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-design-ideas.css: Design ideas panel
 - css/editor-panels-2.css: Slide, All slides and Layers tabs
 - css/editor-code-textbar.css: The Code tab, The text bar, A calmer panel, Interface motion and states, Comments
-- css/editor-element.css: Element tab, Effect fields
+- css/editor-element.css: Element tab, Effect fields, Trim a video
 - css/editor-touch.css: Tablets and phones, Sheets, Tablets and phones, Upright tablet, Tablets and phones, Tablets and phones
 - css/editor-video-export.css: Export as video
 - css/editor-take.css: Record a take
@@ -77,6 +78,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-charts-3.js: chartStories, CHART_STORY_MS, chartNoteSplit, chartCellText, chartNotesOf, chartTakeawaysOf, chartStoryRanks, chartMixed, chartStoryState, chartEase, chartLabelBox, chartStoryAmount, chartNotePlace, chartNotesSvg, +12 more
 - js/07-components-charts-4.js: chartCleanColour, chartResolve, chartSeriesShown, chartStackSpans, chartRoundedBox, chartRoomBelow, chartStackDecimals, chartStackTotals, chartStackFrame, stackedScale, stackedSections, stackedOutsideLabels, stackedTarget, drawStackedBars
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
+- js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +9 more
 - js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, effectTitle, effectTarget, rebuildEffects, stillEffects, +10 more
@@ -100,6 +102,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, WORD_HEADS, WORD_FIT_FLOOR, fitWordHead, fitHeroTitles, slideComponents
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, updateUrlHash, +2 more
+- js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +25 more
 - js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump
@@ -217,6 +220,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/18-canvas-buttons-2.js: Methods: editorCanvas.editTable, editorCanvas.freshCopy, editorCanvas.placeBlock, editorCanvas.insertAnchor, editorCanvas.countableNumberOf, editorCanvas.countUpNumber, editorCanvas.countUpOff, editorCanvas.itemsOf, editorCanvas.itemsAppearHtml, editorCanvas.itemsAppear, editorCanvas.tableRowsAppear, editorCanvas.layoutAnchorOf, editorCanvas.newBlock, editorCanvas.insertMediaFile, editorCanvas.insertBlock
 - js/18-canvas-effects.js: FX_NOTES, editorEffects
 - js/18-canvas-controls.js: SEGMENT_ICONS, editorControls
+- js/18-canvas-video-trim.js: videoTrim
 - js/19c-tables.js: dataNumberText, dataIsNumber, dataJson, dataLabelSources, dataLabelWriter, writeDataBlock, DATA_KINDS, editorTables. Methods: editorTables.tables, editorTables.save, editorTables.usersOf, editorTables.kindOf, editorTables.read, editorTables.apply, editorTables.panelHtml, editorTables.hostOf, editorTables.writtenBy, editorTables.sectionHtml, editorTables.onField, editorTables.link, editorTables.unlinkHost, editorTables.unlink, editorTables.edit, editorTables.follow, editorTables.addLost, editorTables.diffRenames, editorTables.cleanName, editorTables.freshName, editorTables.uniqueColumns, editorTables.parseText, editorTables.fromLines, editorTables.bringAlong
 - js/19c-tables-window.js: Methods: editorTables.isOpen, editorTables.open, editorTables.usesHtml, editorTables.render, editorTables.current, editorTables.numericColumns, editorTables.flagCells, editorTables.onClick, editorTables.onChange, editorTables.onPaste
 - js/19c-grid-data.js: dataParse, dataBody, dataLoneMark, dataDecimalMark, dataNumber, dataRealMinus, dataTargetRatio, dataUnitText, dataBlankCorner, dataHasHeader, dataDecode, dataTsv, dataCsv, dataFileName, +6 more

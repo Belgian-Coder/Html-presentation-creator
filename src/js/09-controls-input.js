@@ -434,6 +434,7 @@
   /** Every key press of the page: who takes it first, then the talk's own keys. */
   function handleKeyDown(event) {
     if (keyTakenFirst(event)) return;
+    if (picturePopout.onKey(event)) return;   // a picture shown full screen: Esc, Next and Back close it; Enter on a picture opens it (section 8)
     if (!letterKeys.isOn() && isLetterKey(event, Object.values(clicker.learned).flat())) return;   // (Settings › Letter keys off)
     if (slideNumberEntry.onKey(event)) return;   // 9 then Enter: slide 9 (before Next, which Enter also is, and Esc)
     if (audienceNotebook.onKey(event)) return;   // N: a private note, R: a bookmark (a view-only copy)

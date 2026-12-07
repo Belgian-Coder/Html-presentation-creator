@@ -128,6 +128,8 @@
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
+    if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
+    picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
     const held = narratedLesson.blocksNext(automatic === true);
     if (held === true) return;
@@ -144,6 +146,7 @@
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
+    if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
     if (!stepBackWithinScene(currentScene()) && !agenda.takeBack()) {
