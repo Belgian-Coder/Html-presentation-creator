@@ -27,10 +27,11 @@
         title and example texts are shown quiet, so they are not counted as problems). */
     checkSummary(groups) {
       const count = kinds => groups.filter(group => kinds.includes(group.kind)).reduce((sum, group) => sum + group.items.length, 0);
-      const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'video']), notes = count(['note']), untitled = count(['title']);
+      const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
       const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet)
+      const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
         untitled ? part(untitled, 'editor.checkSummaryNoTitle', 'editor.checkSummaryNoTitles') : '',
@@ -39,6 +40,7 @@
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
         untranslated ? part(untranslated, 'editor.checkSummaryTranslation', 'editor.checkSummaryTranslations') : '',
+        tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
     /** A row's Fix buttons as [fix, its findings], from all of the row's findings (not only the first). With several,

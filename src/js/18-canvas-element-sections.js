@@ -104,6 +104,7 @@
           '<div class="editor-buttons">' + tableButton('table-remove-row', 'editor.tableRemoveRow') + tableButton('table-remove-column', 'editor.tableRemoveColumn') + '</div><p class="editor-note is-tip">' + escapeHtml(ui('editor.tableNote')) + '</p>' +
           (element.closest('tbody tr') ? '<div class="editor-buttons">' + tableButton('table-highlight-row', element.closest('tr').classList.contains('is-highlight') ? 'editor.tableUnhighlightRow' : 'editor.tableHighlightRow') + '</div>' : '') +
           '<label class="editor-check"><input type="checkbox" data-element-field="tableHeader"' + (table.hasAttribute('data-table-header') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.tableHeader')) + '</span></label>' +
+          '<label class="editor-check"><input type="checkbox" data-element-field="tableNumbers"' + (table.hasAttribute('data-table-numbers') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.tableNumbers')) + '</span></label>' +
           field('editor.tableStyle', '<select data-element-field="tableStyle">' + ['', 'striped', 'grid'].map(value => option(value, ui('editor.tableStyle_' + (value || 'lines')), table.getAttribute('data-table-style') || '')).join('') + '</select>') +
           '<p class="editor-note">' + escapeHtml(ui('editor.tableRowsAppear')) + '</p><div class="editor-buttons">' + tableButton('table-rows-sequence', 'editor.tableRowsSequence') + tableButton('table-rows-clicks', 'editor.tableRowsClicks') + tableButton('table-rows-plain', 'editor.tableRowsPlain') + '</div>';
       }

@@ -105,6 +105,7 @@
 .data-table[data-table-style="grid"] tr > :first-child { border-left-width: 1px; }
 .data-table[data-table-style="grid"] > :first-child > tr:first-child > * { border-top-width: 1px; }
 .data-table[data-table-style="grid"] tbody tr:last-child td { border-bottom: 1px solid var(--color-line); }
+.data-table[data-table-numbers] :is(td, th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }   /* number columns: to the right, even figures (the Table layout) */
 .data-table tr.is-highlight td { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }   /* ★ a row that stands out */
 
 /* an image's look (editor, Image section): a filter on the picture itself (its shadow, Style, stays) */

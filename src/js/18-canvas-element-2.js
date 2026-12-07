@@ -147,6 +147,7 @@
           followQrLink(element, old, value);
         },
         tableHeader: () => { const table = element.closest('table.data-table'); if (table) table.toggleAttribute('data-table-header', !!value); },   // the header row in the accent colour (css/05)
+        tableNumbers: () => { const table = element.closest('table.data-table'); if (table) table.toggleAttribute('data-table-numbers', !!value); },   // the columns after the first to the right (css/05)
         tableStyle: () => { const table = element.closest('table.data-table'); if (table) { if (['striped', 'grid'].includes(value)) table.setAttribute('data-table-style', value); else table.removeAttribute('data-table-style'); } },   // lines (the default), striped rows, a full grid (css/05)
         bullets: () => { const list = element.closest('.big-list'); if (list) { if (LIST_BULLETS.includes(value) && value) list.setAttribute('data-bullets', value); else list.removeAttribute('data-bullets'); } },
         progress: () => {

@@ -222,6 +222,24 @@
       </div>
     </section>
 
+    <!-- TEMPLATE · table: a heading row, then one row per item (table.data-table; Element tab › Table: + Row, + Column, Header row, Style).
+         data-table-numbers sets the columns after the first to the right, in even figures; class="is-highlight" makes a row stand out. -->
+    <section class="scene" data-name="template-table" data-category="numbers" data-keywords="table rows columns grid spreadsheet cells data figures excel overview results" data-title="Template: table" data-estimate="45">
+      <div class="content wide">
+        <div class="eyebrow reveal" style="--order:0">Results by region</div>
+        <h2 class="reveal" style="--order:1">Where we <span class="highlight">grew</span></h2>
+        <table class="data-table reveal" style="--order:2" data-table-header data-table-numbers>
+          <thead><tr><th>Region</th><th>2025</th><th>2026</th><th>Change</th></tr></thead>
+          <tbody>
+            <tr><td>North</td><td>12.4</td><td>14.1</td><td>+14%</td></tr>
+            <tr><td>East</td><td>9.8</td><td>10.2</td><td>+4%</td></tr>
+            <tr class="is-highlight"><td>South</td><td>15.0</td><td>19.6</td><td>+31%</td></tr>
+            <tr><td>West</td><td>11.1</td><td>10.7</td><td>−4%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- TEMPLATE · benchmark: grouped horizontal bars, one row per test and a bar per product. A header row names the series (class="is-highlight" makes
          one stand out); data-target draws a reference line, data-compare adds "+12% vs Rival A" to the highlighted series, data-labels="all|last|none". -->
     <section class="scene" data-name="template-benchmark" data-category="numbers" data-keywords="benchmark compare products tests performance speed rivals competitors bars score data excel spreadsheet csv table kpi" data-title="Template: benchmark" data-estimate="45">

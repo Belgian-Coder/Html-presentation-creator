@@ -46,7 +46,8 @@
     /** The buttons of the selection bar for `element`, or for the several `members` selected together (null for one). */
     quickbarHtml(element, members) {
       const textOf = item => item.isContentEditable || !!item.querySelector('[contenteditable="true"]');
-      const isText = textOf(element);
+      const numbers = element.matches('.chart, .count-up, .stat, table') || editorEffects.hasGrid(element);   // (its numbers have their own window)
+      const isText = textOf(element) && !(numbers && element.matches('.chart, table, [class*="fx-"]'));   // a chart's labels are typed in its numbers window, not styled here
       const isImage = element.matches('img, .image-frame') || !!element.querySelector(':scope > img');
       const locked = (!members && editorLayers.isLocked(element));
       const memberLocked = !!members && members.some(item => editorLayers.isLocked(item));   // several: a locked one stays where it is (Align, Appear), but it is not deleted or restyled
@@ -57,7 +58,7 @@
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
-        : (editorTouch.on && (element.matches('.chart, .count-up, .stat, table') || editorEffects.hasGrid(element)) ? button('touch-numbers', 'editor.touchNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
+        : (numbers ? button('touch-numbers', editorTouch.on ? 'editor.touchNumbers' : 'cmd.barNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
