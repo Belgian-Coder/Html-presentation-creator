@@ -388,7 +388,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Theme.** The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme.
 - **Language of the slides.** The chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
 - **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. A break or exercise keeps its timer.
-- **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step). From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
+- **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step); the Undo in its message takes back only that step and leaves with your next change. **Blank** asks no talk length: it is one blank slide. From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
 - **Speaker tips** are example texts. *Check my slides* offers to remove them. Narration made from the notes and the transcript leave them out.
 
 ![File › New presentation](editor-new-presentation.png)
@@ -570,7 +570,7 @@ Tips for single layouts:
 
 ## 9. Text, pictures and media
 
-**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. Select words to get a small bar with bold, colour and link.
+**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. A card, a step or another item with a title and words takes two clicks: the first selects the whole item (its bar has **Animate**), the second (or simply typing) puts the cursor in the text. A double-click goes straight into the text. Select words to get a small bar with bold, colour and link.
 - **Format menu.** Styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
 - **Lists.** **Tab** makes a point a smaller sub-point of the one above; **Shift+Tab** takes it out (one undo step each).
 - **Tables on a slide.** **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. **Enter** and **↓ ↑** go to the cell below or above. Cells pasted from Excel fill the table from the selected cell (one undo step).

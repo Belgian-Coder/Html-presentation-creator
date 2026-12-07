@@ -195,6 +195,7 @@
 
   /** The document as the text of an HTML file. */
   function serializeDocument(copy) {
+    if (copy.getElementById('deck')) copy.getElementById('deck').removeAttribute('data-sample-deck');   // (only the file as shipped is the example: every file written from it is someone's own; editorWelcome)
     if (!copy.querySelector('meta[charset]')) {   // make sure "·", "≈" and accents survive
       const meta = copy.createElement('meta');
       meta.setAttribute('charset', 'utf-8');

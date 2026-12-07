@@ -156,6 +156,7 @@
         if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
       this.nextLabel = null;
+      this.stepAt(first);
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },

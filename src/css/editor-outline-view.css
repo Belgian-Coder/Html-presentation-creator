@@ -41,6 +41,7 @@
 .oview-text:focus { background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .oview-row[data-level="0"] .oview-text { font-size: 1.12rem; font-weight: 650; }
 .oview-row[data-kind="name"] .oview-text { font-style: italic; font-weight: 500; color: var(--color-text-muted); }
+.oview-text > :is(b, strong) + span::before { content: " \2013  "; font-weight: 400; color: var(--color-text-muted); }   /* a card's title and its words (li > b + span, shown apart on the slide): a dash between them here */
 .oview-text:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); opacity: .6; pointer-events: none; }
 /* the parts the outline leaves alone */
 .oview-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0 2px 52px; }

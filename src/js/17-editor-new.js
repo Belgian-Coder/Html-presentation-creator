@@ -307,19 +307,20 @@
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length, slides = this.startSlides(this.model, starterId);
       const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
-      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count }))];
+      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui('editor.newHowIntro' + (starterId ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count }))];
       if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
       grid.innerHTML = '<div class="new-how"><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
         this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
+      if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
       grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
       grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
       const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
       grid.whenClosed = () => { if (undoTrial) undoTrial(); };
       if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
       scaleThumbnails(grid.querySelector('.new-how-pick'));
-      const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      const minutes = () => Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));   // (the talk length asked: the slides' times are scaled to it)
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       grid.querySelector('.new-how-card').focus({ preventScroll: true });
@@ -347,7 +348,9 @@
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
-      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+      const step = this.history[this.history.length - 1];   // (its Undo takes back this step only: never a later one)
+      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
+      this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
     useStarterLang(doc) {
