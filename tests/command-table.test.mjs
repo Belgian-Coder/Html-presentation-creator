@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load, plain } from './helpers.mjs';
+import vm from 'node:vm';
+import { load, plain, jsParts } from './helpers.mjs';
 
 const tables = load(['COMMANDS', 'MENUS', 'MENU_ONLY', 'COMMAND_WORDS']);
 const ids = tables.COMMANDS.map(row => row[0]);
@@ -35,7 +36,10 @@ test('every command and menu label is an interface text', () => {
 });
 
 test('cutoutTolerance: 0 at the left end, 15 in the middle, the maximum at the right, clamped and rounded', () => {
-  const { cutoutTolerance } = load(['clamp', 'CUTOUT_TOLERANCE_MAX', 'cutoutTolerance']);
+  const context = load(['clamp', 'CUTOUT_TOLERANCE_MAX']);
+  const line = jsParts.map(part => part.text).join('\n').split('\n').find(text => /^ *function cutoutTolerance\(/.test(text));   // (a one-line function: load() would read on)
+  vm.runInContext(line + '\nglobalThis.cutoutTolerance = cutoutTolerance;', context);
+  const { cutoutTolerance } = context;
   assert.equal(cutoutTolerance(0), 0);
   assert.equal(cutoutTolerance(50), 15);
   assert.equal(cutoutTolerance(100), 60);
