@@ -532,7 +532,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected poll](editor-effect-settings.png)
 
-### The 94 layouts
+### The 96 layouts
 
 **Basics** (9, plus Empty slide). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
@@ -544,9 +544,9 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
 
-**Pictures and mock-ups** (9). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo.
+**Pictures and mock-ups** (10). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera.
 
-**Audience** (10). Question, answer on a click. Multiple-choice quiz. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist.
+**Audience** (11). Question, answer on a click. Multiple-choice quiz. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist. Applause meter.
 
 **Special effects** (7). Morph (before). Morph (after). Particle headline. Parallax scene. Rotating cube. Zoom into a detail. Fireworks finale.
 
@@ -624,6 +624,11 @@ Tips for single layouts:
 - **Tools.** The highlight, magnifier and drawing tools work on top of it. Leaving the slide stops the sharing.
 - **Element tab.** Choose the bubble's corner (it then starts with the sharing), hide the *LIVE* badge, or set the part to show as `left top width height` in percent. Type the name of what you will show on the card: thumbnails, print, PDF and pictures show that card.
 - **Audience window.** Your window holds the capture, because only it got your click. From a web address (http or https), the audience window gets the same live picture, at full speed. From a file on disk, Chrome keeps the two windows apart: your window then sends about 10 pictures a second. That is fine for a demo but not for video. The presenter view's row says which one is used. The second-language and side-by-side windows get those pictures too.
+
+**Live camera.** Press **V** while presenting to show your camera in a bubble on the slides; press it again to turn it off. The presenter view's *Camera* row does the same and, while it is on, sets the bubble: **Move** (the next corner), **Size** (S, M or L), round or rounded, **Mirror**, and **Blur background** when the browser and camera offer it themselves. The browser asks for the camera only when you turn it on. With an audience window, the camera runs there and the row says so; a red dot shows it is live. The camera goes off at the end of the talk, when the presenter view closes and when the page closes.
+- **On one slide.** The *Camera* layout (or *Insert › Camera*) places a camera on the slide like a picture. It is live only while presenting, and only on its slide. The editor, thumbnails, print and exports show a camera icon. The Element tab makes it round or a rounded square.
+
+**Applause meter.** The *Applause meter* layout asks the room to clap. On that slide the browser asks for the microphone of this computer, and the gauge follows the applause live, with a mark at the loudest moment. Your next click stamps the result (for example *Loudest 87*) and lets the microphone go. Nothing is recorded. With calm or reduced motion the gauge only grows and the stamp comes without a bounce. Thumbnails and print show the number you type in the Element tab.
 - **Limits.** The browser asks which window to share each time; that cannot be skipped. Chrome and Edge on a computer work best. Safari and Firefox share a window but without some options (no tab choice in Safari). Phones and tablets cannot share. Sound of the shared window is not shared.
 - **Privacy.** Nothing is recorded or kept: the picture only goes to your own windows. Only *Export as video* records what the window shows. Close private tabs and mute notifications before you share.
 
@@ -1241,6 +1246,7 @@ Presenting:
 | D | Pen (again: stop) |
 | H | Highlighter |
 | X | Wipe the drawing on this slide |
+| V | Your camera on the slides (again: off) |
 | C | Chapters. On a slide with captions: captions (use Shift+C for chapters) |
 | K or ? | Key list. On a slide with a video, K plays or pauses it (use ?) |
 | G | All slides as pictures (presenter view) |

@@ -137,6 +137,7 @@
       if (this.element || state.currentIndex < 0) return;
       this.talkMs = presenterTimer.elapsedMs();
       transcriptKeeper.talkEnded();   // (a transcript was kept: Export subtitles… is offered)
+      liveCamera.stopAll();   // (the talk is over: the camera goes off, here and in the audience window, which opens its closing grid too)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
       const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)

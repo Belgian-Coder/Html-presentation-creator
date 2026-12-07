@@ -330,6 +330,7 @@
     const index = state.currentIndex;
     const left = stepsLeft();
     liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
+    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && !left;

@@ -77,6 +77,8 @@
        image                  { key, dataUrl? }  an image was swapped (section 15): read it from the browser
                               database, or use dataUrl when the browser could not save it
        caption                { text }  live captions (section 16)
+       camera                 { on, look }  presenter -> audience: the camera bubble on or off, its look (section 7, liveCamera)
+       camera-state           { on, live, asking, error, blur }  audience -> presenter: the camera's state there
        hint                   { text }  audience -> presenter: a note about a key pressed in the audience window (pen on, a slide number typed; presenterHint)
        break                  { slideName, endsAt }  presenter -> audience: the end time of a break timer (section 7)
        media                  { slideName, index, playing, time }  presenter -> audience: a video or sound was played, paused or moved (section 7)
@@ -167,7 +169,7 @@
   // the scale both panes of a side-by-side window use (0: each window fits its own room); the host works it out from the panes' real inner sizes and tells the translation
   let sharedStageScale = 0;
   // messages from the audience window that the presenter does not pass on to the extra windows: the protocol's own, and what the window kinds receive or reply (window-specific)
-  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang'];
+  const OWN_MESSAGES = ['hello', 'presence', 'ping', 'pong', 'techcheck', 'techcheck-ack', 'snapshot', 'move', 'share', 'hold', 'lang', 'camera', 'camera-state'];
   const isForwarded = type => !OWN_MESSAGES.includes(type) && !kindMessages('receive').includes(type) && !kindMessages('reply').includes(type);
 
   /* ---- Messages from the other window: apply exactly what happened there ---- */
@@ -245,7 +247,7 @@
     // it would be applied to a slide that is about to be replaced, or twice)
     if (sync.isAudience && sync.waitingForSnapshot && !['snapshot', 'move', 'share'].includes(type)) return true;
     // the hold screen is up: the audience window takes no slide, click or video from the presenter until the hold ends (its snapshot then brings it to the slide)
-    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm'].includes(type)) return true;
+    if (audienceIsHeld() && !['hold', 'snapshot', 'blank', 'move', 'share', 'mediacaptions', 'motion', 'calm', 'camera'].includes(type)) return true;
     // what the audience window does while it loads (going to its first slide) is not the presenter's: a Next pressed in
     // that moment would be undone. Its hello, which follows, puts both windows on the presenter's slide.
     if (!sync.isAudience && !sync.helloReceived) return true;
@@ -352,6 +354,12 @@
       case 'hint':   // (the projector shows no notes for the presenter: presenterHint)
         if (!sync.isAudience) showToast(String(payload.text || ''));
         break;
+      case 'camera':   // the camera bubble on or off (the audience window holds the camera)
+        liveCamera.fromPresenter(payload);
+        break;
+      case 'camera-state':   // the camera's state in the audience window
+        liveCamera.fromAudience(payload);
+        break;
       case 'caption':
         liveCaptions.display(payload);   // (lines: the translations, paired with the original by the presenting window)
         if (sync.kind.onCaption) sync.kind.onCaption(payload);   // (the broadcast overlay has its own caption line)
@@ -375,7 +383,8 @@
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
-      values: adjustableValues.changedList() });   // (numbers changed on the slides, section 7: the slides there start with them)
+      values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
+      camera: onlyWindow ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window)
     pointerTools.send();          // a spotlight that is on also shows in the new window
     ink.sendAll();                // and the lines drawn so far (section 9)
   }
@@ -404,6 +413,7 @@
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     showBlank(payload.blank, payload.white);
+    if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));

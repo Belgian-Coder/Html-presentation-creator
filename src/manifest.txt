@@ -13,6 +13,7 @@ css/effects-text-compare-2.css
 css/effects-audience-analysis.css
 css/effects-compare-charts.css
 css/effects-live-screen.css
+css/effects-live-camera.css
 css/effects-audience-analysis-2.css
 css/effects-sankey-whatif.css
 css/slides.css
@@ -109,6 +110,8 @@ js/07-fx-analysis.js
 js/07-fx-sankey-decision.js
 js/07-fx-charts-3.js
 js/07-fx-live-screen.js
+js/07-fx-live-camera.js
+js/07-fx-applause.js
 js/07-fx-what-if.js
 js/07-fx-interval.js
 js/07-effect-settings.js
