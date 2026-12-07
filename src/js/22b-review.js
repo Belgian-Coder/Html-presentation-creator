@@ -2,7 +2,7 @@
 //@ uses: CONFIG, deck, stage, scenes, DEFAULT_TITLE, DECK_ID, currentScene, storage, escapeHtml, showToast, ui, sync, downloadFile, fitStageToWindow, fileSlug (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-files-import, 21-audience-window)
 //@ where: shared
   /* ===========================================================================
-     22b. REVIEW COPY (round 23B)
+     22b. REVIEW COPY
      File › Save a copy for review makes a copy that presents as usual (no editor, no presenter view, no speaker notes,
      no data tables) and carries data-review on #deck (data-review-of: the id of the presentation it came from). It adds a
      small bar: Comments (a window to write a short comment on the slide, with a click on the slide to pin it to a spot)
@@ -19,6 +19,7 @@
     draft: '',           // the comment being typed (kept when the window is drawn again)
     bar: null, panel: null, pins: null,
 
+    /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
     storageKey(part) { return DECK_ID + '-review.' + part; },
     /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
@@ -95,6 +96,7 @@
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
       this.refresh();
     },
+    /** The slide on show, its comments, the comment window. */
     slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
     isOpen() { return !!this.panel && !this.panel.hidden; },
@@ -149,8 +151,9 @@
       this.refresh();
       deck.focus();
     },
+    /** Another slide: stops picking a place and draws its pins. */
     slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
-    /* ---- Keyboard placement (round 26B): an element picker. The elements of the slide that a place can name become tab stops;
+    /* ---- Keyboard placement: an element picker. The elements of the slide that a place can name become tab stops;
        Tab (or the arrow keys) moves between them, Enter pins the comment to the one in focus, Esc stops. ---- */
     picking: null,       // while picking: [[element, its tabindex before]]
     /** The elements of this slide a place can name, as the slide shows them now: the innermost ones with words, and pictures. */
@@ -265,6 +268,7 @@
     },
     /** An id no other comment has (it tells a comment apart when the same file is imported twice). */
     newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
+    /** Keeps the comments in this browser. */
     save() { storage.write(this.storageKey('comments'), this.comments); },
     /** Draws the count, the pins of this slide and (when open) the window. */
     refresh() {

@@ -63,7 +63,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +16 more
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, settleTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
-- js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +15 more
+- js/05-sync.js: reducedMotionQuery, motion, isMotionForced, isCalmMotion, setForceMotion, calmMotion, MESSAGE_SOURCE, WINDOW_KINDS, PAGE_PARAMS, EXTRA_VIEW, EXTRA_CODE, sync, peerWindow, isOwnAudienceWindow, +17 more
 - js/05b-numbers.js: documentDecimalMark, writtenLanguage, writtenDecimalSign, numberLanguage, numberGroupFrom, sampleNumberIn, percentText, numberGroupMark, numberText, moneyText, parseWrittenNumber, formatWrittenNumber
 - js/05c-count-ups.js: countUpText, countUpMarks, fitCountUp, adoptCountUpUnit, fittedFontPx, countUpRange, holdCountUpRoom, stopCountUp, animateCountUps, clipsTextBackground, rollCountUp, revealOrderOf, flashKeyFigure
 - js/06-behaviours.js: revealStepsBehaviour, SHOWN_BY_LAYOUT, CUE_HELD_BACK, cueAccess, countOnClick, CONFETTI_GLYPHS, celebrateOnStep, clickItemsAround, burstConfetti, celebrateWithSlide, burstConfettiNow, FOCUS_KEEPS, FOCUS_KEEPS_AROUND, focusOnStep, +5 more
@@ -94,7 +94,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
 - js/07-cover-title.js: HERO_TITLE_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, WORD_HEADS, WORD_FIT_FLOOR, fitWordHead, fitHeroTitles, slideComponents
-- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, pausedInHiddenSlides, +24 more
+- js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
+- js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, updateUrlHash, +2 more
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +23 more
 - js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump
@@ -264,4 +265,4 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/21-audience-window.js: fullscreenHint, hideFullscreenHint, showFullscreenHint, moveAudienceWindow, shareWindowPlan, applyShareWindow, leaveShareLook, setUpAudienceWindow, waitForPresenter, showAudienceWaiting, wakeLock, keepScreenAwake, fitStageToWindow, isFullscreenWindow
 - js/21b-viewer-keys.js: viewerKeys
 - js/22b-review.js: reviewMode. Methods: reviewMode.isOn, reviewMode.storageKey, reviewMode.textOf, reviewMode.candidates, reviewMode.describe, reviewMode.findElement, reviewMode.start, reviewMode.slideName, reviewMode.onThisSlide, reviewMode.isOpen, reviewMode.toggle, reviewMode.placePanel, reviewMode.makeRoom, reviewMode.show, reviewMode.hide, reviewMode.slideChanged, reviewMode.pickable, reviewMode.startPicking, reviewMode.stopPicking, reviewMode.onPickKey, reviewMode.pinElement, reviewMode.onStagePointer, reviewMode.onPanelKey, reviewMode.onPanelClick, reviewMode.setName, reviewMode.add, reviewMode.remove, reviewMode.newId, reviewMode.save, reviewMode.refresh, +4 more
-- js/23-startup.js: init, printFromAddress, resumeKeptPlace, reopenEditorAfterSave, prepareEditorWhenStill
+- js/23-startup.js: init, listenToInput, printFromAddress, resumeKeptPlace, reopenEditorAfterSave, prepareEditorWhenStill

@@ -100,7 +100,7 @@
   .settings-top { margin: 0 0 6px; }
   .settings-card .text-field.settings-search { min-height: 44px; }
 }
-/* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card (round 172) */
+/* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card */
 .settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
 .settings-top > .settings-source { flex: 1 1 320px; margin: 0; }
 .settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -193,7 +193,7 @@
 .gallery-theme > s + s { width: 55%; }
 .gallery-theme > span { position: absolute; right: 8px; bottom: 7px; display: flex; gap: 3px; }
 .gallery-theme > span > i { width: 8px; height: 8px; border-radius: 50%; }
-/* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker; round 17B) ==== */
+/* ==== Clicker set-up (Settings › Set up a clicker, js 9 clicker) ==== */
 .clicker-keys { display: grid; gap: 4px; margin: 0 0 8px; }
 .clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .clicker-row > span:first-child { font-weight: 600; font-size: .95rem; }

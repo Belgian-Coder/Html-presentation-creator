@@ -171,7 +171,7 @@
    share the free room, one between the heading and the rest (at most 160 px, its negative margin cancels its own gap)
    and one after the rest (it takes the larger share and all that is left), so a short list or a row of cards stands a
    little above the middle, never far from its title. Rows of cards and figures grow into part of that room (their
-   flex-grow below), so a slide of cards is not a band at the top with an empty half under it (round 181). A lead line (.subtitle) right under the heading stays with it.
+   flex-grow below), so a slide of cards is not a band at the top with an empty half under it. A lead line (.subtitle) right under the heading stays with it.
    (order only moves the first empty item to its place after the heading; the elements keep their own order.)
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its

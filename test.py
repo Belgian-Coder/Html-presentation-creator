@@ -48,6 +48,7 @@ def browser(script, label):
 
 
 def main():
+    """Runs the quick checks, then the browser checks (unless --quick; --full adds cue_parity); returns the exit code."""
     start = time.time()
     quick = [
         ('unit tests', ['node', '--test', 'tests/*.test.mjs']),

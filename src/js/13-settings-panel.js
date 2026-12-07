@@ -41,6 +41,7 @@
         this.element.removeAttribute('style');
       });
     },
+    /** Opens the panel (authorWindow: from the editor its texts are English until it closes). */
     open() { authorWindow.open(this, () => this.show()); },
     /** Shows the panel (open: in English when the editor opened it). */
     show() {
@@ -73,7 +74,7 @@
       else focusReturn.restore(target);
     },
 
-    /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect, round 169). */
+    /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
     openBesides(run, id) {
       const back = this.returnFocus, after = this.afterClose;
       this.close(true);

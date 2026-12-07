@@ -252,28 +252,37 @@
     return false;
   }
 
+  /** Goes to the slide the other window went to (message `go`); the same slide again means "restart". */
+  function followPeerSlide(scene, payload) {
+    // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
+    if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) return;
+    // the sender never sends its own slide twice, so the same slide means "restart"
+    if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
+      runSafely('slide components', () => slideComponents.leave(currentScene()));
+      state.currentIndex = -1;
+    }
+    agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
+    goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
+  }
+
+  /** Shows the click step the other window showed (message `step`), when both are on the same slide. */
+  function followPeerStep(scene, payload) {
+    if (scene.dataset.name !== payload.slideName) return;
+    state.step = payload.step;
+    revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
+    try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
+    selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
+  }
+
   /** Does in this window what a message from the other window says happened there (a slide, a click, a video, a setting). */
   function applyPeerMessage(type, payload) {
     const scene = currentScene();
     switch (type) {
       case 'go':
-        // an extra window only follows: the same slide and click again (a message that came twice) changes nothing, so a video goes on
-        if (sync.kind.follows && payload.slideIndex === state.currentIndex && state.step === (payload.showEndState ? stepsOf(scene) : 0)) break;
-        // the sender never sends its own slide twice, so the same slide means "restart"
-        if (payload.slideIndex === state.currentIndex) {   // restart: a video starts from the beginning again
-          runSafely('slide components', () => slideComponents.leave(currentScene()));
-          state.currentIndex = -1;
-        }
-        agenda.returnTo = payload.agendaReturn || null;   // both windows know the way back to an agenda
-        goToSlide(payload.slideIndex, payload.showEndState, payload.restore || undefined);
+        followPeerSlide(scene, payload);
         break;
       case 'step':
-        if (scene.dataset.name === payload.slideName) {
-          state.step = payload.step;
-          revealStepsBehaviour.quiet = !!payload.quiet;   // a Resync: the click is not played again (confetti, section 6)
-          try { showRevealSteps(scene, payload.step); } finally { revealStepsBehaviour.quiet = false; }
-          selfRunning.schedule();   // a click in the other window: the wait of a slide that moves on by itself starts again
-        }
+        followPeerStep(scene, payload);
         break;
       case 'blank':
         if (!sync.isAudience && isBlank() !== !!payload.on) logPresenterEvent('blank', !!payload.on);   // (the presenter view's log)

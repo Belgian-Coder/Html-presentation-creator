@@ -8,7 +8,7 @@
      =========================================================================== */
   const CONFIG = {
     stage: { width: 1600, height: 900 },              // design size of a slide, in px
-    ease: { out: 'cubic-bezier(.2,.75,.2,1)', in: 'cubic-bezier(.5,0,.75,0)', inOut: 'cubic-bezier(.5,0,.2,1)' },   // the curves of css/base (--ease-out, --ease-in, --ease-in-out) for the script's own animations (element.animate)
+    ease: { out: 'cubic-bezier(.2,.75,.2,1)', in: 'cubic-bezier(.5,0,.75,0)' },   // the curves of css/base (--ease-out, --ease-in) for the script's own animations (element.animate)
     stepZoomLevel: 1.6, stepZoomMs: 900,             // Zoom in on this click: how much the slide is magnified (data-zoom-in can say otherwise); stepZoomMs: how long the glide takes (as in css/04)
     stepZoomMin: 1.1, stepZoomMax: 4,                // the least and most a data-zoom-in can magnify
     printWaitMs: 600,                                 // a copy opened for printing prints this long after its fonts are in

@@ -25,18 +25,7 @@
     timePlan.load();
     clicker.init();                // the keys of this browser's clicker set-up
     settingsPanel.build();
-    window.addEventListener('storage', handleStorageChange);
-    setUpAutoHide();
-    setUpButtons();
-    document.addEventListener('keydown', handleKeyDown);
-    setUpTouch();
-    setUpPointerTools();
-    pointerTools.applySpotlightSettings();
-    window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing
-      const name = hashName();
-      if (scenes.some(scene => scene.dataset.name === name)) goToSlide(slideIndexFromHash());
-      else if (currentScene()) updateUrlHash(currentScene());
-    });
+    listenToInput();
     buildChapterBar();
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
@@ -74,6 +63,22 @@
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
     if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
     dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+  }
+
+  /** Start-up: the keys, buttons, touch, pointer tools, settings changed in another tab and links to a slide (#name). */
+  function listenToInput() {
+    window.addEventListener('storage', handleStorageChange);
+    setUpAutoHide();
+    setUpButtons();
+    document.addEventListener('keydown', handleKeyDown);
+    setUpTouch();
+    setUpPointerTools();
+    pointerTools.applySpotlightSettings();
+    window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing
+      const name = hashName();
+      if (scenes.some(scene => scene.dataset.name === name)) goToSlide(slideIndexFromHash());
+      else if (currentScene()) updateUrlHash(currentScene());
+    });
   }
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
