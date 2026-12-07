@@ -160,7 +160,7 @@
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
 /* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
 .settings-models { display: grid; gap: 8px; }
-.settings-card .check-field > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
+.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
 /* a setting: its name with a one-line hint under it */
 .settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: .95rem; }
 .settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; }

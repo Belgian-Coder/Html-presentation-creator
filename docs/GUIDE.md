@@ -50,7 +50,7 @@ Each entry says what a feature is, where to find it, its key (if there is one) a
 
 ## 2. Present a talk
 
-Press **F** for full screen, then move with the arrow keys or a clicker. A clicker works as it is. If yours sends other keys, use *Settings › Set up a clicker*.
+Press **F** for full screen, then move with the arrow keys or a clicker. A clicker works as it is. If yours sends other keys, use *Settings › Screens and devices › Clicker*.
 
 **Next and Back.** Next shows the next animation step or slide. Back always shows the earlier slide **finished**, so no animation replays.
 - **Keys:** **→ ↓ PageDown Space Enter** go on; **← ↑ PageUp Backspace** go back.
@@ -95,7 +95,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Watching on a phone or tablet.** Swipe left or right, or tap the left or right third of the slide, to go back or on. The slide follows your finger a little and snaps. Tap the middle to show or hide the controls (held upright they stay). Pinch to read small text, drag to move the zoomed slide, double-tap to fit it again. Settings and the slide list come up from the bottom; pull the handle down to close them.
 
-**Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end.
+**Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Talk › More › Play by itself*). The talk plays by itself, 20 seconds per slide, and starts again at the end.
 - **Stops on touch.** Any key, click or touch stops it.
 - **Slide times.** A slide with its own *Moves on by itself after* time (`data-advance`) uses that time for each click. Other slides use the booth time.
 - **Waits for media.** A slide with a narration or a playing video stays until it is done. A video that fails or stands still for 10 seconds is not waited for. Break slides are left out.
@@ -191,7 +191,7 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 ## 4. Connect the room
 
-**Connect…** is one window for everything that links the talk to the room. Open it with *More › Connect…* in the presenter view, *Settings › Before you present*, or the editor's *File › Windows › Connect…*. From top to bottom:
+**Connect…** is one window for everything that links the talk to the room. Open it with *More › Connect…* in the presenter view, *Settings › Screens and devices*, or the editor's *File › Windows › Connect…*. From top to bottom:
 
 | In Connect | What it does |
 |---|---|
@@ -239,11 +239,11 @@ Limits: a browser popup keeps a thin address bar at the top. It is not part of t
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** It takes about a minute, or about 3 when the phone first needs a copy of the file. On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Before you present › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** It takes about a minute, or about 3 when the phone first needs a copy of the file. On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Screens and devices › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
 1. On the phone, open the same presentation.
    - **A hosted copy** (a web address): scan the QR with the camera app and open the link.
-   - **A file** (AirDrop, OneDrive, USB): open it, then *Settings › Before you present › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**.
+   - **A file** (AirDrop, OneDrive, USB): open it, then *Settings › Screens and devices › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**.
    - **A phone that cannot scan in the page** (iPhone): scan with the camera app, copy the text and paste it.
    - **A file on the laptop:** the window first says the phone needs its own copy of the file. It shows the code to type on the phone, with its length. The phone's **Or type or paste the laptop's code** takes it.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
@@ -258,9 +258,9 @@ The laptop says *The phone is connected*. A lost connection (a reload, a locked 
 
 ### Clicker, Stream Deck and Logitech Spotlight
 
-**Clicker.** *Settings › Set up a clicker*: press the remote's Next, Back and Black screen buttons once each. **Test the buttons** shows which command each press triggers. **Reset to defaults** forgets them. Tab, Enter and Esc are never learned.
+**Clicker.** *Settings › Screens and devices › Clicker › Set up a clicker*: press the remote's Next, Back and Black screen buttons once each. **Test the buttons** shows which command each press triggers. **Reset this page** at the bottom of the page forgets them. Tab, Enter and Esc are never learned.
 
-**Devices.** Connect a Stream Deck or Spotlight in *More › Connect… › Devices…* (or *Settings › Before you present › More*). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
+**Devices.** Connect a Stream Deck or Spotlight in *More › Connect… › Devices…* (or *Settings › Screens and devices › More*). No Elgato or Logitech software is needed. If Logi Options+ or the Stream Deck app runs, close it first: it can hold the device.
 
 - **Stream Deck** (Mini, Original v2, MK.2, XL, +). The keys show the slides of the talk as small pictures; the slide on screen has an orange frame. With more slides than keys, two keys turn the pages; the page follows the talk. The last keys are fixed actions you choose: Next, Back, Black screen, Timer (the countdown of the time plan, red when over time; a press pauses it), Highlight, Magnifier, Laser dot and Next click (a picture of what comes next). Brightness is a slider. The 2017 Stream Deck is not supported.
 - **Logitech Spotlight and Spotlight 2.** Next and Back always work as plain keys, with no set-up. Connect adds gestures: hold Next for a highlight that follows the remote's motion, hold Back for a magnifier, double-press Back for a black screen. All can be changed; a Laser dot is also possible. The highlight, magnifier and dot also show in the audience window. With gestures on, this page reads Next and Back itself. Untick *Hold and double-press gestures* to give them back to the keyboard.
@@ -272,7 +272,7 @@ Limits: Chrome or Edge on a computer only (WebHID); Safari and Firefox cannot. T
 
 ### Microphone
 
-**Pick the microphone once.** *Connect… › Microphone* (or *Settings › Reading and access › Speech › Microphone*) lists your audio inputs. Live captions, the rehearsal voice, the Presenter Coach, narration recording and the **Tech check** all use this choice. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
+**Pick the microphone once.** *Connect… › Microphone* (or *Settings › Voice and captions › Live captions › Microphone*) lists your audio inputs. Live captions, the rehearsal voice, the Presenter Coach, narration recording and the **Tech check** all use this choice. The presenter view's captions row and the narration window have the same list. The browser remembers the choice by name, so a receiver in another USB port is still found. Press **Test: say something**: the bar moves with your voice and your words appear under it.
 
 **Recommended setups.**
 
@@ -298,7 +298,7 @@ Where captions follow the system's default input, make your microphone the defau
 
 ### Tech check and projector check
 
-**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Before you present*) is a short test with a pass or fail list. Press **P** first so the audience window is included. It checks:
+**Tech check.** *More › Connect… › Tech check* (the last step; also in *Settings › Screens and devices*) is a short test with a pass or fail list. Press **P** first so the audience window is included. It checks:
 - **Clicker:** it asks you to press your clicker.
 - **Audience window:** that it answers, and that a cue goes there and back (in milliseconds).
 - **Sound:** that you hear a tone.
@@ -773,9 +773,9 @@ Tips for single layouts:
 
 ## 11. Timing, talk versions and rehearsals
 
-**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`). The presenter view uses the plan for the countdown and pace line.
+**Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Talk › Talk length › Time per slide* (type `1:30` or `90`). The presenter view uses the plan for the countdown and pace line.
 - **Talk length** at the top sets the length of the whole talk. The total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over"). When the plan is 30 seconds or more off, **Spread over N min** scales the planned times to the talk length (timers of breaks keep theirs); the presenter view then paces you against it.
-- **Reset times** undoes your time changes.
+- **Reset this page** (at the bottom of *Settings › Talk*) undoes your time changes.
 - **Timers.** A slide with a break or an exercise countdown plans at least its timer's minutes, so new minutes change the plan at once.
 - **In the file.** With the editor open, these times and the talk length go into the file (Save writes them, Ctrl+Z takes them back).
 
@@ -806,12 +806,12 @@ Tips for single layouts:
 - **Pace hint.** Tick **Show a pace hint in the presenter view** for a small *Slow down a little* or *A little faster* note by the timer.
 - **Language missing.** When the language is not on the computer yet, the message offers a download.
 
-**Realized times.** The presenter view measures real times, so rehearse with **P** first. They live only in that window: export them before you close it. *Settings › Time per slide* has **Export realized times** (Excel CSV or JSON). **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
+**Realized times.** The presenter view measures real times, so rehearse with **P** first. They live only in that window: export them before you close it. *Settings › Talk › Talk length › Time per slide* has **Export realized times** (Excel CSV or JSON). **Plan from** › *This talk*, an average of your rehearsals or one rehearsal, then **Use as the plan**, makes those times the plan.
 
 **A good routine.**
 
 1. Rehearse with the presenter view.
-2. In *Settings › Time per slide*, pick a run under **Plan from** and click **Use as the plan**.
+2. In *Settings › Talk › Talk length › Time per slide*, pick a run under **Plan from** and click **Use as the plan**.
 3. Pick a theme for the room.
 4. Click **Save a copy with these settings** (*Settings › Presentation file*) and present from that copy.
 
@@ -1058,10 +1058,10 @@ Choose the whole talk or one version, and one zip or separate downloads.
 **Save a copy with these settings.** *Settings › Presentation file* writes a new file with your theme, times and texts. Settings live **in this browser, on this computer**, so use this (or export and import) to use them elsewhere.
 
 **Settings files.** Each export sits in its own card.
-- *Time per slide* has **Export time plan** and **Export realized times** (Excel CSV or JSON).
+- *Talk length* (its *Time per slide* fold) has **Export time plan** and **Export realized times** (Excel CSV or JSON).
 - *Theme and colours* has **Export theme**.
-- *Texts* (Look › More) has **Export texts**.
-- *Time › More › Import* has **Import a file…**, which reads any of these back.
+- *Texts* (Advanced) has **Export texts**.
+- *Sharing and print › Import a settings file* has **Import a file…**, which reads any of these back.
 
 **Share online.** The file also works from GitHub Pages or any web page: `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`.
 
@@ -1095,7 +1095,7 @@ Choose the whole talk or one version, and one zip or separate downloads.
 
 **Alt text.** Select a picture and fill *Alt text (what the picture shows, for screen readers)* in the Element tab. Check my slides lists pictures without one.
 
-**Read aloud.** *Settings › Reading and access › Speech › Read this slide aloud* reads the words the audience can see on the current slide, with the browser's own voice. Each sentence shows as a caption. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**.
+**Read aloud.** *Settings › Voice and captions › Read aloud and voice › Read this slide aloud* reads the words the audience can see on the current slide, with the browser's own voice. Each sentence shows as a caption. Reading stops when the slide changes. Settings also has the **Voice** (one per language, kept in this browser), the **Speed** and **Test the voice**.
 - **Voices** differ per browser and operating system. Add voices in your system's speech settings (Windows: *Settings › Time & language › Speech*).
 - **Offline.** A voice marked *on this device* works offline. A voice marked *online* (such as Edge's natural voices) needs the internet and sends the words to the browser maker. The automatic choice prefers a voice on this device.
 - **Sentence mark.** It needs a recent browser (Chrome, Edge, Safari 17.2, Firefox 140); older ones mark the whole paragraph.
@@ -1106,7 +1106,7 @@ Choose the whole talk or one version, and one zip or separate downloads.
 
 **Keyboard and focus.** Every window (the editor's windows, Settings, Tech check, second window, projector check) is a labelled dialog. The keyboard moves into it, Tab stays inside it, Esc closes it and the keyboard goes back to the control that opened it. Every control shows a focus ring and is at least 24 px high and wide.
 
-**Letter keys.** Switch off *Settings › Reading and access › More › Letter keys* (*Shortcuts with one letter or number*) when you use speech input. Keys of one letter or number then do nothing. Arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker still work.
+**Letter keys.** Switch off *Settings › Advanced › One-key shortcuts* (*Shortcuts with one letter or number*) when you use speech input. Keys of one letter or number then do nothing. Arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker still work.
 
 **Reduced motion.** With reduced motion every effect shows its finished state at once, delayed parts included. Only short fades stay: a slide fades in 0.2 s (every transition becomes this fade), a window or menu in 0.12 s. Nothing moves, turns, grows or blurs. Is the Windows setting off? Press **M** to turn animations on.
 
@@ -1171,40 +1171,57 @@ Which browser and which computer the AI needs, checked against the Chrome and Mi
 
 Press **S**, click the gear, or click **Settings** in the presenter view. Settings are saved **in this browser, on this computer**.
 
-**Groups.** The sections are cards in six groups, in the order you need them: **Look**, **Time**, **Before you present** (Connect, Clicker, Tech check, Projector check), **Presenting**, **Files and print**, **Reading and access**. Rare cards wait in a closed **More** fold at the end of their group. The list on the left (rows above the cards on a narrow screen) jumps to a group and follows your scrolling.
+**Pages.** Settings has six pages, one per task. The list on the left shows one page at a time (on a phone, tabs along the top):
 
-**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows only the cards whose words match. Common words in English, Dutch or French also work, such as *teleprompter*, *QR* or *second screen*. Accents do not matter. **Esc** empties it.
+| Page | What is on it |
+|---|---|
+| **Talk** | Language of the slides, talk version, **Talk length** (with *Time per slide, plans and exports* folded), rehearsals. More: narrated presenting, play by itself (booth mode) |
+| **Screens and devices** | Connect, Tech check, clicker, projector check. More: phone as remote, Stream Deck and Logitech Spotlight, reading view and notes |
+| **Voice and captions** | Live captions (language, microphone, offline download), translated captions, transcript, next slide by voice, read aloud, on-device models. More: caption timing and place |
+| **Look** | Theme and colours, spotlight, calm motion |
+| **Sharing and print** | Print, handout and PDF; Save a copy with these settings; import a settings file |
+| **Advanced** | What this browser keeps (with **Reset everything kept in this browser**), one-key shortcuts, slide layouts, texts |
+
+Each page shows its most used cards first. Rare cards wait in a closed **More** fold at the end of the page.
+
+**What's on now.** The chips under the title show the main settings at a glance: talk length, captions and theme. They also show the talk version, the slide language, calm motion and what this browser keeps, when these are not the usual. Press a chip to go to its card. A red dot means something needs you, such as captions that are on but need a download.
+
+**State on each card.** Each card shows its state next to its title, such as *Off*, *On · English*, *15 min* or *Your own keys*.
+
+**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows the matching cards from every page, under their page name, and lights up the matching rows. **Enter** goes to the first one. Common words in English, Dutch or French also work, such as *teleprompter*, *QR* or *second screen*. Accents do not matter. **Esc** empties it.
+
+**Reset.** Talk, Screens and devices and Look each have one **Reset this page** at the bottom. It says what it puts back: the time per slide, the clicker keys you taught, or the theme, colours, spotlight and calm motion. *Advanced › Kept in this browser* says what this browser keeps of its own; **Reset everything kept in this browser** puts the file's values back after a question.
 
 **Themes.** Themes are small previews: point at one to see it on the slides, click to keep it. **Customise colours and fonts…** opens the single colours, palette suggestions and font pairings. It opens by itself once you changed a colour. In the editor, fonts are set in *All slides › Fonts*; Settings links there.
-
-**Reset everything kept in this browser.** When this browser keeps its own theme, times, spotlight or texts, the note at the top says so. This button puts the file's values back after a question.
 
 ![Settings panel](settings-panel.png)
 
 | Setting | What it does |
 |---|---|
-| Theme and colours | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme**. A line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
-| Texts (Look › More) | **Export texts**, **Undo all text changes** |
-| Slide layouts (Look › More) | **Show slide templates**: the hidden layouts after the last slide (or `?templates=1`) |
-| Talk version | The version of the talk to present |
-| Time per slide | **Talk length**; type `1:30` or `90` per slide. **Reset times**, **Plan from** (this talk, rehearsals) › **Use as the plan**. **Export time plan**, **Export realized times** (Excel CSV or JSON) |
-| Rehearsals | Record every run, record my voice, coach me, show the report |
-| Import (Time › More) | **Import a file…**: a time plan, realized times, a theme or a texts file |
-| Connect | Screens, windows, phone, clicker, devices, microphone |
-| Clicker | **Set up a clicker**, **Test the buttons**, **Reset to defaults** |
-| Tech check | A test before the talk |
-| Projector check | Preview slides as a projector shows them |
-| Phone as remote (Before you present › More) | **Pair a phone…**, **Use this device as the remote** |
-| Spotlight | Circle size and darkness, and the self-showing spotlight |
-| Narrated presenting | **Play narrated** |
-| Booth mode (Presenting › More) | Seconds per slide, **Start booth mode** |
-| Print, handout and PDF | Slides, handout with notes, cue sheet, **Print on white**, and the drawings buttons when the file has no presenter view |
-| Presentation file | **Save a copy with these settings** |
-| Reading view and notes | **Open the reading view**, **My notes…** |
-| Language of the slides | The language shown to everyone |
-| Calm motion | Stops endless decorative movement |
-| Speech | Live captions, microphone, read aloud |
-| Letter keys (Reading and access › More) | **Shortcuts with one letter or number** on or off |
+| Language of the slides (Talk) | The language shown to everyone |
+| Talk version (Talk) | The version of the talk to present |
+| Talk length (Talk) | **Talk length** in minutes. *Time per slide, plans and exports*: type `1:30` or `90` per slide, **Plan from** (this talk, rehearsals) › **Use as the plan**, **Export time plan**, **Export realized times** (Excel CSV or JSON) |
+| Rehearsals (Talk) | Record every run, record my voice, coach me, show the report |
+| Narrated presenting (Talk › More) | **Play narrated** |
+| Play by itself (Talk › More) | Booth mode: seconds per slide, **Start booth mode** |
+| Connect (Screens and devices) | Screens, windows, phone, clicker, devices, microphone |
+| Tech check (Screens and devices) | A test before the talk |
+| Clicker (Screens and devices) | **Set up a clicker**, **Test the buttons**; **Reset this page** forgets the keys |
+| Projector check (Screens and devices) | Preview slides as a projector shows them |
+| Phone as remote (Screens and devices › More) | **Pair a phone…**, **Use this device as the remote** |
+| Reading view and notes (Screens and devices › More) | **Open the reading view**, **My notes…** |
+| Live captions (Voice and captions) | On or off, the language you speak, the microphone, the offline download |
+| Translated captions, Transcript, Next slide by voice, Read aloud and voice (Voice and captions) | See *Live captions* below and *Read aloud* |
+| On-device models (Voice and captions) | What runs on this computer (speech, translation, AI) and what still needs a download |
+| Theme and colours (Look) | Pick a theme; change each colour in a colour picker with an AA contrast badge; get palette suggestions from one accent colour; pick a font pairing; watch a live mini slide; **Save as theme**, **Reset colours**, **Export theme**. A line "2 colours are hard to read" with **Fix** moves them to the nearest readable colour. The panel itself always stays readable |
+| Spotlight (Look) | Circle size and darkness, and the self-showing spotlight |
+| Calm motion (Look) | Stops endless decorative movement |
+| Print, handout and PDF (Sharing and print) | Slides, handout with notes, cue sheet, **Print on white**, and the drawings buttons when the file has no presenter view |
+| Presentation file (Sharing and print) | **Save a copy with these settings** |
+| Import a settings file (Sharing and print) | **Import a file…**: a time plan, realized times, a theme or a texts file |
+| One-key shortcuts (Advanced) | **Shortcuts with one letter or number** on or off |
+| Slide layouts (Advanced) | **Show slide templates**: the hidden layouts after the last slide (or `?templates=1`) |
+| Texts (Advanced) | **Export texts**, **Undo all text changes** |
 
 ### What needs internet
 
@@ -1222,9 +1239,9 @@ Everything works offline, except the options with a small globe mark. **Needs in
 
 ### Live captions
 
-**Live captions** (*Settings › Reading and access › Speech*) turn the words from your microphone into captions. They run on your computer when the browser can. Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
+**Live captions** (*Settings › Voice and captions*) turn the words from your microphone into captions. They run on your computer when the browser can. Otherwise they send your microphone sound to Google or Microsoft: then do not use them for confidential talks.
 
-**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Reading and access › Speech* shows the state for the language you speak:
+**Offline captions.** In Chrome 139 or later, the browser can recognise speech on your computer (Edge only in its Canary and Dev versions, with a flag; see [Browsers](BROWSERS.md)). Then nothing leaves the computer and captions keep working without internet. *Settings › Voice and captions* shows the state for the language you speak:
 
 | State | Meaning |
 |---|---|
@@ -1236,9 +1253,9 @@ Everything works offline, except the options with a small globe mark. **Needs in
 - **Computer first.** Captions use your computer first. If they run through the internet and the connection drops (or the speech service fails), they switch to your computer at once and keep the line on screen. When the connection comes back they stay on your computer.
 - **Not downloaded.** A language that is not downloaded pauses until the connection is back. You get one message with a download button.
 
-**The slides follow your voice.** While live captions run, the sentence of your notes that you are saying lights up in the presenter view and stays in view; the teleprompter scrolls with your words instead of the clock. After the last note line of a slide or click, a quiet **Next?** appears next to *Notes*: it never moves on by itself. To move on by voice, tick **Say a phrase for Next** under the captions switch (off by default; default phrase *next slide*, *volgende dia* or *diapositive suivante*, or type your own): say it, then pause.
+**The slides follow your voice.** While live captions run, the sentence of your notes that you are saying lights up in the presenter view and stays in view; the teleprompter scrolls with your words instead of the clock. After the last note line of a slide or click, a quiet **Next?** appears next to *Notes*: it never moves on by itself. To move on by voice, tick **Say a phrase for Next** (*Settings › Voice and captions › Next slide by voice*) (off by default; default phrase *next slide*, *volgende dia* or *diapositive suivante*, or type your own): say it, then pause.
 
-**More caption options.** Open this fold under the captions switch for these settings:
+**Caption timing and place.** This card is in the **More** fold of *Voice and captions*:
 - **New line after a pause.** After a pause (2 seconds; 1 to 5), the next words start a new line, so sentences never run on from the last one.
 - **Hide um and uh.** Leaves hesitations (um, uh, euh, ehm, hmm) out of the captions and their translations. The Presenter Coach still counts them in a rehearsal.
 - **Place.** *Bottom of the slide* (default) or *Top of the slide*. The slide always keeps its full size: the captions lie over it on a dark band that stays readable. When the window has an empty band above or below the slide, high enough for the captions, they go there instead. The same holds in the presenter view, the reading view and the broadcast overlay.
@@ -1247,7 +1264,7 @@ Everything works offline, except the options with a small globe mark. **Needs in
   - **Not translated yet.** A translation that still reads exactly like your words shows "…" under its language tag until the real translation comes.
   - **Show only the translation** never shows your own words, not even the first ones. Until the translation is ready, a small pulsing dot shows that you are being heard.
 
-**Keep a transcript.** Tick **Keep a transcript** under the captions switch (off by default). Each line you say is then kept with its time from the start of the talk, its slide and click, and its translations. It is kept in this browser only, written line by line, so a reload mid-talk loses nothing: the transcript goes on where it stopped. With the option on, listening starts by itself when the talk starts (the presenter's clock, a rehearsal or a take).
+**Keep a transcript.** Tick **Keep a transcript** (*Settings › Voice and captions › Transcript*) (off by default). Each line you say is then kept with its time from the start of the talk, its slide and click, and its translations. It is kept in this browser only, written line by line, so a reload mid-talk loses nothing: the transcript goes on where it stopped. With the option on, listening starts by itself when the talk starts (the presenter's clock, a rehearsal or a take).
 - **Without captions on screen.** Untick **Show captions on the slide**: your words are still heard, translated and kept, but nothing shows. The presenter view then shows a **Transcript** row with a red dot (*Microphone on · captions hidden*) and the number of lines kept.
 - **Export subtitles…** At the end of the talk a message offers it, and the presenter view's Transcript row has the button. One click saves a zip file with every language as WebVTT (`.vtt`) and SubRip (`.srt`): at most two lines of about 42 characters, timed to the talk.
 - **Transcripts…** (in Settings and in the presenter view's row) lists every transcript. Pick one and a language, search, and correct a line by typing in it. *Save this language* saves one file as `.vtt`, `.srt` or plain text (`.txt`, by slide). *Delete* removes it from this browser.
