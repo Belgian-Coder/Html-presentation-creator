@@ -3,9 +3,12 @@
 /*@ where: shared */
 /* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
 .fx-sankey { position: relative; width: 1280px; }
-.fx-sankey .fx-sankey-heads { display: flex; justify-content: space-between; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads > span { overflow-wrap: anywhere; }   /* (a grid, not a flex row: a short head keeps its word whole, only a head too long for the room wraps, instead of running into the next) */
 .fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-sankey svg { display: block; width: 1280px; overflow: visible; }
+.content > .fx-sankey { display: flex; flex-direction: column; min-height: 0; }   /* (in a slide's column: under a long title the drawing gets smaller, on its left edge, instead of running off the slide) */
+.content > .fx-sankey > svg { width: 100%; height: auto; flex: 0 1 auto; min-height: 0; }
 .fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
 .fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
 .fx-sankey .band { fill: color-mix(in srgb, var(--c) 42%, var(--color-background)); opacity: .85; transition: fill .5s var(--ease-out), opacity .5s var(--ease-out); }   /* (each band in its own colour, mixed with the page, not seen through: crossings stay clean instead of muddy) */
@@ -45,11 +48,12 @@
 .fx-decision-tree ul > li:last-child::after { bottom: 50%; }
 .fx-decision-tree ul > li:only-child::after { display: none; }
 .fx-decision-tree .node { position: relative; box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
-  font-size: 2rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
+  --dec-size: 2rem; font-size: clamp(var(--label-size), calc(var(--dec-room, 268px) / (var(--dec-w, 6) * .58)), var(--dec-size)); font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
 /* the three columns fill the content width (360 + 64 + 320 + 64 + 472 = 1280): question, alternatives, and the outcome as the takeaway panel */
-.fx-decision-tree > li > .node { width: 360px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; }
-.fx-decision-tree > li > ul > li > .node { width: 320px; }
-.fx-decision-tree > li > ul > li > ul > li > .node { width: 472px; padding: 24px 30px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
+.fx-decision-tree > li > .node { width: 360px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; --dec-size: 2.3rem; --dec-room: 308px; --dec-w: calc(var(--dec-q, 6) * 1.1); }
+/* (each column's words are sized by its longest word, --dec-q, --dec-alt, --dec-out from js build, inside the box's inner width --dec-room: a long word gets smaller instead of breaking) */
+.fx-decision-tree > li > ul > li > .node { width: 320px; --dec-w: var(--dec-alt, 6); }
+.fx-decision-tree > li > ul > li > ul > li > .node { width: 472px; --dec-room: 412px; --dec-w: var(--dec-out, 6); padding: 24px 30px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
 .fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-decision-tree .node[data-goto] { cursor: pointer; }
 /* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
@@ -67,9 +71,12 @@
 /* (four or more: .fx-dec-tight on the effect, set by its script; the alternatives themselves by :first-child:nth-last-child(n+4), the first of at least four, and the ones after it) */
 .fx-decision.fx-dec-tight .fx-decision-path { margin-bottom: 20px; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li { padding: 6px 0; }
-.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; --dec-size: 1.55rem; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li { padding: 4px 0; }
-.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; --dec-size: 1.35rem; line-height: 1.2; }
+/* six or more (more than the layout is made for): the least room around each, so seven still stand under a two-line title */
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) ~ li { padding: 2px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) ~ li .node:not(.q) { padding: 6px 16px; --dec-size: var(--label-size); line-height: 1.15; }
 .fx-decision.fx-live ul:not(.fx-dec-open)::before { opacity: 0; }   /* (.fx-dec-open: one of its alternatives has come; the script keeps it) */
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }

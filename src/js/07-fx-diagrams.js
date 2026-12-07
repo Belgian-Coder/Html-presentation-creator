@@ -1,5 +1,5 @@
 //@ Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation.
-//@ uses: effects, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05b-numbers, 03-helpers, 05-sync, 07-chart-helpers)
+//@ uses: effects, fxRuntimeVars, longestWordLength, parseWrittenNumber, clamp, percentText, isCalmMotion, chartSvg, seededRandom (from 07-effects-registry, 05b-numbers, 03-helpers, 05-sync, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-funnel: the conversion badges between the stages (computed from the numbers), shown with the stage below ---- */
   effects.push({
@@ -107,6 +107,7 @@
     /** One sign between each two tiles: + between the parts, = before the last tile. */
     build(el) {
       const tiles = el.querySelectorAll(':scope > li').length;
+      fxRuntimeVars(el, { '--eq-word': longestWordLength(el.querySelectorAll(':scope > li')) });   // (the CSS makes the tiles' text smaller for a long word)
       for (let index = 1; index < tiles; index++) {
         const sign = document.createElement('span');
         const isEquals = index === tiles - 1;
@@ -129,13 +130,7 @@
       if (tiles.length < 2) return;
       const lastPart = tiles[tiles.length - 2], result = tiles[tiles.length - 1];
       const tail = (result.offsetLeft + result.offsetWidth) - (lastPart.offsetLeft + lastPart.offsetWidth);
-      let style = el.querySelector(':scope > style[data-fx-runtime]');
-      if (!style) {
-        style = document.createElement('style');
-        style.setAttribute('data-fx-runtime', '');
-        el.appendChild(style);
-      }
-      style.textContent = '@scope { :scope { --fx-eq-off: ' + Math.round(tail / 2) + 'px; } }';
+      fxRuntimeVars(el, { '--fx-eq-off': Math.round(tail / 2) + 'px' });
     },
     /** Click 1: tiles slide together and the + signs pop. Click 2: the = and the result land. */
     step(el, step, scene, info) {
@@ -230,6 +225,11 @@
   /* ---- fx-cycle: steps on a ring; a comet travels round, one step per click, then keeps circling slowly ---- */
   const COMET_STEP_MS = 900;   // the comet's flight to the next step
   const COMET_LOOP_MS = 9000;   // one slow round of the comet after the last step
+  /** Gives a cycle the length of its centre text's longest word (or a third of the text, if more) as --cy-word: the CSS sizes the text so no word breaks. */
+  function cycleCentreFit(el) {
+    const centre = el.querySelector('.cy-center');
+    if (centre) fxRuntimeVars(el, { '--cy-word': Math.max(longestWordLength([centre]), Math.ceil(centre.textContent.trim().length / 3)) });
+  }
   effects.push({
     name: 'cycle',
     selector: '.fx-cycle',
@@ -267,6 +267,8 @@
       });
       el.appendChild(stage);
       el.classList.add('fx-drawn');   // (the CSS hides the plain texts only while the drawing is there; a class, not :has())
+      cycleCentreFit(el);
+      el.classList.toggle('cy-many', items.length > 5);
       el._fx = { timers: [], anim: null, angle: 0, count: items.length };
     },
     /** Makes sure the state object exists. */
@@ -356,6 +358,11 @@
   effects.push({
     name: 'iceberg',
     selector: '.fx-iceberg',
+    /** Marks an iceberg with four or more items above the water (fx-ice-many: they stand in the sky on both sides of the tip) or below it (fx-ice-deep: wider rows). */
+    build(element) {
+      element.classList.toggle('fx-ice-many', element.querySelectorAll('.fx-above > li').length > 3);
+      element.classList.toggle('fx-ice-deep', element.querySelectorAll('.fx-below > li').length > 4);
+    },
     /** Shows the start (step 0) or the dive (step 1 and more); `instant` skips the glide. */
     show(element, step, instant) {
       if (instant) element.classList.add('fx-instant');
@@ -465,8 +472,8 @@
   function orbitTurnTo(element, items, chosen) {
     let turn = 0;
     if (chosen) {
-      const index = items.indexOf(chosen), slots = [4, 5].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
-      const wanted = -(index < 6 ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
+      const index = items.indexOf(chosen), slots = [4, 5, 7, 8].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
+      const wanted = -(index < slots ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
       turn = now + ((((wanted - now) % 360) + 540) % 360 - 180);
     }
     element._orbitTurn = turn;
@@ -481,6 +488,7 @@
     /** Adds one click marker per item and the caption that shows the chosen item's description. */
     build(element) {
       const count = element.querySelectorAll('.fx-items > li').length;
+      fxRuntimeVars(element, { '--orbit-word': longestWordLength(element.querySelectorAll('.fx-items > li > b')), '--orbit-core-word': longestWordLength(element.querySelectorAll('.fx-core')) });   // (the CSS makes the names smaller for a long word, so none breaks)
       for (let number = 1; number <= count; number++) {
         const marker = document.createElement('i');
         marker.className = 'fx-step';

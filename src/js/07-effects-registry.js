@@ -41,6 +41,22 @@
      script never changes or removes the texts the author wrote (the editor and the Texts drawer still find them). */
   const effects = [];
 
+  /** Sets CSS custom properties (a fit size, a shift) on an effect element through a run-time <style> inside it, never saved: the authored element keeps its own style attribute. */
+  function fxRuntimeVars(el, vars) {
+    const kept = el._fxVars = Object.assign(el._fxVars || {}, vars);
+    let style = el.querySelector(':scope > style[data-fx-vars]');
+    if (!style) {
+      style = document.createElement('style');
+      style.setAttribute('data-fx-runtime', '');
+      style.setAttribute('data-fx-vars', '');
+      el.appendChild(style);
+    }
+    style.textContent = '@scope { :scope { ' + Object.entries(kept).map(([name, value]) => name + ': ' + value + ';').join(' ') + ' } }';
+  }
+  /** The length in letters of the longest word in these elements' texts (at least 1): CSS sizes text by it so a long word fits instead of breaking. */
+  function longestWordLength(elements) {
+    return Math.max(1, ...Array.from(elements, element => Math.max(0, ...element.textContent.trim().split(/\s+/).map(word => word.length))));
+  }
   /** Every [effect, element] pair inside `container`. */
   function effectsIn(container) {
     const found = [];

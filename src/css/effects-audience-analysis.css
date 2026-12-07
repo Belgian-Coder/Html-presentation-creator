@@ -114,7 +114,11 @@
 .fx-poll-list { position: relative; display: grid; gap: 26px; width: 100%; }
 .fx-poll-list .poll-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 90px; align-items: center; column-gap: 28px; min-height: 84px; }
-.fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: 2.2rem; font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
+.fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: clamp(var(--label-size), calc(280px / (var(--poll-word, 6) * .56)), 2.2rem); font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
+/* more answers than the layout is made for (6 or more; the poll-go after them is a span): lower rows, so the list still fits under a two-line title */
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6), .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll { min-height: 54px; margin-block: -7px; }
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-track, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-track { height: 40px; }
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-percent, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-percent { font-size: 2.2rem; }
 .fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 2.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (big enough to read in a window for screen sharing) */
 .fx-poll .poll-track { grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */

@@ -159,6 +159,7 @@
    kept for slides that mark a wide layout; a block inside may reach further, like the flow diagram) */
 .content { width: 1280px; display: grid; gap: 40px; min-width: 0; }
 .content.wide { width: 1280px; }
+.scene > .content { min-height: 0; }   /* (the column keeps the height of its row: a block that may shrink (a chart) fits the room left under a long title instead of pushing the column off the slide) */
 /* One title anchor: a content slide (its column starts with an eyebrow or a heading) is laid out from the top, so the
    eyebrow sits at 80 px and the heading at 155 px on every one of them; the rest fills the room below. Slides meant to
    stand in the middle stay centred: a title (h1), a chapter number, a quote, the break timer, the closing slide and a
