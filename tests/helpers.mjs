@@ -12,6 +12,14 @@ export const jsParts = readdirSync(JS).filter(name => name.endsWith('.js')).sort
 export const CHART_NUMBER_NAMES = ['writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'percentText', 'chartTypedGroup', 'numberGroupMark', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText'];
 
+/** True for a one-line `function x(…) { … }` whose braces close on that line. */
+function isWholeFunction(line) {
+  if (!/^ *function \w+\(.*\}\s*$/.test(line)) return false;
+  let depth = 0;
+  for (const char of line) depth += char === '{' ? 1 : char === '}' ? -1 : 0;
+  return depth === 0;
+}
+
 /** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
 export function sourceOf(name, file) {
@@ -22,7 +30,7 @@ export function sourceOf(name, file) {
     const lines = text.split('\n');
     const at = lines.findIndex(line => start.test(line) || oneLine.test(line));
     if (at < 0) continue;
-    if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at])) return lines[at];   // a one-line const or method
+    if (/^ *const .*;\s*$/.test(lines[at]) || oneLine.test(lines[at]) || isWholeFunction(lines[at])) return lines[at];   // a one-line const, method or function
     const indent = start.exec(lines[at])[1];
     const end = lines.findIndex((line, k) => k > at && new RegExp('^' + indent + '[}\\]][;,)]*$').test(line));
     return lines.slice(at, end + 1).join('\n');
