@@ -201,6 +201,7 @@ js/17-editor-narration-record.js
 js/17-editor-shrink.js
 js/17-editor-ai.js
 js/17-editor-ai-text.js
+js/17-editor-typography.js
 js/17-editor-ai-writing.js
 js/17-editor-ai-deck.js
 js/17-editor-ai-assistant.js

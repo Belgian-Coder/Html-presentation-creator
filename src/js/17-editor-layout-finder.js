@@ -40,6 +40,8 @@
     },
     favourites: [], recent: [],
     query: '', tabBeforeSearch: null, searching: false,   // (searching: the box holds words that count)
+    /** The key of the task words offered when nothing fits: in the slide language when it is French or Dutch, else English. */
+    taskWordsKey() { return { fr: 'editor.layoutTaskWordsFr', nl: 'editor.layoutTaskWordsNl' }[String((editor.model && editor.model.documentElement.getAttribute('lang')) || 'en').split('-')[0].toLowerCase()] || 'editor.layoutTaskWords'; },
     /** A list kept in this browser ('favourites' or 'recent'): layout names ('' = the empty slide). */
     read(kind) {
       try { const names = JSON.parse(localStorage.getItem('presentation-editor.layout-' + kind) || '[]'); return Array.isArray(names) ? names.filter(name => typeof name === 'string') : []; } catch (e) { return []; }
@@ -81,7 +83,7 @@
       const none = head.querySelector('.layout-find-none');
       none.querySelector('p').textContent = ui('editor.layoutNoneFound');
       // the task words as buttons: one click searches for it
-      none.querySelector('.layout-find-words').innerHTML = ui('editor.layoutTaskWords').split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
+      none.querySelector('.layout-find-words').innerHTML = ui(this.taskWordsKey()).split(/,\s*/).map(word => '<button type="button" data-find-word="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>').join('');
       none.addEventListener('click', event => { const word = event.target.closest('[data-find-word]'); if (word) { input.value = word.dataset.findWord; this.search(grid, input.value); if (event.pointerType !== 'touch') input.focus(); } });   // (back in the box, but a tap brings no phone keyboard over the results)
       tabs.before(head);
       head.appendChild(tabs);

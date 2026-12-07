@@ -94,7 +94,7 @@ test('editorUi: the English text in a Dutch deck, also for a text the audience s
 });
 
 /** countUpText for an element with these data- values. */
-const NUMBER_NAMES = ['documentDecimalMark', 'writtenLanguage', 'numberLanguage', 'numberGroupMark', 'percentText', 'moneyText', 'numberText', 'countUpMarks', 'countUpText'];
+const NUMBER_NAMES = ['documentDecimalMark', 'writtenLanguage', 'numberLanguage', 'numberGroupMark', 'numberGroupFrom', 'sampleNumberIn', 'percentText', 'moneyText', 'numberText', 'countUpMarks', 'countUpText'];
 const countText = (dataset, value, lang = 'en') => load(NUMBER_NAMES, pageStub(lang)).countUpText({ dataset }, value);
 /** The page in `lang` showing slides written in `written` (deckLanguages.init gives the stage the written language). */
 const shownIn = (lang, written) => load(NUMBER_NAMES, { document: { getElementById: id => (id === 'stage' && written ? { getAttribute: () => written } : null), documentElement: { lang } } });
@@ -144,6 +144,33 @@ test('countUpText: written in the shown language, with its unit; a chosen separa
   assert.equal(shownIn('fr', 'en').countUpText({ dataset: { to: '12500', separator: '' } }, 12500), '12500');   // (None stays None)
   assert.equal(shownIn('fr', 'en').countUpText({ dataset: { to: '12500', separator: ' ' } }, 12500), '12\u202f500');   // (a chosen space: kept)
   assert.equal(shownIn('nl', 'en').countUpText({ dataset: { to: '12500', separator: ' ' } }, 12500), '12\u202f500');
+});
+
+test('numberGroupFrom and sampleNumberIn: French groups from four digits; a layout’s example numbers in the slide language (round 186)', () => {
+  const fr = load(NUMBER_NAMES, pageStub('fr')), en = load(NUMBER_NAMES, pageStub('en')), nl = load(NUMBER_NAMES, pageStub('nl'));
+  assert.equal(fr.numberGroupFrom(), 4);
+  assert.equal(en.numberGroupFrom(), 5);
+  assert.equal(fr.numberText(1200), '1\u202f200');
+  assert.equal(nl.numberText(1200), '1200');
+  assert.equal(en.numberText(1200), '1200');
+  assert.equal(countText({ to: '1200', unit: '\u20ac' }, 1200, 'fr'), '1\u202f200\u202f\u20ac');
+  assert.equal(countText({ to: '1200' }, 1200, 'en'), '1200');
+  assert.equal(fr.sampleNumberIn('12.4', 'fr'), '12,4');
+  assert.equal(fr.sampleNumberIn('+14%', 'fr'), '+14\u202f%');
+  assert.equal(fr.sampleNumberIn('\u22124%', 'fr'), '\u22124\u202f%');
+  assert.equal(fr.sampleNumberIn('15.0', 'nl'), '15,0');
+  assert.equal(fr.sampleNumberIn('+14%', 'nl'), '+14%');
+  assert.equal(fr.sampleNumberIn('12.4', 'en'), '12.4');
+  assert.equal(fr.sampleNumberIn('North', 'fr'), 'North');
+  assert.equal(fr.sampleNumberIn('2026', 'fr'), '2026');
+});
+
+test('numberGroupMark: a deck set to "1 234,5" (data-thousands=" ") groups with a narrow space in every language', () => {
+  const deck = { getAttribute: name => ({ 'data-decimal': ',', 'data-thousands': ' ' })[name] || null };
+  const page = { document: { getElementById: id => (id === 'deck' ? deck : null), documentElement: { lang: 'en' } } };
+  const en = load(NUMBER_NAMES, page);
+  assert.equal(en.numberGroupMark(), '\u202f');
+  assert.equal(en.numberText(1234.5, { decimals: 1, groupFrom: 4 }), '1\u202f234,5');
 });
 
 test('countUpMarks: the marks are judged against the language asked for (the old one when the slides change language)', () => {

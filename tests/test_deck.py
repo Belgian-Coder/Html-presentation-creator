@@ -70,6 +70,22 @@ class Validate(DeckFile):
         self.assertIn('"Your link"', found[0])
         self.assertIn('"Jouw link"', found[1])
 
+    def test_french_typography(self):
+        body = "<h2>Pourquoi l'outil ?</h2><p>Co\u00fbt : 12:30 \u00ab Oui \u00bb</p><p>https://exemple.fr/l'a ?x</p><code>a ? b</code>"
+        _, warnings = deckpy.validate(self.open(page([slide('one', body=body)]).replace('<html lang="en">', '<html lang="fr">')))
+        found = [warning for warning in warnings if 'French typography' in warning]
+        self.assertEqual(len(found), 1)
+        for rule in ("straight '", 'before ; ? !', 'before :', 'inside'):
+            self.assertIn(rule, found[0])
+        good = "<h2>Pourquoi l\u2019outil\u202f?</h2><p>Co\u00fbt\u00a0: 12:30 \u00ab\u00a0Oui\u00a0\u00bb info@exemple.fr</p>"
+        _, warnings = deckpy.validate(self.open(page([slide('one', body=good)]).replace('<html lang="en">', '<html lang="fr">')))
+        self.assertFalse(any('French typography' in warning for warning in warnings))
+        _, warnings = deckpy.validate(self.open(page([slide('one', body=body)])))   # (English slides: never)
+        self.assertFalse(any('French typography' in warning for warning in warnings))
+        tr = '<h2 data-tr-fr="Pourquoi l\'outil ?">Why the tool?</h2>'
+        _, warnings = deckpy.validate(self.open(page([slide('one', body=tr)])))   # (a French translation: checked too)
+        self.assertTrue(any('French typography' in warning for warning in warnings))
+
     def test_internet_script(self):
         errors, _ = deckpy.validate(self.open(page([slide('one', body='<img src="https://example.com/a.png">')])))
         self.assertTrue(any('offline' in error for error in errors))

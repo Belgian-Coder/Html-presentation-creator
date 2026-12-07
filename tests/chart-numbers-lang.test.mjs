@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from './helpers.mjs';
 
-const NAMES = ['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'numberGroupMark', 'chartNiceText', 'parseWrittenNumber', 'numberText', 'moneyText', 'percentText', 'chartNumberText', 'formatChartNumber',
+const NAMES = ['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'percentText', 'parseChartNumber', 'chartTypedGroup', 'numberGroupMark', 'chartNiceText', 'parseWrittenNumber', 'numberText', 'moneyText', 'percentText', 'chartNumberText', 'formatChartNumber',
   'chartLocal', 'chartCompact', 'chartCompactWords', 'chartCompactLocal', 'chartCompactDiv', 'chartUnits', 'chartUnitScale', 'moneyText', 'chartAmountText', 'chartAmount', 'chartExactStep', 'chartTargetText', 'chartShown',
   'chartAxisWord', 'chartZeroTicks', 'chartGroupFor', 'chartGroupAdd', 'chartStackDecimals', 'chartStackTotals'];
 /** The chart helpers of a deck in `lang`. */

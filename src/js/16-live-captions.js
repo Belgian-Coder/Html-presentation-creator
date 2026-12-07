@@ -219,7 +219,7 @@
         this.heardAt = performance.now();
         if (!this.lineAt) this.lineAt = this.heardAt;
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
-        const line = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords);
+        const heard = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords), line = this.hidesFillers() ? withoutFillers(heard) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
         captionTranslation.request(line);   // (the whole line, again as it grows: its translation follows at once)
         rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
         voiceFollow.heard(added, interim);   // (the note line said lights up; the spoken Next: 16-voice-follow)
@@ -237,6 +237,8 @@
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
     newLine() { this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
+    hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
     only() { return this.saved().translatedOnly && captionTranslation.targets().length ? 'translated' : ''; },
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */

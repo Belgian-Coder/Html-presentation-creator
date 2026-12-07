@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain, pageStub, sourceOf } from './helpers.mjs';
 
-const numbers = lang => load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'formatWrittenNumber'], pageStub(lang));
+const numbers = lang => load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'formatWrittenNumber'], pageStub(lang));
 const read = (context, text) => { const { value, decimals, ok } = plain(context.parseWrittenNumber(text)); return { value, decimals, ok }; };
 
 test('parseWrittenNumber: English numbers', () => {
@@ -43,7 +43,7 @@ test('formatWrittenNumber writes a number the way another was written', () => {
 });
 
 test('parseChartNumber: rows of a table', () => {
-  const { parseChartNumber } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseChartNumber'], pageStub('en'));
+  const { parseChartNumber } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseChartNumber'], pageStub('en'));
   assert.equal(parseChartNumber('1,234.5'), 1234.5);
   assert.equal(parseChartNumber('1.234,5'), 1234.5);
   assert.equal(parseChartNumber('1,200'), 1200);
@@ -56,7 +56,7 @@ test('chartRowsOf reads label, value and highlight of every table row', () => {
   const cell = text => ({ textContent: text, getAttribute: () => null });
   const row = (label, value, highlight) => ({ querySelector: () => (value === undefined ? null : cell(value)), querySelectorAll: () => (value === undefined ? [cell(label)] : [cell(label), cell(value)]), classList: { contains: name => name === 'is-highlight' && !!highlight } });
   const figure = { querySelectorAll: () => [row(' Q1 ', '34'), row('Q2', '1,500', true), row('Q3', '34%'), row('Q4', '1.234,5'), row('', '')] };
-  const { chartRowsOf } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseChartNumber', 'chartHeaderRow', 'chartRowsOf', 'chartTextDecimals', 'chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'chartUnits', 'chartUnitScale'], { chartGroupFrom: 5, ...pageStub('en') });
+  const { chartRowsOf } = load(['CHART_SCALE', 'documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseChartNumber', 'chartHeaderRow', 'chartRowsOf', 'chartTextDecimals', 'chartGroupFor', 'chartGroupAdd', 'chartTypedGroup', 'chartUnits', 'chartUnitScale'], { chartGroupFrom: 5, ...pageStub('en') });
   assert.deepEqual(plain(chartRowsOf(figure)), [
     { label: 'Q1', valueText: '34', value: 34, values: [{ valueText: '34', value: 34, note: '', noteStep: 0, decimals: 1 }], highlight: false, decimals: 1 },
     { label: 'Q2', valueText: '1,500', value: 1500, values: [{ valueText: '1,500', value: 1500, note: '', noteStep: 0, decimals: 1 }], highlight: true, decimals: 1 },
@@ -118,7 +118,7 @@ test('productionCues.parse: kind, text, when and stand by', () => {
 });
 
 test('multiplesCells: spaces, semicolons, gaps and keyed periods', () => {
-  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'multiplesCells'], pageStub('en'));
+  const { multiplesCells } = load(['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'multiplesCells'], pageStub('en'));
   assert.deepEqual(plain(multiplesCells('12 15 18').values), [12, 15, 18]);
   assert.deepEqual(plain(multiplesCells('12; ; 18').values), [12, null, 18]);
   assert.deepEqual(plain(multiplesCells('12 – 18').values), [12, null, 18]);
@@ -152,7 +152,7 @@ test('parseMinutesSeconds: m:ss or seconds, nothing else', () => {
 });
 
 test('parseCountUpValue: whole numbers, decimals and negatives as written', () => {
-  const pieces = ['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'parseWrittenNumber', 'parseCountUpValue'];
+  const pieces = ['documentDecimalMark', 'writtenDecimalSign', 'writtenLanguage', 'numberLanguage', 'numberGroupFrom', 'parseWrittenNumber', 'parseCountUpValue'];
   const { parseCountUpValue } = load(pieces, pageStub('en'));
   assert.equal(parseCountUpValue('49'), '49');
   assert.equal(parseCountUpValue(' 0.47 '), '0.47');

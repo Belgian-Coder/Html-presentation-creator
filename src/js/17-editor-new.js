@@ -305,6 +305,8 @@
         if (word !== null) node.nodeValue = (/^[?!.,:;]/.test(word) ? '' : node.nodeValue.match(/^\s*/)[0]) + word + node.nodeValue.match(/\s*$/)[0];   // ("?" right after the word before it)
         previous = { english, line: lineOf(node) };
       });
+      root.querySelectorAll('table.data-table :is(td, th)').forEach(cell => { if (cell.children.length === 0) cell.textContent = sampleNumberIn(cell.textContent, code); });   // ("12.4" and "+14%" in a layout's table: "12,4" and "+14 %" in French)
+      root.querySelectorAll('.count-up[data-unit]').forEach(number => { const sign = /[$\u20ac\u00a3\u00a5]/.exec(number.textContent); if (sign) number.setAttribute('data-unit', sign[0]); });   // (a price "$9" written "9 €": its unit follows)
       root.querySelectorAll('[data-qr]').forEach(qr => { const word = this.sampleWord(qr.getAttribute('data-qr'), code); if (word !== null) qr.setAttribute('data-qr', word); });   // (a QR code's example address too: "Votre lien", as the link written beside it)
     },
     /** The title of a new presentation in the language chosen for its slides. */

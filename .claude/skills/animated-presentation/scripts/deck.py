@@ -719,6 +719,42 @@ def check_review_ids(deck, slides, errors, warnings):
         errors.append('data-rid-next on #deck: must be a whole number (the counter of the review ids), not "%s"' % rid_next)
 
 
+FRENCH_KEPT = re.compile(r'(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`[^`]*`')
+FRENCH_RULES = (   # (what is wrong, pattern): the editor's frenchTypography (round 186) writes these right while typing
+    ("a straight ' (write ’)", re.compile(r"[^\W\d_]'")),
+    ('a plain space before ; ? ! (write a narrow no-break space, U+202F)', re.compile(r' [;?!]')),
+    ('a plain space before : (write a no-break space, U+00A0)', re.compile(r' :')),
+    ('a plain space inside « » (write a no-break space, U+00A0)', re.compile('« | »')),
+    ('two spaces in a row', re.compile(r'[ \u00a0]{2}(?=\S)')),
+)
+
+
+def french_typography_problems(text):
+    """What French typography finds wrong in one text (addresses, e-mail and `code` left out): a list of rule names."""
+    plain = FRENCH_KEPT.sub(' ', text)
+    return [name for name, pattern in FRENCH_RULES if pattern.search(plain)]
+
+
+def check_french_typography(deck, slides, errors, warnings):
+    """In French slides (<html lang="fr">) and French translations (data-tr-fr): straight apostrophes and plain spaces before ; ? ! : (one warning per slide)."""
+    html_node = next((n for n in deck.nodes if n.tag == 'html'), None)
+    french = ((html_node.get('lang') if html_node else '') or '').lower().split('-')[0] == 'fr'
+    for slide in slides:
+        found = {}
+        if french:
+            for start, end, owner, data in deck.tree.texts:
+                if slide.start <= start < slide.end and owner.tag not in ('script', 'style', 'code', 'pre', 'kbd', 'samp') and not any(p.tag in ('code', 'pre', 'svg') for p in ancestors(owner)):
+                    for name in french_typography_problems(html.unescape(data)):
+                        found[name] = found.get(name, 0) + 1
+        for node in walk(slide):
+            value = node.get('data-tr-fr')
+            if value and node.tag not in ('code', 'pre'):
+                for name in french_typography_problems(re.sub(r'<[^>]*>', ' ', html.unescape(value)) if node.tag != 'img' else value):
+                    found[name] = found.get(name, 0) + 1
+        if found:
+            warnings.append('slide %s: French typography: %s (the editor writes it right as you type)' % (slide.get('data-name'), '; '.join('%s ×%d' % (name, count) for name, count in found.items())))
+
+
 def check_languages(deck, slides, errors, warnings):
     """data-languages on #deck and the data-tr-<code> translations on the elements."""
     deck_node = next((n for n in deck.nodes if n.get('id') == 'deck' and not n.in_template), None)
@@ -886,6 +922,7 @@ VALIDATE_CHECKS = (   # the checks of validate, in the order their messages are 
     check_deck_lists,
     check_review_ids,
     check_languages,
+    check_french_typography,
     check_ids,
     check_data_blocks,
     check_tables_and_blocks,
