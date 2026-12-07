@@ -1,5 +1,5 @@
 //@ Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js).
-//@ uses: stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom (from 02-state, 03-helpers, 04-texts, 07-effects-registry)
+//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom (from 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({
@@ -23,10 +23,7 @@
     build(el) {
       if (el._fx) this.stop(el);   // an old loop of an earlier build must not survive
       el._fx = { raf: 0, start: 0, anims: [], state: 'idle', still: false };
-      const live = document.createElement('div');
-      live.className = 'timer-live';
-      live.setAttribute('data-fx-runtime', '');
-      live.setAttribute('aria-hidden', 'true');
+      const live = chartPart('div', 'timer-live');
       live.innerHTML = '<svg class="timer-ring" viewBox="0 0 400 400"><circle class="timer-arc-live" cx="200" cy="200" r="180" pathLength="100"></circle></svg><span class="timer-readout"></span><span class="timer-burst"></span>';
       el.appendChild(live);
       this.reset(el);
@@ -175,10 +172,7 @@
           '<text transform="rotate(' + (mid - 90) + ')" x="' + (radius - 22) + '" y="0" text-anchor="end" dominant-baseline="central" font-size="' + (name.length > 11 ? 20 : 26) + '"></text></g>';
       });
       svg += '</g></svg></div><span class="wheel-hub"></span>';
-      const stage = document.createElement('div');
-      stage.className = 'wheel-stage';
-      stage.setAttribute('data-fx-runtime', '');
-      stage.setAttribute('aria-hidden', 'true');
+      const stage = chartPart('div', 'wheel-stage');
       stage.innerHTML = svg + '<span class="wheel-pointer"></span>';
       stage.querySelectorAll('.seg text').forEach((text, i) => { text.textContent = names[i].length > 16 ? names[i].slice(0, 15) + '…' : names[i]; });
       // the result: "Spinning…" while it turns (seen, not read out), then the winner, read out once (a live region)
@@ -317,6 +311,7 @@
       this.clear(el);
       this.inks(el);
     },
+    /** Click `step`: the wheel at rest at a New round, else it spins to the name of that click (Back undoes the spins after it). */
     step(el, step, scene, info) {
       const fx = el._fx;
       if (!fx || !el.querySelector('.wheel-rot')) return;

@@ -183,8 +183,8 @@
     name: 'multiples',
     selector: '.fx-multiples',
     canvasDrawing: true,   // the editor's canvas shows its drawing (a still copy's run-time parts) around the written texts
-    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     canvasFlags: ['fx-mul-many', 'fx-mul-two', 'fx-mul-four'],   // the classes its build puts on the element itself (the canvas copies them too, see editorFxDrawings)
+    /** Draws a plot inside every panel (lines or bars on the same scale for all), plus a band, a dot and a value for each period. */
     build(el) {
       const panels = multiplesPanels(el);
       const periods = el.querySelectorAll(':scope > ol > li').length;

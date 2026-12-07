@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength (from 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
+//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength (from 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -12,10 +12,7 @@
     spoken(el) { return ui('sr.scratch', { answer: this.target(el).trim() }); },
     /** Adds the foil canvas and listens to the mouse on it. */
     build(el) {
-      const canvas = document.createElement('canvas');
-      canvas.className = 'scratch-foil';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'scratch-foil');
       el.appendChild(canvas);
       const fx = el._fx = { canvas, raf: 0, auto: false, open: false, down: false, moved: false, last: null, from: null, cells: new Set(), sentAt: 0, remote: false, w: 860, h: 380, scale: 2, brush: 32, cols: 40, rows: 18 };
       const position = event => {
@@ -208,15 +205,9 @@
     rowsOf(el) { return Array.from(el.parentElement.querySelectorAll(':scope > .fx-poll')); },
     /** Adds the bar and the percent to a row. */
     build(el) {
-      const track = document.createElement('span');
-      track.className = 'poll-track';
-      track.setAttribute('data-fx-runtime', '');
-      track.setAttribute('aria-hidden', 'true');
+      const track = chartPart('span', 'poll-track');
       track.innerHTML = '<span class="poll-fill"></span>';
-      const percent = document.createElement('span');
-      percent.className = 'poll-percent';
-      percent.setAttribute('data-fx-runtime', '');
-      percent.setAttribute('aria-hidden', 'true');
+      const percent = chartPart('span', 'poll-percent');
       el.appendChild(track);
       el.appendChild(percent);
       if (el.parentElement) fxRuntimeVars(el.parentElement, { '--poll-word': longestWordLength(this.rowsOf(el).map(row => row.querySelector('.poll-label') || row)) });   // (the CSS makes every answer smaller for a long word, so it does not break)
@@ -259,6 +250,7 @@
       const percent = el.querySelector(':scope > .poll-percent');
       if (percent && percent.dataset.value !== undefined) percent.textContent = percentText(Number(percent.dataset.value) || 0);
     },
+    /** The slide comes: the bars start empty (or finished at once with Back or less motion). */
     enter(el, scene, info) {
       this.stopCount(el);
       el.classList.remove('is-grown');
@@ -272,6 +264,7 @@
       if (step >= 1 && !grown && !el.classList.contains('is-instant')) this.countUp(el);
       else if (step < 1) this.stopCount(el);
     },
+    /** The slide goes: the counting stops and the bars are empty again. */
     leave(el) {
       this.stopCount(el);
       el.classList.remove('is-grown', 'is-instant');
@@ -293,15 +286,9 @@
     /** Adds the row of emoji at the bottom and the layer the showers fall in. */
     build(el) {
       el._fx = { timers: [], anims: [], last: 0 };
-      const row = document.createElement('div');
-      row.className = 'rain-row';
-      row.setAttribute('data-fx-runtime', '');
-      row.setAttribute('aria-hidden', 'true');
+      const row = chartPart('div', 'rain-row');
       this.list(el).forEach(emoji => { const item = document.createElement('span'); item.textContent = emoji; row.appendChild(item); });
-      const layer = document.createElement('div');
-      layer.className = 'rain-layer';
-      layer.setAttribute('data-fx-runtime', '');
-      layer.setAttribute('aria-hidden', 'true');
+      const layer = chartPart('div', 'rain-layer');
       el.appendChild(row);
       el.appendChild(layer);
     },
@@ -385,10 +372,7 @@
     selector: '.fx-checklist',
     /** Adds the progress bar (a run-time part; the CSS shows it above the list). */
     build(el) {
-      const meter = document.createElement('div');
-      meter.className = 'cl-meter';
-      meter.setAttribute('data-fx-runtime', '');
-      meter.setAttribute('aria-hidden', 'true');
+      const meter = chartPart('div', 'cl-meter');
       meter.innerHTML = '<span class="cl-track"><i class="cl-fill"></i></span><b class="cl-count"></b>';
       el.appendChild(meter);
       this.show(el, 0);

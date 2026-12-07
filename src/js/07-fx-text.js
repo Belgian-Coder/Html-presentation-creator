@@ -1,5 +1,5 @@
 //@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects).
-//@ uses: effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend, fxRuntimeVars, longestWordLength (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config)
+//@ uses: chartPart, effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend, fxRuntimeVars, longestWordLength (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-kinetic: the words rise one at a time out of a mask (css); Back shows the finished sentence ---- */
   /** Stops the timer that ends the rise. */
@@ -76,10 +76,7 @@
       const title = el.querySelector(':scope > .fx-decode-title');
       if (!title) return;
       const text = title.textContent.replace(/\s+/g, ' ').trim();
-      const layer = document.createElement('div');
-      layer.className = 'fx-decode-glyphs';
-      layer.setAttribute('data-fx-runtime', '');
-      layer.setAttribute('aria-hidden', 'true');
+      const layer = chartPart('div', 'fx-decode-glyphs');
       const letters = [];
       text.split(' ').forEach((word, wordIndex) => {
         if (wordIndex > 0) layer.appendChild(document.createTextNode(' '));
@@ -404,10 +401,7 @@
     selector: '.fx-terminal',
     /** Reads the lines and adds the live screen: one row per line, all hidden, and the empty prompt. */
     build(el) {
-      const screen = document.createElement('div');
-      screen.className = 'fx-term-screen';
-      screen.setAttribute('data-fx-runtime', '');
-      screen.setAttribute('aria-hidden', 'true');
+      const screen = chartPart('div', 'fx-term-screen');
       const rows = terminalGroups(el).map(group => ({
         command: terminalRow('cmd', group.command),
         outputs: group.outputs.map(text => terminalRow('out', text)),

@@ -203,6 +203,26 @@
     const [measure] = svgTextMeters(el, svg, [text]);
     return { width: words => measure(words) * 1.04 || String(words).length * 11.5 };
   }
+  /** The value range of a what-if chart: from `bottom` to `top` with 8% room on each side (a flat line gets 1 above and below first). */
+  function whatIfRange(bottom, top) {
+    let low = bottom, high = top;
+    if (high - low < 1e-9) { low -= 1; high += 1; }
+    const room = (high - low) * 0.08;
+    return { low: low - room, high: high + room };
+  }
+  /** The svg path of a what-if curve: `values` at the slider places 0 to `count` (at most about 60 points), placed by `x(index)` and `y(value)`; a place with no number lifts the pen. */
+  function whatIfCurvePath(values, count, x, y) {
+    const every = Math.max(1, Math.ceil(count / 60)), points = [];
+    for (let index = 0; index <= count; index += every) points.push(index);
+    if (points[points.length - 1] !== count) points.push(count);
+    let path = '', pen = false;
+    points.forEach(index => {
+      if (!Number.isFinite(values[index])) { pen = false; return; }
+      path += (pen ? ' L' : ' M') + x(index).toFixed(1) + ' ' + y(values[index]).toFixed(1);
+      pen = true;
+    });
+    return path.trim();
+  }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
   function whatIfChart(el, model, series, rows) {
@@ -215,11 +235,7 @@
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);
     if (!finite.length) return { figure, move() {} };
-    const topValue = Math.max(...finite), bottomValue = Math.min(...finite);
-    let low = bottomValue, high = topValue;
-    if (high - low < 1e-9) { low -= 1; high += 1; }
-    const room = (high - low) * 0.08;
-    low -= room; high += room;
+    const topValue = Math.max(...finite), bottomValue = Math.min(...finite), { low, high } = whatIfRange(bottomValue, topValue);
     const highText = rows.measure.look.format(topValue, rows.measure.decimals), lowText = rows.measure.look.format(bottomValue, rows.measure.decimals);
     const baseText = ui('fx.whatif.baseMark') + ' ' + rows.input.look.format(slider.at(slider.baseIndex), rows.input.decimals);
     const measure = chartLabelMeasure(el, 'wi-lab');   // (the left margin and the room of the baseline note are measured, not guessed)
@@ -230,16 +246,7 @@
     const label = (cls, px, py, anchor, words) => svg.appendChild(chartSvg('text', { class: 'wi-lab ' + cls, x: px, y: py, 'text-anchor': anchor }, words));
     line('wi-axis', left, BOTTOM, WIDTH, BOTTOM);
     if (low < 0 && high > 0) line('wi-axis', left, y(0), WIDTH, y(0));
-    const every = Math.max(1, Math.ceil(slider.count / 60)), points = [];
-    for (let index = 0; index <= slider.count; index += every) points.push(index);
-    if (points[points.length - 1] !== slider.count) points.push(slider.count);
-    let path = '', pen = false;
-    points.forEach(index => {   // (a place with no number lifts the pen)
-      if (!Number.isFinite(values[index])) { pen = false; return; }
-      path += (pen ? ' L' : ' M') + x(index).toFixed(1) + ' ' + y(values[index]).toFixed(1);
-      pen = true;
-    });
-    svg.appendChild(chartSvg('path', { class: 'wi-curve', d: path.trim() }));
+    svg.appendChild(chartSvg('path', { class: 'wi-curve', d: whatIfCurvePath(values, slider.count, x, y) }));
     label('', left - 10, TOP + 6, 'end', highText);
     label('', left - 10, BOTTOM - 4, 'end', lowText);
     label('', x(0), BOTTOM + 26, 'start', rows.input.look.format(slider.at(0), rows.input.decimals));

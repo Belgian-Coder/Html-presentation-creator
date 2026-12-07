@@ -1,5 +1,5 @@
 //@ Effects: particles, parallax, cube, zoom detail, fireworks.
-//@ uses: glide, effects, clamp (from 03-helpers, 07-effects-registry)
+//@ uses: chartPart, glide, effects, clamp (from 03-helpers, 07-effects-registry, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-particles: a headline of about 2000 particles that fly in, burst apart on a click and re-form as a second line ---- */
   const PARTICLE_COUNT = 2200;
@@ -228,10 +228,7 @@
     /** Adds the canvas (a run-time part) and the state kept on the element. */
     build(el) {
       particlesStop(el);
-      const canvas = document.createElement('canvas');
-      canvas.className = 'fx-particles-canvas';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'fx-particles-canvas');
       el.appendChild(canvas);
       el._fx = { canvas, context: canvas.getContext('2d'), token: 0, wanted: 0, which: 0, ready: false, running: false, frame: 0, particles: [], sets: [], pointer: null };
     },
@@ -545,10 +542,7 @@
     /** Adds the canvas (a run-time part) and the state kept on the element. */
     build(el) {
       fireworksStop(el);
-      const canvas = document.createElement('canvas');
-      canvas.className = 'fx-fireworks-canvas';
-      canvas.setAttribute('data-fx-runtime', '');
-      canvas.setAttribute('aria-hidden', 'true');
+      const canvas = chartPart('canvas', 'fx-fireworks-canvas');
       el.appendChild(canvas);
       el._fx = { canvas, context: canvas.getContext('2d'), rockets: [], sparks: [], flashes: [], avoid: [], queue: [], colors: [], running: false, frame: 0, last: 0, flash: null, cssWidth: 1600, cssHeight: 900 };
     },
