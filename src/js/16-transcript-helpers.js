@@ -53,15 +53,15 @@
   }
 
   /** Subtitle cues [{ start, end, text (one or two lines joined by \n) }] from transcript lines in a language: a long line is split into cues of
-      at most `rules.lines` lines, its time shared by their length; cues never overlap and last at least minMs where there is room. */
+      at most `rules.lines` lines, its time shared by their length within the room before the next line; cues come in order, never overlap and last at least minMs where there is room. */
   function subtitleCues(lines, code, original, rules = SUBTITLE_RULES) {
-    const cues = [];
-    mergeTranscriptLines(lines, rules).forEach(line => {
-      const wrapped = subtitleWrap(transcriptTextIn(line, code, original), rules.lineChars);
-      if (!wrapped.length) return;
+    const cues = [], merged = mergeTranscriptLines(lines, rules).filter(line => transcriptTextIn(line, code, original).trim());
+    merged.forEach((line, index) => {
+      const wrapped = subtitleWrap(transcriptTextIn(line, code, original), rules.lineChars), next = merged[index + 1];
       const groups = [];
       for (let at = 0; at < wrapped.length; at += rules.lines) groups.push(wrapped.slice(at, at + rules.lines).join('\n'));
-      const span = Math.max(line.end - line.start, rules.minMs * groups.length, wrapped.join(' ').length * rules.charMs / 2), total = groups.reduce((sum, group) => sum + group.length, 0);
+      const wanted = Math.max(line.end - line.start, rules.minMs * groups.length, wrapped.join(' ').length * rules.charMs / 2), total = groups.reduce((sum, group) => sum + group.length, 0);
+      const span = next ? Math.min(wanted, Math.max(groups.length, next.start - line.start)) : wanted;
       let at = line.start;
       groups.forEach(group => {
         const length = span * group.length / total;
@@ -69,11 +69,13 @@
         at += length;
       });
     });
-    cues.forEach((cue, index) => {
-      const next = cues[index + 1];
-      if (next && cue.end > next.start) cue.end = Math.max(cue.start + 1, next.start);   // (never two cues on screen at once)
+    let last = 0;
+    cues.forEach(cue => {
+      cue.start = Math.max(cue.start, last);
+      cue.end = Math.max(cue.end, cue.start + 1);
+      last = cue.end;
     });
-    return cues.filter(cue => cue.end > cue.start);
+    return cues;
   }
 
   /** A WebVTT file of cues (its words escaped: & < >); `lang` goes in the header line. */

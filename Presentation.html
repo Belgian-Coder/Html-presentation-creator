@@ -8190,7 +8190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5-minute version","slides":["title","three-in-one","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5 min","slides":["title","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
@@ -8211,7 +8211,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 02 · three-in-one ==================== -->
-  <section class="scene" data-name="three-in-one" data-title="Three tools in one" data-tr-nl="Drie in één" data-tr-fr="Trois en un" data-estimate="45">
+  <section class="scene" data-name="three-in-one" data-title="Four sides of one file" data-tr-nl="Vier kanten van één bestand" data-tr-fr="Quatre faces d’un fichier" data-estimate="45">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat er in het bestand zit" data-tr-fr="Ce que contient le fichier">What is inside the file</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>vier kanten</span>" data-tr-fr="Un fichier, <span class='highlight'>quatre faces</span>">One file, <span class="highlight">four sides</span></h2>
@@ -8223,7 +8223,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="fx-cube-box">
             <div class="fx-cube-face"><b data-tr-nl="Dia’s" data-tr-fr="Diapositives">Slides</b><span data-tr-nl="Die bewegen, offline." data-tr-fr="Qui bougent, hors ligne.">That move, offline.</span></div>
             <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="En een klok: druk op P." data-tr-fr="Et un minuteur : appuyez sur P.">And a timer: press P.</span></div>
-            <div class="fx-cube-face"><b>Editor</b><span data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
+            <div class="fx-cube-face"><b data-tr-fr="Éditeur">Editor</b><span data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
             <div class="fx-cube-face"><b data-tr-nl="Eén bestand" data-tr-fr="Un fichier">One file</b><span data-tr-nl="Niets te installeren." data-tr-fr="Rien à installer.">Nothing to install.</span></div>
           </div>
         </div>
@@ -8240,7 +8240,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="agenda">
         <button class="agenda-item reveal" style="--order:2" data-goto="chapter-1" data-until="quiz"><span class="agenda-number" data-morph="chapter-1">01</span><b data-tr-nl="Bekijk het" data-tr-fr="Voyez-le">See it</b><small data-tr-nl="layouts die bewegen" data-tr-fr="des mises en page qui bougent">layouts that move</small></button>
         <button class="agenda-item reveal" style="--order:3" data-goto="chapter-2" data-until="versions"><span class="agenda-number" data-morph="chapter-2">02</span><b data-tr-nl="Presenteer het" data-tr-fr="Présentez-le">Present it</b><small data-tr-nl="jouw cockpit in de zaal" data-tr-fr="votre cockpit dans la salle">your cockpit in the room</small></button>
-        <button class="agenda-item reveal" style="--order:4" data-goto="chapter-3" data-until="myth-fact"><span class="agenda-number" data-morph="chapter-3">03</span><b data-tr-nl="Deel het" data-tr-fr="Partagez-le">Share it</b><small data-tr-nl="kopieën, PowerPoint, video" data-tr-fr="copies, PowerPoint, vidéo">copies, PowerPoint, video</small></button>
+        <button class="agenda-item reveal" style="--order:4" data-goto="chapter-3" data-until="thanks"><span class="agenda-number" data-morph="chapter-3">03</span><b data-tr-nl="Deel het" data-tr-fr="Partagez-le">Share it</b><small data-tr-nl="kopieën, PowerPoint, video" data-tr-fr="copies, PowerPoint, vidéo">copies, PowerPoint, video</small></button>
       </div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Drie hoofdstukken: wat je ziet, hoe je presenteert en hoe je deelt. De agenda is klikbaar.</p><p>Klik op een hoofdstuk om erheen te springen; Volgende aan het einde ervan brengt je hier terug.</p>" data-tr-fr="<p>Trois chapitres : ce que vous voyez, comment vous présentez et comment vous partagez. Le programme est cliquable.</p><p>Cliquez sur un chapitre pour y aller ; Suivant à sa fin vous ramène ici.</p>"><p>Three chapters: what you see, how you present and how you share. The agenda is clickable.</p><p>Click a chapter to jump to it; Next at its end brings you back here.</p></aside>
@@ -8283,19 +8283,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <section class="scene" data-name="what-if" data-title="What if" data-tr-nl="Wat als" data-tr-fr="Et si" data-estimate="60">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat als · sleep de schuif" data-tr-fr="Et si · faites glisser le curseur">What if · drag the slider</div>
-      <h2 class="reveal" style="--order:1" data-tr-nl="24 dia’s: <span class='highlight'>hoe lang duurt je talk?</span>" data-tr-fr="24 diapositives : <span class='highlight'>quelle durée ?</span>">24 slides: <span class="highlight">how long is your talk?</span></h2>
-      <div class="fx-what-if reveal" style="--order:2" data-model="seconds = 20..50 step 5 base 35; talk = 24 * seconds / 60; questions = 20 - talk; words = talk * 140" data-chart="talk">
+      <h2 class="reveal" style="--order:1" data-tr-nl="26 dia’s: <span class='highlight'>hoe lang duurt je talk?</span>" data-tr-fr="26 diapositives : <span class='highlight'>quelle durée ?</span>">26 slides: <span class="highlight">how long is your talk?</span></h2>
+      <div class="fx-what-if reveal" style="--order:2" data-model="seconds = 20..46 step 1 base 35; talk = 26 * seconds / 60; questions = 20 - talk; words = talk * 140" data-chart="talk">
         <p class="wi-input"><b data-tr-nl="Seconden per dia" data-tr-fr="Secondes par diapositive">Seconds per slide</b><span>35 s</span></p>
         <ul>
-          <li data-var="talk"><b data-tr-nl="Lengte van de talk" data-tr-fr="Durée de la présentation">Length of the talk</b><span>14 min</span></li>
-          <li data-var="questions"><b data-tr-nl="Tijd voor vragen (slot van 20 min)" data-tr-fr="Temps pour les questions (créneau de 20 min)">Time for questions (20-minute slot)</b><span>6 min</span></li>
-          <li data-var="words"><b data-tr-nl="Woorden aan een rustig tempo" data-tr-fr="Mots à un rythme calme">Words at a calm pace</b><span>1,960</span></li>
+          <li data-var="talk"><b data-tr-nl="Lengte van de talk" data-tr-fr="Durée de la présentation">Length of the talk</b><span>15 min</span></li>
+          <li data-var="questions"><b data-tr-nl="Tijd voor vragen (slot van 20 min)" data-tr-fr="Temps pour les questions (créneau de 20 min)">Time for questions (20-minute slot)</b><span>5 min</span></li>
+          <li data-var="words"><b data-tr-nl="Woorden aan een rustig tempo" data-tr-fr="Mots à un rythme calme">Words at a calm pace</b><span>2,123</span></li>
         </ul>
         <ol>
           <li><b data-tr-nl="Snel" data-tr-fr="Rapide">Quick</b><span>20 s</span></li>
           <li><b data-tr-nl="Rustig" data-tr-fr="Calme">Calm</b><span>35 s</span></li>
           <li><b data-tr-nl="Met demo’s" data-tr-fr="Avec démos">With demos</b><span>45 s</span></li>
-          <li><b data-tr-nl="Het hele slot" data-tr-fr="Tout le créneau">The whole slot</b><span>50 s</span></li>
+          <li><b data-tr-nl="Het hele slot" data-tr-fr="Tout le créneau">The whole slot</b><span>46 s</span></li>
         </ol>
         <span data-reveal-step="1"></span>
         <span data-reveal-step="2"></span>
@@ -8317,8 +8317,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <tr><th>Web</th><td>200</td><td>210</td><td>215</td><td>220</td><td>225</td></tr>
           <tr class="is-highlight"><th>App</th><td>90</td><td>130</td><td data-note="New app" data-tr-nl="Nieuwe app" data-tr-fr="Nouvelle appli" data-note-step="2">190</td><td>260</td><td>340</td></tr>
           <tr><th>E-mail</th><td>150</td><td>140</td><td>130</td><td>120</td><td>110</td></tr>
-          <tr><th>Social</th><td>60</td><td>80</td><td>120</td><td>210</td><td data-note="Went viral" data-tr-nl="Ging viraal" data-tr-fr="Devenu viral" data-note-step="4">310</td></tr>
-          <tr><th>Events</th><td>120</td><td>150</td><td>170</td><td>175</td><td>180</td></tr>
+          <tr><th>Podcast</th><td>60</td><td>80</td><td>120</td><td>210</td><td data-note="Went viral" data-tr-nl="Ging viraal" data-tr-fr="Devenu viral" data-note-step="4">310</td></tr>
+          <tr><th>Radio</th><td>120</td><td>150</td><td>170</td><td>175</td><td>180</td></tr>
         </table>
       </figure>
     </div>
@@ -8422,7 +8422,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </ul>
       </div>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Oefen met de coach aan: je computer herkent je spraak en telt alleen. Er gaat niets naar buiten en de woorden worden niet bewaard.</p><p>Klik vier keer. In de presentatorweergave: More › Coach me, daarna een oefenronde starten.</p>" data-tr-fr="<p>Répétez avec le coach : votre ordinateur reconnaît votre voix et ne garde que les comptes. Rien ne sort, les mots ne sont pas gardés.</p><p>Cliquez quatre fois. Dans le mode présentateur : More › Coach me, puis lancez une répétition.</p>"><p>Rehearse with the coach on: your computer recognises your speech and keeps only the counts. Nothing leaves it and the words are not kept.</p><p>Click four times. In the presenter view: More › Coach me, then start a rehearsal.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Oefen met de coach aan: je computer herkent je spraak en telt alleen. Er gaat niets naar buiten en de woorden worden niet bewaard.</p><p>Klik vier keer. In de presentatorweergave: Meer › Coach mij, daarna een oefenronde starten.</p>" data-tr-fr="<p>Répétez avec le coach : votre ordinateur reconnaît votre voix et ne garde que les comptes. Rien ne sort, les mots ne sont pas gardés.</p><p>Cliquez quatre fois. Dans le mode présentateur : Plus › Me coacher, puis lancez une répétition.</p>"><p>Rehearse with the coach on: your computer recognises your speech and keeps only the counts. Nothing leaves it and the words are not kept.</p><p>Click four times. In the presenter view: More › Coach me, then start a rehearsal.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 16 · captions ==================== -->
   <section class="scene" data-name="captions" data-title="Live captions" data-tr-nl="Live ondertitels" data-tr-fr="Sous-titres en direct" data-estimate="40">
@@ -8488,11 +8488,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>elke lengte</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les durées</span>">One file, <span class="highlight">any length</span></h2>
       <div class="cards draw-icons">
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M12 7v5l3 3"/></svg></div><b data-tr-nl="De hele talk" data-tr-fr="La présentation entière">The full talk</b><span data-tr-nl="15 minuten, elke dia" data-tr-fr="15 minutes, toutes les diapositives">15 minutes, every slide</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><b data-tr-nl="Versie van 5 minuten" data-tr-fr="Version de 5 minutes">5-minute version</b><span data-tr-nl="Acht dia’s, in hetzelfde bestand" data-tr-fr="Huit diapositives, dans le même fichier">Eight slides, in the same file</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><b data-tr-nl="Versie van 5 minuten" data-tr-fr="Version de 5 minutes">5-minute version</b><span data-tr-nl="Zeven dia’s, in hetzelfde bestand" data-tr-fr="Sept diapositives, dans le même fichier">Seven slides, in the same file</span></div>
         <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 9v4 M12 17h.01 M10.3 3.9L2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><b data-tr-nl="Te laat?" data-tr-fr="En retard ?">Running late?</b><span data-tr-nl="De presentatorweergave stelt voor wat je overslaat" data-tr-fr="Le mode présentateur propose quoi passer">The presenter view suggests what to skip</span></div>
       </div>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Eén bestand houdt meerdere versies van je talk: deze demo heeft ook een versie van 5 minuten. Loop je uit, dan stelt de presentatorweergave hoofdstukken voor die je kunt overslaan.</p><p>Druk op S, dan Tijd › Versie van de presentatie, en kies de versie van 5 minuten.</p>" data-tr-fr="<p>Un seul fichier garde plusieurs versions de votre présentation : cette démo a aussi une version de 5 minutes. Si vous prenez du retard, le mode présentateur propose des chapitres à passer.</p><p>Appuyez sur S, puis Temps › Version de la présentation, et choisissez la version de 5 minutes.</p>"><p>One file holds several versions of your talk: this demo also has a 5-minute version. When you run late, the presenter view suggests chapters to leave out.</p><p>Press S, then Time › Talk version, and pick the 5-minute version.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Eén bestand houdt meerdere versies van je talk: deze demo heeft ook een versie van 5 minuten. Loop je uit, dan stelt de presentatorweergave hoofdstukken voor die je kunt overslaan.</p><p>Druk op S, dan Tijd › Versie van de presentatie, en kies “5 min”.</p>" data-tr-fr="<p>Un seul fichier garde plusieurs versions de votre présentation : cette démo a aussi une version de 5 minutes. Si vous prenez du retard, le mode présentateur propose des chapitres à passer.</p><p>Appuyez sur S, puis Temps › Version de la présentation, et choisissez « 5 min ».</p>"><p>One file holds several versions of your talk: this demo also has a 5-minute version. When you run late, the presenter view suggests chapters to leave out.</p><p>Press S, then Time › Talk version, and pick “5 min”.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 21 · chapter-3 ==================== -->
   <section class="scene" data-name="chapter-3" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="10" data-speaker="Host">
@@ -11569,7 +11569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "subs.open": "Transcripts…",
   "subs.title": "Transcripts",
   "subs.close": "Close",
-  "subs.privacy": "Kept in this browser only. This page sends nothing anywhere.",
+  "subs.privacy": "Transcripts are kept in this browser only. Speech recognition may use the browser's online service.",
   "subs.empty": "No transcript yet. Turn on Keep a transcript in Settings, then present.",
   "subs.session": "Transcript",
   "subs.sessionItem": "{date}, {length}, {count} lines",
@@ -16913,7 +16913,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.open": "Transcripten…",
 "subs.title": "Transcripten",
 "subs.close": "Sluiten",
-"subs.privacy": "Alleen in deze browser bewaard. Deze pagina verstuurt niets.",
+"subs.privacy": "Transcripties blijven alleen in deze browser. De spraakherkenning kan de onlinedienst van je browser gebruiken.",
 "subs.empty": "Nog geen transcript. Zet Een transcript bijhouden aan in Instellingen en presenteer dan.",
 "subs.session": "Transcript",
 "subs.sessionItem": "{date}, {length}, {count} zinnen",
@@ -18558,7 +18558,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.open": "Transcriptions…",
 "subs.title": "Transcriptions",
 "subs.close": "Fermer",
-"subs.privacy": "Conservé uniquement dans ce navigateur. Cette page n’envoie rien.",
+"subs.privacy": "Les transcriptions restent uniquement dans ce navigateur. La reconnaissance vocale peut utiliser le service en ligne de votre navigateur.",
 "subs.empty": "Pas encore de transcription. Activez Conserver une transcription dans les Paramètres, puis présentez.",
 "subs.session": "Transcription",
 "subs.sessionItem": "{date}, {length}, {count} lignes",
@@ -44105,6 +44105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['view slidesOnly noPresenter preview new', 'attr', 'data-transcripts'],   // (the talk's kept transcripts: the speaker's words, like the notes)
     ['view slidesOnly noPresenter new', 'attr', 'data-cues data-speaker-roles'],   // (production cues are private like the speaker notes)
     ['new', 'attr', 'data-talk-minutes'],   // (the talk's length belongs to the old slides)
+    ['new', 'attr', 'data-languages'],   // (the old slides' translations: a new deck starts in one language)
     ['new review narrated', 'attr', 'data-routes'],   // (talk versions: the old slides', and planning, not for a reviewer or a learner)
     ['new slidesOnly', 'attr', 'data-optional-chapters'],   // (what may be left out when late: the presenter's planning)
     ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
@@ -48225,15 +48226,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** Subtitle cues [{ start, end, text (one or two lines joined by \n) }] from transcript lines in a language: a long line is split into cues of
-      at most `rules.lines` lines, its time shared by their length; cues never overlap and last at least minMs where there is room. */
+      at most `rules.lines` lines, its time shared by their length within the room before the next line; cues come in order, never overlap and last at least minMs where there is room. */
   function subtitleCues(lines, code, original, rules = SUBTITLE_RULES) {
-    const cues = [];
-    mergeTranscriptLines(lines, rules).forEach(line => {
-      const wrapped = subtitleWrap(transcriptTextIn(line, code, original), rules.lineChars);
-      if (!wrapped.length) return;
+    const cues = [], merged = mergeTranscriptLines(lines, rules).filter(line => transcriptTextIn(line, code, original).trim());
+    merged.forEach((line, index) => {
+      const wrapped = subtitleWrap(transcriptTextIn(line, code, original), rules.lineChars), next = merged[index + 1];
       const groups = [];
       for (let at = 0; at < wrapped.length; at += rules.lines) groups.push(wrapped.slice(at, at + rules.lines).join('\n'));
-      const span = Math.max(line.end - line.start, rules.minMs * groups.length, wrapped.join(' ').length * rules.charMs / 2), total = groups.reduce((sum, group) => sum + group.length, 0);
+      const wanted = Math.max(line.end - line.start, rules.minMs * groups.length, wrapped.join(' ').length * rules.charMs / 2), total = groups.reduce((sum, group) => sum + group.length, 0);
+      const span = next ? Math.min(wanted, Math.max(groups.length, next.start - line.start)) : wanted;
       let at = line.start;
       groups.forEach(group => {
         const length = span * group.length / total;
@@ -48241,11 +48242,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         at += length;
       });
     });
-    cues.forEach((cue, index) => {
-      const next = cues[index + 1];
-      if (next && cue.end > next.start) cue.end = Math.max(cue.start + 1, next.start);   // (never two cues on screen at once)
+    let last = 0;
+    cues.forEach(cue => {
+      cue.start = Math.max(cue.start, last);
+      cue.end = Math.max(cue.end, cue.start + 1);
+      last = cue.end;
     });
-    return cues.filter(cue => cue.end > cue.start);
+    return cues;
   }
 
   /** A WebVTT file of cues (its words escaped: & < >); `lang` goes in the header line. */
@@ -48358,7 +48361,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const transcriptKeeper = {
     RESUME_MS: 30 * 60000,
     MAX_MARKS: 4000,
-    session: null,        // the transcript being kept: { id, at (clock time of the talk's start), lang, title, seq, ms, marks: [[ms, name, step]], writes }
+    session: null,        // the transcript being kept: { id, at (clock time of the talk's start), lang, title, seq, ms, marks: [[ms, name, step]], writes, untranslated (a resumed line still to translate), ended (the closing grid opened) }
     line: null,           // the line being heard: { text (final words), interim, start, end, name, step }
     timer: 0,
     dbPromise: null,
@@ -48412,6 +48415,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (last && !session.seq) {
         const kept = await this.linesOf(last), seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
         Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
+        const unfinished = kept[kept.length - 1];
+        if (unfinished && !Object.keys(unfinished.tr || {}).length) session.untranslated = Object.assign({}, unfinished, { tr: {} });   // (the line cut off by a reload was kept without its translations)
+        this.translate(session, session.untranslated);
         showToast(authorUi('subs.resumed'));
       }
       session.ready = true;   // (marks and notes are written from here, under the id it keeps)
@@ -48450,6 +48456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const session = this.session;
       if (!session) return;
       const now = Math.max(0, Date.now() - session.at);
+      session.ended = false;
       if (!this.line) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
       this.line.interim = String(interim || '').trim();
       this.line.end = now;
@@ -48470,9 +48477,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.write(session, record);
       this.journal(session);
       this.render();
+      this.translate(session, session.untranslated);
+      return this.translate(session, record);
+    },
+    /** Translates a kept line into each language the captions translate to and writes it again (the promise: when done); a resumed line left untranslated waits until a translator is ready. */
+    translate(session, record) {
       const codes = captionTranslation.ready();
-      if (!codes.length) return Promise.resolve();
-      return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
+      if (!record || !codes.length) return Promise.resolve();
+      if (session.untranslated === record) session.untranslated = null;
+      return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(record.text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
         results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
         if (Object.keys(record.tr).length) this.write(session, record);
       });
@@ -48484,9 +48497,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
       session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(copy), 'lines'));
     },
-    /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends. */
+    /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends (or the talk ended). */
     journal(session, finished) {
-      const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !finished, updated: Date.now() };
+      const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !(finished || session.ended), updated: Date.now() };
       session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(note)));
     },
 
@@ -48619,8 +48632,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The talk's end and the presenter view ---- */
     /** The closing grid opened: with a transcript kept, a message offers Export subtitles… (in the presenting window, never the audience's). */
     talkEnded() {
-      if (sync.isAudience || !this.session || !this.session.seq) return;
-      const count = this.session.seq;
+      const session = this.session;
+      if (sync.isAudience || !session) return;
+      this.tick();
+      this.cut();
+      if (!session.seq) return;
+      const count = session.seq;
+      session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
+      if (session.ready) this.journal(session);
       this.render();
       showToast(authorUi('subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
     },
@@ -53083,13 +53102,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
       this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
     },
-    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
+    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
     useStarterLang(doc) {
       const code = this.starterLang;
-      if (!code || !deckLanguages.PATTERN.test(code)) return;
-      doc.documentElement.setAttribute('lang', code);
-      const deckElement = doc.getElementById('deck'), list = deckLanguages.parse(deckElement).filter(entry => entry.code !== code);
-      if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
+      doc.getElementById('deck').removeAttribute('data-languages');
+      if (code && deckLanguages.PATTERN.test(code)) doc.documentElement.setAttribute('lang', code);
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentationFile(starterId, themeName, minutes) {

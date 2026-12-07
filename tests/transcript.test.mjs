@@ -50,6 +50,76 @@ test('cues: at most two lines each, never overlapping, a long line split with it
   assert.equal(cues[cues.length - 1].text, 'Next thing we see is here');
 });
 
+/** The cues read back from a WebVTT or SRT file: [{ start, end, lines }] in ms; fails on a block that is not a valid cue. */
+function parseCues(file, srt) {
+  const time = srt ? /^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/ : /^(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/;
+  const ms = text => { const m = time.exec(text); assert.ok(m, 'bad time ' + text); return ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000 + +m[4]; };
+  const body = srt ? file.replace(/\r\n/g, '\n') : file.replace(/^WEBVTT[^\n]*\n\n/, '');
+  if (srt) assert.ok(!/\n/.test(file.replace(/\r\n/g, '')), 'SRT uses CRLF only');
+  else assert.ok(/^WEBVTT( - [^\n]*)?\n\n/.test(file), 'WebVTT header');
+  return body.trim().split('\n\n').map((block, index) => {
+    const [number, times, ...lines] = block.split('\n');
+    assert.equal(number, String(index + 1));
+    const parts = times.split(' --> ');
+    assert.equal(parts.length, 2, times);
+    assert.ok(lines.length >= 1 && lines.every(line => line.trim() && !line.includes('-->')), block);
+    return { start: ms(parts[0]), end: ms(parts[1]), lines };
+  });
+}
+
+/** Asserts cues are in order, each longer than zero, never two on screen at once, at most two lines of 42 characters (a longer word alone). */
+function assertValidCues(cues, label) {
+  cues.forEach((cue, index) => {
+    assert.ok(cue.end > cue.start, label + ': empty cue ' + index);
+    assert.ok(cue.lines.length <= 2, label + ': three lines at ' + index);
+    cue.lines.forEach(line => assert.ok(line.length <= 42 || !line.includes(' '), label + ': long line ' + line));
+    if (index) {
+      assert.ok(cue.start >= cues[index - 1].start, label + ': out of order at ' + index);
+      assert.ok(cue.start >= cues[index - 1].end, label + ': overlap at ' + index);
+    }
+  });
+}
+
+test('exported cues: ordered, never overlapping and valid WebVTT and SRT, also for long lines split over several cues', () => {
+  const long = 'This sentence is long enough to need several subtitle cues because it goes on and on about the demo deck and its talk versions for quite some time';
+  const cases = {
+    stretched: [{ start: 0, end: 1000, name: 'a', text: long }, { start: 2000, end: 4000, name: 'a', text: 'And then the next line starts early' }, { start: 2500, end: 2600, name: 'b', text: long }],
+    'same start': [{ start: 1000, end: 1500, name: 'a', text: long }, { start: 1000, end: 1200, name: 'b', text: 'Spoken at the same moment' }, { start: 1001, end: 1100, name: 'b', text: long }],
+    'ends past next': [{ start: 0, end: 60000, name: 'a', text: long + ' ' + long }, { start: 3000, end: 5000, name: 'a', text: 'short one here please' }],
+  };
+  let seed = 7;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let round = 0; round < 40; round++) {
+    let at = 0;
+    cases['random ' + round] = Array.from({ length: 30 }, (_, index) => {
+      at += Math.floor(random() * 3000);
+      const words = Array.from({ length: 1 + Math.floor(random() * 40) }, () => ['we', 'see', 'the', 'presentation', 'numbers', 'x'.repeat(1 + Math.floor(random() * 50))][Math.floor(random() * 6)]);
+      return { start: at, end: at + Math.floor(random() * 4000), name: 's' + Math.floor(index / 5), text: words.join(' '), tr: { fr: words.reverse().join(' ') } };
+    });
+  }
+  Object.entries(cases).forEach(([label, lines]) => ['', 'fr'].forEach(code => {
+    const cues = t.subtitleCues(lines, code, 'en');
+    if (!code) assert.ok(cues.length >= 1, label);
+    if (!cues.length) return;
+    const vtt = parseCues(t.subtitleVtt(cues, code || 'en')), srt = parseCues(t.subtitleSrt(cues), true);
+    assert.equal(vtt.length, cues.length);
+    assert.deepEqual(srt.map(cue => [cue.start, cue.end]), vtt.map(cue => [cue.start, cue.end]));
+    assertValidCues(vtt, label + ' vtt ' + code);
+    assertValidCues(srt, label + ' srt ' + code);
+    const words = lines.filter(line => code ? line.tr && line.tr[code] : true).map(line => (code ? line.tr[code] : line.text).split(/\s+/).length).reduce((sum, count) => sum + count, 0);
+    assert.equal(vtt.reduce((sum, cue) => sum + cue.lines.join(' ').split(' ').length, 0), words, label + ': words lost');
+  }));
+});
+
+test('a stretched long line keeps out of the next line\'s time', () => {
+  const long = 'word '.repeat(60).trim();
+  const cues = t.subtitleCues([{ start: 0, end: 1000, name: 'a', text: long }, { start: 3000, end: 5000, name: 'a', text: 'Next thing we see is here' }], '', 'en');
+  const next = cues.findIndex(cue => cue.text === 'Next thing we see is here');
+  assert.equal(next, cues.length - 1);
+  assert.equal(cues[next].start, 3000);
+  assert.ok(cues.slice(0, next).every(cue => cue.end <= 3000));
+});
+
 test('cues in a translation: the line\'s words in that language, lines without one left out', () => {
   const lines = [{ start: 0, end: 2000, name: 'a', text: 'Hello', tr: { fr: 'Bonjour' } }, { start: 5000, end: 7000, name: 'a', text: 'Bye', tr: {} }];
   assert.deepEqual(plain(t.subtitleCues(lines, 'fr', 'en').map(cue => cue.text)), ['Bonjour']);

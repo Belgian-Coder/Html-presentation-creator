@@ -384,13 +384,11 @@
       showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
       this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
     },
-    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
+    /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
     useStarterLang(doc) {
       const code = this.starterLang;
-      if (!code || !deckLanguages.PATTERN.test(code)) return;
-      doc.documentElement.setAttribute('lang', code);
-      const deckElement = doc.getElementById('deck'), list = deckLanguages.parse(deckElement).filter(entry => entry.code !== code);
-      if (list.length) deckElement.setAttribute('data-languages', JSON.stringify(list)); else deckElement.removeAttribute('data-languages');
+      doc.getElementById('deck').removeAttribute('data-languages');
+      if (code && deckLanguages.PATTERN.test(code)) doc.documentElement.setAttribute('lang', code);
     },
     /** New presentation as a new file: the theme, templates and texts of this file with one title slide, or with the slides of a starter (a copy like any other: serialize with the `new` destination). */
     async newPresentationFile(starterId, themeName, minutes) {

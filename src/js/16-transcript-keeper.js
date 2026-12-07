@@ -12,7 +12,7 @@
   const transcriptKeeper = {
     RESUME_MS: 30 * 60000,
     MAX_MARKS: 4000,
-    session: null,        // the transcript being kept: { id, at (clock time of the talk's start), lang, title, seq, ms, marks: [[ms, name, step]], writes }
+    session: null,        // the transcript being kept: { id, at (clock time of the talk's start), lang, title, seq, ms, marks: [[ms, name, step]], writes, untranslated (a resumed line still to translate), ended (the closing grid opened) }
     line: null,           // the line being heard: { text (final words), interim, start, end, name, step }
     timer: 0,
     dbPromise: null,
@@ -66,6 +66,9 @@
       if (last && !session.seq) {
         const kept = await this.linesOf(last), seq = kept.length ? kept[kept.length - 1].seq + 1 : 0;   // (a line still being heard when the page was left counts too)
         Object.assign(session, { id: last.id, at: last.at, seq, ms: Math.max(last.ms, ...kept.map(line => line.end)), marks: last.marks.slice(), title: last.title || session.title });
+        const unfinished = kept[kept.length - 1];
+        if (unfinished && !Object.keys(unfinished.tr || {}).length) session.untranslated = Object.assign({}, unfinished, { tr: {} });   // (the line cut off by a reload was kept without its translations)
+        this.translate(session, session.untranslated);
         showToast(authorUi('subs.resumed'));
       }
       session.ready = true;   // (marks and notes are written from here, under the id it keeps)
@@ -104,6 +107,7 @@
       const session = this.session;
       if (!session) return;
       const now = Math.max(0, Date.now() - session.at);
+      session.ended = false;
       if (!this.line) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
       this.line.interim = String(interim || '').trim();
       this.line.end = now;
@@ -124,9 +128,15 @@
       this.write(session, record);
       this.journal(session);
       this.render();
+      this.translate(session, session.untranslated);
+      return this.translate(session, record);
+    },
+    /** Translates a kept line into each language the captions translate to and writes it again (the promise: when done); a resumed line left untranslated waits until a translator is ready. */
+    translate(session, record) {
       const codes = captionTranslation.ready();
-      if (!codes.length) return Promise.resolve();
-      return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
+      if (!record || !codes.length) return Promise.resolve();
+      if (session.untranslated === record) session.untranslated = null;
+      return Promise.all(codes.map(code => captionTranslation.item(code).translator.translate(record.text).then(words => [code, String(words || '').trim()], () => null))).then(results => {
         results.forEach(result => { if (result && result[1]) record.tr[result[0]] = result[1]; });
         if (Object.keys(record.tr).length) this.write(session, record);
       });
@@ -138,9 +148,9 @@
       const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
       session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(copy), 'lines'));
     },
-    /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends. */
+    /** Writes the note of a transcript: its start, language, length, number of lines and slide marks; partial until it ends (or the talk ended). */
     journal(session, finished) {
-      const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !finished, updated: Date.now() };
+      const note = { id: session.id, at: session.at, lang: session.lang, title: session.title, count: session.seq, ms: session.ms, marks: session.marks.slice(), partial: !(finished || session.ended), updated: Date.now() };
       session.writes = session.writes.then(() => this.ask('readwrite', store => store.put(note)));
     },
 
@@ -273,8 +283,14 @@
     /* ---- The talk's end and the presenter view ---- */
     /** The closing grid opened: with a transcript kept, a message offers Export subtitles… (in the presenting window, never the audience's). */
     talkEnded() {
-      if (sync.isAudience || !this.session || !this.session.seq) return;
-      const count = this.session.seq;
+      const session = this.session;
+      if (sync.isAudience || !session) return;
+      this.tick();
+      this.cut();
+      if (!session.seq) return;
+      const count = session.seq;
+      session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
+      if (session.ready) this.journal(session);
       this.render();
       showToast(authorUi('subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
     },

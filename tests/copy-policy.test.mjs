@@ -13,7 +13,7 @@ const { applyCopyPolicy, copyDestinations, assetRefsOf, pruneAssetsOf, keepSpeak
 
 const FIXTURE = `
 <div id="deck" data-rehearsal-audio='[{"id":"r1","asset":"audio/rehearsal.webm"}]' data-speaker-roles='{"Anna":"ROLES-private"}'
-  data-routes='[{"name":"ROUTES-private"}]' data-talk-minutes="20" data-optional-chapters="TALK-private" data-rid-next="4" data-editor-guides="GUIDES-private">
+  data-routes='[{"name":"ROUTES-private"}]' data-talk-minutes="20" data-languages='[{"code":"nl","name":"LANGS-private"}]' data-optional-chapters="TALK-private" data-rid-next="4" data-editor-guides="GUIDES-private">
   <div id="stage">
     <section class="scene" data-name="a" data-speaker="SPEAKER-private" data-cues="CUES-private" data-rid="RID-private" data-editor-note="NOTE-private" data-review-ids="REVIEWIDS-private" data-editor-home="HOME-private" data-narration="audio/narration.webm" data-narration-tts="TTS-under-recording">
       <h1 data-sample="SAMPLE-private">Title</h1>
@@ -30,7 +30,7 @@ const FIXTURE = `
   <script id="deckUiTexts">{"editor.save":"EDITORTEXT-private","cmd.x":"x","fx.set.a":"a","fx.hint.b":"b","chart.kindBar":"Bars","nav.next":"Next"}</script>
 </div>`;
 
-const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
+const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'LANGS-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
   'SAMPLE-private', 'TIP-private', 'MARK-private', 'TTS-kept', 'TTS-under-recording', 'NOTES-private', 'SPEAKER-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates'];
 const SENTINEL = { REHEARSAL: 'audio/rehearsal.webm' };   // (a sentinel that is not its own text)
 const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
@@ -39,6 +39,7 @@ const GONE = {
   REHEARSAL: [...VIEW, 'noPresenter', 'slidesOnly', 'preview', 'new'],
   'ROLES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'], 'CUES-private': [...VIEW, 'noPresenter', 'slidesOnly', 'new'],
   'ROUTES-private': ['new', 'review', 'narrated'], 'TALK-private': ['new', 'slidesOnly', 'review', 'narrated'], 'ANIMATION-private': ['new'],
+  'LANGS-private': ['new'],   // (a new deck starts in one language)
   'GUIDES-private': VIEW, 'NOTE-private': VIEW, 'REVIEWIDS-private': VIEW, 'HOME-private': VIEW, 'EDITORTEXT-private': VIEW, slideTemplates: VIEW,
   'RID-private': ['view', 'showPack', 'narrated'],   // (only a copy for review carries the ids)
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
