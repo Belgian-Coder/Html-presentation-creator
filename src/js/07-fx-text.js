@@ -1,5 +1,5 @@
 //@ Effects: kinetic, decode, split flap, word cloud, terminal (text effects).
-//@ uses: effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config)
+//@ uses: effects, isKey, seededRandom, setPlainText, clamp, isCalmMotion, CONFIG, effectSend, fxRuntimeVars, longestWordLength (from 07-effects-registry, 09-controls-input, 03-helpers, 05-sync, 01-config)
 //@ where: shared
   /* ---- fx-kinetic: the words rise one at a time out of a mask (css); Back shows the finished sentence ---- */
   /** Stops the timer that ends the rise. */
@@ -16,6 +16,7 @@
     build(el) {
       kineticStop(el);
       el._fx = { timers: [] };
+      if (el.parentElement) fxRuntimeVars(el.parentElement, { '--kin-word': longestWordLength([el]), '--kin-len': Math.max(1, el.textContent.trim().length) });   // (the CSS makes a long sentence or a long word smaller, so it stays on the slide; on the column: a <style> inside the sentence would be part of its words)
     },
     /** The slide comes on: the words rise (css); Back or less motion shows the sentence finished. */
     enter(el, scene, info) {

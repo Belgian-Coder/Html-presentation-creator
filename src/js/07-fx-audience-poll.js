@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend (from 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
+//@ uses: clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength (from 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -219,6 +219,7 @@
       percent.setAttribute('aria-hidden', 'true');
       el.appendChild(track);
       el.appendChild(percent);
+      if (el.parentElement) fxRuntimeVars(el.parentElement, { '--poll-word': longestWordLength(this.rowsOf(el).map(row => row.querySelector('.poll-label') || row)) });   // (the CSS makes every answer smaller for a long word, so it does not break)
       this.refreshRows(el);
     },
     /** Sets bar length, percent and winner of every row of the poll that is built. */

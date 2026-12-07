@@ -43,6 +43,12 @@
 @property --rk-num { syntax: '<integer>'; inherits: true; initial-value: 0; }
 .fx-ranking { counter-reset: rk-final; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .fx-ranking .rank-row { counter-increment: rk-final; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 78px; padding: 0 28px 0 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+/* more rows than the ladder is made for (6 or more): lower rows and smaller words; under a long title the rows also give up height (to 46px) so the list stays on the slide */
+.content > .fx-ranking { min-height: 0; }
+.fx-ranking .rank-row { min-height: 46px; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6), .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row { height: 60px; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6) .rank-num, .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row .rank-num { width: 42px; height: 42px; font-size: 1.5rem; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6) .rank-name, .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row .rank-name { font-size: 1.8rem; }
 /* every row is a click item (the click that puts it in place) but is always on screen */
 .fx-ranking .rank-row[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-ranking .rank-row:first-child { border-color: var(--color-accent); }

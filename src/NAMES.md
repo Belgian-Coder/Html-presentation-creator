@@ -75,10 +75,10 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-components-media.js: breakTimerParts, startBreakTimer, breakTimers, stillBreakTimer, MEDIA_PLAYED, playStepOf, updateVideos, resetVideo, mediaSync, mediaKey, backgroundVideo, DUCK_HOLD_MS, narrationMix, CAPTION_TICK_MS, +1 more
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +9 more
-- js/07-effects-registry.js: effects, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, effectTitle, effectTarget, rebuildEffects, stillEffects, effectSend, receiveEffectMessage, +8 more
+- js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, effectTitle, effectTarget, rebuildEffects, stillEffects, +10 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawCount. Effects: gauge, line-draw
-- js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
+- js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
 - js/07-fx-text.js: kineticStop, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, cloudStop, +5 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel

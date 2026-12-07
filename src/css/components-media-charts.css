@@ -39,6 +39,8 @@
 .chart figcaption { font-size: 1.5rem; color: var(--color-text-muted); }
 .chart table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
+.content > .chart { display: flex; flex-direction: column; min-height: 0; }   /* (in a slide's column: the drawing gets lower and narrower, on its left edge, when a long title leaves less room) */
+.content > .chart > .chart-drawing { flex: 0 1 auto; min-height: 0; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
 .chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; }

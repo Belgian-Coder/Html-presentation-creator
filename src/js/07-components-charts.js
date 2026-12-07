@@ -170,6 +170,7 @@
     const old = figure.querySelector('.chart-drawing');
     if (old) old.remove();
     figure.insertAdjacentHTML('beforeend', svg);
+    figure.lastElementChild.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
   }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }

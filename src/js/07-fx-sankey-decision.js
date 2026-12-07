@@ -1,5 +1,5 @@
 //@ Effects: sankey and decision tree.
-//@ uses: parseWrittenNumber, formatChartNumber, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers)
+//@ uses: parseWrittenNumber, formatChartNumber, ui, chartSvg, svgTextMeters, effects, chartScopedStyle, chartInstant, revealStepOf, chartText, chartPart, fxRuntimeVars, longestWordLength (from 05b-numbers, 07-chart-helpers, 04-texts, 07-components-charts, 07-effects-registry, 03-helpers)
 //@ where: shared
   /* ---- fx-sankey: proportional bands from sources through stages to outcomes; each click traces one source's share to the end ---- */
   /** The lines of a sankey text: [{ names: [A, B, C], value, written }] ("A > B: 40" or "A > B > C: 40"), cut at ; or a line break; bad lines are left out, and so are amounts of 0 or less unless `keepAll` (the Element tab keeps them as typed). */
@@ -243,6 +243,7 @@
       const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + (height + 6), width, height: height + 6, class: 'fx-sankey-plot' });
       svg.setAttribute('data-fx-runtime', '');
       svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
       const bandLayer = chartSvg('g', { class: 'bands' }), traceLayer = chartSvg('g', { class: 'traces' });
       // how much of every band belongs to each source: explicit paths are followed, the rest is shared in proportion (an estimate)
       const { share, estimated } = sankeyShares(sources, links, sankeyPaths(el.getAttribute('data-flows')));
@@ -368,6 +369,8 @@
     /** Makes the breadcrumb: the whole path to the end (the end state). */
     build(el) {
       el.classList.toggle('fx-dec-tight', !!el.querySelector('.fx-decision-tree > li > ul > li:nth-child(4)'));   // (four alternatives or more: tighter; no :has())
+      const words = selector => longestWordLength(el.querySelectorAll(selector));
+      fxRuntimeVars(el, { '--dec-q': words('.fx-decision-tree > li > .node'), '--dec-alt': words('.fx-decision-tree > li > ul > li > .node'), '--dec-out': words('.fx-decision-tree > li > ul > li > ul > li > .node') });   // (the CSS sizes each column's words by its longest word)
       el.querySelectorAll('.fx-decision-tree ul').forEach(list => {
         list.classList.toggle('fx-dec-picked', !!list.querySelector(':scope > li[data-chosen]'));   // (the alternatives not taken lose their outcomes while presenting)
         list.classList.add('fx-dec-open');   // (a copy that never gets a click, such as the outgoing slide of a transition preview, shows every line)

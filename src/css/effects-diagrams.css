@@ -6,16 +6,21 @@
 /* (every tile as tall as the tallest and at least 300px wide, so the sum reads as one row; balanced lines) */
 .fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; display: grid; place-items: center; min-width: 300px; max-width: 380px; padding: 34px 30px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
   border-radius: calc(20px * var(--radius-scale)); background: var(--color-surface); border: 2px solid var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
-  font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; line-height: 1.15; color: var(--color-text); }
-/* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles the columns (minmax 0) share what is left) */
-.fx-equation li:first-of-type:nth-last-of-type(n+4), .fx-equation li:first-of-type:nth-last-of-type(n+4) ~ li { min-width: 0; max-width: 250px; padding: 28px 22px; font-size: 2.2rem; }
-.fx-equation li:first-of-type:nth-last-of-type(n+5), .fx-equation li:first-of-type:nth-last-of-type(n+5) ~ li { max-width: 196px; padding: 24px 16px; font-size: 1.9rem; }
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(var(--label-size), calc(var(--eq-room, 320px) / (var(--eq-word, 6) * .62)), var(--eq-size, 2.6rem)); line-height: 1.15; color: var(--color-text); }
+/* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles (more than the layout is made for) a compact row:
+   small tiles and signs. --eq-room is a tile's inner width, --eq-word its longest word (js build): a long word makes the text smaller, so it does not break) */
+.fx-equation li:first-of-type:nth-last-of-type(n+4), .fx-equation li:first-of-type:nth-last-of-type(n+4) ~ li { min-width: 0; max-width: 250px; padding: 28px 22px; --eq-size: 2.2rem; --eq-room: 206px; }
+.fx-equation li:first-of-type:nth-last-of-type(n+5), .fx-equation li:first-of-type:nth-last-of-type(n+5) ~ li { max-width: 196px; padding: 24px 16px; --eq-size: 1.9rem; --eq-room: 164px; }
+.fx-equation li:first-of-type:nth-last-of-type(n+6), .fx-equation li:first-of-type:nth-last-of-type(n+6) ~ li { max-width: 160px; padding: 18px 8px; --eq-size: 1.6rem; --eq-room: 144px; line-height: 1.1; }
+.fx-equation .op:first-of-type:nth-last-of-type(n+5), .fx-equation .op:first-of-type:nth-last-of-type(n+5) ~ .op { width: 30px; margin-inline: -4px; font-size: 3.2rem; }
 .fx-equation li:nth-of-type(1) { grid-column: 1; }
 .fx-equation li:nth-of-type(2) { grid-column: 3; }
 .fx-equation li:nth-of-type(3) { grid-column: 5; }
 .fx-equation li:nth-of-type(4) { grid-column: 7; }
 .fx-equation li:nth-of-type(5) { grid-column: 9; }
 .fx-equation li:nth-of-type(6) { grid-column: 11; }
+.fx-equation li:nth-of-type(7) { grid-column: 13; }
+.fx-equation li:nth-of-type(8) { grid-column: 15; }
 .fx-equation li[data-reveal-step] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); opacity: 1; transform: none; }
 .fx-equation .op { grid-row: 1; align-self: center; width: 56px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 5rem; line-height: 1; color: var(--color-accent); }
 
@@ -79,7 +84,7 @@
 .fx-mind-map.fx-live.mm-instant .mm-line, .fx-mind-map.fx-live.mm-instant .mm-bubble { transition: none !important; }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
-.fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
+.fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: center; }   /* (equal columns: even spacing, parents centred; minmax(0, …): a long word never widens a column past the slide) */
 .fx-org-tree { justify-self: stretch; align-self: center; width: 100%; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); --bend: 16px; }   /* (as wide as the content: the boxes spread over the slide) */
 .fx-org-tree ul { position: relative; }
 .fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 10px 0; }
@@ -89,8 +94,18 @@
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
 .fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); font-size: 1.55rem; }
 /* five or more boxes side by side: smaller boxes, so the row stays on the slide (the first of at least five, and the ones after it) */
-.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 14px; font-size: 1.35rem; overflow-wrap: anywhere; }   /* (a long word may break here; the boxes below keep theirs whole) */
+.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 12px; font-size: var(--label-size); overflow-wrap: anywhere; }   /* (the label size: a long word fits a fifth of the slide; one longer still gets a hyphen where the browser knows the language, else breaks) */
 .fx-org-tree li:first-child:nth-last-child(n+5), .fx-org-tree li:first-child:nth-last-child(n+5) ~ li { padding-left: 6px; padding-right: 6px; }
+.fx-org-tree li:first-child:nth-last-child(n+5) li > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li li > .node { min-width: 0; padding: 10px 10px; font-size: var(--label-size); overflow-wrap: anywhere; }   /* (the boxes under such a narrow column: as compact; a long word gets a hyphen where the browser knows the language) */
+.fx-org-tree li:first-child:nth-last-child(n+5) li, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li li { padding-left: 4px; padding-right: 4px; }
+/* the boxes under such a narrow column stand in a column of their own, on one spine, so each keeps the column's width */
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul { grid-auto-flow: row; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul::before { height: calc(100% - 24px); }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li { padding-top: 12px; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li:first-child { padding-top: 28px; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li::before, .fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li::after { display: none; }
+/* seven or more side by side (more than the layout is made for): the smallest readable boxes */
+.fx-org-tree li:first-child:nth-last-child(n+7) > .node, .fx-org-tree li:first-child:nth-last-child(n+7) ~ li > .node { padding: 10px 6px; }
 .fx-org-tree .node small { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--label-size); font-weight: 500; line-height: 1.2; color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted)); }   /* (a role or name line under the box's title: quieter than the title, still readable on the box's tint) */
 /* connectors: a stem down from the parent, a bar across the children, a stem into each child */
 .fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
@@ -147,8 +162,8 @@
 .fx-cycle .cy-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; color: var(--color-accent); }
 .fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
-/* the centre text stays (two lines at most; the padding keeps the tall glyphs of a font such as Red Hat Display from being cut); the list is replaced by the drawn ring */
-.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 2.2em; padding-block: .1em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
+/* the centre text stays (sized by its longest word, --cy-word from js cycleCentreFit, so no word breaks; four lines at most; the padding keeps the tall glyphs of a font such as Red Hat Display from being cut); the list is replaced by the drawn ring */
+.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 280px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 4.5em; font-size: clamp(var(--label-size), calc(280px / (var(--cy-word, 4) * .64)), 2.6rem); padding-block: .1em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
 .fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-cycle .cy-stage { position: absolute; inset: 0; }
 .fx-cycle .cy-ring { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; box-sizing: border-box; border: 3px solid var(--color-line); border-radius: 50%; }
@@ -166,6 +181,10 @@
 .fx-cycle .cy-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 24px 10px 12px; white-space: nowrap;
   border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 24%), var(--color-background)); color: var(--color-text);
   font-size: 1.7rem; font-weight: 700; box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-cycle .cy-node span { max-width: 300px; white-space: normal; hyphens: auto; text-wrap: balance; line-height: 1.15; }   /* (a long step name wraps, a long word with a hyphen, instead of a wide box over its neighbours) */
+.fx-cycle.cy-many .cy-node { gap: 8px; padding: 6px 16px 6px 8px; font-size: 1.4rem; }   /* (six steps or more, js build: smaller boxes, so the neighbours at the bottom of the ring do not cover each other) */
+.fx-cycle.cy-many .cy-node span { max-width: 220px; }
+.fx-cycle.cy-many .cy-node b { width: 30px; height: 30px; font-size: 1.1rem; }
 .fx-cycle .cy-node b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--color-accent) var(--badge-tint, 40%), var(--color-background)); font-family: var(--font-mono); font-size: 1.3rem; font-weight: 800; }
 /* start state while presenting: steps dim, the comet hidden until the first click */
 .fx-cycle.fx-live .cy-node { transition: transform .2s var(--ease-out), border-color .3s, background-color .3s, box-shadow .3s, color .3s; }
@@ -266,6 +285,17 @@
 .fx-iceberg .fx-below li { flex: 0 1 calc(50% - 6px); text-align: center; text-wrap: balance; }
 /* seven or more below the water: smaller chips side by side, so every row stays in the picture */
 .fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
+
+/* four or more above the water (js build: fx-ice-many): two columns in the sky, left and right of the tip, smaller chips */
+.fx-iceberg.fx-ice-many .fx-above { display: block; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
+.fx-iceberg.fx-ice-many .fx-above::before { position: absolute; left: 0; top: 0; }
+.fx-iceberg.fx-ice-many .fx-above li { width: fit-content; margin-bottom: 4px; padding: 3px 12px; font-size: var(--label-size); line-height: 1.1; break-inside: avoid; }
+/* five or more below the water (fx-ice-deep): the rows reach into the open water on both sides of the berg */
+.fx-iceberg.fx-ice-deep .fx-below { left: 200px; width: 880px; }
+.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); }
+/* the water darkens with depth, so the open water beside the berg reads as the deep sea */
+.fx-iceberg .fx-camera::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 178px; height: 322px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-background) 42%, transparent)); pointer-events: none; }
+.fx-iceberg :is(.fx-above, .fx-below) { z-index: 2; }
 
 /* start state: water line low, the hidden part only a dim shape */
 .fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }

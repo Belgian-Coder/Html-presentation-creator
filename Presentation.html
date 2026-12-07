@@ -325,6 +325,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    kept for slides that mark a wide layout; a block inside may reach further, like the flow diagram) */
 .content { width: 1280px; display: grid; gap: 40px; min-width: 0; }
 .content.wide { width: 1280px; }
+.scene > .content { min-height: 0; }   /* (the column keeps the height of its row: a block that may shrink (a chart) fits the room left under a long title instead of pushing the column off the slide) */
 /* One title anchor: a content slide (its column starts with an eyebrow or a heading) is laid out from the top, so the
    eyebrow sits at 80 px and the heading at 155 px on every one of them; the rest fills the room below. Slides meant to
    stand in the middle stay centred: a title (h1), a chapter number, a quote, the break timer, the closing slide and a
@@ -628,6 +629,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart figcaption { font-size: 1.5rem; color: var(--color-text-muted); }
 .chart table { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .chart-drawing { width: 100%; height: auto; overflow: visible; }
+.content > .chart { display: flex; flex-direction: column; min-height: 0; }   /* (in a slide's column: the drawing gets lower and narrower, on its left edge, when a long title leaves less room) */
+.content > .chart > .chart-drawing { flex: 0 1 auto; min-height: 0; }
 .chart-axis { stroke: var(--color-line); stroke-width: 2; }
 .chart-grid { stroke: var(--color-line); stroke-width: 1.5; stroke-dasharray: 2 9; stroke-linecap: round; }   /* dashed marks of the value axis; their numbers stand above them at the left edge */
 .chart-tick { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; }
@@ -1372,16 +1375,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* (every tile as tall as the tallest and at least 300px wide, so the sum reads as one row; balanced lines) */
 .fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; display: grid; place-items: center; min-width: 300px; max-width: 380px; padding: 34px 30px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
   border-radius: calc(20px * var(--radius-scale)); background: var(--color-surface); border: 2px solid var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
-  font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; line-height: 1.15; color: var(--color-text); }
-/* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles the columns (minmax 0) share what is left) */
-.fx-equation li:first-of-type:nth-last-of-type(n+4), .fx-equation li:first-of-type:nth-last-of-type(n+4) ~ li { min-width: 0; max-width: 250px; padding: 28px 22px; font-size: 2.2rem; }
-.fx-equation li:first-of-type:nth-last-of-type(n+5), .fx-equation li:first-of-type:nth-last-of-type(n+5) ~ li { max-width: 196px; padding: 24px 16px; font-size: 1.9rem; }
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(var(--label-size), calc(var(--eq-room, 320px) / (var(--eq-word, 6) * .62)), var(--eq-size, 2.6rem)); line-height: 1.15; color: var(--color-text); }
+/* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles (more than the layout is made for) a compact row:
+   small tiles and signs. --eq-room is a tile's inner width, --eq-word its longest word (js build): a long word makes the text smaller, so it does not break) */
+.fx-equation li:first-of-type:nth-last-of-type(n+4), .fx-equation li:first-of-type:nth-last-of-type(n+4) ~ li { min-width: 0; max-width: 250px; padding: 28px 22px; --eq-size: 2.2rem; --eq-room: 206px; }
+.fx-equation li:first-of-type:nth-last-of-type(n+5), .fx-equation li:first-of-type:nth-last-of-type(n+5) ~ li { max-width: 196px; padding: 24px 16px; --eq-size: 1.9rem; --eq-room: 164px; }
+.fx-equation li:first-of-type:nth-last-of-type(n+6), .fx-equation li:first-of-type:nth-last-of-type(n+6) ~ li { max-width: 160px; padding: 18px 8px; --eq-size: 1.6rem; --eq-room: 144px; line-height: 1.1; }
+.fx-equation .op:first-of-type:nth-last-of-type(n+5), .fx-equation .op:first-of-type:nth-last-of-type(n+5) ~ .op { width: 30px; margin-inline: -4px; font-size: 3.2rem; }
 .fx-equation li:nth-of-type(1) { grid-column: 1; }
 .fx-equation li:nth-of-type(2) { grid-column: 3; }
 .fx-equation li:nth-of-type(3) { grid-column: 5; }
 .fx-equation li:nth-of-type(4) { grid-column: 7; }
 .fx-equation li:nth-of-type(5) { grid-column: 9; }
 .fx-equation li:nth-of-type(6) { grid-column: 11; }
+.fx-equation li:nth-of-type(7) { grid-column: 13; }
+.fx-equation li:nth-of-type(8) { grid-column: 15; }
 .fx-equation li[data-reveal-step] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); opacity: 1; transform: none; }
 .fx-equation .op { grid-row: 1; align-self: center; width: 56px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 5rem; line-height: 1; color: var(--color-accent); }
 
@@ -1445,7 +1453,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-mind-map.fx-live.mm-instant .mm-line, .fx-mind-map.fx-live.mm-instant .mm-bubble { transition: none !important; }
 
 /* ---- fx-org-tree: an org chart from nested lists; each level unfolds on a click ---- */
-.fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; }   /* (equal columns: even spacing, parents centred) */
+.fx-org-tree, .fx-org-tree ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: center; }   /* (equal columns: even spacing, parents centred; minmax(0, …): a long word never widens a column past the slide) */
 .fx-org-tree { justify-self: stretch; align-self: center; width: 100%; --line: color-mix(in srgb, var(--color-text-muted) 75%, transparent); --bend: 16px; }   /* (as wide as the content: the boxes spread over the slide) */
 .fx-org-tree ul { position: relative; }
 .fx-org-tree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 56px 10px 0; }
@@ -1455,8 +1463,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-org-tree > li > .node { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background)); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
 .fx-org-tree > li > ul > li > ul .node { border-color: var(--color-violet); background: color-mix(in srgb, var(--color-violet) 14%, var(--color-background)); font-size: 1.55rem; }
 /* five or more boxes side by side: smaller boxes, so the row stays on the slide (the first of at least five, and the ones after it) */
-.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 14px; font-size: 1.35rem; overflow-wrap: anywhere; }   /* (a long word may break here; the boxes below keep theirs whole) */
+.fx-org-tree li:first-child:nth-last-child(n+5) > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li > .node { min-width: 0; padding: 12px 12px; font-size: var(--label-size); overflow-wrap: anywhere; }   /* (the label size: a long word fits a fifth of the slide; one longer still gets a hyphen where the browser knows the language, else breaks) */
 .fx-org-tree li:first-child:nth-last-child(n+5), .fx-org-tree li:first-child:nth-last-child(n+5) ~ li { padding-left: 6px; padding-right: 6px; }
+.fx-org-tree li:first-child:nth-last-child(n+5) li > .node, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li li > .node { min-width: 0; padding: 10px 10px; font-size: var(--label-size); overflow-wrap: anywhere; }   /* (the boxes under such a narrow column: as compact; a long word gets a hyphen where the browser knows the language) */
+.fx-org-tree li:first-child:nth-last-child(n+5) li, .fx-org-tree li:first-child:nth-last-child(n+5) ~ li li { padding-left: 4px; padding-right: 4px; }
+/* the boxes under such a narrow column stand in a column of their own, on one spine, so each keeps the column's width */
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul { grid-auto-flow: row; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul::before { height: calc(100% - 24px); }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li { padding-top: 12px; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li:first-child { padding-top: 28px; }
+.fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li::before, .fx-org-tree :is(li:first-child:nth-last-child(n+5), li:first-child:nth-last-child(n+5) ~ li) > ul > li::after { display: none; }
+/* seven or more side by side (more than the layout is made for): the smallest readable boxes */
+.fx-org-tree li:first-child:nth-last-child(n+7) > .node, .fx-org-tree li:first-child:nth-last-child(n+7) ~ li > .node { padding: 10px 6px; }
 .fx-org-tree .node small { display: block; margin-top: 6px; font-family: var(--font-body); font-size: var(--label-size); font-weight: 500; line-height: 1.2; color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted)); }   /* (a role or name line under the box's title: quieter than the title, still readable on the box's tint) */
 /* connectors: a stem down from the parent, a bar across the children, a stem into each child */
 .fx-org-tree ul::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: var(--line); transform-origin: 50% 0; transition: transform .15s var(--ease-out); }
@@ -1513,8 +1531,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle .cy-center { flex-basis: 100%; margin: 0; text-align: center; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; color: var(--color-accent); }
 .fx-cycle .cy-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .fx-cycle .cy-steps li { padding: 10px 22px; border: 2px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); font-size: 1.6rem; }
-/* the centre text stays (two lines at most; the padding keeps the tall glyphs of a font such as Red Hat Display from being cut); the list is replaced by the drawn ring */
-.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 300px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 2.2em; padding-block: .1em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
+/* the centre text stays (sized by its longest word, --cy-word from js cycleCentreFit, so no word breaks; four lines at most; the padding keeps the tall glyphs of a font such as Red Hat Display from being cut); the list is replaced by the drawn ring */
+.fx-cycle.fx-drawn > .cy-center { position: absolute; left: 640px; top: 270px; width: 280px; flex-basis: auto; transform: translate(-50%, -50%); max-height: 4.5em; font-size: clamp(var(--label-size), calc(280px / (var(--cy-word, 4) * .64)), 2.6rem); padding-block: .1em; line-height: 1.1; overflow: hidden; text-wrap: balance; }
 .fx-cycle.fx-drawn > .cy-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fx-cycle .cy-stage { position: absolute; inset: 0; }
 .fx-cycle .cy-ring { position: absolute; left: 440px; top: 70px; width: 400px; height: 400px; box-sizing: border-box; border: 3px solid var(--color-line); border-radius: 50%; }
@@ -1532,6 +1550,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cycle .cy-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 24px 10px 12px; white-space: nowrap;
   border: 3px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 24%), var(--color-background)); color: var(--color-text);
   font-size: 1.7rem; font-weight: 700; box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-cycle .cy-node span { max-width: 300px; white-space: normal; hyphens: auto; text-wrap: balance; line-height: 1.15; }   /* (a long step name wraps, a long word with a hyphen, instead of a wide box over its neighbours) */
+.fx-cycle.cy-many .cy-node { gap: 8px; padding: 6px 16px 6px 8px; font-size: 1.4rem; }   /* (six steps or more, js build: smaller boxes, so the neighbours at the bottom of the ring do not cover each other) */
+.fx-cycle.cy-many .cy-node span { max-width: 220px; }
+.fx-cycle.cy-many .cy-node b { width: 30px; height: 30px; font-size: 1.1rem; }
 .fx-cycle .cy-node b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--color-accent) var(--badge-tint, 40%), var(--color-background)); font-family: var(--font-mono); font-size: 1.3rem; font-weight: 800; }
 /* start state while presenting: steps dim, the comet hidden until the first click */
 .fx-cycle.fx-live .cy-node { transition: transform .2s var(--ease-out), border-color .3s, background-color .3s, box-shadow .3s, color .3s; }
@@ -1632,6 +1654,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-iceberg .fx-below li { flex: 0 1 calc(50% - 6px); text-align: center; text-wrap: balance; }
 /* seven or more below the water: smaller chips side by side, so every row stays in the picture */
 .fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
+
+/* four or more above the water (js build: fx-ice-many): two columns in the sky, left and right of the tip, smaller chips */
+.fx-iceberg.fx-ice-many .fx-above { display: block; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
+.fx-iceberg.fx-ice-many .fx-above::before { position: absolute; left: 0; top: 0; }
+.fx-iceberg.fx-ice-many .fx-above li { width: fit-content; margin-bottom: 4px; padding: 3px 12px; font-size: var(--label-size); line-height: 1.1; break-inside: avoid; }
+/* five or more below the water (fx-ice-deep): the rows reach into the open water on both sides of the berg */
+.fx-iceberg.fx-ice-deep .fx-below { left: 200px; width: 880px; }
+.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); }
+/* the water darkens with depth, so the open water beside the berg reads as the deep sea */
+.fx-iceberg .fx-camera::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 178px; height: 322px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-background) 42%, transparent)); pointer-events: none; }
+.fx-iceberg :is(.fx-above, .fx-below) { z-index: 2; }
 
 /* start state: water line low, the hidden part only a dim shape */
 .fx-iceberg.fx-live .fx-camera { transform: translateY(240px); transition: transform 1.6s var(--ease-in-out); }
@@ -1794,20 +1827,21 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.fx-orbit { position: relative; height: 520px; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click) */
+.fx-orbit { position: relative; height: 520px; container-type: size; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click; the places below are in cqh, its height) */
+.content > .fx-orbit { flex-shrink: 1; min-height: 380px; }   /* (under a long title the rings get flatter, so the items stay on the slide) */
 
 /* the two rings */
 .fx-orbit::before, .fx-orbit::after {
   content: ""; position: absolute; left: 50%; box-sizing: border-box; translate: -50% -50%;
   border: 2px dashed color-mix(in srgb, var(--color-text) 30%, transparent); border-radius: 50%; pointer-events: none;
 }
-.fx-orbit::before { top: 240px; width: 1000px; height: 380px; }
-.fx-orbit::after { top: 240px; width: 540px; height: 216px; }
+.fx-orbit::before { top: 46.15cqh; width: 1000px; height: 73cqh; }
+.fx-orbit::after { top: 46.15cqh; width: 540px; height: 41.5cqh; }
 
 /* the central idea */
 .fx-orbit .fx-core {
-  position: absolute; left: 50%; top: 240px; translate: -50% -50%; z-index: 2; white-space: nowrap;
-  padding: 16px 38px; font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1;
+  position: absolute; left: 50%; top: 46.15cqh; translate: -50% -50%; z-index: 2; box-sizing: border-box; max-width: 360px; text-align: center; text-wrap: balance;
+  padding: 16px 38px; font-family: var(--font-display); font-size: clamp(var(--label-size), calc(284px / (var(--orbit-core-word, 6) * .64)), 2.1rem); font-weight: 800; line-height: 1.1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 22%), var(--color-surface));
   border: 2px solid var(--color-accent); border-radius: 999px;
   box-shadow: 0 0 40px color-mix(in srgb, var(--color-accent) 35%, transparent);
@@ -1815,23 +1849,29 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* the items: their place is worked out from an angle with sin() and cos() */
 .fx-orbit .fx-items { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; --n: 6; }
-.fx-orbit .fx-items:has(> li:nth-child(5):last-child) { --n: 5; }
-.fx-orbit .fx-items:has(> li:nth-child(4):last-child) { --n: 4; }
+/* (how many items share the ring: counted by the items themselves, no :has(); seven and eight are more than the layout is made for: tighter boxes) */
+.fx-orbit .fx-items > li:first-child:nth-last-child(4), .fx-orbit .fx-items > li:first-child:nth-last-child(4) ~ li { --n: 4; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(5), .fx-orbit .fx-items > li:first-child:nth-last-child(5) ~ li { --n: 5; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(7), .fx-orbit .fx-items > li:first-child:nth-last-child(7) ~ li { --n: 7; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(8), .fx-orbit .fx-items > li:first-child:nth-last-child(8) ~ li { --n: 8; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(n+7), .fx-orbit .fx-items > li:first-child:nth-last-child(n+7) ~ li { padding: 8px 14px; }
 .fx-orbit .fx-items > li {
-  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
-  position: absolute; left: 50%; top: 240px; z-index: 1; max-width: 240px; padding: 12px 24px; text-align: center;
+  --k: 0; --rx: 500px; --ry: 36.5cqh; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
+  position: absolute; left: 50%; top: 46.15cqh; z-index: 1; max-width: clamp(260px, calc(var(--orbit-word, 6) * 12.5px + 44px), 380px); padding: 12px 22px; text-align: center; text-wrap: balance;
   translate: calc(-50% + cos(var(--fx-orbit-a)) * var(--rx)) calc(-50% + sin(var(--fx-orbit-a)) * var(--ry));
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: calc(14px * var(--radius-scale));
 }
-.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; --fx-orbit-dir: -1; }   /* (the inner ring turns the other way) */
+.fx-orbit .fx-items > li:nth-child(even) { --rx: 290px; --ry: 20.8cqh; --fx-orbit-dir: -1; max-width: min(300px, clamp(260px, calc(var(--orbit-word, 6) * 12.5px + 44px), 380px)); }   /* (the inner ring turns the other way) */
 .fx-orbit .fx-items > li:nth-child(1) { --k: 0; }
 .fx-orbit .fx-items > li:nth-child(2) { --k: 1; }
 .fx-orbit .fx-items > li:nth-child(3) { --k: 2; }
 .fx-orbit .fx-items > li:nth-child(4) { --k: 3; }
 .fx-orbit .fx-items > li:nth-child(5) { --k: 4; }
 .fx-orbit .fx-items > li:nth-child(6) { --k: 5; }
-.fx-orbit .fx-items b { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+.fx-orbit .fx-items > li:nth-child(7) { --k: 6; }
+.fx-orbit .fx-items > li:nth-child(8) { --k: 7; }
+.fx-orbit .fx-items b { display: block; font-size: clamp(var(--label-size), calc(336px / (var(--orbit-word, 6) * .6)), 1.8rem); font-weight: 700; line-height: 1.2; }
 .fx-orbit .fx-items span { display: block; margin-top: 4px; font-size: 1.4rem; line-height: 1.3; color: var(--color-text-muted); }
 
 /* playing: one turn that slows to a stop in the items' own places (the description is then shown in the caption below) */
@@ -1912,7 +1952,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 }
 .fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */
 /* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
-.fx-kinetic { margin: 0; font-family: var(--font-display); font-size: calc(11rem * var(--title-scale, 1)); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
+/* (its size: 11rem, smaller for a long word (--kin-word: it fits the column) or a long sentence (--kin-len: about four lines fit under a title); both from js build) */
+.fx-kinetic { margin: 0; font-family: var(--font-display); font-size: max(var(--label-size), min(calc(11rem * var(--title-scale, 1)), calc(1280px / (var(--kin-word, 4) * .62)), calc(sqrt(680000 / var(--kin-len, 20)) * 1px))); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
 .fx-kinetic .key { color: var(--color-accent); margin-left: .1em; text-shadow: 0 0 .3em color-mix(in srgb, var(--color-accent) 55%, transparent); }
 /* the rise plays only while the effect runs (fx-live), and not when the slide is shown finished (is-end): a word moves up by its own height while
@@ -2252,6 +2293,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @property --rk-num { syntax: '<integer>'; inherits: true; initial-value: 0; }
 .fx-ranking { counter-reset: rk-final; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .fx-ranking .rank-row { counter-increment: rk-final; display: flex; align-items: center; gap: 24px; box-sizing: border-box; height: 78px; padding: 0 28px 0 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+/* more rows than the ladder is made for (6 or more): lower rows and smaller words; under a long title the rows also give up height (to 46px) so the list stays on the slide */
+.content > .fx-ranking { min-height: 0; }
+.fx-ranking .rank-row { min-height: 46px; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6), .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row { height: 60px; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6) .rank-num, .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row .rank-num { width: 42px; height: 42px; font-size: 1.5rem; }
+.fx-ranking .rank-row:first-child:nth-last-child(n+6) .rank-name, .fx-ranking .rank-row:first-child:nth-last-child(n+6) ~ .rank-row .rank-name { font-size: 1.8rem; }
 /* every row is a click item (the click that puts it in place) but is always on screen */
 .fx-ranking .rank-row[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
 .fx-ranking .rank-row:first-child { border-color: var(--color-accent); }
@@ -2613,7 +2660,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll-list { position: relative; display: grid; gap: 26px; width: 100%; }
 .fx-poll-list .poll-go { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .fx-poll { display: grid; grid-template-columns: 280px 1fr 130px 90px; align-items: center; column-gap: 28px; min-height: 84px; }
-.fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: 2.2rem; font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
+.fx-poll .poll-label { grid-column: 1; grid-row: 1; font-size: clamp(var(--label-size), calc(280px / (var(--poll-word, 6) * .56)), 2.2rem); font-weight: 700; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
+/* more answers than the layout is made for (6 or more; the poll-go after them is a span): lower rows, so the list still fits under a two-line title */
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6), .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll { min-height: 54px; margin-block: -7px; }
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-track, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-track { height: 40px; }
+.fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-percent, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-percent { font-size: 2.2rem; }
 .fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 2.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (big enough to read in a window for screen sharing) */
 .fx-poll .poll-track { grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
 .fx-poll .poll-fill { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--w, 0)); background: color-mix(in srgb, var(--color-text-muted) 42%, var(--color-surface)); }   /* (the other answers neutral: only the winner in the accent) */
@@ -3072,9 +3123,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
 .fx-sankey { position: relative; width: 1280px; }
-.fx-sankey .fx-sankey-heads { display: flex; justify-content: space-between; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads > span { overflow-wrap: anywhere; }   /* (a grid, not a flex row: a short head keeps its word whole, only a head too long for the room wraps, instead of running into the next) */
 .fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-sankey svg { display: block; width: 1280px; overflow: visible; }
+.content > .fx-sankey { display: flex; flex-direction: column; min-height: 0; }   /* (in a slide's column: under a long title the drawing gets smaller, on its left edge, instead of running off the slide) */
+.content > .fx-sankey > svg { width: 100%; height: auto; flex: 0 1 auto; min-height: 0; }
 .fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
 .fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
 .fx-sankey .band { fill: color-mix(in srgb, var(--c) 42%, var(--color-background)); opacity: .85; transition: fill .5s var(--ease-out), opacity .5s var(--ease-out); }   /* (each band in its own colour, mixed with the page, not seen through: crossings stay clean instead of muddy) */
@@ -3114,11 +3168,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-decision-tree ul > li:last-child::after { bottom: 50%; }
 .fx-decision-tree ul > li:only-child::after { display: none; }
 .fx-decision-tree .node { position: relative; box-sizing: border-box; padding: 18px 26px; border-radius: calc(16px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface);
-  font-size: 2rem; font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
+  --dec-size: 2rem; font-size: clamp(var(--label-size), calc(var(--dec-room, 268px) / (var(--dec-w, 6) * .58)), var(--dec-size)); font-weight: 600; line-height: 1.25; text-wrap: balance; transition: opacity .4s var(--ease-out), border-color .4s var(--ease-out), background-color .4s var(--ease-out); }
 /* the three columns fill the content width (360 + 64 + 320 + 64 + 472 = 1280): question, alternatives, and the outcome as the takeaway panel */
-.fx-decision-tree > li > .node { width: 360px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; }
-.fx-decision-tree > li > ul > li > .node { width: 320px; }
-.fx-decision-tree > li > ul > li > ul > li > .node { width: 472px; padding: 24px 30px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
+.fx-decision-tree > li > .node { width: 360px; border-color: var(--color-accent); font-family: var(--font-display); font-weight: 800; --dec-size: 2.3rem; --dec-room: 308px; --dec-w: calc(var(--dec-q, 6) * 1.1); }
+/* (each column's words are sized by its longest word, --dec-q, --dec-alt, --dec-out from js build, inside the box's inner width --dec-room: a long word gets smaller instead of breaking) */
+.fx-decision-tree > li > ul > li > .node { width: 320px; --dec-w: var(--dec-alt, 6); }
+.fx-decision-tree > li > ul > li > ul > li > .node { width: 472px; --dec-room: 412px; --dec-w: var(--dec-out, 6); padding: 24px 30px; font-weight: 500; color: var(--color-text-muted); border-left: 6px solid var(--color-teal); }
 .fx-decision-tree > li > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-decision-tree .node[data-goto] { cursor: pointer; }
 /* the chosen branch: lit, and its lines too; while presenting the others step back (a still copy and the editor show every branch in full) */
@@ -3136,9 +3191,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* (four or more: .fx-dec-tight on the effect, set by its script; the alternatives themselves by :first-child:nth-last-child(n+4), the first of at least four, and the ones after it) */
 .fx-decision.fx-dec-tight .fx-decision-path { margin-bottom: 20px; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li { padding: 6px 0; }
-.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; font-size: 1.55rem; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+4) ~ li .node:not(.q) { padding: 12px 22px; --dec-size: 1.55rem; }
 .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li { padding: 4px 0; }
-.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; font-size: 1.35rem; line-height: 1.2; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+5) ~ li .node:not(.q) { padding: 9px 18px; --dec-size: 1.35rem; line-height: 1.2; }
+/* six or more (more than the layout is made for): the least room around each, so seven still stand under a two-line title */
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) ~ li { padding: 2px 0; }
+.fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) .node:not(.q), .fx-decision-tree > li > ul > li:first-child:nth-last-child(n+6) ~ li .node:not(.q) { padding: 6px 16px; --dec-size: var(--label-size); line-height: 1.15; }
 .fx-decision.fx-live ul:not(.fx-dec-open)::before { opacity: 0; }   /* (.fx-dec-open: one of its alternatives has come; the script keeps it) */
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step] { transform: translateX(-24px); transition: opacity .4s var(--ease-out), transform .6s var(--ease-out); }
 .scene .fx-decision.fx-live .fx-decision-tree li[data-reveal-step].is-revealed { transform: none; }
@@ -22957,6 +23015,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const old = figure.querySelector('.chart-drawing');
     if (old) old.remove();
     figure.insertAdjacentHTML('beforeend', svg);
+    figure.lastElementChild.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
   }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
   function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
@@ -25339,6 +25398,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      script never changes or removes the texts the author wrote (the editor and the Texts drawer still find them). */
   const effects = [];
 
+  /** Sets CSS custom properties (a fit size, a shift) on an effect element through a run-time <style> inside it, never saved: the authored element keeps its own style attribute. */
+  function fxRuntimeVars(el, vars) {
+    const kept = el._fxVars = Object.assign(el._fxVars || {}, vars);
+    let style = el.querySelector(':scope > style[data-fx-vars]');
+    if (!style) {
+      style = document.createElement('style');
+      style.setAttribute('data-fx-runtime', '');
+      style.setAttribute('data-fx-vars', '');
+      el.appendChild(style);
+    }
+    style.textContent = '@scope { :scope { ' + Object.entries(kept).map(([name, value]) => name + ': ' + value + ';').join(' ') + ' } }';
+  }
+  /** The length in letters of the longest word in these elements' texts (at least 1): CSS sizes text by it so a long word fits instead of breaking. */
+  function longestWordLength(elements) {
+    return Math.max(1, ...Array.from(elements, element => Math.max(0, ...element.textContent.trim().split(/\s+/).map(word => word.length))));
+  }
   /** Every [effect, element] pair inside `container`. */
   function effectsIn(container) {
     const found = [];
@@ -26807,6 +26882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One sign between each two tiles: + between the parts, = before the last tile. */
     build(el) {
       const tiles = el.querySelectorAll(':scope > li').length;
+      fxRuntimeVars(el, { '--eq-word': longestWordLength(el.querySelectorAll(':scope > li')) });   // (the CSS makes the tiles' text smaller for a long word)
       for (let index = 1; index < tiles; index++) {
         const sign = document.createElement('span');
         const isEquals = index === tiles - 1;
@@ -26829,13 +26905,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tiles.length < 2) return;
       const lastPart = tiles[tiles.length - 2], result = tiles[tiles.length - 1];
       const tail = (result.offsetLeft + result.offsetWidth) - (lastPart.offsetLeft + lastPart.offsetWidth);
-      let style = el.querySelector(':scope > style[data-fx-runtime]');
-      if (!style) {
-        style = document.createElement('style');
-        style.setAttribute('data-fx-runtime', '');
-        el.appendChild(style);
-      }
-      style.textContent = '@scope { :scope { --fx-eq-off: ' + Math.round(tail / 2) + 'px; } }';
+      fxRuntimeVars(el, { '--fx-eq-off': Math.round(tail / 2) + 'px' });
     },
     /** Click 1: tiles slide together and the + signs pop. Click 2: the = and the result land. */
     step(el, step, scene, info) {
@@ -26930,6 +27000,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- fx-cycle: steps on a ring; a comet travels round, one step per click, then keeps circling slowly ---- */
   const COMET_STEP_MS = 900;   // the comet's flight to the next step
   const COMET_LOOP_MS = 9000;   // one slow round of the comet after the last step
+  /** Gives a cycle the length of its centre text's longest word (or a third of the text, if more) as --cy-word: the CSS sizes the text so no word breaks. */
+  function cycleCentreFit(el) {
+    const centre = el.querySelector('.cy-center');
+    if (centre) fxRuntimeVars(el, { '--cy-word': Math.max(longestWordLength([centre]), Math.ceil(centre.textContent.trim().length / 3)) });
+  }
   effects.push({
     name: 'cycle',
     selector: '.fx-cycle',
@@ -26967,6 +27042,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       el.appendChild(stage);
       el.classList.add('fx-drawn');   // (the CSS hides the plain texts only while the drawing is there; a class, not :has())
+      cycleCentreFit(el);
+      el.classList.toggle('cy-many', items.length > 5);
       el._fx = { timers: [], anim: null, angle: 0, count: items.length };
     },
     /** Makes sure the state object exists. */
@@ -27056,6 +27133,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'iceberg',
     selector: '.fx-iceberg',
+    /** Marks an iceberg with four or more items above the water (fx-ice-many: they stand in the sky on both sides of the tip) or below it (fx-ice-deep: wider rows). */
+    build(element) {
+      element.classList.toggle('fx-ice-many', element.querySelectorAll('.fx-above > li').length > 3);
+      element.classList.toggle('fx-ice-deep', element.querySelectorAll('.fx-below > li').length > 4);
+    },
     /** Shows the start (step 0) or the dive (step 1 and more); `instant` skips the glide. */
     show(element, step, instant) {
       if (instant) element.classList.add('fx-instant');
@@ -27165,8 +27247,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function orbitTurnTo(element, items, chosen) {
     let turn = 0;
     if (chosen) {
-      const index = items.indexOf(chosen), slots = [4, 5].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
-      const wanted = -(index < 6 ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
+      const index = items.indexOf(chosen), slots = [4, 5, 7, 8].includes(items.length) ? items.length : 6;   // (the places of css --n and --k)
+      const wanted = -(index < slots ? index : 0) * 360 / slots * (index % 2 ? -1 : 1), now = element._orbitTurn || 0;
       turn = now + ((((wanted - now) % 360) + 540) % 360 - 180);
     }
     element._orbitTurn = turn;
@@ -27181,6 +27263,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Adds one click marker per item and the caption that shows the chosen item's description. */
     build(element) {
       const count = element.querySelectorAll('.fx-items > li').length;
+      fxRuntimeVars(element, { '--orbit-word': longestWordLength(element.querySelectorAll('.fx-items > li > b')), '--orbit-core-word': longestWordLength(element.querySelectorAll('.fx-core')) });   // (the CSS makes the names smaller for a long word, so none breaks)
       for (let number = 1; number <= count; number++) {
         const marker = document.createElement('i');
         marker.className = 'fx-step';
@@ -27297,6 +27380,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       kineticStop(el);
       el._fx = { timers: [] };
+      if (el.parentElement) fxRuntimeVars(el.parentElement, { '--kin-word': longestWordLength([el]), '--kin-len': Math.max(1, el.textContent.trim().length) });   // (the CSS makes a long sentence or a long word smaller, so it stays on the slide; on the column: a <style> inside the sentence would be part of its words)
     },
     /** The slide comes on: the words rise (css); Back or less motion shows the sentence finished. */
     enter(el, scene, info) {
@@ -28798,6 +28882,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       percent.setAttribute('aria-hidden', 'true');
       el.appendChild(track);
       el.appendChild(percent);
+      if (el.parentElement) fxRuntimeVars(el.parentElement, { '--poll-word': longestWordLength(this.rowsOf(el).map(row => row.querySelector('.poll-label') || row)) });   // (the CSS makes every answer smaller for a long word, so it does not break)
       this.refreshRows(el);
     },
     /** Sets bar length, percent and winner of every row of the poll that is built. */
@@ -30111,6 +30196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const svg = chartSvg('svg', { viewBox: '0 0 ' + width + ' ' + (height + 6), width, height: height + 6, class: 'fx-sankey-plot' });
       svg.setAttribute('data-fx-runtime', '');
       svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
       const bandLayer = chartSvg('g', { class: 'bands' }), traceLayer = chartSvg('g', { class: 'traces' });
       // how much of every band belongs to each source: explicit paths are followed, the rest is shared in proportion (an estimate)
       const { share, estimated } = sankeyShares(sources, links, sankeyPaths(el.getAttribute('data-flows')));
@@ -30236,6 +30322,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Makes the breadcrumb: the whole path to the end (the end state). */
     build(el) {
       el.classList.toggle('fx-dec-tight', !!el.querySelector('.fx-decision-tree > li > ul > li:nth-child(4)'));   // (four alternatives or more: tighter; no :has())
+      const words = selector => longestWordLength(el.querySelectorAll(selector));
+      fxRuntimeVars(el, { '--dec-q': words('.fx-decision-tree > li > .node'), '--dec-alt': words('.fx-decision-tree > li > ul > li > .node'), '--dec-out': words('.fx-decision-tree > li > ul > li > ul > li > .node') });   // (the CSS sizes each column's words by its longest word)
       el.querySelectorAll('.fx-decision-tree ul').forEach(list => {
         list.classList.toggle('fx-dec-picked', !!list.querySelector(':scope > li[data-chosen]'));   // (the alternatives not taken lose their outcomes while presenting)
         list.classList.add('fx-dec-open');   // (a copy that never gets a click, such as the outgoing slide of a transition preview, shows every line)

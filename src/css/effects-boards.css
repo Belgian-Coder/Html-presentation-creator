@@ -131,20 +131,21 @@
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.fx-orbit { position: relative; height: 520px; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click) */
+.fx-orbit { position: relative; height: 520px; container-type: size; transition: --fx-orbit-turn 1.2s var(--ease-in-out); }   /* (--fx-orbit-turn: set by the script per click; the places below are in cqh, its height) */
+.content > .fx-orbit { flex-shrink: 1; min-height: 380px; }   /* (under a long title the rings get flatter, so the items stay on the slide) */
 
 /* the two rings */
 .fx-orbit::before, .fx-orbit::after {
   content: ""; position: absolute; left: 50%; box-sizing: border-box; translate: -50% -50%;
   border: 2px dashed color-mix(in srgb, var(--color-text) 30%, transparent); border-radius: 50%; pointer-events: none;
 }
-.fx-orbit::before { top: 240px; width: 1000px; height: 380px; }
-.fx-orbit::after { top: 240px; width: 540px; height: 216px; }
+.fx-orbit::before { top: 46.15cqh; width: 1000px; height: 73cqh; }
+.fx-orbit::after { top: 46.15cqh; width: 540px; height: 41.5cqh; }
 
 /* the central idea */
 .fx-orbit .fx-core {
-  position: absolute; left: 50%; top: 240px; translate: -50% -50%; z-index: 2; white-space: nowrap;
-  padding: 16px 38px; font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1;
+  position: absolute; left: 50%; top: 46.15cqh; translate: -50% -50%; z-index: 2; box-sizing: border-box; max-width: 360px; text-align: center; text-wrap: balance;
+  padding: 16px 38px; font-family: var(--font-display); font-size: clamp(var(--label-size), calc(284px / (var(--orbit-core-word, 6) * .64)), 2.1rem); font-weight: 800; line-height: 1.1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-accent) var(--node-tint, 22%), var(--color-surface));
   border: 2px solid var(--color-accent); border-radius: 999px;
   box-shadow: 0 0 40px color-mix(in srgb, var(--color-accent) 35%, transparent);
@@ -152,23 +153,29 @@
 
 /* the items: their place is worked out from an angle with sin() and cos() */
 .fx-orbit .fx-items { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; --n: 6; }
-.fx-orbit .fx-items:has(> li:nth-child(5):last-child) { --n: 5; }
-.fx-orbit .fx-items:has(> li:nth-child(4):last-child) { --n: 4; }
+/* (how many items share the ring: counted by the items themselves, no :has(); seven and eight are more than the layout is made for: tighter boxes) */
+.fx-orbit .fx-items > li:first-child:nth-last-child(4), .fx-orbit .fx-items > li:first-child:nth-last-child(4) ~ li { --n: 4; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(5), .fx-orbit .fx-items > li:first-child:nth-last-child(5) ~ li { --n: 5; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(7), .fx-orbit .fx-items > li:first-child:nth-last-child(7) ~ li { --n: 7; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(8), .fx-orbit .fx-items > li:first-child:nth-last-child(8) ~ li { --n: 8; }
+.fx-orbit .fx-items > li:first-child:nth-last-child(n+7), .fx-orbit .fx-items > li:first-child:nth-last-child(n+7) ~ li { padding: 8px 14px; }
 .fx-orbit .fx-items > li {
-  --k: 0; --rx: 500px; --ry: 190px; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
-  position: absolute; left: 50%; top: 240px; z-index: 1; max-width: 240px; padding: 12px 24px; text-align: center;
+  --k: 0; --rx: 500px; --ry: 36.5cqh; --fx-orbit-a0: calc(var(--k) * 360deg / var(--n)); --fx-orbit-a: calc(var(--fx-orbit-a0) + var(--fx-orbit-spin) + var(--fx-orbit-turn) * var(--fx-orbit-dir, 1));
+  position: absolute; left: 50%; top: 46.15cqh; z-index: 1; max-width: clamp(260px, calc(var(--orbit-word, 6) * 12.5px + 44px), 380px); padding: 12px 22px; text-align: center; text-wrap: balance;
   translate: calc(-50% + cos(var(--fx-orbit-a)) * var(--rx)) calc(-50% + sin(var(--fx-orbit-a)) * var(--ry));
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: calc(14px * var(--radius-scale));
 }
-.fx-orbit .fx-items > li:nth-child(even) { --rx: 270px; --ry: 108px; --fx-orbit-dir: -1; }   /* (the inner ring turns the other way) */
+.fx-orbit .fx-items > li:nth-child(even) { --rx: 290px; --ry: 20.8cqh; --fx-orbit-dir: -1; max-width: min(300px, clamp(260px, calc(var(--orbit-word, 6) * 12.5px + 44px), 380px)); }   /* (the inner ring turns the other way) */
 .fx-orbit .fx-items > li:nth-child(1) { --k: 0; }
 .fx-orbit .fx-items > li:nth-child(2) { --k: 1; }
 .fx-orbit .fx-items > li:nth-child(3) { --k: 2; }
 .fx-orbit .fx-items > li:nth-child(4) { --k: 3; }
 .fx-orbit .fx-items > li:nth-child(5) { --k: 4; }
 .fx-orbit .fx-items > li:nth-child(6) { --k: 5; }
-.fx-orbit .fx-items b { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+.fx-orbit .fx-items > li:nth-child(7) { --k: 6; }
+.fx-orbit .fx-items > li:nth-child(8) { --k: 7; }
+.fx-orbit .fx-items b { display: block; font-size: clamp(var(--label-size), calc(336px / (var(--orbit-word, 6) * .6)), 1.8rem); font-weight: 700; line-height: 1.2; }
 .fx-orbit .fx-items span { display: block; margin-top: 4px; font-size: 1.4rem; line-height: 1.3; color: var(--color-text-muted); }
 
 /* playing: one turn that slows to a stop in the items' own places (the description is then shown in the caption below) */
