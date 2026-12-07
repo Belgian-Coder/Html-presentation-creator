@@ -24,14 +24,14 @@
 
   /** Whether the browser database stopped answering (the time it was given up on, or 0): the editor then opens without drafts and says so. */
   const editorStorage = { stalledAt: 0 };
-  /** A small key-value store in the browser database, per deck: the draft and the file to save into. */
-  function editorStore(storeName) {
+  /** A small key-value store in the browser database, per deck (`owner`: another deck id than this page's): the draft and the file to save into. */
+  function editorStore(storeName, owner) {
     // only OPENING the database is given up on after a few seconds (the answer is "nothing", and for half a minute the next calls give up
     // at once); a big write that is still running is waited for
     const open = () => {
       let timer;
       const giveUp = new Promise(resolve => { timer = setTimeout(() => resolve(null), CONFIG.editor.storageWaitMs); });
-      return Promise.race([openIdb('deck-editor', 1, { drafts: undefined, files: undefined }), giveUp]).finally(() => clearTimeout(timer));
+      return Promise.race([openIdb('deck-editor', 1, { drafts: undefined, files: undefined }, owner), giveUp]).finally(() => clearTimeout(timer));
     };
     const run = async (mode, action) => {
       if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;

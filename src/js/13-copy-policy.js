@@ -70,7 +70,7 @@
     ['view', 'attr', 'data-editor-note data-editor-note-done data-review-ids data-editor-home data-editor-guides'],   // (notes and comments for the editor)
     ['share', 'attr', 'data-rid data-rid-next'],   // (the ids that tie a review comment to its element: only a copy for review carries them)
     ['view new', 'attr', 'data-from-table data-from-column data-from-row data-block'],   // (the marks that link a slide to a data table or a block)
-    ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print)
+    ['view preview', 'remove', '.speaker-notes [data-sample]'],   // (a starter's example tip, never edited: not the speaker's words, so not in a copy without the editor, nor in Play from here or a print; the exports drop it with notesWithoutSamples)
     ['view slidesOnly preview', 'attr', 'data-sample data-samples'],   // (example-text marks only matter to the editor)
     ['slidesOnly', 'attr', 'data-note-step data-speaker'],   // (who presents which chapter is for the presenters, not for a copy without notes)
     ['narrated', 'attr', 'data-narration-tts', '[data-narration]'],   // (spoken words made from the notes, on a slide whose recording is what plays)
@@ -82,6 +82,14 @@
     ['noInk', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
   ];
+
+  /** A copy of a slide's notes (`aside`) without the starter's example tips (data-sample, as COPY_POLICY drops them from copies), for an export; null when there are no notes. */
+  function notesWithoutSamples(aside) {
+    if (!aside) return null;
+    const own = aside.cloneNode(true);
+    own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
+    return own;
+  }
 
   /** The fonts block of a copy to share (no editor) with only the fonts it uses: the theme's (as shown now) and any
       font named in its slides or text styles. The full file keeps them all, so opening it brings every font back. */
@@ -121,10 +129,11 @@
     });
   }
 
-  /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart. */
-  function giveNewDeckId(copy) {
-    const baseId = DECK_ID.replace(/-copy-[a-z0-9]+$/, '');
-    copy.getElementById('deck').setAttribute('data-deck-id', baseId + '-copy-' + Date.now().toString(36));
+  /** Gives the copy its own deck id (the original id plus "-copy-" and a time stamp), so its settings stay apart; `fresh` (a new
+      presentation, Start fresh): an id of its own ("deck-" and a time stamp), nothing of the old deck's name. */
+  function giveNewDeckId(copy, fresh) {
+    const stamp = Date.now().toString(36);
+    copy.getElementById('deck').setAttribute('data-deck-id', fresh ? 'deck-' + stamp + Math.random().toString(36).slice(2, 6) : DECK_ID.replace(/-copy-[a-z0-9]+$/, '') + '-copy-' + stamp);
   }
 
   /** Writes the speaker of each slide of a narrowed copy (`kept`, in the copy's order) where the name first speaks there, so a version

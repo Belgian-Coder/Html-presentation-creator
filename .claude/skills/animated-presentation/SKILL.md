@@ -100,7 +100,7 @@ rewrites the themes and interface-texts blocks, renumbers banners, drops unused 
 | Time, transition, skip | `set-slide F S data-estimate=45 data-transition=fade data-transition-speed=slow data-skip` (seconds; `info F` shows the total). `data-backup` makes an extra slide after the talk. `data-speaker=Anna` on a chapter's first slide gives the chapter to a speaker (a chapter without one stays with the one before). Undo with `--remove`. |
 | Picture | `add-asset F img/team.jpg C:\path\team.jpg`, then `<div class="image-frame"><img data-asset="img/team.jpg" alt="..."></div>` |
 | Footer, numbers, progress | `set-deck F data-footer=both "data-footer-text=Q1 2026" data-progress-line=bottom` |
-| Copy without editor or presenter view | Open the file in the editor, then File › Save a copy › Save a copy to share… / Save a copy without the presenter view… / Save a copy with the slides only… (or File › Share and export…). By hand: delete the marked blocks (`file-format.md` section 9). |
+| Copy without editor or presenter view | Open the file in the editor, then File › Save a copy › Save a view-only copy with notes… / Save a copy without the presenter view… / Save a copy with the slides only… (or File › Share and export…). By hand: delete the marked blocks (`file-format.md` section 9). |
 
 ## Translating
 

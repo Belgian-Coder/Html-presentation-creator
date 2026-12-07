@@ -235,7 +235,7 @@ Marks: editor parts (CSS, JS, templates) sit between `/* EDITOR-ONLY-START ...` 
 never write `KIND-ONLY-END */` inside marked content. Code outside the marks must not use code inside them (it checks
 `hasEditor()` or `hasPresenterView()` first).
 
-Easiest: in the editor, *File › Save a copy › Save a copy to share…* / *Save a copy without the presenter view…* / *Save a copy
+Easiest: in the editor, *File › Save a copy › Save a view-only copy with notes…* / *Save a copy without the presenter view…* / *Save a copy
 with the slides only…* (or *File › Share and export…*). Each gives a new `data-deck-id`.
 By hand: delete every marked block of that kind and add `data-no-editor` or `data-no-presenter` on `#deck`. Without the
 editor also drop the `editor.*` and `cmd.*` interface texts and the `data-editor-note`, `data-editor-home`,

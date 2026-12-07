@@ -335,7 +335,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window…*, or `?view=operator`. A dark window that follows you.
 - **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer.
 - **History.** It lists what comes next and a **History** with the time of every stand by, go and answer. **Copy the log** gives the show report.
-- **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's audience file leave them out. The cue sheet lists them.
+- **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's talk file leave them out. The cue sheet lists them.
 
 ![The operator window](operator-window.png)
 
@@ -389,7 +389,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Theme.** The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme.
 - **Language of the slides.** The chips (NL, FR, EN; a Dutch or French file picks its own language first, else your browser's) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
 - **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. Left as it is, the talk's length follows the plan: delete a slide and *Settings › Time* shows the shorter total. A break or exercise keeps its timer.
-- **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step); the Undo in its message takes back only that step and leaves with your next change. **Blank** asks no talk length: it is one blank slide. From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
+- **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step) and gives the file a new deck id, so this browser's settings of the old talk do not carry over; the Undo in its message takes back only that step and leaves with your next change. **Blank** asks no talk length: it is one blank slide. From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
 - **Speaker tips** are example texts. *Check my slides* offers to remove them. Narration made from the notes and the transcript leave them out.
 
 ![File › New presentation](editor-new-presentation.png)
@@ -757,7 +757,7 @@ Tips for single layouts:
 ## 11. Timing, talk versions and rehearsals
 
 **Planned time.** Every slide has a planned time. Set it in the Slide tab (*Planned time*) or in *Settings › Time per slide* (type `1:30` or `90`). The presenter view uses the plan for the countdown and pace line.
-- **Talk length** at the top sets the length of the whole talk. The total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over").
+- **Talk length** at the top sets the length of the whole talk. The total says how far over or under the plan is ("Total 23:55 of 20:00 · 3:55 over"). When the plan is 30 seconds or more off, **Spread over N min** scales the planned times to the talk length (timers of breaks keep theirs); the presenter view then paces you against it.
 - **Reset times** undoes your time changes.
 - **Timers.** A slide with a break or an exercise countdown plans at least its timer's minutes, so new minutes change the plan at once.
 - **In the file.** With the editor open, these times and the talk length go into the file (Save writes them, Ctrl+Z takes them back).
@@ -848,12 +848,12 @@ Tips for single layouts:
 **Add a language.** The language switcher in the top bar (next to Find) shows the slides in another language. Choose **Add a language…**, then type over the greyed texts on the canvas. A greyed text shows the original until translated. *Slide › Languages › Add a language of the slides…* does the same.
 - **Switch.** *View › More views › Show the next language of the slides* cycles through them.
 - **Safe.** Typing in another language never changes the original. Translations are saved in the same file on the text they belong to, so duplicating, moving or editing a slide keeps them.
-- **Names.** You may type the language's name in English, in the language of the slides or of your browser (*Frans*, *Néerlandais*).
+- **Pick it by name.** The window lists the languages by name (*Nederlands (nl)*). **Other (type its code)…** takes any other code, or a name in English, in the language of the slides or of your browser (*Frans*, *Néerlandais*).
 - **Spelling and money.** The canvas spells and hyphenates in each language. Money in charts is written its way (*€12,480.50*, *€ 12.480,50*, *12 480,50 €*).
 
 **Language of the slides.** The language switcher's **Language of the slides…** sets the language the slides are written in: Nederlands, Français, English, or another code or name. It decides how numbers are written and where long words break (one undo step). A language that is already a translation is refused: remove it under *Translations…* first.
 
-**Translations window.** *Slide › Languages › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions.
+**Translations window.** *Slide › Languages › Translations…* is a table of every text, original beside translation, with a progress bar per language. It also takes speaker notes, slide titles and picture descriptions. The same words used more than once (the presentation title, a slide title and its heading) show once, marked *3×*: their translation goes to all of them.
 - **Buttons.** **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step).
 - **Import rules.** A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped.
 - **What is left.** *Only texts not translated yet* shows it. A part without words (a letter such as A, a number, a symbol) counts as done.
@@ -919,7 +919,7 @@ The cards:
 | Run by itself | A narrated copy (only when slides have narration) |
 | In one language | A copy with one language: view only (slides only: no editor, presenter view or notes) or editable (only when the slides have more languages) |
 | Print | Slides, handout or cue sheet, on paper or as PDF |
-| Images | Each slide as a PNG picture (**Pictures**), a **Carousel** of square or portrait pages, or a **PowerPoint** file with the speaker notes |
+| Images | Each slide as a PNG picture (**Pictures**), a **Carousel** of square or portrait pages, or a **PowerPoint** file (speaker notes only when you tick them) |
 | Video | A video file: the talk **Plays by itself**, or you **Record a take** presenting it |
 | Reading version | A plain page, text only or with notes |
 | Hand over to a colleague | A copy that opens in the editor: full, or without the presenter view |
@@ -932,9 +932,9 @@ The cards:
 
 | Entry | You get |
 |---|---|
-| Save a copy to share… | `<name>-presentation.html`: view only, keeps the speaker notes, the presenter view and settings; about a third smaller |
+| Save a view-only copy with notes… | `<name>-with-notes.html`: view only, keeps the speaker notes, the presenter view and settings; about a third smaller. For you or a co-presenter, never for the audience |
 | Save a copy without the presenter view… | The slides and notes without the presenter view |
-| Save a copy with the slides only… | A file for the audience: no editor, no presenter view, no speaker notes. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
+| Save a copy with the slides only… | The file for the audience or a client: no editor, no presenter view, no speaker notes. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
 
 Keep the file with the editor for yourself. Copies without the editor also leave out data tables, reusable blocks and the marks that link slides to them. The numbers stay on the slides.
 
@@ -966,10 +966,10 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 - **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
 **PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the whole talk (the first choice), one version or the selected slide as a PowerPoint file, made offline.
-- **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. Its speaker notes become PowerPoint notes, in the language the editor shows.
+- **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. **Include the speaker notes** (off each time the window opens, since the file often goes to a client) adds them as PowerPoint notes, in the language the editor shows. A starter's example tips never go in.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
-**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. Each slide keeps its 16:9 shape in its finished state, fitted on the page with the theme's background around it and an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
+**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. **The slide on the page:** *Zoom in on its words and pictures* (the default) leaves out the slide's empty edges, so the text is as large as the page allows; *The whole 16:9 slide* fits the full slide. The theme's background fills the rest, with an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
 
 ### Export as video
 
@@ -1009,8 +1009,8 @@ Nothing is uploaded. The take stays in this browser (IndexedDB) until you save o
 ### Show pack and settings
 
 **Show pack.** *File › Save a copy › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
-- the audience copy;
-- a print copy (open it and choose *Save as PDF*; it needs the audience copy next to it);
+- the talk with your notes (`…-talk-with-notes.html`: view only, with the presenter view and speaker notes; for the presenter, not the audience);
+- a print copy (open it and choose *Save as PDF*; it needs the talk next to it);
 - the cue sheet;
 - a media checklist (every picture, video and sound with size and slide);
 - `README.txt` (the files, when the deck was last saved, how to run it).

@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
-//@ uses: editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, blobToDataUrl (from 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, blobToDataUrl (from 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
@@ -110,6 +110,30 @@
       } catch (error) { return error && error.name === 'AbortError' ? false : null; }
     },
 
+    /** Where the words and pictures of a slide's picture are (options as draw): { x, y, width, height } as parts of the slide (0 to 1); the footer and the slide's background left out. */
+    contentBounds(modelScene, options) {
+      const host = offscreenBox();
+      try {
+        const { copy } = this.pictureBox(modelScene, options, host), frame = copy.getBoundingClientRect(), rects = [];
+        const shown = element => { const style = getComputedStyle(element); return style.visibility !== 'hidden' && parseFloat(style.opacity) > 0.05; };
+        const skip = '.slide-footer, .speaker-notes, script, style, template, [hidden], .scene-bg, .slide-background';   // (not aria-hidden: a still copy is hidden from screen readers as a whole)
+        const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const parent = walker.currentNode.parentElement;
+          if (!walker.currentNode.nodeValue.trim() || !parent || parent.closest(skip) || !shown(parent)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          rects.push(...range.getClientRects());
+        }
+        copy.querySelectorAll('img, svg, canvas, video, .chart, .image-frame').forEach(element => { if (!element.closest(skip) && !(element.parentElement && element.parentElement.closest('svg')) && shown(element)) rects.push(element.getBoundingClientRect()); });
+        const inside = rects.filter(rect => rect.width > 1 && rect.height > 1 && rect.right > frame.left && rect.left < frame.right && rect.bottom > frame.top && rect.top < frame.bottom);
+        if (!inside.length || !frame.width || !frame.height) return { x: 0, y: 0, width: 1, height: 1 };
+        const part = (value, start, size) => Math.min(1, Math.max(0, (value - start) / size));
+        const left = part(Math.min(...inside.map(rect => rect.left)), frame.left, frame.width), right = part(Math.max(...inside.map(rect => rect.right)), frame.left, frame.width);
+        const top = part(Math.min(...inside.map(rect => rect.top)), frame.top, frame.height), bottom = part(Math.max(...inside.map(rect => rect.bottom)), frame.top, frame.height);
+        return { x: left, y: top, width: right - left, height: bottom - top };
+      } finally { host.remove(); }
+    },
     /** One slide as a PNG blob of options.width x options.height. */
     async draw(modelScene, options) {
       const host = offscreenBox();

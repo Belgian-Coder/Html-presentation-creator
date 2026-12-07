@@ -1,32 +1,35 @@
 //@ Section 17: pptxExport (File › Export › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
-//@ uses: editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
+//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, shownTitle, currentFileName, downloadFile, showToast (from 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- File › Export › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
-     with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and the speaker notes
-     as real notes, all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
+     with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
+     Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
      store-only zip writer of slidePictures. Nothing is editable: the slides are pictures. */
   const PPTX_SMALLER = { above: 600 * 1024, quality: 0.88 };   // a slide picture over 600 KB as a PNG (a photo) is saved as a JPEG at this quality when that is smaller
 
   const pptxExport = {
     job: null,   // the run in progress ({ stopped }): closing the window stops it
 
-    /** The window: which slides, a progress line, Save. */
+    /** The window: which slides, Include the speaker notes (off), a progress line, Save. */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('pptx.title'), { icon: 'images' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true, false) +
+        '<label class="editor-check"><input type="checkbox" class="pptx-notes"><span></span></label>' +
         '<p class="editor-note picture-progress" role="status" aria-live="polite" hidden></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary pptx-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.pptx-go'), progress = box.querySelector('.picture-progress');
       box.querySelector('.editor-note').textContent = ui('pptx.intro');
       go.textContent = ui('pptx.save');
+      const withNotes = box.querySelector('.pptx-notes');
+      withNotes.nextElementSibling.textContent = ui('pptx.withNotes');
       const scope = exportScope.bind(box, { onChange: picked => { go.disabled = !picked.scenes.length; } });
       if (this.job) this.job.stopped = true;
       new MutationObserver((records, observer) => { if (dialog.hidden) { if (this.job) this.job.stopped = true; observer.disconnect(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });   // (closed: stops)
       go.addEventListener('click', () => {
-        const picked = scope.picked();
+        const picked = Object.assign(scope.picked(), { notes: withNotes.checked });
         if (!picked.scenes.length) return;
         go.disabled = true;
         progress.hidden = false;
@@ -43,14 +46,14 @@
     },
 
     /** The title and notes of one model slide in the language shown: its first heading (with a big number shown before it: "87% of …"; example text of a layout
-        not typed over: the chapter title instead), else its chapter title, and the lines of its notes. */
-    textsOf(scene, number) {
+        not typed over: the chapter title instead), else its chapter title, and the lines of its notes (none unless withNotes; never a starter's example tip). */
+    textsOf(scene, number, withNotes) {
       const baked = editorLanguages.bakedScene(scene), clean = text => String(text || '').replace(/\s+/g, ' ').trim();
       const heading = Array.from(baked.querySelectorAll('h1, h2, h3')).find(element => !element.closest('.speaker-notes') && !element.hasAttribute('data-sample'));
       const big = heading && Array.from(baked.querySelectorAll('.section-number, .big-number, .count-up')).find(element => !element.closest('.speaker-notes') && !element.contains(heading) && (element.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
       const words = heading ? readingText.text(heading, true) : '';
       const title = (words && big && clean(big.textContent) ? clean(big.textContent) + ' ' + words : words) || clean(baked.getAttribute('data-title')) || ui('reading.slide', { number });
-      const aside = baked.querySelector(':scope > .speaker-notes');
+      const aside = withNotes ? notesWithoutSamples(baked.querySelector(':scope > .speaker-notes')) : null;
       let notes = aside ? Array.from(aside.querySelectorAll('p, li')).map(line => clean(line.textContent)).filter(Boolean) : [];
       if (aside && !notes.length && clean(aside.textContent)) notes = [clean(aside.textContent)];
       return { title, notes };
@@ -68,7 +71,7 @@
           pictures.push(await slidePictures.draw(scenes[at], { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
         }
       } finally { slidePictures.cssCache = null; }
-      const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
+      const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1, picked.notes), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
       for (const part of pptxParts(editorTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
         if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
