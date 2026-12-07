@@ -165,38 +165,30 @@
       const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
-      grid.innerHTML = '';
       grid.classList.add('is-layouts');
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
-      let seq = 0;   // the tiles' first order (a search or Recent puts them in DOM order by rank, then by this)
-      // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
-      // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview)
-      const add = (scene, name, label) => {
-        const tile = document.createElement('div');
-        tile.className = 'layout-tile';
-        tile.seq = seq++;
-        const button = document.createElement('button');
-        button.dataset.action = 'add-template';
-        button.dataset.template = name;
-        button.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span></span>';
-        button.querySelector(':scope > span').textContent = label;
-        button.setAttribute('aria-label', ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label }));   // (not the words of its picture)
-        pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
-        button.insertAdjacentHTML('beforeend', '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>');   // (every screen: the tile says what a click does)
-        tile.appendChild(button);
-        tile.insertAdjacentHTML('beforeend', '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '" title="' + escapeHtml(ui('editor.layoutPreviewTooltip', { name: label })) + '">' +
-          uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em></button></div>');
-        layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
-        grid.appendChild(tile);
-      };
-      add(this.blankSlide(), '', ui('editor.blankSlide'));
-      grid.lastChild.firstChild.dataset.category = 'basics';
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
-      this.templateScenes().forEach(layout => {
+      const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.templateScenes().map(layout => {
         const scene = translated ? layout.cloneNode(true) : layout;   // (a French or Dutch deck: the tile shows the example words of the slide it adds)
         if (translated) this.translateSamples(scene, lang);
-        add(scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()));
-        grid.lastChild.firstChild.dataset.category = scene.getAttribute('data-category') || 'mine';
+        return [scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()), scene.getAttribute('data-category') || 'mine'];
+      }));
+      // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
+      // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview).
+      // All tiles are one HTML text, read once (a parse per tile cost ~1 ms each on a big deck)
+      const pill = '<i class="layout-add-pill" aria-hidden="true">' + escapeHtml(ui(changing ? 'editor.layoutUse' : 'editor.layoutAdd')) + '</i>';   // (every screen: the tile says what a click does)
+      const play = uiIcon('play', 'is-play') + uiIcon('stop', 'is-stop') + '<em>' + escapeHtml(ui('editor.layoutPreview')) + '</em><em>' + escapeHtml(ui('editor.layoutPreviewStop')) + '</em>';
+      grid.innerHTML = layouts.map(([, name, label, category]) => {
+        const preview = escapeHtml(ui('editor.layoutPreviewTooltip', { name: label }));
+        return '<div class="layout-tile"><button data-action="add-template" data-template="' + escapeHtml(name) + '" data-category="' + escapeHtml(category) + '" aria-label="' + escapeHtml(ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label })) + '">' +   // (not the words of its picture)
+          '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span>' + escapeHtml(label) + '</span>' + pill + '</button>' +
+          '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + preview + '" title="' + preview + '">' + play + '</button></div></div>';
+      }).join('');
+      Array.from(grid.children).forEach((tile, index) => {
+        const button = tile.firstChild, scene = layouts[index][0];
+        tile.seq = index;   // (the tiles' first order: a search or Recent puts them in DOM order by rank, then by this)
+        pictures.set(button, { scene, assets });   // (its picture is built when the tile comes near the visible part: mountPictures)
+        layoutPreview.remember(button, scene);   // (hover or keyboard: its live preview)
       });
       layoutFinder.load();   // (Favourites and Recent: layoutFinder)
       this.addCategoryTabs(grid);
@@ -224,15 +216,23 @@
       const firstTiles = buttons.filter(button => !button.hidden).slice(0, 8);   // (the first two rows now; the rest as the observer below sees them come near)
       firstTiles.forEach(button => mount(button, true));
       if (firstTiles.length) scaleThumbnailsSoon(grid);   // (with the grid, before the first paint)
+      const waiting = [];   // (tiles come near: built a few a frame, so no frame waits for a dozen slide pictures)
+      const buildSome = () => {
+        if (grid.pictureWatch !== watch) return;   // (the window was emptied or built again)
+        const built = waiting.splice(0, CONFIG.editor.layoutPicturesPerFrame).filter(button => pictures.has(button));
+        built.forEach(button => mount(button, true));
+        if (built.length) scaleThumbnailsNow(built);   // (before they are painted, with the frame's layout)
+        if (waiting.length) requestAnimationFrame(buildSome);
+      };
       const watch = grid.pictureWatch = new IntersectionObserver(entries => {
-        const built = [];
+        const first = !waiting.length;
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
           const button = entry.target.matches('button') ? entry.target : entry.target.querySelector('button[data-action="add-template"]');
           watch.unobserve(entry.target);
-          if (button && pictures.has(button)) { mount(button, true); built.push(button); }
+          if (button && pictures.has(button)) waiting.push(button);
         });
-        if (built.length) requestAnimationFrame(() => scaleThumbnailsNow(built.filter(button => button.isConnected)));   // (before they are painted, with the frame's layout)
+        if (first && waiting.length) requestAnimationFrame(buildSome);
       }, { root: grid, rootMargin: '300px 0px' });
       buttons.filter(button => pictures.has(button)).forEach(button => watch.observe(tileOf(button)));
     },
@@ -295,7 +295,9 @@
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
-      dialog.querySelector('.editor-template-grid').whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
+      const grid = dialog.querySelector('.editor-template-grid');
+      grid.whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
+      if (dialog.hidden) this.emptyGrid(grid);   // (the last window's content goes while hidden: showing it once more would lay out ~90 slide pictures for nothing)
       dialog.querySelector('#editorDialogTitle').textContent = title;
       dialog.removeAttribute('aria-describedby');   // (a window that has a warning sets it again after this)
       const badge = dialog.querySelector('.editor-dialog-icon');   // (a picture before the title: the window's kind)
@@ -305,15 +307,15 @@
       button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
       button.textContent = ui(button.getAttribute('data-ui'));
       button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
-      dialog.querySelector('.editor-template-grid').classList.toggle('is-overview', !!(options && options.overview));
-      dialog.querySelector('.editor-template-grid').classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
+      grid.classList.toggle('is-overview', !!(options && options.overview));
+      grid.classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
       this.dialogOpenedAt = performance.now();
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
-      dialog.querySelector('.editor-template-grid').scrollTop = 0;
+      grid.scrollTop = 0;
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
@@ -322,6 +324,12 @@
         first.focus({ preventScroll: true });
       }, 0);
       return dialog;
+    },
+    /** Empties the window's grid, and stops watching the + Slide tiles that were in it. */
+    emptyGrid(grid) {
+      if (grid.pictureWatch) grid.pictureWatch.disconnect();
+      grid.pictureWatch = null;
+      grid.replaceChildren();
     },
     /** Closes the editor's window and gives the keyboard back. */
     closeDialog() {

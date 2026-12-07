@@ -15,7 +15,7 @@ Make a copy of the file for each talk. Everything is inside it.
 
 ## Highlights
 
-- **93 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
+- **94 layouts that move.** Rolling numbers, gauges, a 3D cube, a what-if slider, a sankey flow, a spinning wheel. Type your words over the examples.
 - **A real presenter view.** Notes, timer, pace line, next cue, hold screen, and extra windows: a stage monitor, a teleprompter, an operator window and a broadcast overlay.
 - **Made for teams and classes.** Talk versions (a 10-minute cut), speakers, translations, review copies with comments, narrated lessons with quizzes.
 - **Share in one place.** *File › Share and export…* has a card per goal: audience copy, review copy, show pack, PDF, pictures, a video, a reading version.

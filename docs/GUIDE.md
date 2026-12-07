@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 93 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It holds 38 example slides, 94 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -493,7 +493,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ## 8. Layouts and effects
 
-**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 93 templates.
+**+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 94 templates.
 - **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
 - **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
@@ -530,13 +530,13 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected gauge](editor-effect-settings.png)
 
-### The 93 layouts
+### The 94 layouts
 
 **Basics** (10). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (28). Numbers. One big number. Chart. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Numbers and charts** (29). Numbers. One big number. Chart. Table. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -573,7 +573,7 @@ Tips for single layouts:
 **Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. Select words to get a small bar with bold, colour and link.
 - **Format menu.** Styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
 - **Lists.** **Tab** makes a point a smaller sub-point of the one above; **Shift+Tab** takes it out (one undo step each).
-- **Tables on a slide.** **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. **Enter** and **↓ ↑** go to the cell below or above. Cells pasted from Excel fill the table from the selected cell (one undo step).
+- **Tables on a slide.** Start one with the *Table* layout (+ Slide, search "table") or *Insert › Insert a table* (under Tables and charts). In the Element tab, *Numbers to the right* lines up the number columns. **Tab** and **Shift+Tab** move between cells; **Tab** in the last cell adds a row. **Enter** and **↓ ↑** go to the cell below or above. Cells pasted from Excel fill the table from the selected cell (one undo step).
 - **Selected words.** **Ctrl+K** puts a link on them. **Ctrl+Shift+>** and **<** make them bigger or smaller.
 
 **Text that fits itself.** A new text box makes its text smaller as you type more, down to half its size. When text does not fit, the Element tab says so.
@@ -648,7 +648,7 @@ Tips for single layouts:
 
 ## 10. Charts and data
 
-**Charts.** *Insert › Blocks › Insert a chart* adds a bar or line chart.
+**Charts.** *Insert › Insert a chart* (under Tables and charts) adds a bar or line chart.
 - **Negative numbers.** Bar and line charts draw them below a zero line. A pie, ring, funnel or waffle cannot show them, so they are left out and *Check my slides* names them.
 - **Labels.** Chart labels wrap onto two lines, shrink together down to a floor and end with an ellipsis if still too long (hover for the whole label). For many or long categories choose **Horizontal bars** under *Chart › Type*. The Element tab says when labels are tight.
 

@@ -87,9 +87,14 @@
       head.appendChild(tabs);
       if (tabs.pick) head.appendChild(tabs.pick);
       head.appendChild(none);   // (under the tabs: they do not move when it shows)
+      const star = document.createElement('button');   // (one star, copied to every tile: a parse each was slow on a big deck)
+      star.type = 'button';
+      star.className = 'layout-fav';
+      star.setAttribute('aria-pressed', 'false');
+      star.innerHTML = uiIcon('star');
       grid.querySelectorAll('button[data-action="add-template"]').forEach(button => {
         const tools = button.parentElement.querySelector('.layout-tile-tools');
-        if (tools) tools.insertAdjacentHTML('beforeend', '<button type="button" class="layout-fav" aria-pressed="false">' + uiIcon('star') + '</button>');
+        if (tools) tools.appendChild(star.cloneNode(true));
         this.drawStar(button);
       });
       this.rove(grid);   // (the Favourite buttons exist now)
@@ -197,14 +202,24 @@
       const name = this.wordsOf((label ? label.textContent : '') + ' ' + (button.dataset.template || '').replace(/^template-/, ''));
       const keywords = this.wordsOf(scene && scene.getAttribute('data-keywords'));
       const category = this.wordsOf(button.dataset.category === 'mine' ? ui('editor.category.mine') : ui('editor.category.' + button.dataset.category) + ' ' + button.dataset.category);
+      return this.scoreWords(name, keywords, category, words);
+    },
+    /** The points of score() from the words of a layout's name, task words and category: a name the search covers whole gets 1 more,
+        each name word not searched 0.25 less, at most 0.5 ("bar chart" puts Chart before Bar chart race). */
+    scoreWords(name, keywords, category, words) {
       let matched = 0, points = 0;
+      const covered = new Set();
       words.forEach(searched => {
-        const value = Math.max(...this.alternatives(searched).map(word => {
+        const alternatives = this.alternatives(searched);
+        const value = Math.max(...alternatives.map(word => {
           const at = keywords.findIndex(other => this.fits(word, other));   // (a task word early in the list is what the layout is most for: a small extra)
           return name.some(other => this.fits(word, other)) ? 3 : at >= 0 ? 2 + 0.5 / (at + 1) : category.some(other => this.fits(word, other)) ? 1 : 0;
         }));
+        name.forEach(other => { if (alternatives.some(word => this.fits(word, other))) covered.add(other); });
         if (value) { matched++; points += value; }
       });
+      const extra = new Set(name.filter(other => !covered.has(other) && !this.STOP_WORDS.has(other))).size;
+      if (covered.size) points += extra ? -Math.min(0.5, 0.25 * extra) : 1;   // (never below a task word: a name match stays at 2.5 or more)
       return { matched, points };
     },
     /** The layout most likely to come after the chosen slide (+ Slide adds after it): a title → an agenda (or a section once there
