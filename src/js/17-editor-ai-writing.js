@@ -1,5 +1,5 @@
 //@ Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text).
-//@ uses: onDeviceAI, aiFailedText, aiPreview, aiChunks, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text)
+//@ uses: onDeviceAI, aiFailedText, aiPreview, aiChunks, aiShrinkToFit, aiNetKind, editor, editorCanvas, editorCommands, editorTools, outlineSlides, escapeHtml, ui, showToast, downloadFile, currentFileName, countText, LANGUAGE_NAMES, AI_TEXT_TAGS, AI_TEXT_SKIP, aiCleanResult, aiBulletsOf, aiPromptFor, AI_PROOF_SCHEMA, aiProofItems, aiChangesToCorrections, aiApplyCorrections, aiSplitCorrections, aiRangeAt, aiFixRanges, aiOffsetIn (from 17-editor-ai, 17-editor-core, 18-editor-canvas, 20c-commands-menus, 19-tools-animations-2, 17-editor-outline-pictures, 03-helpers, 04-texts, 03c-interface, 13-files-import, 04b-languages, 17-editor-ai-text)
 //@ where: editor-only
   const aiWriting = {
     /** The tools: id -> { label (interface text), apis (the first that works is used), needs ('text', 'image', 'slide', 'deck') }. */
@@ -52,7 +52,7 @@
     downloadMark(id) {
       const api = this.DECK_TOOLS[id] || this.apiFor(id), image = api === 'prompt' && this.TOOLS[id] && this.TOOLS[id].image;
       const state = api ? onDeviceAI.known(api, onDeviceAI.language(), image ? { image: true } : onDeviceAI.wantFor(api)) : '';
-      return state === 'downloadable' || state === 'downloading' ? 'first' : '';
+      return aiNetKind(state);
     },
     /** The language of the texts as a name for the model ("Dutch"). */
     languageName() { const code = onDeviceAI.language(); return { en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' }[code] || LANGUAGE_NAMES[code] || code; },
@@ -287,13 +287,10 @@
         title: name, multiLine: true, intro: ui(points ? 'ai.summarySlideIntro' : 'ai.handoutIntro'),
         acceptLabel: ui(points ? 'ai.acceptSlide' : 'ai.acceptHandout'),
         make: async hooks => {
-          const pieces = aiChunks(deck, 3500);
-          let text = pieces[0];
-          if (pieces.length > 1) {
-            const parts = [];
-            for (const piece of pieces) parts.push(await summarize(piece, hooks, false));
-            text = parts.join('\n');
-          }
+          // what one question may hold, from the model itself (a long deck: summaries of pieces, again until they fit)
+          const want = api === 'summarizer' ? { type: 'key-points', length: points ? 'short' : 'long', format: 'plain-text', context: 'A presentation, slide by slide.' } : { system: aiPromptFor('summary', { language, how: 'points', text: '' }).system };
+          const max = await onDeviceAI.lettersThatFit(api, onDeviceAI.language(), want, { onProgress: hooks.onProgress, signal: hooks.signal }, deck);
+          const text = await aiShrinkToFit(deck, max, piece => summarize(piece, hooks, false));
           const result = await summarize(text, hooks, true);
           return points ? aiBulletsOf(result).slice(0, 6).map(point => '- ' + point).join('\n') : aiCleanResult(result, 'notes');
         },

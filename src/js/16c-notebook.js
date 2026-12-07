@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingText, readingView, CONFIG, fileSlug, fileStem, outputStem (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-text, 16c-reading-view, 01-config)
+//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingText, readingView, CONFIG, fileSlug, fileStem, outputStem, boothMode (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-text, 16c-reading-view, 01-config, 16-booth-captions)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -15,8 +15,9 @@
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
 
-    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window. */
-    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review')); },
+    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window.
+        Never a kiosk (?booth=): the next visitor would see the notes of the one before. */
+    available() { return !boothMode.kiosk && (sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review'))); },
     /** True while the window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** True when this browser keeps what is written (not blocked, not a private window that forgets it). */

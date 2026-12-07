@@ -1,5 +1,5 @@
 //@ Section 16: boothMode and narratedPlay (play a narrated copy).
-//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages)
+//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages, KEYS, isBlank, setBlank, ink, pointerTools, liveCamera, talkEnd, viewerKeys, audienceNotebook, slideJump (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages, 09-controls-input, 09-controls-bar, 07-fx-live-camera, 08-talk-end, 21b-viewer-keys, 16c-notebook, 09-controls-modal)
 //@ where: shared
   /* ===========================================================================
      16. BOOTH MODE AND LIVE CAPTIONS
@@ -23,6 +23,28 @@
     while (next >= 0 && isBreakSlide(scenes[next])) next = nextSlideIndex(next);
     return next;
   }
+  /** The keys a visitor may use in a kiosk (?booth=): the slides' own keys (next, back, first, last, also a learned clicker's), Tab, Shift and Esc; never a tool, window or command key. */
+  function kioskKeyAllowed(event, keys) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return false;
+    if (['Tab', 'Shift', 'Escape'].includes(event.key)) return true;
+    return ['next', 'back', 'first', 'last'].some(action => keys[action].includes(event.key) || (!!event.code && keys[action].includes('code:' + event.code)));
+  }
+  /** Seconds booth mode waits before its next step: the slide's own data-advance (`advance`) for every step when it has one, else a click step's
+      `stepSeconds` or the slide's `slideSeconds`; a slide's end never comes before its narration ends; 1 s while it `waiting`s for a clip. */
+  function boothDelaySeconds({ advance, narration, clicksLeft, slideSeconds, stepSeconds, waiting }) {
+    if (waiting) return 1;
+    const own = advance > 0 ? advance : 0;
+    if (clicksLeft > 1) return own || stepSeconds;
+    return Math.max(own || slideSeconds, narration || 0);
+  }
+  /** One wait tick (about a second) for a playing clip: true while booth mode still waits. It stops when the clips' time (`time`) did not move for
+      `stuckTicks` ticks in a row, or after `maxTicks` ticks in all. `watch` ({ ticks, still, time }) keeps the count between ticks. */
+  function boothKeepsWaiting(watch, time, stuckTicks, maxTicks) {
+    watch.ticks = (watch.ticks || 0) + 1;
+    watch.still = watch.time === time ? (watch.still || 0) + 1 : 0;
+    watch.time = time;
+    return watch.still < stuckTicks && watch.ticks <= maxTicks;
+  }
   /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
   function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
 
@@ -31,6 +53,7 @@
     timer: null,
     startedAt: 0,
     kiosk: false,   // opened with ?booth=
+    clipWatch: null,   // the wait for a playing clip of the slide: { scene, maxTicks, ticks, still, time }
 
     /** The booth-mode settings of this browser: seconds per slide, kept within limits. */
     settings() {
@@ -59,21 +82,37 @@
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
     },
-    /** The next click comes after the slide time (at least its narration's length); clicks inside a slide (steps) come faster. */
+    /** The next click comes after the slide's data-advance when it has one, else after the booth time (a slide at least its narration's length); clicks inside a slide (steps) come faster. */
     planNext(waiting) {
       clearTimeout(this.timer);
-      const scene = currentScene(), narration = parseFloat(scene.getAttribute('data-narration-length')) || 0;
-      const delayMs = waiting ? 1000 : clicksLeft() > 1 ? CONFIG.booth.stepSeconds * 1000 : Math.max(this.settings().slideSeconds, narration) * 1000;
-      this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
+      const scene = currentScene();
+      const seconds = boothDelaySeconds({
+        advance: clamp(Number(scene.getAttribute('data-advance')) || 0, 0, CONFIG.selfRunningMaxSeconds), narration: parseFloat(scene.getAttribute('data-narration-length')) || 0,
+        clicksLeft: clicksLeft(), slideSeconds: this.settings().slideSeconds, stepSeconds: CONFIG.booth.stepSeconds, waiting,
+      });
+      this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), seconds * 1000);
+    },
+    /** True while a clip of the slide still plays well: booth mode waits for it, a second at a time. A clip that failed, or whose time stood still
+        for CONFIG.booth.stuckClipSeconds, or that keeps it more than twice its length (twice the slide time when its length is unknown), is not waited for. */
+    waitsForClip(scene) {
+      const playing = narratedPlay.clipsOf(scene).filter(media => !media.paused && !media.ended && !media.loop && !media.error);
+      if (!playing.length) { this.clipWatch = null; return false; }
+      if (!this.clipWatch || this.clipWatch.scene !== scene) {
+        const longest = Math.max(0, ...playing.map(media => (Number.isFinite(media.duration) ? media.duration : 0)));
+        this.clipWatch = { scene, maxTicks: Math.ceil(2 * Math.max(longest, this.settings().slideSeconds)) };
+      }
+      const time = playing.reduce((sum, media) => sum + (Number(media.currentTime) || 0), 0);
+      return boothKeepsWaiting(this.clipWatch, time, CONFIG.booth.stuckClipSeconds, this.clipWatch.maxTicks);
     },
     /** One step of booth mode: the next click or slide (break slides left out), from the end back to the first slide; then plans the next.
-        A clip of the slide that still plays is waited for, a second at a time. */
+        A clip of the slide that still plays well is waited for, a second at a time. */
     advance() {
       if (!this.on) return;
       let waiting = false;
       try {
-        waiting = narratedPlay.clipsOf(currentScene()).some(media => !media.paused && !media.ended && !media.loop);
+        waiting = this.waitsForClip(currentScene());
         if (waiting) return;
+        this.clipWatch = null;
         const next = nextPlayedIndex(state.currentIndex);
         if (clicksLeft() > 1) goNext(true);
         else goToSlide(next < 0 ? firstSlideOfTalk() : next);   // the end: start again
@@ -81,16 +120,32 @@
         this.planNext(waiting);   // also after an error, so booth mode never stalls
       }
     },
+    /** A kiosk starts again for the next visitor: the screen shows the slides (no black or white screen), drawings, zoom, spotlight, camera and open windows go. */
+    resetForVisitor() {
+      runSafely('kiosk reset', () => {
+        if (isBlank()) setBlank(false);
+        ink.stop();
+        if (ink.any()) ink.forget();
+        if (pointerTools.isPinned() || pointerTools.isOn()) pointerTools.turnOff();
+        if (liveCamera.on) liveCamera.set(false, liveCamera.look());
+        talkEnd.close(true);
+        if (viewerKeys.isOpen()) viewerKeys.close();
+        if (audienceNotebook.isOpen()) audienceNotebook.close();
+        if (slideJump.isOpen()) slideJump.close();
+        settingsPanel.close();
+      });
+    },
     /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). A kiosk (?booth=): the key that
-        stops it only pauses, E, P, S and Ctrl or Cmd keys never work (no editor, presenter view, settings or saving for visitors). */
+        stops it only pauses, and only the slides' own keys work (kioskKeyAllowed: no editor, presenter view, settings, saving, black screen,
+        pen, zoom, spotlight, camera or notebook for visitors). After a while without input it starts again from the first slide, reset. */
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = event => {
         const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
         if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (!this.kiosk) return;
-        if (event.type === 'keydown' && (pauses || event.ctrlKey || event.metaKey || ['editor', 'presenter', 'settings'].some(action => isKey(event, action)))) { event.preventDefault(); event.stopImmediatePropagation(); }
-        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
+        if (event.type === 'keydown' && (pauses || !kioskKeyAllowed(event, KEYS))) { event.preventDefault(); event.stopImmediatePropagation(); }
+        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
       };
       document.addEventListener('keydown', stopOnInput, true);
       ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));

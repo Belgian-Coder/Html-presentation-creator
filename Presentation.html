@@ -3831,6 +3831,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 :is(.ink-layer, .ink-kept) .ink-highlighter { stroke: #ffe14d; stroke-width: 26; opacity: .42; }
 .scene .ink-kept g[data-reveal-step] { transform: none; }   /* (kept lines of a later click: they fade in at it, without the rise) */
 #btnPen[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
+.deck.is-kiosk #btnPen { display: none; }   /* a kiosk (?booth=): visitors do not draw on the slides */
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
 .stage.is-spotlight .spotlight { opacity: 1; }
@@ -12631,6 +12632,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "ai.checkAgain": "Check again",
   "ai.downloaded": "{name} is ready.",
   "ai.failed": "The on-device AI could not do this: {reason}",
+  "ai.tooMuch": "This is too much text for the on-device AI at once. Select less text, or split it, and try again.",
+  "ai.needsClick": "The browser starts the AI only after a click. Press the button again.",
+  "ai.notSupported": "The on-device AI cannot do this here: this browser does not support it for these options or this language.",
   "ai.offline": "No internet connection. The AI model downloads once; try again when you are online.",
   "ai.previewIntro": "Made on this computer by the browser's own AI. Change it if you like, then Accept. One Undo takes it back.",
   "ai.original": "Now",
@@ -12955,6 +12959,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.aiTranslateGo": "Translate",
   "editor.aiTranslating": "Slide {slide} of {slides}: {title}",
   "editor.aiTranslateDone": "{count} texts translated into {name}; {skipped} left as they are (no words, or translated already). Ctrl+Z takes it all back.",
+  "editor.aiTranslateFailedOne": "1 part could not be translated: it stays as it is.",
+  "editor.aiTranslateFailed": "{count} parts could not be translated: they stay as they are.",
   "editor.aiTranslateShow": "Show {name}",
   "editor.aiTranslateHistory": "Translate the deck into {name}",
   "editor.aiPairUnavailable": "The browser cannot translate {from} into {to} on this computer.",
@@ -20443,6 +20449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       slideSeconds: 20,                               // time per slide (Settings can change it)
       idleRestartSeconds: 60,                         // a booth opened with ?booth=20 starts again after this long without a key or touch
       stepSeconds: 4,                                 // time per click inside a slide
+      stuckClipSeconds: 10,                           // a playing clip whose time stands still this long is not waited for any more
       minSeconds: 5, maxSeconds: 300,
       ignoreInputMs: 800,                             // input this soon after the start does not stop it
     },
@@ -47235,6 +47242,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     while (next >= 0 && isBreakSlide(scenes[next])) next = nextSlideIndex(next);
     return next;
   }
+  /** The keys a visitor may use in a kiosk (?booth=): the slides' own keys (next, back, first, last, also a learned clicker's), Tab, Shift and Esc; never a tool, window or command key. */
+  function kioskKeyAllowed(event, keys) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return false;
+    if (['Tab', 'Shift', 'Escape'].includes(event.key)) return true;
+    return ['next', 'back', 'first', 'last'].some(action => keys[action].includes(event.key) || (!!event.code && keys[action].includes('code:' + event.code)));
+  }
+  /** Seconds booth mode waits before its next step: the slide's own data-advance (`advance`) for every step when it has one, else a click step's
+      `stepSeconds` or the slide's `slideSeconds`; a slide's end never comes before its narration ends; 1 s while it `waiting`s for a clip. */
+  function boothDelaySeconds({ advance, narration, clicksLeft, slideSeconds, stepSeconds, waiting }) {
+    if (waiting) return 1;
+    const own = advance > 0 ? advance : 0;
+    if (clicksLeft > 1) return own || stepSeconds;
+    return Math.max(own || slideSeconds, narration || 0);
+  }
+  /** One wait tick (about a second) for a playing clip: true while booth mode still waits. It stops when the clips' time (`time`) did not move for
+      `stuckTicks` ticks in a row, or after `maxTicks` ticks in all. `watch` ({ ticks, still, time }) keeps the count between ticks. */
+  function boothKeepsWaiting(watch, time, stuckTicks, maxTicks) {
+    watch.ticks = (watch.ticks || 0) + 1;
+    watch.still = watch.time === time ? (watch.still || 0) + 1 : 0;
+    watch.time = time;
+    return watch.still < stuckTicks && watch.ticks <= maxTicks;
+  }
   /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
   function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
 
@@ -47243,6 +47272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     timer: null,
     startedAt: 0,
     kiosk: false,   // opened with ?booth=
+    clipWatch: null,   // the wait for a playing clip of the slide: { scene, maxTicks, ticks, still, time }
 
     /** The booth-mode settings of this browser: seconds per slide, kept within limits. */
     settings() {
@@ -47271,21 +47301,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
     },
-    /** The next click comes after the slide time (at least its narration's length); clicks inside a slide (steps) come faster. */
+    /** The next click comes after the slide's data-advance when it has one, else after the booth time (a slide at least its narration's length); clicks inside a slide (steps) come faster. */
     planNext(waiting) {
       clearTimeout(this.timer);
-      const scene = currentScene(), narration = parseFloat(scene.getAttribute('data-narration-length')) || 0;
-      const delayMs = waiting ? 1000 : clicksLeft() > 1 ? CONFIG.booth.stepSeconds * 1000 : Math.max(this.settings().slideSeconds, narration) * 1000;
-      this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), delayMs);
+      const scene = currentScene();
+      const seconds = boothDelaySeconds({
+        advance: clamp(Number(scene.getAttribute('data-advance')) || 0, 0, CONFIG.selfRunningMaxSeconds), narration: parseFloat(scene.getAttribute('data-narration-length')) || 0,
+        clicksLeft: clicksLeft(), slideSeconds: this.settings().slideSeconds, stepSeconds: CONFIG.booth.stepSeconds, waiting,
+      });
+      this.timer = setTimeout(() => runSafely('booth mode', () => this.advance()), seconds * 1000);
+    },
+    /** True while a clip of the slide still plays well: booth mode waits for it, a second at a time. A clip that failed, or whose time stood still
+        for CONFIG.booth.stuckClipSeconds, or that keeps it more than twice its length (twice the slide time when its length is unknown), is not waited for. */
+    waitsForClip(scene) {
+      const playing = narratedPlay.clipsOf(scene).filter(media => !media.paused && !media.ended && !media.loop && !media.error);
+      if (!playing.length) { this.clipWatch = null; return false; }
+      if (!this.clipWatch || this.clipWatch.scene !== scene) {
+        const longest = Math.max(0, ...playing.map(media => (Number.isFinite(media.duration) ? media.duration : 0)));
+        this.clipWatch = { scene, maxTicks: Math.ceil(2 * Math.max(longest, this.settings().slideSeconds)) };
+      }
+      const time = playing.reduce((sum, media) => sum + (Number(media.currentTime) || 0), 0);
+      return boothKeepsWaiting(this.clipWatch, time, CONFIG.booth.stuckClipSeconds, this.clipWatch.maxTicks);
     },
     /** One step of booth mode: the next click or slide (break slides left out), from the end back to the first slide; then plans the next.
-        A clip of the slide that still plays is waited for, a second at a time. */
+        A clip of the slide that still plays well is waited for, a second at a time. */
     advance() {
       if (!this.on) return;
       let waiting = false;
       try {
-        waiting = narratedPlay.clipsOf(currentScene()).some(media => !media.paused && !media.ended && !media.loop);
+        waiting = this.waitsForClip(currentScene());
         if (waiting) return;
+        this.clipWatch = null;
         const next = nextPlayedIndex(state.currentIndex);
         if (clicksLeft() > 1) goNext(true);
         else goToSlide(next < 0 ? firstSlideOfTalk() : next);   // the end: start again
@@ -47293,16 +47339,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.planNext(waiting);   // also after an error, so booth mode never stalls
       }
     },
+    /** A kiosk starts again for the next visitor: the screen shows the slides (no black or white screen), drawings, zoom, spotlight, camera and open windows go. */
+    resetForVisitor() {
+      runSafely('kiosk reset', () => {
+        if (isBlank()) setBlank(false);
+        ink.stop();
+        if (ink.any()) ink.forget();
+        if (pointerTools.isPinned() || pointerTools.isOn()) pointerTools.turnOff();
+        if (liveCamera.on) liveCamera.set(false, liveCamera.look());
+        talkEnd.close(true);
+        if (viewerKeys.isOpen()) viewerKeys.close();
+        if (audienceNotebook.isOpen()) audienceNotebook.close();
+        if (slideJump.isOpen()) slideJump.close();
+        settingsPanel.close();
+      });
+    },
     /** Any key, click or touch stops it (not in the first moment, so the click that started it does not). A kiosk (?booth=): the key that
-        stops it only pauses, E, P, S and Ctrl or Cmd keys never work (no editor, presenter view, settings or saving for visitors). */
+        stops it only pauses, and only the slides' own keys work (kioskKeyAllowed: no editor, presenter view, settings, saving, black screen,
+        pen, zoom, spotlight, camera or notebook for visitors). After a while without input it starts again from the first slide, reset. */
     setUp() {
       let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = event => {
         const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
         if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (!this.kiosk) return;
-        if (event.type === 'keydown' && (pauses || event.ctrlKey || event.metaKey || ['editor', 'presenter', 'settings'].some(action => isKey(event, action)))) { event.preventDefault(); event.stopImmediatePropagation(); }
-        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
+        if (event.type === 'keydown' && (pauses || !kioskKeyAllowed(event, KEYS))) { event.preventDefault(); event.stopImmediatePropagation(); }
+        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
       };
       document.addEventListener('keydown', stopOnInput, true);
       ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
@@ -51293,8 +51355,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     spotOpen: null,      // the slide and click the window's note field belongs to
     saveTimer: 0,
 
-    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window. */
-    available() { return sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review')); },
+    /** Only a viewer has it: a copy without the editor (not the window of a presenter, not a review copy: it has its comment bar), and the reading window.
+        Never a kiosk (?booth=): the next visitor would see the notes of the one before. */
+    available() { return !boothMode.kiosk && (sync.view === 'reading' || (!hasEditor() && !sync.isAudience && !presenter.panel && !deck.hasAttribute('data-review'))); },
     /** True while the window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** True when this browser keeps what is written (not blocked, not a private window that forgets it). */
@@ -63186,8 +63249,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** True for a state a tool can work with (now, or after a download). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
-  /** The words for a failed AI task: one calm line while offline (the model downloads once), else the reason. */
-  function aiFailedText(error) { return isOffline() ? ui('ai.offline') : ui('ai.failed', { reason: (error && error.message) || String(error) }); }
+  /** The interface text for a browser error the person can act on, by its name ('' for any other error: its own message is shown). */
+  function aiErrorKey(error) {
+    return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
+  }
+  /** The words for a failed AI task: one calm line while offline (the model downloads once), our own words for the errors a person can act on, else the reason. */
+  function aiFailedText(error) {
+    if (isOffline()) return ui('ai.offline');
+    const key = aiErrorKey(error);
+    return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
+  }
+  /** The Needs internet mark of an API in this state: 'first' while its model must still be downloaded (once), else none. The AI menu and the On-device AI window both use it. */
+  function aiNetKind(state) { return state === 'downloadable' || state === 'downloading' ? 'first' : ''; }
+  /** The letters one question may hold: the free input units (`quota` less the `used` ones) at the letters per unit of a sample (`sampleLetters` measured as `sampleUnits`),
+      with a margin; `fallback` when the browser does not say. */
+  function aiLettersThatFit(quota, used, sampleLetters, sampleUnits, fallback) {
+    const free = Number(quota) - (Number(used) || 0);
+    if (!Number.isFinite(free) || !(free > 0) || !(sampleUnits > 0) || !(sampleLetters > 0)) return fallback;
+    return Math.max(200, Math.floor(free * (sampleLetters / sampleUnits) * 0.75));
+  }
   /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
   function aiBrowserOf(userAgent) {
     const text = String(userAgent || '');
@@ -63244,6 +63324,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (current) pieces.push(current);
     return pieces;
   }
+  /** Text made short enough (`max` letters) for one last question: cut in pieces of at most `max`, each summarized (`summarize(piece)`, async), joined;
+      again while the result is still too long (at most `rounds` times, then cut off). */
+  async function aiShrinkToFit(text, max, summarize, rounds = 4) {
+    let current = String(text || '');
+    for (let round = 0; current.length > max && round < rounds; round++) {
+      const parts = [];
+      for (const piece of aiChunks(current, max)) parts.push(String((await summarize(piece)) || '').trim());
+      current = parts.filter(Boolean).join('\n');
+    }
+    return current.length > max ? current.slice(0, max) : current;
+  }
+  /** Letters of one question when the browser does not say how much a model takes. */
+  const AI_PIECE_LETTERS = 3500;
 
   const onDeviceAI = {
     states: {},        // api + ' ' + options as JSON -> its state ('missing' when the browser has no such API)
@@ -63335,8 +63428,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (state === 'unavailable') throw new Error(ui('ai.notForLanguage', { language: LANGUAGE_NAMES[aiBaseLanguage(language)] || language }));
       const options = Object.assign(aiOptionsFor(api, language, want), { onProgress: hooks.onProgress });
       if (api === 'prompt' && want.system) options.initialPrompts = [{ role: 'system', content: want.system }];
-      if (hooks.signal) options.signal = hooks.signal;
-      const session = await this.create(api, options);
+      // Stop also stops a first download. A kept session gets a signal of its own that follows the task's only until it is made (an aborted create signal would end the session later).
+      const creating = hooks.signal && api !== 'prompt' ? new AbortController() : null;
+      const follow = () => creating.abort(hooks.signal.reason);
+      if (creating) { if (hooks.signal.aborted) follow(); else hooks.signal.addEventListener('abort', follow, { once: true }); options.signal = creating.signal; }
+      else if (hooks.signal) options.signal = hooks.signal;
+      let session;
+      try { session = await this.create(api, options); } finally { if (creating) hooks.signal.removeEventListener('abort', follow); }
       if (api !== 'prompt') this.sessions[key] = session;
       this.states[key] = 'available';
       return session;
@@ -63344,7 +63442,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Runs one task: `method` ('prompt', 'summarize', 'write', 'rewrite', 'proofread', 'translate', 'detect') of a session of `api` on `input`.
         With `onText(textSoFar)` and a streaming method, the text arrives as it is made. Stops on `signal`. Gives the result (text, or the API's object). */
     async run({ api, method, input, language = this.language(), want = {}, callOptions = {}, onText, onProgress, signal }) {
-      const session = await this.session(api, language, want, { onProgress, signal: api === 'prompt' ? signal : undefined });
+      const session = await this.session(api, language, want, { onProgress, signal });
       const options = Object.assign({}, callOptions, signal ? { signal } : {});
       try {
         const streaming = session[method + 'Streaming'];
@@ -63378,6 +63476,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const best = Array.isArray(results) ? results.find(item => item && item.detectedLanguage && item.detectedLanguage !== 'und') : null;
       return best ? { code: best.detectedLanguage, confidence: Number(best.confidence) || 0 } : null;
     },
+    /** How many letters one question to `api` may hold, from the session's inputQuota and measureInputUsage of `sample` (AI_PIECE_LETTERS when the browser does not say). */
+    async lettersThatFit(api, language, want = {}, hooks = {}, sample = '') {
+      const session = await this.session(api, language, want, hooks);
+      try {
+        const piece = String(sample || '').slice(0, 4000);
+        const units = piece && typeof session.measureInputUsage === 'function' ? Number(await session.measureInputUsage(piece)) : 0;
+        return aiLettersThatFit(session.inputQuota, session.inputUsage, piece.length, units, AI_PIECE_LETTERS);
+      } catch (error) {
+        if (error && error.name === 'AbortError') throw error;
+        return AI_PIECE_LETTERS;
+      } finally {
+        if (api === 'prompt' && session.destroy) runSafely('ai session', () => session.destroy());   // (a prompt session is made fresh for each question)
+      }
+    },
     /** Lets go of every kept session (the model leaves the memory). */
     reset() {
       Object.values(this.sessions).forEach(session => runSafely('ai session', () => session.destroy && session.destroy()));
@@ -63388,12 +63500,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The state of one API in words, and its button (Download, when it can be downloaded). */
     stateHtml(entry, state, language) {
       const share = this.downloads[entry.id];
-      if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + '</span><progress max="1" value="' + share + '"></progress>';
+      if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + internetBadge(aiNetKind('downloading')) + '</span><progress max="1" value="' + share + '"></progress>';
       const text = {
         available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
         unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
       }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + (state === 'downloadable' ? internetBadge('first') : '') + '</span>' +
+      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + internetBadge(aiNetKind(state)) + '</span>' +
         (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
@@ -63761,7 +63873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     downloadMark(id) {
       const api = this.DECK_TOOLS[id] || this.apiFor(id), image = api === 'prompt' && this.TOOLS[id] && this.TOOLS[id].image;
       const state = api ? onDeviceAI.known(api, onDeviceAI.language(), image ? { image: true } : onDeviceAI.wantFor(api)) : '';
-      return state === 'downloadable' || state === 'downloading' ? 'first' : '';
+      return aiNetKind(state);
     },
     /** The language of the texts as a name for the model ("Dutch"). */
     languageName() { const code = onDeviceAI.language(); return { en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ja: 'Japanese' }[code] || LANGUAGE_NAMES[code] || code; },
@@ -63996,13 +64108,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         title: name, multiLine: true, intro: ui(points ? 'ai.summarySlideIntro' : 'ai.handoutIntro'),
         acceptLabel: ui(points ? 'ai.acceptSlide' : 'ai.acceptHandout'),
         make: async hooks => {
-          const pieces = aiChunks(deck, 3500);
-          let text = pieces[0];
-          if (pieces.length > 1) {
-            const parts = [];
-            for (const piece of pieces) parts.push(await summarize(piece, hooks, false));
-            text = parts.join('\n');
-          }
+          // what one question may hold, from the model itself (a long deck: summaries of pieces, again until they fit)
+          const want = api === 'summarizer' ? { type: 'key-points', length: points ? 'short' : 'long', format: 'plain-text', context: 'A presentation, slide by slide.' } : { system: aiPromptFor('summary', { language, how: 'points', text: '' }).system };
+          const max = await onDeviceAI.lettersThatFit(api, onDeviceAI.language(), want, { onProgress: hooks.onProgress, signal: hooks.signal }, deck);
+          const text = await aiShrinkToFit(deck, max, piece => summarize(piece, hooks, false));
           const result = await summarize(text, hooks, true);
           return points ? aiBulletsOf(result).slice(0, 6).map(point => '- ' + point).join('\n') : aiCleanResult(result, 'notes');
         },
@@ -64270,6 +64379,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
      On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
      (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
+  /** Runs `work(item)` (async) for every item, one after the other: { done: [[item, value]] (an empty value left out), failed (items whose work threw) }.
+      One failing item is skipped and counted; a stop (AbortError) ends it all. */
+  async function aiEachPart(items, work) {
+    const done = [];
+    let failed = 0;
+    for (const item of items) {
+      try {
+        const value = await work(item);
+        if (value) done.push([item, value]);
+      } catch (error) {
+        if (error && error.name === 'AbortError') throw error;
+        failed++;
+      }
+    }
+    return { done, failed };
+  }
   const aiDeckEngine = {
     /** True when the browser has the API at all. */
     has(api) { return onDeviceAI.has(api); },
@@ -64608,7 +64733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: deckLanguages.translationOf(row.element, target) !== null })), keep);
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
-      let translator = null;
+      let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
@@ -64621,10 +64746,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         for (let at = 0; at < work.batches.length; at++) {
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
-          for (const index of batch.rows) {
-            const value = await this.translatePart(rows[index], translate);
-            if (value) results.push([rows[index], value]);
-          }
+          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate));
+          part.done.forEach(([index, value]) => results.push([rows[index], value]));
+          failed += part.failed;
+          if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
       } catch (error) {
         if (view.alive()) { view.busy(false); view.say(this.errorText(error)); }
@@ -64645,7 +64770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value)) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
-      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }), 1);
+      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;

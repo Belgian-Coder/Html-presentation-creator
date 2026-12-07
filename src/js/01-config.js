@@ -46,6 +46,7 @@
       slideSeconds: 20,                               // time per slide (Settings can change it)
       idleRestartSeconds: 60,                         // a booth opened with ?booth=20 starts again after this long without a key or touch
       stepSeconds: 4,                                 // time per click inside a slide
+      stuckClipSeconds: 10,                           // a playing clip whose time stands still this long is not waited for any more
       minSeconds: 5, maxSeconds: 300,
       ignoreInputMs: 800,                             // input this soon after the start does not stop it
     },

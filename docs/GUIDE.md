@@ -97,8 +97,10 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Booth mode.** For a screen at a stand, add `?booth=20` to the address (or use *Settings › Booth mode*). The talk plays by itself, 20 seconds per slide, and starts again at the end.
 - **Stops on touch.** Any key, click or touch stops it.
-- **Waits for media.** A slide with a narration or a playing video stays until it is done. Break slides are left out.
-- **Locked with `?booth=`.** Visitors cannot open the editor, the presenter view or the settings. A touch only pauses, and the talk starts again from the first slide when nobody touches it for a while.
+- **Slide times.** A slide with its own *Moves on by itself after* time (`data-advance`) uses that time for each click. Other slides use the booth time.
+- **Waits for media.** A slide with a narration or a playing video stays until it is done. A video that fails or stands still for 10 seconds is not waited for. Break slides are left out.
+- **Locked with `?booth=`.** Visitors can only go to the next or previous slide. The editor, presenter view, settings, black screen, pen, zoom, spotlight, camera and notebook do not work. A touch only pauses. After a minute without a touch, the talk starts again from the first slide, with drawings, zoom and open windows cleared.
+- **Leaving a locked booth.** There is no key for it, on purpose. Leave full screen (Esc or F11), remove `?booth=20` from the address and load the page again.
 
 ## 3. Presenter view
 
@@ -875,7 +877,7 @@ Tips for single layouts:
 
 ![The Translations window](translations-window.png)
 
-**Translate the whole deck (built-in AI).** *Slide › Languages › Translate the whole deck…* (or **Ctrl+K**, *translate*). It translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing.
+**Translate the whole deck (built-in AI).** *Slide › Languages › Translate the whole deck…* (or **Ctrl+K**, *translate*). It translates every text, slide title, speaker note and picture description into Dutch, French or English with the browser's own translator, on this computer. It works slide by slide with a progress bar; **Stop** changes nothing. A part the translator fails on stays as it is: the rest is kept, and the message says how many parts were not translated.
 - **Result.** It is stored as a language of the deck, like a translation you type. Check it in *Translations…*. **Ctrl+Z** takes it all back in one step. **Show** switches the canvas to the new language.
 - **Your work.** *Keep translations that are already there* leaves your own work alone.
 - **Left out.** Numbers that count up, code, drawings, chart rows, and texts without words.
@@ -1117,7 +1119,7 @@ Select a text on the slide, or only some words in it. Then use the **On-device A
 - **Proofread.** Lists each mistake with the right words, and a reason when the browser gives one. **Accept** makes all corrections.
 - **Suggest a slide title, Key takeaway, Draft speaker notes.** Work on the whole slide. The title goes into the heading and the slide's title. The takeaway becomes a text box. The notes are added after the notes you have.
 - **Write alt text.** Select a picture. The model looks at it and writes a short description.
-- **Summary slide of the deck, Handout summary…** Read every slide (not backup or skipped ones). The summary slide goes after the current slide; the handout text is saved as a `.txt` file.
+- **Summary slide of the deck, Handout summary…** Read every slide (not backup or skipped ones). The summary slide goes after the current slide; the handout text is saved as a `.txt` file. A long deck is summarized in pieces, again until the summaries fit what the model can read at once.
 
 Every result shows first in a window. Change it if you like, then **Accept** (one **Ctrl+Z** takes it back), **Try again** or **Cancel**. **Stop** ends a long answer.
 

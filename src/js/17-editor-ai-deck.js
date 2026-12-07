@@ -163,6 +163,22 @@
      Every call goes through the shared module onDeviceAI (17-editor-ai.js: detection, availability, download progress, the
      On-device AI window), so there is one way to find and start the AI. api: 'prompt' (LanguageModel), 'translator'
      (Translator), 'detector' (LanguageDetector). options.onProgress(share) follows a model download. */
+  /** Runs `work(item)` (async) for every item, one after the other: { done: [[item, value]] (an empty value left out), failed (items whose work threw) }.
+      One failing item is skipped and counted; a stop (AbortError) ends it all. */
+  async function aiEachPart(items, work) {
+    const done = [];
+    let failed = 0;
+    for (const item of items) {
+      try {
+        const value = await work(item);
+        if (value) done.push([item, value]);
+      } catch (error) {
+        if (error && error.name === 'AbortError') throw error;
+        failed++;
+      }
+    }
+    return { done, failed };
+  }
   const aiDeckEngine = {
     /** True when the browser has the API at all. */
     has(api) { return onDeviceAI.has(api); },
@@ -501,7 +517,7 @@
       const rows = editorLanguages.rows();
       const work = this.plan(rows.map(row => ({ slide: row.scene, text: deckLanguages.readUnit(row.element), done: deckLanguages.translationOf(row.element, target) !== null })), keep);
       const controller = this.controller = new AbortController(), signal = controller.signal, results = [], known = new Map();
-      let translator = null;
+      let translator = null, failed = 0;   // (a part the translator fails on stays as it is; the rest is kept)
       view.busy(true);
       box.querySelector('.ai-deck-show').hidden = true;
       try {
@@ -514,10 +530,10 @@
         for (let at = 0; at < work.batches.length; at++) {
           const batch = work.batches[at];
           view.say(ui('editor.aiTranslating', { slide: at + 1, slides: work.batches.length, title: editorLanguages.titleOf(batch.slide) || batch.slide.getAttribute('data-name') }), at / work.batches.length);
-          for (const index of batch.rows) {
-            const value = await this.translatePart(rows[index], translate);
-            if (value) results.push([rows[index], value]);
-          }
+          const part = await aiEachPart(batch.rows, index => this.translatePart(rows[index], translate));
+          part.done.forEach(([index, value]) => results.push([rows[index], value]));
+          failed += part.failed;
+          if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
         }
       } catch (error) {
         if (view.alive()) { view.busy(false); view.say(this.errorText(error)); }
@@ -538,7 +554,7 @@
           results.forEach(([row, value]) => { if (editor.model.contains(row.element) && editorLanguages.store(row.element, target, value)) { count++; editor.changedNodes.add(row.scene); } });
         });
       } finally { editor.nextLabel = null; }
-      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }), 1);
+      view.say(ui('editor.aiTranslateDone', { count, name, skipped: work.skipped + work.kept }) + (failed ? ' ' + countText(failed, 'editor.aiTranslateFailedOne', 'editor.aiTranslateFailed') : ''), 1);
       const show = box.querySelector('.ai-deck-show');
       show.textContent = ui('editor.aiTranslateShow', { name });
       show.hidden = false;

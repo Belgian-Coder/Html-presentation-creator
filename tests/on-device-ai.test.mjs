@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ai = load(['aiAvailabilityState', 'aiUsableState', 'aiBrowserOf', 'aiBaseLanguage', 'aiOptionsFor', 'aiJoinChunk', 'aiChunks']);
+const ai = load(['aiAvailabilityState', 'aiUsableState', 'aiBrowserOf', 'aiBaseLanguage', 'aiOptionsFor', 'aiJoinChunk', 'aiChunks', 'aiShrinkToFit', 'aiLettersThatFit', 'aiNetKind', 'aiErrorKey', 'aiEachPart']);
 
 test('aiAvailabilityState: the four words of the spec, the older names, anything else unavailable', () => {
   for (const word of ['available', 'downloadable', 'downloading', 'unavailable']) assert.equal(ai.aiAvailabilityState(word), word);
@@ -64,6 +64,43 @@ test('aiChunks: pieces cut between lines, never longer than the maximum', () => 
   assert.ok(long.every(piece => piece.length <= 40));
   assert.equal(long.join(' ').split(' ').length, 50);
   assert.deepEqual(plain(ai.aiChunks('', 10)), []);
+});
+
+test('aiShrinkToFit: summaries of pieces, again until the whole fits', async () => {
+  const deck = Array.from({ length: 150 }, (_, i) => 'Slide ' + i + '\n' + 'word '.repeat(50)).join('\n\n');
+  const asked = [];
+  const result = await ai.aiShrinkToFit(deck, 2000, async piece => { asked.push(piece.length); return '- ' + 'point '.repeat(60); });
+  assert.ok(result.length <= 2000);
+  assert.ok(asked.every(length => length <= 2000));
+  assert.ok(asked.length > 20);   // (two rounds: the first summaries together were still too long)
+  assert.equal(await ai.aiShrinkToFit('short', 2000, async () => { throw new Error('not asked'); }), 'short');
+  assert.equal((await ai.aiShrinkToFit('x '.repeat(3000), 100, async piece => piece, 2)).length <= 100, true);   // (no progress: cut off after the rounds)
+});
+
+test('aiLettersThatFit: the free units at the letters per unit, with a margin; a guess when the browser does not say', () => {
+  assert.equal(ai.aiLettersThatFit(4000, 0, 1000, 1000, 3500), 3000);
+  assert.equal(ai.aiLettersThatFit(1024, 24, 4000, 1000, 3500), 3000);
+  assert.equal(ai.aiLettersThatFit(undefined, 0, 1000, 250, 3500), 3500);
+  assert.equal(ai.aiLettersThatFit(Infinity, 0, 1000, 250, 3500), 3500);
+  assert.equal(ai.aiLettersThatFit(4000, 0, 1000, 0, 3500), 3500);
+});
+
+test('aiNetKind and aiErrorKey: one Needs internet rule; own words for errors a person can act on', () => {
+  assert.equal(ai.aiNetKind('downloadable'), 'first');
+  assert.equal(ai.aiNetKind('downloading'), 'first');
+  assert.equal(ai.aiNetKind('available'), '');
+  assert.equal(ai.aiNetKind('missing'), '');
+  assert.equal(ai.aiErrorKey({ name: 'QuotaExceededError' }), 'ai.tooMuch');
+  assert.equal(ai.aiErrorKey({ name: 'NotAllowedError' }), 'ai.needsClick');
+  assert.equal(ai.aiErrorKey({ name: 'NotSupportedError' }), 'ai.notSupported');
+  assert.equal(ai.aiErrorKey(new Error('x')), '');
+});
+
+test('aiEachPart: a failing part is skipped and counted, the rest kept; a stop ends it all', async () => {
+  const outcome = await ai.aiEachPart([1, 2, 3, 4, 5], async n => { if (n === 2 || n === 4) throw new Error('too large'); return n === 5 ? '' : 'T' + n; });
+  assert.deepEqual(plain(outcome), { done: [[1, 'T1'], [3, 'T3']], failed: 2 });
+  const stop = Object.assign(new Error('stopped'), { name: 'AbortError' });
+  await assert.rejects(ai.aiEachPart([1, 2], async n => { if (n === 1) throw stop; return 'x'; }), error => error === stop);
 });
 
 const w = load(['aiCleanResult', 'aiBulletsOf', 'aiPromptFor', 'aiProofItems', 'aiChangesToCorrections', 'aiApplyCorrections', 'aiSplitCorrections']);

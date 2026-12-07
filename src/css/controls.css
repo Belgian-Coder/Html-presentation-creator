@@ -147,6 +147,7 @@
 :is(.ink-layer, .ink-kept) .ink-highlighter { stroke: #ffe14d; stroke-width: 26; opacity: .42; }
 .scene .ink-kept g[data-reveal-step] { transform: none; }   /* (kept lines of a later click: they fade in at it, without the rise) */
 #btnPen[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
+.deck.is-kiosk #btnPen { display: none; }   /* a kiosk (?booth=): visitors do not draw on the slides */
 .spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
 .stage.is-spotlight .spotlight { opacity: 1; }

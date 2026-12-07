@@ -28,8 +28,25 @@
   }
   /** True for a state a tool can work with (now, or after a download). */
   function aiUsableState(state) { return state === 'available' || state === 'downloadable' || state === 'downloading'; }
-  /** The words for a failed AI task: one calm line while offline (the model downloads once), else the reason. */
-  function aiFailedText(error) { return isOffline() ? ui('ai.offline') : ui('ai.failed', { reason: (error && error.message) || String(error) }); }
+  /** The interface text for a browser error the person can act on, by its name ('' for any other error: its own message is shown). */
+  function aiErrorKey(error) {
+    return { QuotaExceededError: 'ai.tooMuch', NotAllowedError: 'ai.needsClick', NotSupportedError: 'ai.notSupported' }[error && error.name] || '';
+  }
+  /** The words for a failed AI task: one calm line while offline (the model downloads once), our own words for the errors a person can act on, else the reason. */
+  function aiFailedText(error) {
+    if (isOffline()) return ui('ai.offline');
+    const key = aiErrorKey(error);
+    return key ? ui(key) : ui('ai.failed', { reason: (error && error.message) || String(error) });
+  }
+  /** The Needs internet mark of an API in this state: 'first' while its model must still be downloaded (once), else none. The AI menu and the On-device AI window both use it. */
+  function aiNetKind(state) { return state === 'downloadable' || state === 'downloading' ? 'first' : ''; }
+  /** The letters one question may hold: the free input units (`quota` less the `used` ones) at the letters per unit of a sample (`sampleLetters` measured as `sampleUnits`),
+      with a margin; `fallback` when the browser does not say. */
+  function aiLettersThatFit(quota, used, sampleLetters, sampleUnits, fallback) {
+    const free = Number(quota) - (Number(used) || 0);
+    if (!Number.isFinite(free) || !(free > 0) || !(sampleUnits > 0) || !(sampleLetters > 0)) return fallback;
+    return Math.max(200, Math.floor(free * (sampleLetters / sampleUnits) * 0.75));
+  }
   /** The browser by its user agent: { name ('Edge', 'Chrome', 'Opera', 'Firefox', 'Safari' or ''), version (major), mobile }. */
   function aiBrowserOf(userAgent) {
     const text = String(userAgent || '');
@@ -86,6 +103,19 @@
     if (current) pieces.push(current);
     return pieces;
   }
+  /** Text made short enough (`max` letters) for one last question: cut in pieces of at most `max`, each summarized (`summarize(piece)`, async), joined;
+      again while the result is still too long (at most `rounds` times, then cut off). */
+  async function aiShrinkToFit(text, max, summarize, rounds = 4) {
+    let current = String(text || '');
+    for (let round = 0; current.length > max && round < rounds; round++) {
+      const parts = [];
+      for (const piece of aiChunks(current, max)) parts.push(String((await summarize(piece)) || '').trim());
+      current = parts.filter(Boolean).join('\n');
+    }
+    return current.length > max ? current.slice(0, max) : current;
+  }
+  /** Letters of one question when the browser does not say how much a model takes. */
+  const AI_PIECE_LETTERS = 3500;
 
   const onDeviceAI = {
     states: {},        // api + ' ' + options as JSON -> its state ('missing' when the browser has no such API)
@@ -177,8 +207,13 @@
       if (state === 'unavailable') throw new Error(ui('ai.notForLanguage', { language: LANGUAGE_NAMES[aiBaseLanguage(language)] || language }));
       const options = Object.assign(aiOptionsFor(api, language, want), { onProgress: hooks.onProgress });
       if (api === 'prompt' && want.system) options.initialPrompts = [{ role: 'system', content: want.system }];
-      if (hooks.signal) options.signal = hooks.signal;
-      const session = await this.create(api, options);
+      // Stop also stops a first download. A kept session gets a signal of its own that follows the task's only until it is made (an aborted create signal would end the session later).
+      const creating = hooks.signal && api !== 'prompt' ? new AbortController() : null;
+      const follow = () => creating.abort(hooks.signal.reason);
+      if (creating) { if (hooks.signal.aborted) follow(); else hooks.signal.addEventListener('abort', follow, { once: true }); options.signal = creating.signal; }
+      else if (hooks.signal) options.signal = hooks.signal;
+      let session;
+      try { session = await this.create(api, options); } finally { if (creating) hooks.signal.removeEventListener('abort', follow); }
       if (api !== 'prompt') this.sessions[key] = session;
       this.states[key] = 'available';
       return session;
@@ -186,7 +221,7 @@
     /** Runs one task: `method` ('prompt', 'summarize', 'write', 'rewrite', 'proofread', 'translate', 'detect') of a session of `api` on `input`.
         With `onText(textSoFar)` and a streaming method, the text arrives as it is made. Stops on `signal`. Gives the result (text, or the API's object). */
     async run({ api, method, input, language = this.language(), want = {}, callOptions = {}, onText, onProgress, signal }) {
-      const session = await this.session(api, language, want, { onProgress, signal: api === 'prompt' ? signal : undefined });
+      const session = await this.session(api, language, want, { onProgress, signal });
       const options = Object.assign({}, callOptions, signal ? { signal } : {});
       try {
         const streaming = session[method + 'Streaming'];
@@ -220,6 +255,20 @@
       const best = Array.isArray(results) ? results.find(item => item && item.detectedLanguage && item.detectedLanguage !== 'und') : null;
       return best ? { code: best.detectedLanguage, confidence: Number(best.confidence) || 0 } : null;
     },
+    /** How many letters one question to `api` may hold, from the session's inputQuota and measureInputUsage of `sample` (AI_PIECE_LETTERS when the browser does not say). */
+    async lettersThatFit(api, language, want = {}, hooks = {}, sample = '') {
+      const session = await this.session(api, language, want, hooks);
+      try {
+        const piece = String(sample || '').slice(0, 4000);
+        const units = piece && typeof session.measureInputUsage === 'function' ? Number(await session.measureInputUsage(piece)) : 0;
+        return aiLettersThatFit(session.inputQuota, session.inputUsage, piece.length, units, AI_PIECE_LETTERS);
+      } catch (error) {
+        if (error && error.name === 'AbortError') throw error;
+        return AI_PIECE_LETTERS;
+      } finally {
+        if (api === 'prompt' && session.destroy) runSafely('ai session', () => session.destroy());   // (a prompt session is made fresh for each question)
+      }
+    },
     /** Lets go of every kept session (the model leaves the memory). */
     reset() {
       Object.values(this.sessions).forEach(session => runSafely('ai session', () => session.destroy && session.destroy()));
@@ -230,12 +279,12 @@
     /** The state of one API in words, and its button (Download, when it can be downloaded). */
     stateHtml(entry, state, language) {
       const share = this.downloads[entry.id];
-      if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + '</span><progress max="1" value="' + share + '"></progress>';
+      if (share !== undefined) return '<span class="ai-state is-downloading">' + escapeHtml(ui('ai.stateDownloadingShare', { percent: Math.round(share * 100) })) + internetBadge(aiNetKind('downloading')) + '</span><progress max="1" value="' + share + '"></progress>';
       const text = {
         available: ui('ai.stateReady'), downloadable: ui('ai.stateDownload'), downloading: ui('ai.stateDownloading'), missing: ui('ai.stateMissing'),
         unavailable: ui('ai.stateUnavailable', { language: LANGUAGE_NAMES[language] || language }),
       }[state] || ui('ai.stateAsking');
-      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + (state === 'downloadable' ? internetBadge('first') : '') + '</span>' +
+      return '<span class="ai-state is-' + escapeHtml(state || 'asking') + '">' + escapeHtml(text) + internetBadge(aiNetKind(state)) + '</span>' +
         (state === 'downloadable' || state === 'downloading' ? '<button type="button" data-ai-download="' + entry.id + '">' + escapeHtml(ui(state === 'downloading' ? 'ai.follow' : 'ai.download')) + '</button>' : '');
     },
     /** Opens the window: the browser, the language, each API with its state and a Download button, what stays private, the limits. */
