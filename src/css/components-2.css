@@ -258,6 +258,9 @@
 .shape:has(> .shape-text) { line-height: 1.2; }   /* (on the shape: its Line height reaches the text) */   /* (em: the shape's Text size and text styles scale it) */
 .shape[data-shape="callout"] > .shape-text { padding-bottom: 32%; }   /* (above the bubble's tail) */
 .shape[data-shape="triangle"] > .shape-text { padding: 35% 22% 6%; }   /* (in its wide part) */
+/* the credit line under a picture from the web (data-credit on the img holds the whole credit) */
+.image-frame.has-credit { position: relative; }   /* (a free picture stays absolute: .is-free wins) */
+.picture-credit { position: absolute; inset: auto 0 0 0; padding: .3em .8em; font-size: 1rem; line-height: 1.3; color: #fff; background: rgb(0 0 0 / .6); overflow-wrap: anywhere; }
 /* 🎉 Confetti (data-confetti, section 6): a layer on the stage beside the slide, its pieces flying out and falling */
 .confetti-layer { position: absolute; inset: 0; pointer-events: none; z-index: 60; overflow: visible; }
 .confetti-layer span { position: absolute; width: 12px; height: 8px; border-radius: 2px; }

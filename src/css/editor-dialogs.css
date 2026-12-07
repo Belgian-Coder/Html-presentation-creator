@@ -230,6 +230,7 @@
 .media-actions:empty { display: none; }
 /* the files as a grid of cards: the picture big, its name, its size and where it is used */
 .media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.media-credits { margin-top: 12px; } .media-credits summary { cursor: pointer; font-weight: 600; } .media-credits ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--fs-sm); overflow-wrap: anywhere; }   /* Credits (pictures from the web, icons) */
 .media-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); min-width: 0; transition: border-color var(--motion-quick), box-shadow var(--motion-quick), transform var(--motion-quick); }
 .media-row:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .media-row { transition: none; transform: none !important; } }

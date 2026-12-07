@@ -1,5 +1,5 @@
 //@ Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes).
-//@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui (from 13-copy-policy, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
+//@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui, pictureCreditsOf, creditHtml (from 13-copy-policy, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
   /** File › Save a reading version…: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
@@ -77,11 +77,21 @@
       const body = chapters.map((chapter, number) => '<section class="chapter" aria-labelledby="chapter-' + (number + 1) + '">\n<h2 id="chapter-' + (number + 1) + '">' + escapeHtml(chapter.title) + '</h2>\n' +
         chapter.slides.map(([scene, index]) => this.slideHtml(scene, index, context)).join('\n') + '\n</section>').join('\n');
       const made = ui('reading.made', { date: new Date().toLocaleDateString(lang), count: ordered.length });
+      const credits = this.creditsHtml(ordered);
       return '<!doctype html>\n<html lang="' + escapeHtml(lang) + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         '<meta name="color-scheme" content="light dark">\n<title>' + escapeHtml(deckTitle) + '</title>\n<style>\n' + this.css() + '\n</style>\n</head>\n<body>\n' +
         '<header>\n<h1>' + escapeHtml(deckTitle) + '</h1>\n<p class="meta">' + escapeHtml(made) + '</p>\n</header>\n' +
-        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents + '\n</ol>\n</nav>\n' +
-        '<main>\n' + body + '\n</main>\n</body>\n</html>\n';
+        '<nav aria-labelledby="contents">\n<h2 id="contents">' + escapeHtml(ui('reading.contents')) + '</h2>\n<ol>\n' + contents +
+        (credits ? '\n<li><a href="#picture-credits">' + escapeHtml(ui('print.credits')) + '</a></li>' : '') + '\n</ol>\n</nav>\n' +
+        '<main>\n' + body + '\n' + credits + '</main>\n</body>\n</html>\n';
+    },
+
+    /** The Picture credits section (the pictures' and icons' credits, each with the numbers of its slides); '' when there are none. */
+    creditsHtml(ordered) {
+      const credits = pictureCreditsOf(ordered);
+      if (!credits.length) return '';
+      return '<section class="chapter" aria-labelledby="picture-credits">\n<h2 id="picture-credits">' + escapeHtml(ui('print.credits')) + '</h2>\n<ul>\n' +
+        credits.map(credit => '<li>' + creditHtml(credit.text) + ' <span class="count">(' + credit.slides.map(index => '<a href="#slide-' + (index + 1) + '">' + (index + 1) + '</a>').join(', ') + ')</span></li>').join('\n') + '\n</ul>\n</section>\n';
     },
 
     /** The style of the reading version: plain and readable, light or dark as the system is, and for paper. */

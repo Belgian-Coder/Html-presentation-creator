@@ -233,6 +233,22 @@
     },
   };
 
+  /** The credits of pictures (data-credit) and icons (data-icon-credit) on `sceneList`, each once, in order: [{ text, slides: [index in sceneList …] }]. */
+  function pictureCreditsOf(sceneList) {
+    const found = new Map();
+    sceneList.forEach((scene, index) => scene.querySelectorAll('[data-credit], [data-icon-credit]').forEach(element => {
+      const text = (element.getAttribute('data-credit') || element.getAttribute('data-icon-credit') || '').trim();
+      if (!text) return;
+      if (!found.has(text)) found.set(text, []);
+      if (!found.get(text).includes(index)) found.get(text).push(index);
+    }));
+    return Array.from(found, ([text, slides]) => ({ text, slides }));
+  }
+  /** A credit line as HTML: its web addresses become links. */
+  function creditHtml(text) {
+    return escapeHtml(text).replace(/https?:\/\/[^\s<>"]*[^\s<>".,;:)]/g, url => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>');
+  }
+
   /** A blob's data as a data: URL (a promise). */
   function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });

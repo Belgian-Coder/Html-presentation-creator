@@ -1,5 +1,5 @@
 //@ Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides.
-//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar)
+//@ uses: slideFiles, printOnWhite, talkRoutes, isBackupSlide, ui, mainSlideCount, deck, scenes, runSafely, slideComponents, effects, stepsOf, ink, inkSvgHtml, pictureCreditsOf, creditHtml (from 02-state, 13-themes, 10-talk-routes, 02-state, 04-texts, 03-helpers, 07-cover-title, 07-effects-registry, 09-controls-bar, 03-helpers)
 //@ where: shared
   /** "5" for slide 5, "B2" for the second backup slide. */
   function slideNumberText(index) {
@@ -107,6 +107,15 @@
       }
     }, 150));
   }
+  /** The handout's last page: the picture credits of the printed slides (`order`: their indexes), with the slide numbers; empty when there are none. */
+  function printCreditsPage(order) {
+    const page = document.createElement('section'), credits = pictureCreditsOf(order.map(index => scenes[index]));
+    if (!credits.length) return page;
+    page.className = 'print-page print-credits';
+    page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(ui('print.credits')) + '</b></p><ul>' +
+      credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(at => escapeHtml(slideNumberText(order[at]))).join(', ') + ')</li>').join('') + '</ul>';
+    return page;
+  }
   /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
@@ -155,6 +164,7 @@
       }
       pages.appendChild(page);
     });
+    if (withNotes) pages.appendChild(printCreditsPage(talkRoutes.printOrder()));
     const pageStyle = document.createElement('style');
     pageStyle.className = 'print-page-size';
     pageStyle.textContent = withNotes ? '@page { size: A4 portrait; margin: 10mm; background: #fff; }' : '@page { size: ' + widthMm + 'mm ' + (widthMm * 9 / 16 + .2).toFixed(2) + 'mm; margin: 0; background: #fff; }';   // (a slide fills its page; A4 keeps white margins, also with Background graphics on)

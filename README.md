@@ -1,6 +1,6 @@
 # HTML presentation creator
 
-**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet.
+**One HTML file that is a complete presentation tool.** Slides, a presenter view and an editor, with no install and no internet. (Two options go online, only on your click: more icons, and pictures from the web.)
 
 ![The editor](docs/editor.png)
 

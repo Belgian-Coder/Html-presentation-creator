@@ -1,5 +1,5 @@
 //@ Section 17: linkMap, mediaInventory (links between slides, pictures and media).
-//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, assetRefsOf, slideRefs, ui (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 04-texts)
+//@ uses: editor, escapeHtml, showToast, editorCanvas, editorRoutes, writeAssetsOf, assetRefsOf, slideRefs, ui, pictureCreditsOf, creditHtml (from 17-editor-core, 03-helpers, 03c-interface, 18-editor-canvas, 17-editor-routes, 15-images, 04-texts)
 //@ where: editor-only
   /* ---- Links between slides… (Slide menu, and All slides › Links between slides) ----
      Every link in the file that jumps to a slide, one row each, in slide order: an agenda item (data-goto), a button or
@@ -293,9 +293,16 @@
         (shrinkable ? '<button type="button" class="media-shrink" title="' + escapeHtml(ui('media.shrinkTooltip')) + '">' + escapeHtml(ui('media.shrink', { count: shrinkable })) + '</button>' : '') + '</div>' +
         (missing.length ? '<p class="editor-note is-warning">' + escapeHtml(ui('media.missingNote', { count: missing.length })) + '</p>' : '') +
         (rows.length || missing.length ? '<p class="editor-note is-tip">' + escapeHtml(ui('media.intro')) + '</p>' : emptyState('media', 'media.noneTitle', 'media.none')) +
-        '<ul class="media-list">' + list + '</ul></div>';
+        '<ul class="media-list">' + list + '</ul>' + this.creditsHtml(scenesNow) + '</div>';
       const box = this.grid.querySelector('.media-box');
       this.wireList(box, assets);
+    },
+    /** The Credits entry: the credit of every picture and icon that has one, with the numbers of its slides; '' when there are none. */
+    creditsHtml(scenesNow) {
+      const credits = pictureCreditsOf(scenesNow);
+      if (!credits.length) return '';
+      return '<details class="media-credits"><summary>' + escapeHtml(ui('media.credits', { count: credits.length })) + '</summary><p class="editor-note is-tip">' + escapeHtml(ui('media.creditsNote')) + '</p><ul>' +
+        credits.map(credit => '<li>' + creditHtml(credit.text) + ' (' + credit.slides.map(index => index + 1).join(', ') + ')</li>').join('') + '</ul></details>';
     },
     /** The drawn list comes alive: its clicks, the file's size as Save writes it (worked out just after), the thumbnails of the rows on screen. */
     wireList(box, assets) {
