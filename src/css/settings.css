@@ -12,7 +12,6 @@
 .still-slide .scene { opacity: 1; visibility: visible; transform: none; transition: none; }
 .still-slide *, .still-slide *::before, .still-slide *::after { animation: none !important; transition: none !important; }
 .still-slide svg *:not(.fx-donut-seg, .fx-gauge-zone, .fx-gauge-fill) { stroke-dashoffset: 0 !important; }   /* (the donut and the gauge place their pieces with their dash offset) */
-.still-slide .coverage-ring .coverage-arc { stroke-dashoffset: 7.8 !important; }
 /* (:not(.is-previewing): the editor's ▶ Preview may move them; that class only exists on the editor canvas) */
 .still-slide .chip:not(.is-previewing), .still-slide .gate-badge:not(.is-previewing), .still-slide .missed .missed-word:not(.is-previewing), .still-slide .chosen-stamp:not(.is-previewing) { opacity: 1 !important; }
 .still-slide .chip { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }   /* (the end of chip-light-up and chip-tick: a lit check) */

@@ -42,7 +42,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-live-screen.css, 53 lines: Section 5b: live screen (a window shared live into the slide: title bar, view, placeholder card, webcam bubble, LIVE badge, crop frame, bar). Inside the EFFECTS CSS block
 - css/effects-audience-analysis-2.css, 156 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 178 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
-- css/slides.css, 325 lines: Sections 6-7: shared animations, per-slide styles
+- css/slides.css, 210 lines: Sections 6-7: shared animations, per-slide styles
 - css/slides-design-pass.css, 118 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 196 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/review-narrated.css, 153 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
@@ -53,7 +53,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 115 lines: Reading view and audience notebook styles
 - css/phone-view.css, 48 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
-- css/settings.css, 206 lines: Sections 9b-10: still copies, settings panel, clicker
+- css/settings.css, 205 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 159 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
@@ -77,7 +77,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-form.css [editor], 124 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
-- slides/ (38 files, one slide each, order in slides/order.txt): title, big-letters, agenda, chapter-1, big-number, three-options, timeline, product, three-points, four-cards, numbers, mindset, quiz, chapter-2, flow, chart, goals, quality, roadmap, process, compare, feature-table, image, walkthrough, docs, reuse, demo, chapter-3, myth-fact, principles, quote, team, takeaways, break, next, question, feedback, thanks
+- slides/ (26 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
 - shell/stage-end.html, 6 lines: End of the slides: the "new slides go above" marker and the closing of #stage
 - templates/layouts.html [editor], 507 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords). Opens the EDITOR-ONLY block
 - templates/layouts-2.html [editor], 444 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
@@ -94,7 +94,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
 - data/fonts.html, 1.5 MB, 43 lines: DATA, do not read. BINARY DATA: the fonts (base64) in the deckFonts block
-- data/assets.html, 16 KB, 15 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
+- data/assets.html, 1 KB, 9 lines: DATA, do not read. ASSETS JSON block (pictures, video and sound as data)
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 207 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 88 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back

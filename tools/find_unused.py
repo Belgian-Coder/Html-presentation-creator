@@ -267,6 +267,17 @@ def name_status(name, kind, lowered, known, prefixes, suffixes):
     return 'dead'
 
 
+def rule_head(text, start):
+    """Where a rule's selector starts: after the blanks and comments that follow `start`."""
+    i = start
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if not text.startswith('/*', i):
+            return i
+        i = text.index('*/', i) + 2
+
+
 def check_css(fix=False):
     pool = everything_but_css()
     known, lowered = words(pool), pool.lower()
@@ -291,7 +302,7 @@ def check_css(fix=False):
                 edits.append((start, end, prelude, keep))
         if fix and edits:
             for start, end, prelude, keep in reversed(edits):
-                first = text.index(prelude.split(',')[0].strip()[:20], start) if prelude else start
+                first = rule_head(text, start)
                 if not keep:
                     cut_from = text.rfind('\n', 0, first) + 1
                     cut_to = end + 1 if text[end:end + 1] == '\n' else end
@@ -299,7 +310,7 @@ def check_css(fix=False):
                 else:
                     brace = text.index('{', start)
                     head_start = text.rfind('\n', 0, first) + 1
-                    text = text[:head_start] + ',\n'.join(a.strip() for a in keep) + ' ' + text[brace:]
+                    text = text[:head_start] + (',\n' if '\n' in prelude else ', ').join(a.strip() for a in keep) + ' ' + text[brace:]
                 removed += 1
             with open(os.path.join(SRC, path), 'w', encoding='utf-8', newline='') as handle:
                 handle.write(text)

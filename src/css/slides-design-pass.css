@@ -21,23 +21,23 @@
 :root[data-theme="High contrast"] .stat.key-figure { background-image: none; }
 :root:is([data-theme="High contrast"], [data-theme="Swiss"]) .glow { display: none; }   /* (a flat page: no coloured glow behind the slides; Swiss's red made it pink) */
 :root[data-theme="High contrast"] :is(.deck, .split-pane.is-host)::before { content: none; }   /* (and no faint grid: pure black behind the words) */
-.card, .stat, .agenda-item, .compare-column, .process-steps li, .car-card, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
+.card, .stat, .agenda-item, .compare-column, .process-steps li, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
 /* a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li, .car-card { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
+.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
 .stat.key-figure { background-image: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%), var(--card-sheen); }
 .agenda-item:is(:hover, :focus-visible) { box-shadow: 0 22px 40px -22px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .06); }
-.fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .screen-tab, .flow-step, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
+.fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
 /* a process step: the same corner as every card, its top bar a little softer so the numbers keep the one accent */
 .process-steps li { border-radius: calc(18px * var(--radius-scale)); border-top-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-line)); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before, .car-card:not(.chosen) { border-color: var(--card-edge); }
+.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before { border-color: var(--card-edge); }
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
 .fx-zoom-detail .zd-summary, .content > .subtitle:has(~ .cards.cols-5.draw-icons), .content > .cards.cols-5.draw-icons ~ .subtitle { font-size: 1.85rem; }   /* (the two layouts with the least room under their picture or cards keep a longer line inside the slide) */
 .fx-zoom-detail .zd-picture { height: 420px; }
-h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
-.card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .car-description, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
+h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat-label, .quote-source, .big-list li { text-wrap: balance; }
+.card span, .agenda-item small, .compare-column li, .process-steps span, .roadmap span, .columns .column p, .chart figcaption, .qr-block .subtitle { text-wrap: pretty; }
 /* a long word (a Dutch or German compound) in a narrow box: hyphenated where the browser knows the language (base rule), else broken (anywhere: the box never grows for it);
    a box's heading (b) is not broken: it gets smaller until its longest word fits (--word-fit, js fitWordHead), and only below that it breaks (with a hyphen where it can) */
 .scene :is(.card, .agenda-item, .process-steps, .roadmap) :is(span, small), .scene .fx-waterfall li :is(b, span, small), .scene :is(.fx-kanban .fx-card, .fx-cycle .cy-center, .fx-mind-map .mm-bubble, .fx-timer .timer-label, .fx-equation li) { overflow-wrap: anywhere; }   /* (.scene: before the base rule for every text) */
@@ -49,7 +49,7 @@ h3, .card b, .agenda-item b, .process-steps b, .car-name, .tagline, .roadmap b, 
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
-.stat .stat-value, .sonar .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
+.stat .stat-value, .section-number, .chart-value, .fx-donut .fx-donut-total, .fx-bar-race .fx-br-num, .fx-waffle .fx-waffle-big, .fx-waffle .fx-waffle-count,
 .fx-gauge .fx-gauge-value, .fx-gauge .fx-gauge-readout, .fx-plans .plan-price, .fx-ranking .rank-num, .fx-timer .timer-clock, .fx-timer .timer-readout, .fx-poll .poll-percent,
 .fx-zoom-detail .zd-num, .fx-waterfall li span, .fx-line-draw li b, .fx-odometer .fx-odometer-number, .fx-odometer .fx-od-roll, .fx-notifications .fx-lock b { font-family: var(--font-numbers, var(--font-display)); }
 /* numbers: figures of one width wherever numbers sit under each other or change */
