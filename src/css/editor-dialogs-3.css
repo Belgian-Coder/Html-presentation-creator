@@ -1,0 +1,190 @@
+/*@ Section 13: editor dialogs continued: the Find and replace bar, Outline, Translations and Talk versions polish, Share and export, window headers, the Reusable blocks window, After Save and the New presentation window. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: editor-only */
+/* ==== Find and replace bar (js 20 editorFind): floats over the top right of the slide area; the matches are lit on the slide ==== */
+.editor .editor-find { grid-row: 2; grid-column: 2; justify-self: end; align-self: start; z-index: 41; display: flex; align-items: flex-start; gap: 2px; margin: 10px 16px 0 0; padding: 6px; max-width: calc(100% - 32px); box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 80%, transparent); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--shadow-pop), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor .editor-find[hidden] { display: none; }
+.editor-find.is-entering { animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-find-rows { display: grid; gap: 4px; min-width: 0; }
+.editor-find-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.editor-find-row[hidden] { display: none; }
+.editor .editor-find button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: var(--state-transition); }
+.editor .editor-find button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.editor .editor-find button:active:not(:disabled) { scale: .94; }
+.editor .editor-find button:disabled { opacity: .4; cursor: default; }
+.editor .editor-find button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-find [data-find="toggle"] { align-self: stretch; min-width: 22px; padding: 0; }
+.editor-find [data-find="toggle"] .ic { transition: rotate var(--motion-base) var(--ease-out); }
+.editor-find [data-find="toggle"][aria-expanded="true"] .ic { rotate: 90deg; }
+.editor-find .ic.is-up { rotate: -90deg; }
+.editor-find .ic.is-down { rotate: 90deg; }
+.editor .editor-find .editor-find-input { box-sizing: border-box; width: 220px; min-width: 0; flex: 1 1 auto; height: 28px; padding: 0 8px; font-size: var(--fs-md); border-radius: var(--r-sm); }
+.editor .editor-find .editor-find-input.is-none { border-color: var(--color-rose); }
+.editor-find-count { min-width: 4.6em; padding: 0 4px; text-align: center; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--color-text-muted); white-space: nowrap; }
+.editor-find-count.is-none { color: var(--color-rose); }
+.editor .editor-find .is-replace button { padding: 0 10px; }
+::highlight(editor-find) { background-color: rgb(255 196 0 / .38); color: inherit; }
+::highlight(editor-find-current) { background-color: rgb(255 140 0 / .85); color: #000; }
+.editor.is-touch .editor-find button, .editor.is-touch .editor-find .editor-find-input { min-height: 44px; height: 44px; min-width: 44px; }
+.editor.is-narrow .editor-find { margin: 6px 8px 0; justify-self: stretch; }
+.editor.is-narrow .editor-find-count { min-width: 3.4em; }
+/* ==== Outline, Translations and Talk versions polish ==== */
+.outline-edit { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.outline-keys { margin: 0; font-size: var(--fs-xs); }
+.outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: slide; }
+.outline-list li { counter-increment: slide; display: grid; grid-template-columns: 2ch 18px auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; padding: 8px 10px; overflow-wrap: anywhere; cursor: pointer;
+  border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.outline-list li::before { content: counter(slide); color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.outline-list li:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface, var(--color-background))); }
+.outline-list li.is-lifted { opacity: .35; }
+.outline-grip { display: inline-flex; align-self: center; color: var(--color-text-muted); cursor: grab; touch-action: none; }
+.outline-grip .ic { width: 16px; height: 16px; }
+.outline-list b { padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.outline-content { grid-column: 3 / -1; display: block; font-size: var(--fs-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }   /* the slide's words, under its line */
+.trans-bar { align-items: stretch; }
+.trans-progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+.trans-progress button { display: grid; gap: 6px; min-width: 12em; padding: 10px 14px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
+.trans-progress button:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.trans-progress button[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.trans-meter { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }
+.trans-meter::after { content: ""; display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--color-teal); transition: width var(--motion-slow) var(--ease-out); }
+.trans-progress span { font-size: var(--fs-sm); }
+.trans-kind { display: grid; gap: 4px; justify-items: start; align-content: start; }
+.trans-chip { padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-teal) 22%, transparent); font-style: normal; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.trans-row.is-missing .trans-chip { background: color-mix(in srgb, var(--color-accent) 24%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.trans-chip.trans-warn { background: color-mix(in srgb, var(--color-warning, #d9a400) 28%, transparent); text-transform: none; }
+.trans-original :is(b, strong, i, em, u, s, a, mark, span, code, small, sup, sub) { background: color-mix(in srgb, var(--color-accent) 16%, transparent); border-radius: 3px; padding: 0 2px; }
+.trans-row { border-radius: var(--r-md); transition: var(--state-transition); }
+.trans-row:focus-within { border-color: var(--color-accent); }
+.trans-slide h4 { border-bottom: 0; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-surface, var(--color-background)) 90%, var(--color-presenter-background)); }
+.editor-route-tabs button[role="tab"] { min-width: 9.5em; padding: 10px 14px; border-radius: var(--r-lg); transition: var(--state-transition); }
+.editor-route-tabs button[aria-selected="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-route-tabs .is-over small::before { content: "! "; font-weight: 700; }
+.editor-route-slide { padding: 6px 10px; border-radius: var(--r-md); transition: var(--state-transition); }
+.editor-route-slide:hover { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.editor-route-slide small { padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.editor-route-total { padding: 4px 12px; margin-bottom: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-teal) 20%, transparent); }
+.editor-route-total.is-over { background: color-mix(in srgb, var(--color-rose) 20%, transparent); }
+.editor-routes fieldset { border-radius: var(--r-lg); }
+/* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
+.share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
+.share-box .editor-note { margin: 0; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.share-cards .share-card:is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
+.share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
+.share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }
+.share-later .share-ic { width: 30px; height: 30px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text-muted); }
+.share-later .share-ic .ic { width: 17px; height: 17px; }
+.share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
+.share-later .share-why { margin: 0; }
+.editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
+.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
+.share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+.share-ic .ic { width: 20px; height: 20px; }
+.share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
+/* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
+.share-pic { position: relative; display: block; width: 64px; height: 44px; margin-right: 4px; }
+.share-pic i { position: absolute; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
+.share-pic b { position: absolute; right: -4px; bottom: -4px; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
+.share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
+.share-pic.is-slide i:nth-child(2) { left: 6px; top: 8px; width: 26px; height: 5px; border: 0; background: var(--color-accent); }
+.share-pic.is-slide i:nth-child(3) { left: 6px; top: 18px; width: 38px; height: 4px; border: 0; }
+.share-pic.is-page i:nth-child(1) { left: 12px; top: 0; width: 32px; height: 40px; }
+.share-pic.is-page i:nth-child(2) { left: 18px; top: 8px; width: 20px; height: 4px; border: 0; background: var(--color-accent); }
+.share-pic.is-page i:nth-child(3) { left: 18px; top: 18px; width: 20px; height: 3px; border: 0; }
+.share-pic.is-strip i:nth-child(1) { left: 0; top: 0; width: 28px; height: 18px; }
+.share-pic.is-strip i:nth-child(2) { left: 18px; top: 12px; width: 28px; height: 18px; }
+.share-pic.is-strip i:nth-child(3) { left: 34px; top: 24px; width: 28px; height: 18px; background: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface)); }
+.share-pic.is-stack i:nth-child(1) { left: 12px; top: 0; width: 44px; height: 30px; opacity: .55; }
+.share-pic.is-stack i:nth-child(2) { left: 6px; top: 6px; width: 44px; height: 30px; opacity: .8; }
+.share-pic.is-stack i:nth-child(3) { left: 0; top: 12px; width: 44px; height: 30px; }
+.share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
+.editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
+.editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
+.share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
+.share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
+.share-facts .is-in .ic { color: var(--color-teal); }
+.share-facts .is-out .ic { color: var(--color-rose); }
+.share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
+.share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
+.editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
+
+/* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
+.editor-dialog-head { gap: 10px; justify-content: flex-start; }
+.editor-dialog-head h2 { flex: 1; min-width: 0; }
+.editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
+.editor-dialog-icon[hidden] { display: none; }
+.editor-dialog-icon .ic { width: 19px; height: 19px; }
+.editor-dialog .editor-empty { padding-block: 26px; }
+.editor-dialog .empty-art { width: 150px; height: auto; }
+/* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
+.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
+.block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: var(--shadow-pop); }
+.block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
+.block-row .insert-preview { width: 168px; }
+.block-info { display: grid; gap: 6px; min-width: 0; }
+.block-info input { font-weight: 600; font-size: var(--fs-base); min-width: 0; }
+.block-info small { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.block-info small b { color: var(--color-text); font-weight: 600; }
+.block-info .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }
+.block-info .editor-buttons button .ic { width: 1.1em; height: 1.1em; }
+.block-info button[aria-expanded="true"] { border-color: var(--color-accent); }
+.block-master { grid-column: 1 / -1; }
+.gallery-group > .editor-empty { grid-column: 1 / -1; }
+@media (max-width: 560px) { .block-row { grid-template-columns: 1fr; } .block-row .insert-preview { width: 100%; max-width: 240px; } }
+@media (prefers-reduced-motion: reduce) { .block-row { animation: none; } }
+
+/* ==== After Save (js 17 savedPulse, js 23): the page behind the reload keeps the editor's colour, and "Saved" shows for a moment ==== */
+html.is-reopening { background: var(--color-presenter-background); }
+.editor-saved-pulse { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); font-size: var(--fs-base); pointer-events: none; animation: saved-pulse 1.6s ease-out forwards; }
+.editor-saved-pulse .ic { color: var(--color-accent); }
+@keyframes saved-pulse { 0% { opacity: 0; translate: 0 8px; } 12% { opacity: 1; translate: 0 0; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .editor-saved-pulse { animation: saved-pulse-plain 1.6s linear forwards; } @keyframes saved-pulse-plain { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* ==== New presentation (js 17 openNewDialog): the theme strip over the starters, and the how-to-start window ==== */
+.starter-themes { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; }
+.starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
+.starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
+.editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
+.starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
+.starter-swatch .gallery-demo.gallery-theme > b { font-size: 1rem; }
+.starter-swatch .gallery-theme > span { right: 6px; bottom: 5px; }
+.starter-swatch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .starter-themes .starter-swatch:hover .gallery-demo { translate: 0 -2px; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] { color: var(--color-text); font-weight: 600; }
+.editor .starter-themes .starter-swatch[aria-checked="true"] .gallery-demo { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
+.editor .starter-themes .starter-swatch:focus-visible { outline: none; }
+.editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 5px; }   /* (the keyboard's place among the themes keeps its ring) */
+.editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
+.editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
+/* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
+.new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
+.new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.new-how-pick .editor-thumb-stage { color: var(--deck-text); }
+.new-how-name { display: grid; gap: 2px; min-width: 0; }
+.new-how-name b { font-size: var(--fs-base); }
+.new-how-name small { font-size: var(--fs-sm); color: var(--color-text-muted); }
+.new-how-pick .editor-field { max-width: 15rem; margin: 0; }
+.new-how-pick .new-minutes { width: 7ch; }
+.new-how-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.editor-template-grid button.new-how-card { align-content: start; gap: 6px; padding: 18px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); color: var(--color-text); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
+.new-how-card .ic { width: 26px; height: 26px; color: var(--color-text-muted); }
+.new-how-card b { font-size: var(--fs-base); }
+.new-how-card small { font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text-muted); }
+.editor-template-grid button.new-how-card.is-primary { border: 2px solid var(--chrome-accent, var(--color-accent)); background: color-mix(in srgb, var(--chrome-accent, var(--color-accent)) 10%, var(--color-surface)); }
+.new-how-card.is-primary .ic { color: var(--chrome-accent, var(--color-accent)); }
+.editor-template-grid button.new-how-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-text) 30%, var(--color-line)); }
+.editor-template-grid button.new-how-card.is-primary:hover { border-color: var(--chrome-accent, var(--color-accent)); }
+@media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
+.is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */

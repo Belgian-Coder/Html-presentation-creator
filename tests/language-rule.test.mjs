@@ -8,7 +8,7 @@ const starters = readFileSync(new URL('../src/data/starters.html', import.meta.u
 const SAMPLE = JSON.parse(/id="deckSampleWords">([\s\S]*?)<\/script>/.exec(starters)[1]);
 
 test('layout names: the English name and the one in the slide language (a + Slide slide in Dutch or French follows its heading)', () => {
-  const ctx = load([['sampleWord', '17-editor-new.js'], ['layoutNames', '17-editor-new.js']]);
+  const ctx = load([['sampleWord', '17-editor-new-2.js'], ['layoutNames', '17-editor-new-2.js']]);
   const template = title => ({ getAttribute: () => title });
   const editor = { sampleWords: () => SAMPLE, templateScenes: () => [template('Template: Title and bullet points'), template('Template: line that draws itself')], sampleWord: ctx.sampleWord };
   const names = code => plain(ctx.layoutNames.call(editor, code));

@@ -37,6 +37,7 @@ css/editor-canvas.css
 css/editor-core-2.css
 css/editor-dialogs.css
 css/editor-dialogs-2.css
+css/editor-dialogs-3.css
 css/editor-ai.css
 css/editor-panels.css
 css/editor-gallery-tour.css
@@ -174,8 +175,10 @@ js/17-editor-versions.js
 js/17-editor-routes.js
 js/17-editor-routes-2.js
 js/17-editor-core.js
+js/17-editor-undo.js
 js/17-editor-save.js
 js/17-editor-new.js
+js/17-editor-new-2.js
 js/17-editor-slides.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
@@ -188,6 +191,7 @@ js/17-editor-design-ideas.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-outline-view.js
+js/17-editor-outline-view-2.js
 js/17-editor-pptx.js
 js/17-editor-carousel.js
 js/17-editor-export.js

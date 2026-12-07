@@ -1,5 +1,5 @@
 //@ Section 17: editor methods for slides (select, insert, change layout, move).
-//@ inside: const editor = { ... } (from 17-editor-new)
+//@ inside: const editor = { ... } (from 17-editor-new-2)
 //@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, placeSlide, designIdeas (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 13-copy-policy, 17-editor-design-ideas)
 //@ where: editor-only
     /* ---- Slides ---- */
