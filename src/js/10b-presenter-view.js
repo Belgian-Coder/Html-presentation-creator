@@ -101,7 +101,7 @@
     return (element && effectKeys[element.getAttribute('data-reveal-effect')]) || 'cue.shows';
   }
 
-  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…; round 17B) ----
+  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…) ----
      A compact printout of the talk being presented (the chosen talk version): per slide its number, title, what each click
      does (the presenter view's own cue words), the speaker notes, the planned time and the time it should be done by (the
      clock time when a start time is given, else the time since the start). Several slides a page, no slide pictures
@@ -433,7 +433,7 @@
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
-    const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, round 30B; More › Open audience window forces one)
+    const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {
       sync.helloReceived = false;
@@ -465,7 +465,7 @@
     }
   }
 
-  /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B).
+  /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened.
       The screen counts, not the window (a narrow, half-snapped window on a desktop monitor still gets an audience window): a screen under 700 px
       on its short side, or a touch screen without hover under 1100 px. A touch laptop or whiteboard does not count. */
   function soloScreen() {

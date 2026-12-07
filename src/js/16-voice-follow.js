@@ -1,7 +1,7 @@
 //@ Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next.
 //@ uses: CONFIG, state, scenes, presenter, byId, ui, currentScene, cueAccess, goNext, editorIsOpen, sendToPeer, reducedMotionQuery, liveCaptions, captionBase, captionNetKind, setInternetBadge, speechSentences (from 01-config, 02-state, 10-timer, 03-helpers, 04-texts, 06-behaviours, 08-navigation, 05-sync, 16-live-captions, 16-caption-helpers, 03c-interface, 16c-read-aloud)
 //@ where: shared
-  /* ---- The slides follow your voice (round 178) ----
+  /* ---- The slides follow your voice ----
      While live captions run, the heard words are matched against the current slide's speaker notes (else its words on screen).
      The words stay in this window, in memory, for a few seconds: nothing is stored or sent beyond what live captions already do.
      The pure helpers below are tested in tests/voice-follow.test.mjs. */

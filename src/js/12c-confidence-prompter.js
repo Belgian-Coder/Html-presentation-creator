@@ -1,7 +1,7 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
 //@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
-  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window; round 172) ---- */
+  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
     TEXTS: { held: 'conf.held', white: 'conf.white', blank: 'conf.blank' },
     /** The flag's markup, with the window's own flag class. */
@@ -201,7 +201,7 @@
     },
   };
 
-  /* ---- The teleprompter (view 'prompter'; round 32B) ----
+  /* ---- The teleprompter (view 'prompter') ----
      More › Teleprompter… (or ?view=prompter): a window for the speaker with ONLY the passage to say now, in very large type
      (white on black), on top of the slide that the presenter shows. The passage is the speaker notes of the slide; a notes line
      with data-note-step="2" is said at click 2, a line without it goes with the click before it (click 0 at the start), and a
@@ -235,6 +235,7 @@
       const number = (value, low, high, fallback) => (Number.isFinite(value) ? clamp(value, low, high) : fallback);
       this.settings = { scale: number(saved.scale, .5, 3, 1), margin: number(saved.margin, 0, 30, 6), mirror: saved.mirror === true, auto: saved.auto !== false, level: Math.round(number(saved.level, 1, 10, 5)) };
     },
+    /** Keeps the teleprompter settings in this browser. */
     save() { storage.write(this.KEY, this.settings); },
 
     /** Builds the screen and keeps it going. */
@@ -281,6 +282,7 @@
       else if (what === 'pause' || what === 'resume') this.setPaused(what === 'pause');
       else if (what === 'restart') this.restart();
     },
+    /** Pauses or resumes the teleprompter. */
     toggle() { this.setPaused(!this.paused); },
     /** Pauses or resumes the teleprompter and tells the presenter. */
     setPaused(paused) {
@@ -365,6 +367,7 @@
       else this.position = Math.min(this.range, this.position + this.speed() * seconds);
       this.paint();
     },
+    /** Moves the text to the scroll position. */
     paint() { this.body.style.transform = 'translateY(' + -Math.round(this.position) + 'px)'; },
     /** Sets a part only when its value changed; true when it did. */
     put(name, value, apply) {

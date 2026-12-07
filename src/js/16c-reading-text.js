@@ -2,7 +2,7 @@
 //@ uses: assetUrl, deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, countUpText, cueAccess, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, mediaCaptions, chartText, waterfallRows (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-charts, 07-chart-helpers, 07-components-charts-2, 07-components-charts-3, 07-components-charts-4, 07-components-media, 07-fx-analysis)
 //@ where: shared
   /* ===========================================================================
-     16c. READING VIEW AND AUDIENCE NOTEBOOK (round 34A; outside the editor and presenter marks, so every copy has them)
+     16c. READING VIEW AND AUDIENCE NOTEBOOK (outside the editor and presenter marks, so every copy has them)
      Reading view (?view=reading)  the current slide as large, reflowed text of its own window: headings, texts, lists, tables (a
                 chart or a poll as the table behind it), each picture with its description, the transcript of a video or sound,
                 the live captions in big type, in the language of the slides. It is an extra window (section 12c) of the
@@ -15,7 +15,7 @@
                 are listed in a window, jump back to the slide (view-only copy) or the reading page (reading view), and leave as
                 Markdown or a web page with the slide titles and links (#slide-name).
      =========================================================================== */
-  /** One slide as reading text, for both uses: the live reading view (round 34A) and the editor's Save a reading version. The reading order is made here;
+  /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',

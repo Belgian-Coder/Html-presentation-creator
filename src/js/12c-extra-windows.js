@@ -2,7 +2,7 @@
 //@ uses: deckLanguages, sync, WINDOW_KINDS, isOwnAudienceWindow, postToWindow, state, isBlank, sendSnapshot, CONFIG, ui (from 04b-languages, 05-sync, 02-state, 09-controls-bar, 01-config, 04-texts)
 //@ where: presenter-only
   /* ===========================================================================
-     12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR (round 28A)
+     12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR
      From the presenter view's More list. All three are audience windows of the same presenter (they follow its slide, click,
      black screen and hold screen through the window sync of section 5) and only follow: keys and swipes do nothing there.
        Second audience window...  a window in another language of the deck (?view=second&lang=nl). It keeps that language, whatever the
@@ -62,7 +62,7 @@
       let item = this.find(event.source);
       const reply = item && WINDOW_KINDS[item.view].reply && WINDOW_KINDS[item.view].reply[message.type];
       if (reply) reply(item, payload);   // (what the window's kind does with its reply: the teleprompter paused or resumed, the operator answered a stand by or a go, a lower third came up or went)
-      if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
+      if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
         this.answerState(item);

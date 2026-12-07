@@ -1,7 +1,7 @@
 //@ Section 12c: operatorDesk, the production cues at the desk and the operator window.
 //@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
 //@ where: presenter-only
-  /* ---- Production cues at the desk (round 34B; `productionCues` in section 10 says what the file means) ----
+  /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
      goes at its "stop" (a played slide at one of its clicks, in the order of the talk being presented) and stands by from the stop
      N clicks or N slides before it. Every change is a line of the log with its time. The operator window (More › Operator window…,

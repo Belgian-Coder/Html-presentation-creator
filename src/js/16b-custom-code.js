@@ -81,6 +81,7 @@
         log(...parts) { console.log('[show]', ...parts); },
       };
     },
+    /** The kind of window the custom code runs in: editor, audience, presenter or single. */
     windowKind() { return this.editorWindow ? 'editor' : sync.isAudience ? 'audience' : presenter.panel ? 'presenter' : 'single'; },
     /** Runs a hook of the custom code; an error is reported, never thrown. */
     safely(fn, args, where) {

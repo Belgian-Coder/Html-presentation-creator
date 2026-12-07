@@ -114,6 +114,7 @@
       this.watching = true;
       navigator.mediaDevices.addEventListener('devicechange', () => this.changed());
     },
+    /** A microphone track that ends (unplugged) counts as a change of microphones. */
     watchTrack(stream) { stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => this.changed())); },
     /** True while something listens (captions, a recording, a test). */
     inUse() { return this.live.size > 0 || liveCaptions.on || !!this.test; },
@@ -244,5 +245,6 @@
     },
     /** The live captions heard words: a test that runs shows them. */
     heard(text) { if (this.test && text) this.preview(this.test.box, text); },
+    /** Shows heard words in a test's preview line. */
     preview(box, text) { const line = box.querySelector('.mic-preview'); if (line) line.textContent = text; },
   };

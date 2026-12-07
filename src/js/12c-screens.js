@@ -304,6 +304,7 @@
       modalWindow.show(this.dialog, this.dialog.querySelector(share ? '.screen-share-open' : '.second-card'));
       if (this.supported() && !this.details) this.load(false).then(() => this.renderDialog()).catch(() => {});
     },
+    /** Closes the screens dialog when it is open. */
     closeDialog() { if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog); },
     /** Builds the dialog: the screens, Identify, the windows and where they show, the window for screen sharing. */
     buildDialog() {

@@ -132,7 +132,7 @@
       };
       const soloNoWindow = soloScreen() && connection === 'closed' && !audienceConnection.openedAt;   // (one screen, no audience window ever opened: nothing to check)
       if (!soloNoWindow) items.push(audienceItems[connection]);
-      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
+      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide)
         const name = extraWindows.describe(item);
         items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
       });
@@ -198,7 +198,7 @@
     } catch (error) { return false; }
   }
 
-  /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
+  /* ---- Tech check: Settings › Tech check, presenter view › More › Tech check ----
      A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
        Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
        Audience     the audience window is open and answers;
@@ -222,6 +222,7 @@
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
 
+    /** True while the Tech check window is shown. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
     open() {
@@ -294,6 +295,7 @@
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
     },
+    /** Notes the result of one step and draws the list again. */
     setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.fresh = step; this.draw(); },   // (fresh: only that row's mark plays its entrance)
     /** The list of steps with their marks, and the summary once all are done. */
     draw() {

@@ -75,7 +75,7 @@
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
       const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
-      const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown: round 171)
+      const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown)
       const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
@@ -100,7 +100,7 @@
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's: round 171)
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {

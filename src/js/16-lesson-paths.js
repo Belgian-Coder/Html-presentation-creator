@@ -62,7 +62,7 @@
     },
   };
 
-  /* ---- Lesson checkpoints and progress of a narrated copy (round 28B; the player is narratedPlay) ----
+  /* ---- Lesson checkpoints and progress of a narrated copy (the player is narratedPlay) ----
      In a narrated copy (data-narrated on #deck) a quiz slide (a `.quiz-answers` group of answers, one with `.quiz-correct`) waits for the viewer:
      Next is held and the narration never moves on until an answer is chosen (click, tap, Enter or Space on a focused answer, or the key 1-9).
      The right answer then shows, with the feedback the author wrote on the chosen answer (data-feedback; a standard text without it)
@@ -389,6 +389,7 @@
       more.textContent = '';
       this.box.hidden = false;
     },
+    /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; } },
     /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
     proceed() {
@@ -471,6 +472,6 @@
     },
   };
 
-  /* ---- Transcript of a narrated copy (round 28B) ----
+  /* ---- Transcript of a narrated copy ----
      The Transcript button (or T) opens a panel with every line of the narration, slide by slide: the captions (data-narration-captions),
      else the speaker notes of the slide (a narrated copy keeps them as data-transcript on a slide with a narration, so the notes

@@ -3812,7 +3812,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: 7px; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 .78rem/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
 
 
-/* ==== Review copy (js 22b reviewMode; round 23B): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
+/* ==== Review copy (js 22b reviewMode): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
 .review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .25); color: var(--color-text); font: .85rem/1.2 var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .review-badge { padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
 .review-bar button, .review-panel button { font: inherit; padding: 5px 12px; min-height: 30px; border-radius: 10px; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
@@ -3840,7 +3840,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 .8rem/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
 .review-pin:hover { scale: 1.15; }
 .review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (just after an element's last word, or a picture's top right corner: beside the words, not over them) */
-/* round 26B: the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
+/* the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
@@ -3866,24 +3866,24 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @keyframes cap-listen { 50% { opacity: .15; scale: .7; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cap-listening { animation: none; } }
 .deck.is-talk-end .live-captions { display: none; }   /* (the closing grid of the talk: no captions over its tiles) */
-/* translated live captions (round 39): the original, then up to two translations, each with a small language tag (also the reading view and the overlay) */
+/* translated live captions: the original, then up to two translations, each with a small language tag (also the reading view and the overlay) */
 .cap-line { display: flex; justify-content: center; align-items: baseline; gap: .5em; }
 .cap-line + .cap-line { margin-top: .2em; }
 .cap-line.is-translated { font-size: .84em; opacity: .9; }
 .cap-lang { flex: none; padding: .05em .4em; border: 1px solid currentColor; border-radius: .35em; font-size: .5em; font-weight: 700; letter-spacing: .06em; line-height: 1.4; opacity: .75; }
-/* captions of a video or sound (round 19A): a box at the bottom of the slide in the theme's own colours */
+/* captions of a video or sound: a box at the bottom of the slide in the theme's own colours */
 .media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: var(--cap-w, min(1400px, 90%)); transform: translateX(-50%); padding: 14px 30px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   background: color-mix(in srgb, var(--color-background) 82%, transparent); backdrop-filter: blur(14px); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
   box-shadow: 0 10px 30px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) ease; }
 .media-captions.is-shown { opacity: 1; }
 .media-captions span { display: block; }
-/* where the box sits (round 22B): the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
+/* where the box sits: the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
 .media-captions[data-spot] { left: var(--cap-left); top: var(--cap-top); bottom: auto; }
 .media-captions[data-long] { font-size: 1.75rem; line-height: 1.3; padding: 12px 26px; }
 .controls button:is(#btnCaptions, #btnFullscreen)[hidden] { display: none; }
 .controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
 .controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* ==== Narrated play (js 16b narratedPlay; round 24B): the Start screen of a narrated copy, the pause note and the caption box ==== */
+/* ==== Narrated play (js 16b narratedPlay): the Start screen of a narrated copy, the pause note and the caption box ==== */
 .narrated-start { position: fixed; inset: 0; z-index: 90; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; color: var(--color-text); animation: ui-fade var(--motion-slow) var(--ease-out);
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--color-background) 50%, transparent), color-mix(in srgb, var(--color-background) 90%, transparent)); backdrop-filter: blur(14px) saturate(1.2); }   /* (the first slide shows through, blurred: the poster of a video) */
 .narrated-start h2 { margin: 0; max-width: 18em; font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--title-tracking, 0); text-wrap: balance; }
@@ -3904,7 +3904,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .deck.is-narrated-paused .controls #btnNarrated .ic-play { display: block; }
 .deck.is-narrated-paused .controls #btnNarrated .ic-pause { display: none; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
-/* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript; round 28B) ==== */
+/* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript) ==== */
 .lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); color: var(--color-text); font-size: .85rem; }
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
 .lesson-progress-fill { height: 100%; width: 0; border-radius: 999px; background: var(--color-accent); box-shadow: 0 0 8px var(--color-accent); transition: width var(--duration-medium, .3s) ease; }
@@ -3938,7 +3938,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .lesson-continue:active { scale: .97; }
 .narrated-transcript { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); border-left: 1px solid var(--color-line); box-shadow: -8px 0 30px rgb(0 0 0 / .3); }
 .narrated-transcript[hidden] { display: none; }
-/* round 32A: on a wide screen the panel sits beside the slide (the deck gets narrower by --transcript-room, which the script sets and the stage scales into);
+/* on a wide screen the panel sits beside the slide (the deck gets narrower by --transcript-room, which the script sets and the stage scales into);
    under 900 px it is a full-screen sheet (the rest of the page is inert while it is open) */
 .deck.has-transcript { width: calc(100% - var(--transcript-room, 0px)); }
 .lesson-feedback:not(.is-prompt) { left: calc((100vw - var(--transcript-room, 0px)) / 2); }
@@ -4017,7 +4017,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-notes .voice-unit.is-heard { background: color-mix(in srgb, var(--color-accent) 18%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .presenter-voice-next { font-size: .8rem; letter-spacing: 0; text-transform: none; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--color-line); color: var(--color-text-muted); }
 .presenter-tools { display: flex; gap: 4px; flex-wrap: wrap; position: relative; }
-/* round 26B: Hold audience is the strongest button; the setup list sits under More */
+/* Hold audience is the strongest button; the setup list sits under More */
 .presenter-tools .presenter-hold { font-weight: 600; }
 .presenter-tools .presenter-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
 .presenter-tools .presenter-more { position: relative; }
@@ -4028,7 +4028,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-tools button, .presenter-nav button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 7px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .presenter-tools button:hover, .presenter-nav button:hover { border-color: var(--color-accent); }
 .presenter-tools button:active, .presenter-nav button:active { scale: .96; }
-/* round 166: Back, n / N, Next, Full screen (the audience bar is hidden in the presenter view) */
+/* Back, n / N, Next, Full screen (the audience bar is hidden in the presenter view) */
 .presenter-nav { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px; }   /* (the padding keeps the focus ring, outside the buttons, from being clipped by the column) */
 .presenter-nav button { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 32px; min-height: 32px; }
 .presenter-nav .presenter-exit { margin-left: auto; padding-inline: 12px; }
@@ -4215,7 +4215,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: .9rem; }   /* (the pace line under it, muted) */
-/* what the audience sees (js 10b audienceView, round 172): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
+/* what the audience sees (js 10b audienceView): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: 0 8px 22px rgb(0 0 0 / .4); pointer-events: none;
   font: 600 .7rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--color-teal); }
 .presenter-audience-inset[hidden] { display: none; }
@@ -4241,14 +4241,14 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .text-row textarea { font-size: .95rem; }
 }
 
-/* ==== Presenter view on a phone or a portrait tablet (round 30B, js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
+/* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
    one column: the slide on top, the timer and the next cue, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
 .presenter-phone-nav, .presenter-sheet-close { display: none; }
-.deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, round 32A; more specific than the toolbars' all: unset) */
+.deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: 96px; }   /* (above the big Back and Next buttons) */
-  .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (round 32A: the toggle next to A- A+) */
+  .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
   .deck.is-presenter .presenter-main { left: 8px; right: 8px; top: var(--pm-top); bottom: auto; height: var(--pm-h); }
   .deck.is-presenter .presenter-side { left: 8px; right: 8px; width: auto; top: calc(var(--pm-top) + var(--pm-h) + 8px); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
   .deck.is-presenter .presenter-timer { font-size: 1.8rem; }
@@ -4260,7 +4260,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .deck.is-presenter .presenter-nav :is(.presenter-exit, .presenter-pause) { min-height: 44px; padding: 0 14px; font-size: 1rem; }
   .deck.is-presenter .presenter-tools button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; }
-  /* More (round 32A): a sheet over the screen from the bottom (the notes keep their room), with its own Close */
+  /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
   .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
     border-radius: 16px 16px 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45); overscroll-behavior: contain; }
   .deck.is-presenter .presenter-more-panel > button { flex: 1 1 calc(50% - 8px); white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
@@ -4282,7 +4282,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   @media (max-width: 400px) { .presenter-phone-nav button { padding-inline: 8px; font-size: 1.05rem; text-align: center; } .presenter-phone-nav.has-output button:not(.presenter-phone-hold) { font-size: .95rem; } }   /* (a narrow phone: a long word (Précédente) keeps a margin inside its button) */
   .presenter-phone-nav button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
   .presenter-phone-count { font-family: var(--font-mono); font-size: .95rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
-  /* an audience output is connected (round 32A): Hold / Release and its state sit in the middle of the thumb bar */
+  /* an audience output is connected: Hold / Release and its state sit in the middle of the thumb bar */
   .presenter-phone-mid { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; }
   .presenter-phone-info { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; }
   .presenter-phone-nav.has-output { grid-template-columns: minmax(0, 1fr) minmax(112px, 1.1fr) minmax(0, 1.3fr); }
@@ -4354,7 +4354,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .qa-return { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 24px); }
 .qa-layer .qa-return button { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .35); overflow: hidden; text-overflow: ellipsis; }
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
-/* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
+/* ==== Cue sheet (js 10b cueSheet): the printout per slide with its clicks, notes and time; shown only while printing ==== */
 .cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
 .cue-head { margin-bottom: 4mm; padding-bottom: 2.4mm; border-bottom: .5mm solid #111; }
 .cue-head h1 { margin: 0 0 1mm; font-family: var(--font-display); font-size: 18pt; line-height: 1.15; }
@@ -4365,7 +4365,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
 .cue-table tr { break-inside: avoid; }
 .cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-speaker-col { width: 18mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
-.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (round 27B: who presents the chapter) */
+.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (who presents the chapter) */
 .cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: #555; }
 .cue-title { font-weight: 700; }
 .cue-clicks ol { margin: 0; padding: 0; list-style: none; }
@@ -4378,7 +4378,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .cue-time b { display: block; font-size: 10pt; }
 .cue-time span { display: block; color: #555; font-size: 8pt; }
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
-/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog; round 23A) ==== */
+/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog) ==== */
 .hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
 .hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
@@ -4401,7 +4401,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
 .presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
+/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor): a second language, side by side, the confidence monitor ==== */
 .deck.is-extra .controls { display: none; }
 .deck.is-extra .stage { pointer-events: none; }
 .split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
@@ -4427,8 +4427,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
 .conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
 .conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
-.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
-.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still, round 31B) */
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows) */
+.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still) */
 .confidence.is-stale .conf-clock { opacity: .55; }
 .second-state { color: var(--color-rose); font-style: normal; font-weight: 600; }
 .conf-clock { display: flex; align-items: flex-end; gap: 4vmin; margin-left: auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -4453,7 +4453,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
 .conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
-/* ==== The teleprompter (js 12c prompter; round 32B): only the passage to say now, very large, white on black ==== */
+/* ==== The teleprompter (js 12c prompter): only the passage to say now, very large, white on black ==== */
 .prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
 .prompter [hidden] { display: none !important; }
 .pt-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
@@ -4531,7 +4531,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .connect-more > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; border-radius: 6px; }
 .connect-more[open] > summary { margin-bottom: 6px; }
 .connect-more .connect-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (one line each) */
-/* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck; round 27B) ==== */
+/* ==== Speakers, live time recovery and the Tech check (js 10 speakers, js 10b speakerPanel, timeRecovery, techCheck) ==== */
 .presenter-speaker, .presenter-recover { display: grid; gap: 3px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-speaker[hidden], .presenter-recover[hidden] { display: none; }
 .presenter-speaker.is-soon { border-color: var(--color-accent); }
@@ -4593,7 +4593,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .tech-cue { position: fixed; right: 18px; bottom: 18px; z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--color-teal); color: var(--color-background); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 @media (pointer: coarse) { .presenter-notes-label :is(.notes-smaller, .notes-bigger) { min-width: 44px; justify-content: center; } .presenter-hold-message { min-height: 44px; } }
 @media (pointer: coarse) { .tech-check button, .presenter-recover button, .rehearse-ask button, .presenter-tools button, .presenter-notes-label button, .presenter-checks button { box-sizing: border-box; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; } }
-/* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay; round 34B): the presenter's cue light, the operator window and the overlay window ==== */
+/* ==== Production cues and the broadcast overlay (js 12c operatorDesk, broadcastOverlay): the presenter's cue light, the operator window and the overlay window ==== */
 .presenter-cue-light { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: .88rem; line-height: 1.3; color: var(--color-text); }
 .presenter-cue-light[hidden] { display: none; }
 .presenter-cue-light i { flex: none; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #8a8f94; }
@@ -4624,7 +4624,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: 99px; color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
-.op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection; round 172) */
+.op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
 .op-beep input { accent-color: var(--op-green); }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -4733,7 +4733,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .device-haptics button { justify-self: start; }
 .device-log { max-height: 220px; overflow: auto; font: .72rem/1.35 var(--font-mono, monospace); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; margin: 0 0 8px; }
 /* PRESENTER-ONLY-END */
-/* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook; round 34A) ==== */
+/* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
 .deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .fullscreen-hint, .is-extra-reading .audience-waiting { visibility: hidden; }
 .is-reading-view .toast { z-index: 130; }
@@ -35162,6 +35162,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!clock.paused && !clock.waiting) transcriptKeeper.talkStarted();   // (a reload mid-talk: the transcript goes on)
       this.render();
     },
+    /** Time spent presenting, without the pauses. */
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     /** Starts or pauses the timer by hand. */
     togglePause() {
@@ -35273,6 +35274,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storage.write(CONFIG.storageKeys.talkMinutes, minutes);
       if (editorIsOpen()) editor.writeTalkMinutes(minutes);
     },
+    /** Planned time of slide `index`. */
     durationMs(index) { return this.seconds[index] * 1000; },
     /** Planned time from the start of the deck until slide `index` begins. */
     startMs(index) {
@@ -35493,7 +35495,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides };
       if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
-      const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id: round 33B)
+      const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id)
       if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
       storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
@@ -35828,7 +35830,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
-    /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
+    /** The report per speaker: their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
     renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
@@ -35872,7 +35874,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.focus();
     },
   };
-  /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
+  /* ---- Rehearsal voice: hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
      sound while a rehearsal runs (MediaRecorder; the microphone is asked for only when a rehearsal starts, never otherwise) with cue
      marks: [slide name, click, milliseconds into the sound] each time the slide or click changes. The sound and its cues stay in this browser
@@ -36341,7 +36343,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   window.addEventListener('pagehide', () => { rehearsalAudio.leaving = true; try { rehearsals.onPresenterClose(); } finally { rehearsalAudio.leaving = false; } });   // (a run being recorded is kept when the page is left; its voice is what was stored so far, marked partial)
 
-  /* ---- Presenter Coach (round 177) ----
+  /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
      the browser recognises the speech ON THIS COMPUTER only (processLocally, Chrome and Edge; nothing leaves the computer), in the
      language of the slides (<html lang>), with the chosen microphone. While live captions run, the coach reads their words instead
@@ -36811,7 +36813,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** How many slides the talk being presented has (backup slides not counted). */
   function talkLength() { return talkRoutes.sequence ? talkRoutes.sequence.length : mainSlideCount; }
 
-  /* ---- Left out for this run (round 27B, timeRecovery): slides the presenter view skipped while presenting because the talk ran late.
+  /* ---- Left out for this run (timeRecovery): slides the presenter view skipped while presenting because the talk ran late.
      Never saved and never written anywhere: a reload, Reset or Put back brings them back. Everything that passes over a slide marked
      Skip passes over these too (isSkipped). */
   const runSkips = new Set();   // slide elements
@@ -36863,7 +36865,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return -1;
   }
 
-  /* ---- Speakers (round 27B): who presents which chapter ----
+  /* ---- Speakers: who presents which chapter ----
      A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
      (the editor's Slide tab › Speaker writes it there). A chapter without one stays with the speaker before it, so one name
      covers everything up to the next name; chapters before the first name have no speaker. (A name on a later slide of a chapter
@@ -36928,7 +36930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Production cues (round 34B): private cues for the person who runs sound, lights or a demo ----
+  /* ---- Production cues: private cues for the person who runs sound, lights or a demo ----
      A slide may carry data-cues, one cue a line (the editor's Slide tab › Production cues writes it):
        Sound: intro music | at click 2 | stand by 1 slide before
      The first part is "Kind: text" (the kind, such as Sound, Lights or Demo, is what stands before the first colon; a line
@@ -37053,7 +37055,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return copy;
   }
 
-  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads; nothing here changes the page ----
+  /* ---- Cue parity: what the checking tool cue_parity.mjs reads; nothing here changes the page ----
      window.__deckCue.live() describes the slide on screen, window.__deckCue.still(name, step) a still copy of a slide as
      thumbnails, print and the preview make it (the picture export: window.__deckCuePicture, editor open). */
   /** A box out of sight, 1600 x 900, in which a copy is laid out (the picture export, the cue check). */
@@ -37191,53 +37193,65 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- The presenter view (sections 10b-12, between the PRESENTER-ONLY marks): the rest of the file calls it through
      these, so a copy without it ("Export without presenter view") works, just without it ---- */
+  /** Redraws the reading view, the phone view and, with a presenter view, the presenter view and the connected devices. */
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
+  /** Opens or closes the presenter view. */
   function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
   /** Arrow keys on the presenter toolbar's More button or list move between its items: true when a key was theirs. */
   function presenterMoreKey(event) { return hasPresenterView() ? presenterView.moreKey(event) : false; }
+  /** The presenter view's interface texts, its chapter list titles and the next-slide preview's scale. */
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
   /** The private Q&A search and preview (Ctrl+F or /) take their keys first: true when a key was theirs. */
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
-  /** The audience hold screen and the presenter's event log (round 23A) live in the presenter view; these are the ways the rest of the file reaches them. */
+  /** The audience hold screen and the presenter's event log live in the presenter view; these are the ways the rest of the file reaches them. */
   function holdAudience() { if (hasPresenterView()) audienceHold.toggle(); }
+  /** The audience window takes the hold (on, message) the presenter sent. */
   function applyAudienceHold(payload, afterSlide) { if (hasPresenterView() && sync.kind.audience) audienceHold.apply(payload, afterSlide); }   // (the confidence monitor never goes on hold: it keeps the presenter's slide and says that the audience is held)
   /** True in the audience window while the hold screen is up (it takes no keys and sends nothing about its own slide). */
   function audienceIsHeld() { return sync.isAudience && hasPresenterView() && audienceHold.on; }
+  /** The hold for the snapshot a newly opened window gets (null without a presenter view). */
   function holdForSnapshot() { return hasPresenterView() ? audienceHold.payload() : null; }
   /** The hold (on, message) the presenting window keeps across a reload, or null when the audience is not held. */
   function heldForResume() { return hasPresenterView() && audienceHold.on ? audienceHold.payload() : null; }
   /** A reloaded presenting window: the audience is still held (its window finds the hold in the snapshot). */
   function restoreAudienceHold(hold) { if (hasPresenterView()) audienceHold.restore(hold); }
+  /** A held audience window says nothing about its own slide. */
   function keepHeldAudienceQuiet() { if (audienceIsHeld()) audienceHold.silence(); }
-  /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
   /** Esc in the presenter view while the audience is held: a hint how to end the hold instead of closing (closing would show them the slide). True when held. */
   function escapeKeepsHold() { if (!hasPresenterView() || !audienceHold.on) return false; showToast(ui('hold.escHint')); return true; }
+  /** The hold message field and the log's file type keep the keyboard while they have it: true when the key was theirs. */
   function presenterFieldKey(event) { return hasPresenterView() ? audienceHold.fieldKey(event) : false; }
-  /** The Tech check (round 27B, Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
+  /** The Tech check (Settings and the editor's File menu): its window, its keys, and the cue and confirmation between the windows. */
   function openTechCheck() { if (hasPresenterView()) presenterView.openTechCheck(); }
   /** Settings and the editor: the Connect window (screens, windows, phone, devices, microphone, Tech check; section 12e). */
   function openConnect(from) { if (hasPresenterView()) presenterView.openConnect(from); }
+  /** True while the Tech check window is open. */
   function techCheckIsOpen() { return hasPresenterView() && presenterView.techCheckIsOpen(); }
   /** While the Tech check is open it takes the keys: true when the key was handled. */
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
+  /** The audience window answers the Tech check's cue; the presenting window takes the answer. */
   function answerTechCheck(payload) { if (hasPresenterView()) presenterView.techCheckCue(payload); }
   function receiveTechCheckAck(payload) { if (hasPresenterView()) presenterView.techCheckAck(payload); }
-  /** Extra windows (round 28A, section 12c): the presenter's copies go to every extra window, their messages are theirs, the translation in a side-by-side window follows its window. */
+  /** Extra windows (section 12c): the presenter's copies go to every extra window, their messages are theirs, the translation in a side-by-side window follows its window. */
   function sendToExtraWindows(message) { if (hasPresenterView()) extraWindows.send(message); }
+  /** A message from an extra window, handled by extraWindows: true when it was one. */
   function extraWindowMessage(event, message) { return hasPresenterView() && extraWindows.onMessage(event, message); }
+  /** A side-by-side window passes a message on to the translations inside it. */
   function relayToFrames(message) { if (hasPresenterView()) splitHost.relay(message); }
-  /** A side-by-side window asks the translation inside it "are you there?" and reports its last answer (round 31B); null elsewhere. */
+  /** A side-by-side window asks the translation inside it "are you there?". */
   function pingFrames() { if (hasPresenterView() && sync.view === 'split') splitHost.pingFrames(); }
+  /** The last answer of the translation inside a side-by-side window (null elsewhere). */
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
+  /** Opens the operator window or the broadcast overlay window, and sets up a window opened as an extra window. */
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
-  /** The reading view (round 34A): opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
+  /** The reading view: opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
   function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }
   /** One line for the presenter view's event log (kind: slide, hold, blank, timer, captions, view, skip, techcheck). */
   function logPresenterEvent(kind, detail) { if (hasPresenterView()) presenterLog.add(kind, detail); }
@@ -37341,7 +37355,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return (element && effectKeys[element.getAttribute('data-reveal-effect')]) || 'cue.shows';
   }
 
-  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…; round 17B) ----
+  /* ---- Cue sheet (Settings › Print a cue sheet…, editor File › Print a cue sheet…) ----
      A compact printout of the talk being presented (the chosen talk version): per slide its number, title, what each click
      does (the presenter view's own cue words), the speaker notes, the planned time and the time it should be done by (the
      clock time when a start time is given, else the time since the start). Several slides a page, no slide pictures
@@ -37673,7 +37687,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui('toast.presenterNeedsFile'));
       return;
     }
-    const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, round 30B; More › Open audience window forces one)
+    const solo = forceAudience !== true && soloScreen();   // (a phone or small tablet presents from its own screen: no second window, More › Open audience window forces one)
     const audience = solo ? null : peerWindow();
     if (solo) {
       sync.helloReceived = false;
@@ -37705,7 +37719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
   }
 
-  /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened (round 30B).
+  /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened.
       The screen counts, not the window (a narrow, half-snapped window on a desktop monitor still gets an audience window): a screen under 700 px
       on its short side, or a touch screen without hover under 1100 px. A touch laptop or whiteboard does not count. */
   function soloScreen() {
@@ -38072,10 +38086,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
-  /* ---- The More list of the presenter toolbar (round 26B) ----
+  /* ---- The More list of the presenter toolbar ----
      Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
      Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */
-  /* ---- Phone presenter extras (round 32A) ----
+  /* ---- Phone presenter extras ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an
      extra window), Hold / Release and the connection state in the middle of the Back / Next bar. All of it shows only in the phone layout (CSS). */
   const phoneNav = {
@@ -38210,7 +38224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Speaker handoffs (round 27B, `speakers` in section 10) ----
+  /* ---- Speaker handoffs (`speakers` in section 10) ----
      A box under the next cue: who speaks now with the time of their turn (used of planned), and from a few slides before a
      handoff (CONFIG.speakers.warnSlides) who is next, how long their turn is planned, and the opening line (the first line of the
      notes of their first slide). Nothing for a file without speakers. */
@@ -38258,7 +38272,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
   }
 
-  /* ---- Live time recovery (round 27B) ----
+  /* ---- Live time recovery ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
      #deck, set in the editor's Fit to a time slot); a backup slide is never counted (it is not in the plan). The suggestion is the
@@ -38429,7 +38443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     techCheckCue: payload => techCheck.audienceReceives(payload),   // the audience window got a cue
     techCheckAck: payload => techCheck.receiveAck(payload),         // the presenter got the confirmation
   };
-  /* ---- Live break control (round 172) ----
+  /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
      window (breakTimers.shift sends the new end time). Nothing is saved in the file. */
   const breakControl = {
@@ -38456,7 +38470,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- What the audience sees (round 172) ----
+  /* ---- What the audience sees ----
      A small picture in the corner of the presenter's slide of what the projector shows now, only while that differs from the slide
      here (the hold screen, the private Q&A search or preview; black and white cover the slide here too): the slide at its click (a
      still copy), zoomed as it is there, with the drawn lines; or the hold screen in words. It is drawn again only when one of those changed. */
@@ -39132,7 +39146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       const soloNoWindow = soloScreen() && connection === 'closed' && !audienceConnection.openedAt;   // (one screen, no audience window ever opened: nothing to check)
       if (!soloNoWindow) items.push(audienceItems[connection]);
-      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide: round 31B)
+      extraWindows.trouble().forEach(({ item, status }) => {   // (a second language window, a side-by-side window or the confidence monitor that does not answer or shows another slide)
         const name = extraWindows.describe(item);
         items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
       });
@@ -39198,7 +39212,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     } catch (error) { return false; }
   }
 
-  /* ---- Tech check (round 27B): Settings › Tech check, presenter view › More › Tech check ----
+  /* ---- Tech check: Settings › Tech check, presenter view › More › Tech check ----
      A short run before the talk, step by step, ending in a pass / fail list that says where it failed:
        Clicker      "press your clicker now": a press of Next or Back within 15 s (the press goes no further);
        Audience     the audience window is open and answers;
@@ -39222,6 +39236,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pendingAck: null,     // { token, resolve } while the cue is on its way
     audienceInfo: null,   // the audience window's size and screen, from the last confirmation
 
+    /** True while the Tech check window is shown. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the window with every step waiting. */
     open() {
@@ -39294,6 +39309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); this.close(); }
     },
+    /** Notes the result of one step and draws the list again. */
     setResult(step, status, detail) { this.results[step] = { status, detail: detail || '' }; this.fresh = step; this.draw(); },   // (fresh: only that row's mark plays its entrance)
     /** The list of steps with their marks, and the summary once all are done. */
     draw() {
@@ -39539,7 +39555,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /* ===========================================================================
-     12b. HOLD SCREEN AND EVENT LOG (round 23A)
+     12b. HOLD SCREEN AND EVENT LOG
      Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
      message the presenter types, in the theme colours, no slide content. The presenter keeps going privately; the audience
      window takes no slide, click or video meanwhile (it also pauses what plays). The same key again ends the hold and the
@@ -39784,7 +39800,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /* ===========================================================================
-     12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR (round 28A)
+     12c. EXTRA WINDOWS: SECOND LANGUAGE, SIDE BY SIDE, CONFIDENCE MONITOR
      From the presenter view's More list. All three are audience windows of the same presenter (they follow its slide, click,
      black screen and hold screen through the window sync of section 5) and only follow: keys and swipes do nothing there.
        Second audience window...  a window in another language of the deck (?view=second&lang=nl). It keeps that language, whatever the
@@ -39844,7 +39860,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let item = this.find(event.source);
       const reply = item && WINDOW_KINDS[item.view].reply && WINDOW_KINDS[item.view].reply[message.type];
       if (reply) reply(item, payload);   // (what the window's kind does with its reply: the teleprompter paused or resumed, the operator answered a stand by or a go, a lower third came up or went)
-      if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement: round 31B)
+      if (item && message.type === 'pong') this.onAnswer(item, payload);   // (an answer to "are you there?" is the window's acknowledgement)
       if (item && message.type !== 'hello') {   // (a hidden presenter window is slowed to one timer tick a minute, but its messages are not: every sign of life from the monitor gets the state at once)
         if (message.type === 'presence') item.answeredAt = performance.now();
         this.answerState(item);
@@ -40207,7 +40223,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window; round 172) ---- */
+  /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
     TEXTS: { held: 'conf.held', white: 'conf.white', blank: 'conf.blank' },
     /** The flag's markup, with the window's own flag class. */
@@ -40407,7 +40423,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- The teleprompter (view 'prompter'; round 32B) ----
+  /* ---- The teleprompter (view 'prompter') ----
      More › Teleprompter… (or ?view=prompter): a window for the speaker with ONLY the passage to say now, in very large type
      (white on black), on top of the slide that the presenter shows. The passage is the speaker notes of the slide; a notes line
      with data-note-step="2" is said at click 2, a line without it goes with the click before it (click 0 at the start), and a
@@ -40441,6 +40457,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const number = (value, low, high, fallback) => (Number.isFinite(value) ? clamp(value, low, high) : fallback);
       this.settings = { scale: number(saved.scale, .5, 3, 1), margin: number(saved.margin, 0, 30, 6), mirror: saved.mirror === true, auto: saved.auto !== false, level: Math.round(number(saved.level, 1, 10, 5)) };
     },
+    /** Keeps the teleprompter settings in this browser. */
     save() { storage.write(this.KEY, this.settings); },
 
     /** Builds the screen and keeps it going. */
@@ -40487,6 +40504,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (what === 'pause' || what === 'resume') this.setPaused(what === 'pause');
       else if (what === 'restart') this.restart();
     },
+    /** Pauses or resumes the teleprompter. */
     toggle() { this.setPaused(!this.paused); },
     /** Pauses or resumes the teleprompter and tells the presenter. */
     setPaused(paused) {
@@ -40571,6 +40589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else this.position = Math.min(this.range, this.position + this.speed() * seconds);
       this.paint();
     },
+    /** Moves the text to the scroll position. */
     paint() { this.body.style.transform = 'translateY(' + -Math.round(this.position) + 'px)'; },
     /** Sets a part only when its value changed; true when it did. */
     put(name, value, apply) {
@@ -40626,7 +40645,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.paint();
     },
   };
-  /* ---- Production cues at the desk (round 34B; `productionCues` in section 10 says what the file means) ----
+  /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
      goes at its "stop" (a played slide at one of its clicks, in the order of the talk being presented) and stands by from the stop
      N clicks or N slides before it. Every change is a line of the log with its time. The operator window (More › Operator window…,
@@ -41250,6 +41269,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       modalWindow.show(this.dialog, this.dialog.querySelector(share ? '.screen-share-open' : '.second-card'));
       if (this.supported() && !this.details) this.load(false).then(() => this.renderDialog()).catch(() => {});
     },
+    /** Closes the screens dialog when it is open. */
     closeDialog() { if (this.dialog && !this.dialog.hidden) modalWindow.hide(this.dialog); },
     /** Builds the dialog: the screens, Identify, the windows and where they show, the window for screen sharing. */
     buildDialog() {
@@ -41339,7 +41359,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   screenPlacement.start();
-  /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
+  /* ---- The broadcast overlay (js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
      only lower thirds: the speaker's name and role (data-speaker; data-speaker-roles on #deck gives the role), the chapter's
      label and, when the presenter wants them, the live captions. The presenting window decides: at a chapter's first slide (or at
@@ -41373,6 +41393,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const saved = storage.read(this.OPTIONS_KEY) || {};
       this.options = { auto: ['chapter', 'slide', 'off'].includes(saved.auto) ? saved.auto : 'chapter', seconds: [0, 4, 6, 8, 12, 20].includes(saved.seconds) ? saved.seconds : 8, captions: saved.captions === true };
     },
+    /** Keeps the overlay options in this browser; windows() lists the open overlay windows. */
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
     windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
@@ -41382,6 +41403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (custom) { const parts = custom.split(/\s+\/\s+/); first = parts[0]; second = parts.slice(1).join(' / '); }
       return { name: first, role: second, chapter: name || custom ? chapter : '', seconds: this.options.seconds };
     },
+    /** Sends an overlay message to every overlay window; show and hide a lower third. */
     send(payload) { this.windows().forEach(item => postToWindow(item.win, 'overlay', payload)); },
     show(lines) { this.loadOptions(); this.send(Object.assign({ cmd: 'show' }, lines)); },
     hide() { this.send({ cmd: 'hide' }); },
@@ -41413,6 +41435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.shown = !!payload.shown;
       this.renderRow();
     },
+    /** Tells an overlay window whether it shows the live captions. */
     sendConfig(item) { postToWindow(item.win, 'overlay', { cmd: 'config', captions: this.options.captions }); },
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
@@ -41548,7 +41571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- What each window kind does (round 38A): the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
+  /* ---- What each window kind does: the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
        receive / reply  the messages the window takes, and what the presenter does with its replies (see the table)
        state            the presenter sends it its state: when it says hello, when it shows a sign of life, at a Resync
        greet            more for a window that says hello (it has just loaded)
@@ -41558,7 +41581,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
   Object.assign(WINDOW_KINDS.prompter, {
     receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload), voice: payload => prompter.follow(payload) },
-    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
+    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed)
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
   Object.assign(WINDOW_KINDS.operator, {
@@ -41571,7 +41594,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp: () => broadcastOverlay.setUp(), key: event => broadcastOverlay.onKey(event), onCaption: caption => broadcastOverlay.caption(caption),
   });
 /* PRESENTER-ONLY-END */
-  /* ---- Phone as remote: the codes (round 39; js 12d phoneRemote uses them) ----
+  /* ---- Phone as remote: the codes (js 12d phoneRemote uses them) ----
      No server: the laptop's offer and the phone's answer travel as QR codes (or a typed code). A data-channel description
      is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 75 bytes
      for a phone, base64url in a QR), `buildSdp` writes a full description again. A description that does not fit that
@@ -41756,7 +41779,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
   };
-  /* ---- Phone as remote (round 39): a phone on the same Wi-Fi drives the talk, without any server ----
+  /* ---- Phone as remote: a phone on the same Wi-Fi drives the talk, without any server ----
      The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
      (no STUN or TURN: the two devices must reach each other on the local network) and shows it as QR codes (remoteCodec). The
      phone opens its own copy of the file with ?view=remote (or a hosted copy's link in the QR), scans them, and shows its
@@ -42801,6 +42824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const buttons = {};
     const of = button => buttons[button] || (buttons[button] = { down: false, at: 0, holding: false, waitingSince: -1, doubled: false });
     return {
+      /** A button went down: a double press when it follows a tap in time. */
       press(button, now) {
         const b = of(button), out = [];
         if (b.down) return out;
@@ -42811,6 +42835,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (b.waitingSince >= 0 && now - b.waitingSince <= options.doubleMs) { b.waitingSince = -1; b.doubled = true; out.push({ type: 'double', button }); }
         return out;
       },
+      /** A button came up: the end of a hold, a tap, or a wait for a second press. */
       release(button, now) {
         const b = of(button), out = [];
         if (!b.down) return out;
@@ -42821,6 +42846,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else out.push({ type: 'tap', button });
         return out;
       },
+      /** Called often: a button held long enough starts a hold, a tap with no second press comes out. */
       tick(now) {
         const out = [];
         Object.keys(buttons).forEach(button => {
@@ -43013,6 +43039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       entry.held = held;
       hidDevices.showPressed(entry, held);
     },
+    /** Runs the gestures that a held button or a lone tap produced since the last tick. */
     tick(entry) { this.gestures(entry, entry.gestures.tick(performance.now())); },
     /** Runs the actions of decoded gestures. */
     gestures(entry, list) {
@@ -46087,7 +46114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Narrated play (round 24B; the recording side is the editor's editorNarration) ----
+  /* ---- Narrated play (the recording side is the editor's editorNarration) ----
      A slide with data-narration="img/narration-intro.webm" (a sound in the ASSETS block) has a recorded voice;
      data-narration-length is its length in seconds, data-narration-steps="1.2,4.8" the moments (seconds into the sound) its click steps
      appear (a step without a time is spread over the rest of the narration), data-narration-captions a WebVTT file in the ASSETS block.
@@ -46095,10 +46122,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      click first, because browsers play no sound without one) plays the sound of each slide, presses the click steps at their times and goes
      on when the sound has ended; a slide with no narration waits its data-estimate, else 5 seconds. Space pauses and goes on, Esc stops,
      C shows or hides the captions; Next and Back work as always and start the narration of that slide again.
-     A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
+     A spoken narration: data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
      data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
      a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
-     Each language of the slides may have its own narration (round 171, deckLanguages.showNarration): the voice speaks that language.
+     Each language of the slides may have its own narration (deckLanguages.showNarration): the voice speaks that language.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -46144,7 +46171,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.on || sync.isAudience || editorIsOpen()) return;
       if (!this.hasAny()) { showToast(ui('narrated.none')); return; }
       this.closeStart();
-      narratedLesson.begin();   // (from here the slides seen are written down: round 28B)
+      narratedLesson.begin();   // (from here the slides seen are written down)
       boothMode.stop();
       readAloud.stop();
       settingsPanel.close();
@@ -46282,7 +46309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.on || this.paused || !this.scene || this.scene !== currentScene() || editorIsOpen()) return;
       if (this.finished) {
         this.gapMs += passed;
-        if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue: round 28B)
+        if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue)
         return;
       }
       if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
@@ -46293,7 +46320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.due++;
       }
       if (!this.tts) {   // (a spoken narration shows each sentence and marks its line as it starts: speakFrom)
-        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
+        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken)
         this.showCaptions(position);
       }
       if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
@@ -46334,7 +46361,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
-      if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step: round 28B)
+      if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step)
       this.pressed++;
       goNext();
     },
@@ -46410,7 +46437,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('p').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');
-      const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over: round 28B)
+      const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
         box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
@@ -46435,7 +46462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); }
         return true;
       }
-      if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers: round 28B)
+      if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers)
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
@@ -46449,7 +46476,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Branching lessons (round 33B): extra help after a quiz answer ----
+  /* ---- Branching lessons: extra help after a quiz answer ----
      An answer of a quiz may carry data-branch="slide-name": in a narrated copy, after the viewer's answer and Continue, the lesson
      shows that slide (the extra help) and then goes on after the quiz. Extra help is one slide, or a few in a row: the slide
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
@@ -46513,7 +46540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Lesson checkpoints and progress of a narrated copy (round 28B; the player is narratedPlay) ----
+  /* ---- Lesson checkpoints and progress of a narrated copy (the player is narratedPlay) ----
      In a narrated copy (data-narrated on #deck) a quiz slide (a `.quiz-answers` group of answers, one with `.quiz-correct`) waits for the viewer:
      Next is held and the narration never moves on until an answer is chosen (click, tap, Enter or Space on a focused answer, or the key 1-9).
      The right answer then shows, with the feedback the author wrote on the chosen answer (data-feedback; a standard text without it)
@@ -46840,6 +46867,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       more.textContent = '';
       this.box.hidden = false;
     },
+    /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; } },
     /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
     proceed() {
@@ -46922,7 +46950,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Transcript of a narrated copy (round 28B) ----
+  /* ---- Transcript of a narrated copy ----
      The Transcript button (or T) opens a panel with every line of the narration, slide by slide: the captions (data-narration-captions),
      else the speaker notes of the slide (a narrated copy keeps them as data-transcript on a slide with a narration, so the notes
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
@@ -46999,7 +47027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return cues.map(cue => ({ start: cue.start, text: cue.text.replace(/\s+/g, ' ').trim(), step: plan.steps.filter(time => time <= cue.start + 0.05).length, button: null }));
       }
       const spoken = scene.hasAttribute('data-narration') ? null : scene.getAttribute('data-narration-tts');   // (a spoken narration: its words, same "@2 " lines; a recording wins over it)
-      const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown: round 171)
+      const translated = deckLanguages.code ? scene.getAttribute('data-transcript-' + deckLanguages.code) : null;   // (the notes in the language shown)
       const baked = translated !== null ? translated : scene.hasAttribute('data-transcript') ? scene.getAttribute('data-transcript') : spoken;
       const raw = baked !== null
         ? baked.split('\n').map(text => { const found = /^@(\d+)\s+([\s\S]*)$/.exec(text); return found ? { step: Number(found[1]), text: found[2] } : { step: 0, text }; })
@@ -47024,7 +47052,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's: round 171)
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -47527,6 +47555,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.watching = true;
       navigator.mediaDevices.addEventListener('devicechange', () => this.changed());
     },
+    /** A microphone track that ends (unplugged) counts as a change of microphones. */
     watchTrack(stream) { stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => this.changed())); },
     /** True while something listens (captions, a recording, a test). */
     inUse() { return this.live.size > 0 || liveCaptions.on || !!this.test; },
@@ -47657,6 +47686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The live captions heard words: a test that runs shows them. */
     heard(text) { if (this.test && text) this.preview(this.test.box, text); },
+    /** Shows heard words in a test's preview line. */
     preview(box, text) { const line = box.querySelector('.mic-preview'); if (line) line.textContent = text; },
   };
   /* ---- Live captions ----
@@ -48813,7 +48843,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       status.textContent = this.lines.length ? authorUi('subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
     },
   };
-  /* ---- The slides follow your voice (round 178) ----
+  /* ---- The slides follow your voice ----
      While live captions run, the heard words are matched against the current slide's speaker notes (else its words on screen).
      The words stay in this window, in memory, for a few seconds: nothing is stored or sent beyond what live captions already do.
      The pure helpers below are tested in tests/voice-follow.test.mjs. */
@@ -49086,6 +49116,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         log(...parts) { console.log('[show]', ...parts); },
       };
     },
+    /** The kind of window the custom code runs in: editor, audience, presenter or single. */
     windowKind() { return this.editorWindow ? 'editor' : sync.isAudience ? 'audience' : presenter.panel ? 'presenter' : 'single'; },
     /** Runs a hook of the custom code; an error is reported, never thrown. */
     safely(fn, args, where) {
@@ -49136,7 +49167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
   /* ===========================================================================
-     16c. READING VIEW AND AUDIENCE NOTEBOOK (round 34A; outside the editor and presenter marks, so every copy has them)
+     16c. READING VIEW AND AUDIENCE NOTEBOOK (outside the editor and presenter marks, so every copy has them)
      Reading view (?view=reading)  the current slide as large, reflowed text of its own window: headings, texts, lists, tables (a
                 chart or a poll as the table behind it), each picture with its description, the transcript of a video or sound,
                 the live captions in big type, in the language of the slides. It is an extra window (section 12c) of the
@@ -49149,7 +49180,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
                 are listed in a window, jump back to the slide (view-only copy) or the reading page (reading view), and leave as
                 Markdown or a web page with the slide titles and links (#slide-name).
      =========================================================================== */
-  /** One slide as reading text, for both uses: the live reading view (round 34A) and the editor's Save a reading version. The reading order is made here;
+  /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime]',
@@ -49494,7 +49525,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
+  /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
@@ -49806,7 +49837,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      sentence at a time; the reading view marks the sentence being read, the slide shows it as a caption. It stops when the slide
      changes. Voices differ per browser and system: a voice on this device works offline, an online one (Edge's natural voices)
      needs the internet; the automatic choice takes a voice on this device first. The rate and a voice per language are kept in
-     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts, round 66) uses the same voices. */
+     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts) uses the same voices. */
 
   /** The sentences of `text` as [{ text, start, end }] (offsets into `text`): split after . ! ? … and at line ends; a sentence longer than
       `max` characters is split again after a comma, semicolon or colon, else at a space (some voices stop after about 15 seconds). */
@@ -49869,6 +49900,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     token: 0,             // the speaking now (a new say or stop changes it: old events are ignored)
     current: null,        // the sentence being said (held: Chrome may drop an utterance nobody holds, and its end never comes)
 
+    /** True when this browser can speak; voices() lists its voices. */
     supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
     voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
     /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
@@ -49880,11 +49912,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         window.speechSynthesis.addEventListener('voiceschanged', done);
       });
     },
+    /** The viewer's read-aloud choices in this browser: speed and a voice per language. */
     prefs() { const saved = storage.read(this.KEY); return saved && typeof saved === 'object' ? saved : {}; },
     rate() { const rate = Number(this.prefs().rate); return this.RATES.includes(rate) ? rate : 1; },
     setRate(rate) { storage.write(this.KEY, Object.assign(this.prefs(), { rate })); },
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
+    /** Keeps the voice chosen for a language; voiceFor picks the voice to use. */
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
@@ -50073,7 +50107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } ' +
     'a { color: #0b57d0; } @media print { section { break-inside: avoid; } }';
 
-  /** The audience notebook (round 34A): bookmarks and private notes of a viewer, kept in this browser for this deck id. */
+  /** The audience notebook: bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
     KEY: CONFIG.storageKeys.notebook,
     dialog: null,
@@ -50286,7 +50320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ==== Phone view (round 166) ====
+  /* ==== Phone view ====
      A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
      slide's words below it in large text (readingText, the reading view's text: what the clicks so far show), with a slim bar of
      back, a dot per slide and next. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,

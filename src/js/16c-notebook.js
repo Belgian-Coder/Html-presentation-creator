@@ -8,7 +8,7 @@
     'blockquote { margin: .75rem 0 0; padding: .25rem 1rem; border-left: 4px solid #0b57d0; background: #f2f3f6; border-radius: 0 10px 10px 0; } ' +
     'a { color: #0b57d0; } @media print { section { break-inside: avoid; } }';
 
-  /** The audience notebook (round 34A): bookmarks and private notes of a viewer, kept in this browser for this deck id. */
+  /** The audience notebook: bookmarks and private notes of a viewer, kept in this browser for this deck id. */
   const audienceNotebook = {
     KEY: CONFIG.storageKeys.notebook,
     dialog: null,

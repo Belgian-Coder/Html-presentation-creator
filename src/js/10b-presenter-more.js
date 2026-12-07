@@ -1,7 +1,7 @@
 //@ Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView.
 //@ uses: storage, CONFIG, presenter, ui, fitStageToWindow, audienceConnection, extraWindows, audienceHold, focusReturn, state, ink (from 03-helpers, 01-config, 10-timer, 04-texts, 21-audience-window, 12-checks, 12c-extra-windows, 12b-hold-log, 09-controls-modal, 02-state, 09-controls-bar)
 //@ where: presenter-only
-  /* ---- Phone presenter extras (round 32A) ----
+  /* ---- Phone presenter extras ----
      The smaller slide preview (a toggle next to A- A+, remembered) and, while an audience output is connected (the audience window or an
      extra window), Hold / Release and the connection state in the middle of the Back / Next bar. All of it shows only in the phone layout (CSS). */
   const phoneNav = {
@@ -136,7 +136,7 @@
     },
   };
 
-  /* ---- Speaker handoffs (round 27B, `speakers` in section 10) ----
+  /* ---- Speaker handoffs (`speakers` in section 10) ----
      A box under the next cue: who speaks now with the time of their turn (used of planned), and from a few slides before a
      handoff (CONFIG.speakers.warnSlides) who is next, how long their turn is planned, and the opening line (the first line of the
      notes of their first slide). Nothing for a file without speakers. */
@@ -184,7 +184,7 @@
     return (enough !== undefined ? best.get(enough) : candidates).slice().sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b));
   }
 
-  /* ---- Live time recovery (round 27B) ----
+  /* ---- Live time recovery ----
      While presenting with a time plan, when the talk runs late the presenter view suggests (privately: the audience sees nothing)
      which optional chapters still ahead to leave out. Optional = the chapters marked "can be left out" (data-optional-chapters on
      #deck, set in the editor's Fit to a time slot); a backup slide is never counted (it is not in the plan). The suggestion is the

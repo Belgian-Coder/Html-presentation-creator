@@ -1,7 +1,7 @@
 //@ Section 10: speakers of the chapters, production cues, the cue sheet rows and table.
 //@ uses: scenes, mainSlideCount, previousSlideIndex, nextSlideIndex, timePlan, paceTracker, notesOf, CONFIG, ui, escapeHtml (from 02-state, 10-talk-routes, 10-timer, 10-stills-print, 01-config, 04-texts, 03-helpers)
 //@ where: shared
-  /* ---- Speakers (round 27B): who presents which chapter ----
+  /* ---- Speakers: who presents which chapter ----
      A chapter is the slides in a row with the same data-title. It goes to a speaker with data-speaker="Anna" on its FIRST slide
      (the editor's Slide tab › Speaker writes it there). A chapter without one stays with the speaker before it, so one name
      covers everything up to the next name; chapters before the first name have no speaker. (A name on a later slide of a chapter
@@ -66,7 +66,7 @@
     },
   };
 
-  /* ---- Production cues (round 34B): private cues for the person who runs sound, lights or a demo ----
+  /* ---- Production cues: private cues for the person who runs sound, lights or a demo ----
      A slide may carry data-cues, one cue a line (the editor's Slide tab › Production cues writes it):
        Sound: intro music | at click 2 | stand by 1 slide before
      The first part is "Kind: text" (the kind, such as Sound, Lights or Demo, is what stands before the first colon; a line

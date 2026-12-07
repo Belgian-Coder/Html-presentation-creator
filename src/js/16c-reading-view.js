@@ -1,7 +1,7 @@
 //@ Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following).
 //@ uses: slideFiles, CONFIG, byId, deck, stage, scenes, state, clamp, storage, escapeHtml, hasPresenterView, markInterface, showToast, announce, ui, shownTitle, applyInterfaceTexts, deckLanguages, sync, peerWindow, applyCueState, effects, slideCounterText, isKey, isSkipped, makeStillCopy, openExtraReading, settingsPanel, readingText, audienceNotebook, paintCaption, LANGUAGE_NAMES, speech, readAloud (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 06-behaviours, 07-effects-registry, 08-navigation, 09-controls-input, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 13-settings-panel, 16c-reading-text, 16c-notebook, 16-live-captions, 16c-read-aloud)
 //@ where: shared
-  /** The reading view (?view=reading, round 34A): the slide of the talk as large text in a window of its own. */
+  /** The reading view (?view=reading): the slide of the talk as large text in a window of its own. */
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],

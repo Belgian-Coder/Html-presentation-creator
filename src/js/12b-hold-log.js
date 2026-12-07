@@ -2,7 +2,7 @@
 //@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more)
 //@ where: presenter-only
   /* ===========================================================================
-     12b. HOLD SCREEN AND EVENT LOG (round 23A)
+     12b. HOLD SCREEN AND EVENT LOG
      Shift+H, or the Hold audience button, puts the audience window on a hold screen: the title of the talk and a short
      message the presenter types, in the theme colours, no slide content. The presenter keeps going privately; the audience
      window takes no slide, click or video meanwhile (it also pauses what plays). The same key again ends the hold and the

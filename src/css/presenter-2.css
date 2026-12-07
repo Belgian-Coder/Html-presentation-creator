@@ -1,7 +1,7 @@
 /*@ Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
-/* ==== Cue sheet (js 10b cueSheet; round 17B): the printout per slide with its clicks, notes and time; shown only while printing ==== */
+/* ==== Cue sheet (js 10b cueSheet): the printout per slide with its clicks, notes and time; shown only while printing ==== */
 .cue-sheet { font-family: var(--font-body); color: #111; font-size: 9.5pt; line-height: 1.3; }
 .cue-head { margin-bottom: 4mm; padding-bottom: 2.4mm; border-bottom: .5mm solid #111; }
 .cue-head h1 { margin: 0 0 1mm; font-family: var(--font-display); font-size: 18pt; line-height: 1.15; }
@@ -12,7 +12,7 @@
 .cue-table td { padding: 1.6mm 2mm; border-bottom: .2mm solid #bbb; vertical-align: top; overflow-wrap: anywhere; }
 .cue-table tr { break-inside: avoid; }
 .cue-number-col { width: 10mm; } .cue-thumb-cell-col { width: 32mm; } .cue-title-col { width: 34mm; } .cue-speaker-col { width: 18mm; } .cue-clicks-col { width: 44mm; } .cue-time-col { width: 21mm; }
-.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (round 27B: who presents the chapter) */
+.cue-speaker { font-weight: 600; font-size: 9pt; }   /* (who presents the chapter) */
 .cue-number { font-family: var(--font-mono); font-weight: 700; font-size: 10pt; color: #555; }
 .cue-title { font-weight: 700; }
 .cue-clicks ol { margin: 0; padding: 0; list-style: none; }
@@ -25,7 +25,7 @@
 .cue-time b { display: block; font-size: 10pt; }
 .cue-time span { display: block; color: #555; font-size: 8pt; }
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
-/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog; round 23A) ==== */
+/* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog) ==== */
 .hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
 .hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 .hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
@@ -48,7 +48,7 @@
 .presenter-log-bar button, .presenter-log-bar select { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-log-bar button:hover, .presenter-log-bar select:hover { border-color: var(--color-accent); }
 .presenter-log-bar button:focus-visible, .presenter-log-bar select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor; round 28A): a second language, side by side, the confidence monitor ==== */
+/* ==== Extra windows (js 12c extraWindows, splitHost, confidenceMonitor): a second language, side by side, the confidence monitor ==== */
 .deck.is-extra .controls { display: none; }
 .deck.is-extra .stage { pointer-events: none; }
 .split-panes { position: absolute; inset: 0; display: flex; flex-direction: row; background: var(--color-background); }
@@ -74,8 +74,8 @@
 .conf-speaker b { font-size: clamp(1.6rem, 5.4vmin, 4.2rem); line-height: 1.1; color: var(--conf-accent); }
 .conf-flags { display: flex; flex-wrap: wrap; gap: 1vmin; align-self: center; }
 .conf-flag { padding: .4vmin 1.8vmin; border: .35vmin solid var(--conf-accent); border-radius: 99px; font-size: clamp(.9rem, 2.4vmin, 1.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--conf-accent); }
-.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows, round 31B) */
-.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still, round 31B) */
+.fx-waterfall > ol > li.is-total-fixed > span:not(.fx-waterfall-sum):not(.fx-waterfall-count) { display: none; }   /* (a total that differs from the bars: the sum shows) */
+.conf-flag-lost { border-color: var(--conf-rose); color: var(--conf-rose); }   /* (the presenter stopped sending: the clocks stand still) */
 .confidence.is-stale .conf-clock { opacity: .55; }
 .second-state { color: var(--color-rose); font-style: normal; font-weight: 600; }
 .conf-clock { display: flex; align-items: flex-end; gap: 4vmin; margin-left: auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -100,7 +100,7 @@
 .conf-next-thumb { position: relative; flex: none; width: min(32vw, calc(24vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.2vmin; border: .35vmin solid var(--conf-line); background: var(--color-background); }
 .conf-next-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .conf-next-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 1vmin; text-align: center; color: var(--color-text-muted); font-size: clamp(1rem, 2.6vmin, 2rem); }
-/* ==== The teleprompter (js 12c prompter; round 32B): only the passage to say now, very large, white on black ==== */
+/* ==== The teleprompter (js 12c prompter): only the passage to say now, very large, white on black ==== */
 .prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
 .prompter [hidden] { display: none !important; }
 .pt-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }

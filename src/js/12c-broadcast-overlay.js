@@ -1,7 +1,7 @@
 //@ Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block.
 //@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state, paintCaption (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync, 16-live-captions)
 //@ where: presenter-only
-  /* ---- The broadcast overlay (round 34B; js 12c broadcastOverlay) ----
+  /* ---- The broadcast overlay (js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
      only lower thirds: the speaker's name and role (data-speaker; data-speaker-roles on #deck gives the role), the chapter's
      label and, when the presenter wants them, the live captions. The presenting window decides: at a chapter's first slide (or at
@@ -35,6 +35,7 @@
       const saved = storage.read(this.OPTIONS_KEY) || {};
       this.options = { auto: ['chapter', 'slide', 'off'].includes(saved.auto) ? saved.auto : 'chapter', seconds: [0, 4, 6, 8, 12, 20].includes(saved.seconds) ? saved.seconds : 8, captions: saved.captions === true };
     },
+    /** Keeps the overlay options in this browser; windows() lists the open overlay windows. */
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
     windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
@@ -44,6 +45,7 @@
       if (custom) { const parts = custom.split(/\s+\/\s+/); first = parts[0]; second = parts.slice(1).join(' / '); }
       return { name: first, role: second, chapter: name || custom ? chapter : '', seconds: this.options.seconds };
     },
+    /** Sends an overlay message to every overlay window; show and hide a lower third. */
     send(payload) { this.windows().forEach(item => postToWindow(item.win, 'overlay', payload)); },
     show(lines) { this.loadOptions(); this.send(Object.assign({ cmd: 'show' }, lines)); },
     hide() { this.send({ cmd: 'hide' }); },
@@ -75,6 +77,7 @@
       this.shown = !!payload.shown;
       this.renderRow();
     },
+    /** Tells an overlay window whether it shows the live captions. */
     sendConfig(item) { postToWindow(item.win, 'overlay', { cmd: 'config', captions: this.options.captions }); },
     /** More › Broadcast overlay…: opens it, or brings the open one forward. */
     open() {
@@ -210,7 +213,7 @@
     },
   };
 
-  /* ---- What each window kind does (round 38A): the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
+  /* ---- What each window kind does: the rest of its row in WINDOW_KINDS (section 5), set here because the parts are only in a copy with the presenter view ----
        receive / reply  the messages the window takes, and what the presenter does with its replies (see the table)
        state            the presenter sends it its state: when it says hello, when it shows a sign of life, at a Resync
        greet            more for a window that says hello (it has just loaded)
@@ -220,7 +223,7 @@
   Object.assign(WINDOW_KINDS.confidence, { receive: { confidence: payload => confidenceMonitor.receive(payload) }, state: sendConfidence, setUp: () => confidenceMonitor.setUp() });
   Object.assign(WINDOW_KINDS.prompter, {
     receive: { confidence: payload => prompter.receive(payload), prompter: payload => prompter.command(payload), voice: payload => prompter.follow(payload) },
-    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed: round 32)
+    reply: { 'prompter-ack': (item, payload) => { item.prompterPaused = !!payload.paused; extraWindows.renderPrompterRow(); } },   // (the teleprompter paused or resumed)
     state: sendConfidence, setUp: () => prompter.setUp(), key: event => prompter.onKey(event), answer: () => prompter.answer(),
   });
   Object.assign(WINDOW_KINDS.operator, {

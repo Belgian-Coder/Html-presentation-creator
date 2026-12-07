@@ -1,7 +1,7 @@
 //@ Section 12d: Phone as remote, the laptop's side: remoteSupport, remoteQrSvg, remoteGathered, remoteScanner and phoneRemoteHost (the pairing window: the offer as QR codes, the phone's answer by webcam or typed code, then the data channel).
 //@ uses: remoteCodec, qrEncoder, CONFIG, deck, scenes, state, sync, modalWindow, applyInterfaceTexts, ui, escapeHtml, showToast, currentScene, stepsOf, titleOf, slideCounterText, slideNumberText, nextSlideIndex, goNext, goBack, goToSlide, setBlank, isBlank, pointerTools, presenterTimer, updatePresenterView, editorIsOpen (from 12d-phone-remote-codec, 07-qr-code, 01-config, 02-state, 05-sync, 09-controls-modal, 04-texts, 03-helpers, 03c-interface, 08-navigation, 10-stills-print, 10-talk-routes, 09-controls-bar, 10-timer, 10-presenter-bridges)
 //@ where: shared
-  /* ---- Phone as remote (round 39): a phone on the same Wi-Fi drives the talk, without any server ----
+  /* ---- Phone as remote: a phone on the same Wi-Fi drives the talk, without any server ----
      The laptop (Settings › Phone as remote, or the presenter view's More list) makes a WebRTC offer with host candidates only
      (no STUN or TURN: the two devices must reach each other on the local network) and shows it as QR codes (remoteCodec). The
      phone opens its own copy of the file with ?view=remote (or a hosted copy's link in the QR), scans them, and shows its

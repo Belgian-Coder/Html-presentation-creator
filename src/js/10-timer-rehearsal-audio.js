@@ -1,7 +1,7 @@
 //@ Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player).
 //@ uses: storage, CONFIG, rehearsals, showToast, ui, canRecordSound, microphone, makeRecorder, listenToLevel, blobToDataUrl (from 03-helpers, 01-config, 10-rehearsals, 03c-interface, 04-texts, 16-microphone)
 //@ where: shared
-  /* ---- Rehearsal voice (round 33B): hear what you said in a rehearsal ----
+  /* ---- Rehearsal voice: hear what you said in a rehearsal ----
      "Record my voice while I rehearse" (Settings › Rehearsals, and Voice in the presenter view's More list) records one continuous
      sound while a rehearsal runs (MediaRecorder; the microphone is asked for only when a rehearsal starts, never otherwise) with cue
      marks: [slide name, click, milliseconds into the sound] each time the slide or click changes. The sound and its cues stay in this browser

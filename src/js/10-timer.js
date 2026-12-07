@@ -46,6 +46,7 @@
       if (!clock.paused && !clock.waiting) transcriptKeeper.talkStarted();   // (a reload mid-talk: the transcript goes on)
       this.render();
     },
+    /** Time spent presenting, without the pauses. */
     elapsedMs() { return this.accumulatedMs + (this.paused ? 0 : Date.now() - this.startedAt); },
     /** Starts or pauses the timer by hand. */
     togglePause() {
@@ -157,6 +158,7 @@
       storage.write(CONFIG.storageKeys.talkMinutes, minutes);
       if (editorIsOpen()) editor.writeTalkMinutes(minutes);
     },
+    /** Planned time of slide `index`. */
     durationMs(index) { return this.seconds[index] * 1000; },
     /** Planned time from the start of the deck until slide `index` begins. */
     startMs(index) {

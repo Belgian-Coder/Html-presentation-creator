@@ -121,7 +121,7 @@
       if (totalMs < this.minimumMs) { rehearsalAudio.end(false); return null; }
       const kept = { at: run.at, kind: run.kind, totalMs, slides };
       if (coached) { kept.coach = { lang: coached.lang }; Object.keys(slides).forEach(name => { slides[name].coach = coached.slides[name] || { words: 0 }; }); }
-      const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id: round 33B)
+      const voice = rehearsalAudio.end(true);   // (the voice of this rehearsal, kept in this browser under this id)
       if (voice) kept.audio = voice;
       const list = this.saved().concat([kept]);
       storage.write(CONFIG.storageKeys.rehearsals, list.slice(-this.keep));
@@ -456,7 +456,7 @@
       });
       select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
-    /** The report per speaker (round 27B): their planned time and, over the kept runs that reached their slides, the last run and the
+    /** The report per speaker: their planned time and, over the kept runs that reached their slides, the last run and the
         average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
     renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];

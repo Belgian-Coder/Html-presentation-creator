@@ -6,7 +6,7 @@
      sentence at a time; the reading view marks the sentence being read, the slide shows it as a caption. It stops when the slide
      changes. Voices differ per browser and system: a voice on this device works offline, an online one (Edge's natural voices)
      needs the internet; the automatic choice takes a voice on this device first. The rate and a voice per language are kept in
-     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts, round 66) uses the same voices. */
+     this browser (CONFIG.storageKeys.speech), never in the file. A spoken narration (data-narration-tts) uses the same voices. */
 
   /** The sentences of `text` as [{ text, start, end }] (offsets into `text`): split after . ! ? … and at line ends; a sentence longer than
       `max` characters is split again after a comma, semicolon or colon, else at a space (some voices stop after about 15 seconds). */
@@ -69,6 +69,7 @@
     token: 0,             // the speaking now (a new say or stop changes it: old events are ignored)
     current: null,        // the sentence being said (held: Chrome may drop an utterance nobody holds, and its end never comes)
 
+    /** True when this browser can speak; voices() lists its voices. */
     supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
     voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
     /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
@@ -80,11 +81,13 @@
         window.speechSynthesis.addEventListener('voiceschanged', done);
       });
     },
+    /** The viewer's read-aloud choices in this browser: speed and a voice per language. */
     prefs() { const saved = storage.read(this.KEY); return saved && typeof saved === 'object' ? saved : {}; },
     rate() { const rate = Number(this.prefs().rate); return this.RATES.includes(rate) ? rate : 1; },
     setRate(rate) { storage.write(this.KEY, Object.assign(this.prefs(), { rate })); },
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
+    /** Keeps the voice chosen for a language; voiceFor picks the voice to use. */
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */

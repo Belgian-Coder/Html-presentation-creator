@@ -62,6 +62,7 @@
     const buttons = {};
     const of = button => buttons[button] || (buttons[button] = { down: false, at: 0, holding: false, waitingSince: -1, doubled: false });
     return {
+      /** A button went down: a double press when it follows a tap in time. */
       press(button, now) {
         const b = of(button), out = [];
         if (b.down) return out;
@@ -72,6 +73,7 @@
         if (b.waitingSince >= 0 && now - b.waitingSince <= options.doubleMs) { b.waitingSince = -1; b.doubled = true; out.push({ type: 'double', button }); }
         return out;
       },
+      /** A button came up: the end of a hold, a tap, or a wait for a second press. */
       release(button, now) {
         const b = of(button), out = [];
         if (!b.down) return out;
@@ -82,6 +84,7 @@
         else out.push({ type: 'tap', button });
         return out;
       },
+      /** Called often: a button held long enough starts a hold, a tap with no second press comes out. */
       tick(now) {
         const out = [];
         Object.keys(buttons).forEach(button => {
@@ -274,6 +277,7 @@
       entry.held = held;
       hidDevices.showPressed(entry, held);
     },
+    /** Runs the gestures that a held button or a lone tap produced since the last tick. */
     tick(entry) { this.gestures(entry, entry.gestures.tick(performance.now())); },
     /** Runs the actions of decoded gestures. */
     gestures(entry, list) {

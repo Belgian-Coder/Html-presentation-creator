@@ -1,6 +1,6 @@
 //@ Section 12d: remoteCodec, the pure helpers of Phone as remote: a WebRTC description made small (packed or deflated), split into QR codes and joined again, the typed code, and the phone's messages checked.
 //@ where: shared
-  /* ---- Phone as remote: the codes (round 39; js 12d phoneRemote uses them) ----
+  /* ---- Phone as remote: the codes (js 12d phoneRemote uses them) ----
      No server: the laptop's offer and the phone's answer travel as QR codes (or a typed code). A data-channel description
      is mostly ICE user name and password, the DTLS fingerprint and the candidates; `pack` keeps only those (about 75 bytes
      for a phone, base64url in a QR), `buildSdp` writes a full description again. A description that does not fit that

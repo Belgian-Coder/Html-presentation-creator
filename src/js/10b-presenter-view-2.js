@@ -359,6 +359,6 @@
   }
 
   /** What the rest of the file calls (through updatePresenterView() and the others in section 10). */
-  /* ---- The More list of the presenter toolbar (round 26B) ----
+  /* ---- The More list of the presenter toolbar ----
      Pause, Hold audience, Spotlight, Zoom and Find stay in view; Reset, Rehearse, Narrated, Log, Chapters, Projector, Settings and
      Exit are in a list under one More button (a click on an item, a click elsewhere or Esc closes it). */

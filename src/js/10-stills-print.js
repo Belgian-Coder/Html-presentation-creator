@@ -33,7 +33,7 @@
     return copy;
   }
 
-  /* ---- Cue parity (round 35A): what the checking tool cue_parity.mjs reads; nothing here changes the page ----
+  /* ---- Cue parity: what the checking tool cue_parity.mjs reads; nothing here changes the page ----
      window.__deckCue.live() describes the slide on screen, window.__deckCue.still(name, step) a still copy of a slide as
      thumbnails, print and the preview make it (the picture export: window.__deckCuePicture, editor open). */
   /** A box out of sight, 1600 x 900, in which a copy is laid out (the picture export, the cue check). */

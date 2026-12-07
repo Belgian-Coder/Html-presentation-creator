@@ -1,7 +1,7 @@
 //@ Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView).
 //@ uses: presenter, breakTimers, currentScene, state, audienceHold, audienceFlag, pointerTools, ink, makeStillCopy, CONFIG, ui, qaPreview (from 10-timer, 07-components-media, 03-helpers, 02-state, 12b-hold-log, 12c-confidence-prompter, 09-controls-bar, 10-stills-print, 01-config, 04-texts, 11b-private-preview)
 //@ where: presenter-only
-  /* ---- Live break control (round 172) ----
+  /* ---- Live break control ----
      On a slide with a break timer the presenter view shows −1, +1 and +5 min and End break now: the countdown changes in every
      window (breakTimers.shift sends the new end time). Nothing is saved in the file. */
   const breakControl = {
@@ -28,7 +28,7 @@
     },
   };
 
-  /* ---- What the audience sees (round 172) ----
+  /* ---- What the audience sees ----
      A small picture in the corner of the presenter's slide of what the projector shows now, only while that differs from the slide
      here (the hold screen, the private Q&A search or preview; black and white cover the slide here too): the slide at its click (a
      still copy), zoomed as it is there, with the drawn lines; or the hold screen in words. It is drawn again only when one of those changed. */

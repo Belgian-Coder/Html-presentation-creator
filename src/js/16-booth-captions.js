@@ -105,7 +105,7 @@
     },
   };
 
-  /* ---- Narrated play (round 24B; the recording side is the editor's editorNarration) ----
+  /* ---- Narrated play (the recording side is the editor's editorNarration) ----
      A slide with data-narration="img/narration-intro.webm" (a sound in the ASSETS block) has a recorded voice;
      data-narration-length is its length in seconds, data-narration-steps="1.2,4.8" the moments (seconds into the sound) its click steps
      appear (a step without a time is spread over the rest of the narration), data-narration-captions a WebVTT file in the ASSETS block.
@@ -113,10 +113,10 @@
      click first, because browsers play no sound without one) plays the sound of each slide, presses the click steps at their times and goes
      on when the sound has ended; a slide with no narration waits its data-estimate, else 5 seconds. Space pauses and goes on, Esc stops,
      C shows or hides the captions; Next and Back work as always and start the narration of that slide again.
-     A spoken narration (round 66): data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
+     A spoken narration: data-narration-tts holds words (one line each, "@2 " in front of a line of click step 2) and
      data-narration-voice a voice name; with no recorded sound the browser's voice says them (speech, section 16c) sentence by sentence:
      a sentence's start shows its click step and its words as the caption. A recorded narration wins over spoken words.
-     Each language of the slides may have its own narration (round 171, deckLanguages.showNarration): the voice speaks that language.
+     Each language of the slides may have its own narration (deckLanguages.showNarration): the voice speaks that language.
      Nothing here is saved: the file only holds the data-narration marks. */
   const narratedPlay = {
     DEFAULT_SECONDS: 5,   // a slide with no narration and no planned time
@@ -162,7 +162,7 @@
       if (this.on || sync.isAudience || editorIsOpen()) return;
       if (!this.hasAny()) { showToast(ui('narrated.none')); return; }
       this.closeStart();
-      narratedLesson.begin();   // (from here the slides seen are written down: round 28B)
+      narratedLesson.begin();   // (from here the slides seen are written down)
       boothMode.stop();
       readAloud.stop();
       settingsPanel.close();
@@ -300,7 +300,7 @@
       if (!this.on || this.paused || !this.scene || this.scene !== currentScene() || editorIsOpen()) return;
       if (this.finished) {
         this.gapMs += passed;
-        if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue: round 28B)
+        if (this.gapMs >= this.GAP_MS && !narratedLesson.holdsAdvance()) this.advance();   // (a quiz waits for its answer and its Continue)
         return;
       }
       if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
@@ -311,7 +311,7 @@
         this.due++;
       }
       if (!this.tts) {   // (a spoken narration shows each sentence and marks its line as it starts: speakFrom)
-        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken: round 28B)
+        narratedTranscript.follow(this.scene, position);   // (the transcript marks the line being spoken)
         this.showCaptions(position);
       }
       if (this.tts ? this.ttsDone : this.audio ? this.audioDone : position >= (this.plan.length || this.DEFAULT_SECONDS)) { this.finished = true; this.gapMs = 0; this.restoreClips(); }
@@ -352,7 +352,7 @@
     },
     /** The next click of the slide, as if Next was pressed. */
     pressStep() {
-      if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step: round 28B)
+      if (clicksLeft() <= 1 || (narratedLesson.holdsAnswer() && state.step >= narratedLesson.answerStep(this.scene))) return;   // (a quiz shows its right answer only after the viewer's answer, but its answers may appear step by step)
       this.pressed++;
       goNext();
     },
@@ -428,7 +428,7 @@
       box.querySelector('p').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');
-      const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over: round 28B)
+      const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
         box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
@@ -453,7 +453,7 @@
         if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); }
         return true;
       }
-      if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers: round 28B)
+      if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers)
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
       if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
@@ -467,6 +467,6 @@
     },
   };
 
-  /* ---- Branching lessons (round 33B): extra help after a quiz answer ----
+  /* ---- Branching lessons: extra help after a quiz answer ----
      An answer of a quiz may carry data-branch="slide-name": in a narrated copy, after the viewer's answer and Continue, the lesson
      shows that slide (the extra help) and then goes on after the quiz. Extra help is one slide, or a few in a row: the slide
