@@ -132,11 +132,11 @@ Press **P**. Use it with a projector: set Windows to **Extend** these displays (
 
 | In More | What it does |
 |---|---|
-| Find, White, Hold message… | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold |
-| Reset, Rehearse, Voice, Coach | Reset the timer. Record a run. Record your voice in the run. Coach your speaking in the run |
+| Find, White screen, Hold message… | Find a slide for a question. A white screen (W). Type the hold screen's message before you press Hold |
+| Reset timer, Rehearse, Record voice, Coach me | Reset the timer. Record a run. Record your voice in the run. Coach your speaking in the run |
 | Play narrated | Plays the narration (shown only when slides have one) |
-| Chapters, Log | The chapter list. The event log of the talk |
-| Save drawings as a PDF, Clear all drawings | Print the slides with your pen lines. Remove all pen lines |
+| Chapters, Event log | The chapter list. The event log of the talk |
+| Save drawings as a PDF, Clear all drawings | Print the slides with your pen lines. Remove all pen lines (shown once you drew) |
 | Connect… | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check |
 | Settings | Open settings |
 
@@ -498,13 +498,13 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **+ Slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 94 templates.
 - **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
-- **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press Preview. Rest the pointer on a layout (or Tab to it) and its picture plays live, but not with reduced motion.
+- **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press **▶ Preview**: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
 
 **Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag. That is an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, and *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
 
 ![+ Slide: choose a layout](editor-add-slide.png)
 
-![A layout playing live while the pointer rests on it](editor-layout-preview.png)
+![A layout playing live after ▶ Preview](editor-layout-preview.png)
 
 **Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*, *témoignage*, *tarifs*). When nothing fits, the suggested words are in the slides' language. In a Dutch or French deck the tiles show the example words in that language. While you search, each tab shows how many of its layouts match; a tab with none is dimmed. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser.
 
@@ -530,7 +530,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Rows.** A row with several values (label and value, card and column, name, note and place) is a row of cells, with number fields for the numbers and the column names above. Drag the grip or press Alt+Up or Alt+Down to reorder. ✕ removes a row; *Add row* copies the last one.
 - **Numbers.** They may use a decimal point or comma (`12.5`, `12,5`) and thousands signs (`12,500`, `12 500`). One sign alone follows the presentation's language: in English `1,500` is fifteen hundred and `1.500` is one and a half. German is the other way round.
 
-![The Effect section of a selected gauge](editor-effect-settings.png)
+![The Effect section of a selected poll](editor-effect-settings.png)
 
 ### The 94 layouts
 
