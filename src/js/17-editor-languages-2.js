@@ -137,7 +137,8 @@
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="editor-check trans-only"><input type="checkbox" data-trans="missing"><span data-t="only"></span></label></div>' +
-        '<div class="trans-add" hidden><label class="trans-pick"><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
+        '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
+          '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="trans-pick"><span data-t="name"></span><input type="text" class="trans-name" maxlength="40" autocomplete="off"></label>' +
           '<button type="button" class="is-primary" data-trans="add-ok"></button><button type="button" data-trans="add-cancel"></button>' +
           '<datalist id="transLanguageCodes"></datalist></div>' +
@@ -150,7 +151,7 @@
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
       box.querySelector('.trans-intro').textContent = ui('editor.transIntro');
       box.querySelector('.trans-progress').setAttribute('aria-label', ui('editor.transLanguage'));
-      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('name', 'editor.transAddName');
+      say('only', 'editor.transOnlyMissing'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
         ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
@@ -161,16 +162,35 @@
         if (known && (!name.value || name.dataset.auto === '1')) { name.value = known; name.dataset.auto = '1'; }
       });
       box.querySelector('.trans-name').addEventListener('input', event => { event.target.dataset.auto = '0'; });
+      box.querySelector('.trans-choice').addEventListener('change', () => this.pickLanguage());
       box.addEventListener('click', event => this.onClick(event));
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
+        if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       this.target = this.code() || this.target || '';
       this.signature = '';
       this.render();
-      if (adding || !this.list().length) { box.querySelector('.trans-add').hidden = false; box.querySelector('.trans-code').focus(); }
+      if (adding || !this.list().length) this.showAdd();
+    },
+    /** Opens the Add a language fields: a list of language names (the ones the deck has not got; Other… types a code), the first one picked. */
+    showAdd() {
+      const box = this.box, choice = box.querySelector('.trans-choice'), have = new Set([this.originalCode(), ...this.list().map(entry => entry.code)]);
+      const first = ['en', 'fr', 'nl', 'de', 'es', 'it'].filter(code => !have.has(code)), rest = Object.keys(LANGUAGE_NAMES).filter(code => !have.has(code) && !first.includes(code)).sort((a, b) => LANGUAGE_NAMES[a].localeCompare(LANGUAGE_NAMES[b]));
+      choice.replaceChildren(...first.concat(rest).map(code => new Option(LANGUAGE_NAMES[code] + ' (' + code + ')', code)), new Option(ui('editor.transAddOther'), ''));
+      box.querySelector('.trans-add').hidden = false;
+      box.querySelector('.trans-name').dataset.auto = '1';
+      this.pickLanguage();
+      choice.focus();
+    },
+    /** A language picked in the list: its code and name in the fields (Other…: the code field to type in). */
+    pickLanguage() {
+      const box = this.box, code = box.querySelector('.trans-choice').value, field = box.querySelector('.trans-code'), name = box.querySelector('.trans-name');
+      box.querySelector('.trans-other').hidden = !!code;
+      field.value = code;
+      if (!name.value || name.dataset.auto === '1') { name.value = code ? LANGUAGE_NAMES[code] : ''; name.dataset.auto = '1'; }
+      if (!code) field.focus();
     },
     /** Draws the window: the language list, the progress and the table. */
     render() {
@@ -190,8 +210,10 @@
         this.say('');
         return;
       }
+      const twins = this.twins = this.twinsOf(rows), shownOnce = new Set([].concat(...twins.values()));
       let slide = null, section = null;
       rows.forEach((row, index) => {
+        if (shownOnce.has(row)) return;   // (the same words as a row before it: translated there, once)
         if (row.scene !== slide) {
           slide = row.scene;
           section = document.createElement('section');
@@ -209,12 +231,28 @@
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
         line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
+        if (twins.has(row)) { const more = document.createElement('i'); more.className = 'trans-chip trans-twins'; more.textContent = ui('editor.transTwins', { count: twins.get(row).length + 1 }); more.title = ui('editor.transTwinsTip'); line.querySelector('.trans-kind').appendChild(more); }
         section.appendChild(line);
         this.fillRow(line, row);
       });
       this.renderProgress(rows);
       this.filterRows();
     },
+    /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation so far: Map first row -> [the later ones], translated once. */
+    twinsOf(rows) {
+      const firsts = new Map(), twins = new Map();
+      rows.forEach(row => {
+        if (row.wordless || (row.kind !== 'title' && row.kind !== 'text')) return;
+        const words = this.toText(row.kind, deckLanguages.readUnit(row.element)).replace(/\s+/g, ' ').trim();
+        if (!words || this.TAG_TEST.test(words)) return;
+        const key = words + '\u0000' + this.shownTranslation(row), first = firsts.get(key);
+        if (!first) firsts.set(key, row);
+        else twins.set(first, (twins.get(first) || []).concat([row]));
+      });
+      return twins;
+    },
+    /** The translation of a row in the target language as a person reads it (null: none), so a title and a heading compare alike. */
+    shownTranslation(row) { const value = deckLanguages.translationOf(row.element, this.target); return value === null ? null : this.toText(row.kind, value); },
     /** A short text of what the rows are made from: a change of it needs a new table. */
     signatureOf(rows, list) { return rows.map(row => row.id + '|' + row.kind).join('\n') + '#' + (list || this.list()).map(entry => entry.code).join(',') + '#' + this.target; },
     /** One row shows the original and the translation as they are in the model (not the box that has the keyboard). */
@@ -272,7 +310,7 @@
       const button = event.target.closest && event.target.closest('[data-trans]');
       if (!button || button.type === 'checkbox') return;
       const box = this.box, name = button.dataset.trans;
-      if (name === 'add') { box.querySelector('.trans-add').hidden = false; box.querySelector('.trans-code').focus(); }
+      if (name === 'add') this.showAdd();
       else if (name === 'add-cancel') box.querySelector('.trans-add').hidden = true;
       else if (name === 'add-ok') {
         if (this.addLanguage(box.querySelector('.trans-code').value, box.querySelector('.trans-name').value)) {
@@ -300,7 +338,10 @@
       const value = this.fromText(row.kind, text), before = deckLanguages.translationOf(row.element, this.target) || '';
       if (before === value || (value && this.sameHtml(before, value))) return;
       editor.nextLabel = ui(copied ? 'editor.historyTranslationCopy' : 'editor.historyTranslation');
-      try { editor.edit(() => { this.store(row.element, this.target, value); }, { node: row.element }); } finally { editor.nextLabel = null; }
+      const was = this.shownTranslation(row), twins = ((this.twins && this.twins.get(row)) || []).filter(twin => twin.element.isConnected && this.shownTranslation(twin) === was);   // (the same words elsewhere: the same translation)
+      try {
+        editor.edit(() => { this.store(row.element, this.target, value); twins.forEach(twin => { if (this.store(twin.element, this.target, this.fromText(twin.kind, text))) editor.changedNodes.add(twin.scene); }); }, { node: row.element });
+      } finally { editor.nextLabel = null; }
     },
     /** Every text without a translation gets the original as its translation (names, numbers, words that stay): one undo step. */
     copyEmpty() {

@@ -1,5 +1,5 @@
 //@ Section 10: presenter timer, time plan, pace tracker, addNode.
-//@ uses: state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
+//@ uses: timerSecondsOf, isSkipped, mainSlideCount, editorIsOpen, state, firstSlideOfTalk, logPresenterEvent, putBackRunSkips, isBackupSlide, ui, scenes, storage, CONFIG, talkRoutes (from 02-state, 10-talk-routes, 10-presenter-bridges, 04-texts, 03-helpers, 01-config)
 //@ where: shared
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
@@ -86,6 +86,25 @@
     },
   };
 
+  /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
+      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s, at least 5 s,
+      so that the sum lands on the talk length (the steps rounded away go to the slides that lost the most). */
+  function fitEstimates(slides, minutes) {
+    const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
+    const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
+    const room = Math.max(0, minutes * 60 - fixed), exact = free.map(slide => slide.seconds * room / own);
+    const seconds = exact.map(value => Math.max(5, Math.floor(value / 5) * 5));
+    let left = room - seconds.reduce((sum, value) => sum + value, 0);
+    const order = exact.map((value, at) => at).sort((a, b) => (exact[b] - seconds[b]) - (exact[a] - seconds[a]));
+    for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
+    return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
+  }
+  /** The shortest talk fitEstimates can make, in seconds: { timers, shortest } (the timers, plus 5 s per other slide with a time). */
+  function fitMinimum(slides) {
+    const timers = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
+    return { timers, shortest: timers + 5 * slides.filter(slide => !slide.fixed && slide.seconds > 0).length };
+  }
+
   /* ---- Time plan: the estimated seconds per slide (data-estimate, or changed in the settings) ---- */
   const timePlan = {
     defaultSeconds: scenes.map(plannedSeconds),
@@ -117,6 +136,18 @@
       if (editorIsOpen()) return parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
       const saved = storage.read(CONFIG.storageKeys.talkMinutes);
       return Number.isFinite(saved) ? saved : parseInt(deck.dataset.talkMinutes, 10) || 0;
+    },
+    /** The presented slides of the plan as fitEstimates takes them: [{ name, seconds, fixed }] (the version presented, else the main slides not skipped; a timer is fixed). */
+    fitSlides() {
+      const order = talkRoutes.sequence || scenes.map((scene, at) => at).filter(at => at < mainSlideCount && !isSkipped(scenes[at]));
+      return order.map(at => ({ name: scenes[at].dataset.name, seconds: this.seconds[at], fixed: timerSecondsOf(scenes[at]) > 0 }));
+    },
+    /** Spreads the planned times over the talk length (Settings › Time: Spread over N min); with the editor open ONE undo step. Returns false without a talk length. */
+    fitToTalk() {
+      const minutes = this.talkMinutes();
+      if (!minutes) return false;
+      this.setMany(fitEstimates(this.fitSlides(), minutes), editorIsOpen() ? ui('editor.checkFitTime', { minutes }) : undefined);
+      return true;
     },
     /** Sets the talk length in this browser; with the editor open also in its file (ONE undo step). */
     setTalkMinutes(minutes) {

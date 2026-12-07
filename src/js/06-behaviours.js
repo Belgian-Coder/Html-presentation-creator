@@ -27,14 +27,17 @@
     /** The words a screen reader says for click `step`: the click item's text, cut at 40 characters. */
     stepLabel(step, scene) {
       const element = scene.querySelector('[data-reveal-step="' + step + '"]');
-      // the text pieces with a space between them ("Step one What happens here", not "Step oneWhat ...")
-      const pieces = [];
-      if (element && element.closest('[data-split]') && element.getAttribute('aria-label')) pieces.push(element.getAttribute('aria-label'));   // text by word or letter: as written
+      // the text pieces: a space within one block, " — " between blocks ("Step one — What happens here", not "Step oneWhat ...")
+      let text = '', block = null;
+      if (element && element.closest('[data-split]') && element.getAttribute('aria-label')) text = element.getAttribute('aria-label');   // text by word or letter: as written
       else if (element) {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) if (walker.currentNode.textContent.trim()) pieces.push(walker.currentNode.textContent.trim());
+        while (walker.nextNode()) {
+          const piece = walker.currentNode.textContent.replace(/\s+/g, ' ').trim(), own = walker.currentNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, figcaption, blockquote, div') || element;
+          if (piece) { text += text ? (own === block || !element.contains(own) ? ' ' : ' — ') + piece : piece; block = own; }
+        }
       }
-      const text = pieces.length ? pieces.join(' ') : chartStoryName(scene, step) || ui('cue.stepNumber', { step });
+      if (!text) text = chartStoryName(scene, step) || ui('cue.stepNumber', { step });
       return text.length > 40 ? text.slice(0, 39) + '…' : text;
     },
   };

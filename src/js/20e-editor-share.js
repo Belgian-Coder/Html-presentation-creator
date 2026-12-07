@@ -28,7 +28,7 @@
     { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['carousel', 'share.images.carousel', 'export-carousel', { previewCopy: true, withoutNotes: true }],
-      ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true }]] },   // (PowerPoint: a picture per slide, with its title and speaker notes)
+      ['pptx', 'share.images.pptx', 'export-pptx', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }]] },   // (PowerPoint: a picture per slide with its title; the speaker notes only when ticked in its window)
     { id: 'video', icon: 'video', badge: 'MP4', pic: 'slide', go: 'video.record', needs: () => (videoCanRecord() ? '' : ui('video.unsupported')), variants: [
       ['auto', 'share.video.auto', 'export-video', { previewCopy: true, withoutNotes: true }],
       ['take', 'share.video.take', 'record-take', { previewCopy: true, withoutNotes: true }]] },

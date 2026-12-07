@@ -220,6 +220,9 @@
       const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
+      const talkSeconds = timePlan.talkMinutes() * 60;   // (a plan that is 30 s or more off the talk length: Spread over N min)
+      byId('btnFitTalk').hidden = !talkSeconds || Math.abs(timePlan.totalMs() / 1000 - talkSeconds) < 30;
+      byId('btnFitTalk').textContent = ui('settings.fitTalk', { minutes: timePlan.talkMinutes() });
       if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
       byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;

@@ -193,6 +193,7 @@
         updatePresenterView();
       });
       onClick('btnResetEstimates', () => timePlan.reset());
+      onClick('btnFitTalk', () => { if (timePlan.fitToTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
       onClick('btnUsePlanFrom', () => {
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
         if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }

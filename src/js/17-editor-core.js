@@ -41,25 +41,6 @@
     return print;
   }
 
-  /** New planned seconds that make the slides last `minutes`: [{ name, seconds, fixed }] -> { name: seconds }. A slide with a
-      timer (fixed) and one without a time keep theirs; the others grow or shrink in proportion, in steps of 5 s, at least 5 s,
-      so that the sum lands on the talk length (the steps rounded away go to the slides that lost the most). */
-  function fitEstimates(slides, minutes) {
-    const fixed = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
-    const free = slides.filter(slide => !slide.fixed && slide.seconds > 0), own = free.reduce((sum, slide) => sum + slide.seconds, 0);
-    const room = Math.max(0, minutes * 60 - fixed), exact = free.map(slide => slide.seconds * room / own);
-    const seconds = exact.map(value => Math.max(5, Math.floor(value / 5) * 5));
-    let left = room - seconds.reduce((sum, value) => sum + value, 0);
-    const order = exact.map((value, at) => at).sort((a, b) => (exact[b] - seconds[b]) - (exact[a] - seconds[a]));
-    for (const at of order) { if (left < 5) break; seconds[at] += 5; left -= 5; }
-    return Object.fromEntries(free.map((slide, at) => [slide.name, seconds[at]]));
-  }
-  /** The shortest talk fitEstimates can make, in seconds: { timers, shortest } (the timers, plus 5 s per other slide with a time). */
-  function fitMinimum(slides) {
-    const timers = slides.filter(slide => slide.fixed).reduce((sum, slide) => sum + slide.seconds, 0);
-    return { timers, shortest: timers + 5 * slides.filter(slide => !slide.fixed && slide.seconds > 0).length };
-  }
-
   /** A page's HTML without the white space before </body> (a parsed file has it; the page read at start-up does not yet). */
   function pageText(html) {
     return html.replace(/\s+(<\/body>\s*<\/html>\s*)$/, '$1');
@@ -140,7 +121,7 @@
   function secondsToField(seconds) { return formatMinutesSeconds(Math.max(0, Number(seconds) || 0)); }
 
   /** What an undo step takes back besides the slides: the attributes of #deck (talk versions, languages, recordings kept in the file, speakers' roles, footer, guides, fonts, text size, talk length …) ... */
-  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal'];
+  const UNDO_DECK_ATTRIBUTES = ['style', 'data-routes', 'data-languages', 'data-rehearsal-audio', 'data-speaker-roles', 'data-footer', 'data-footer-text', 'data-editor-guides', 'data-progress-line', 'data-loop', 'data-font-headings', 'data-font-text', 'data-text-scale', 'data-talk-minutes', 'data-optional-chapters', 'data-decimal', 'data-deck-id'];
   /** ... and the data blocks: [id, the text of a block that did not exist then, how its text goes back]. */
   const UNDO_BLOCKS = [
     ['deckAnimations', '', text => { editor.model.getElementById('deckAnimations').textContent = text; }],

@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-core)
-//@ uses: dataBlocks, editor, showToast, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
+//@ uses: dataBlocks, editor, showToast, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -46,7 +46,7 @@
         if (heldAssets) parts.push([heldAssets.marker, broken.get('deckAssets')]); else assetsBlock.textContent = broken.get('deckAssets');
       } else if (assetsBlock && heldAssets) parts.push([heldAssets.marker, assetsBlockText(pruneAssetsOf(copy, readAssetsOf(this.model)))]);   // (unused files dropped; the text is built from the saved lines)
       else writeAssetsOf(copy, pruneAssetsOf(copy, readAssetsOf(copy)));
-      if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy);
+      if (newFile || previewCopy || view || noPresenter || destinations.has('new')) giveNewDeckId(copy, destinations.has('new'));
       if (narrated) {   // (a narrated copy plays by itself after a Start click)
         copyDeck.setAttribute('data-narrated', '');
         copyDeck.setAttribute('data-narrated-id', Math.random().toString(36).slice(2, 10) + Date.now().toString(36));   // (its lesson progress is kept under this id, so two narrated copies never share it)
@@ -372,10 +372,21 @@
       // the draft is kept until the reloaded page proves it is the saved file, then removed (only the work it holds); a draft that
       // already holds all the work is not written again (for a big file that is a long write)
       if (this.draftPending || this.draftFailed || !this.wroteDraft) await this.flushDraft(); else await this.lastDraftWrite;
+      const savedId = (this.model.getElementById('deck').getAttribute('data-deck-id') || 'deck').replace(/[^\w-]/g, '') || 'deck';
+      if (savedId !== DECK_ID) {   // (Start fresh gave the deck a new id: the reloaded page finds the file to save into under that one)
+        const there = editorStore('files', savedId);
+        for (const key of ['file', 'fileSaved']) { const value = await editorFiles.get(key); if (value !== undefined) await there.set(key, value); }
+      }
       this.dirty = false;
       this.reloading = true;   // (no other save starts now; edits stay blocked until the page is gone)
       try {
-        sessionStorage.setItem(SESSION_KEYS.reopenEditor, JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() }));
+        const reopen = JSON.stringify({ slide: this.selected ? this.selected.getAttribute('data-name') : '', path: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null, tab: this.panelTab, language: editorLanguages.code(), savedAt, draftKey: draftKey(), savedRevision, parent: fileLineage() });
+        sessionStorage.setItem(SESSION_KEYS.reopenEditor, reopen);
+        if (savedId !== DECK_ID) {   // (Start fresh gave the deck a new id: the reloaded page reads its keys under that one)
+          sessionStorage.setItem(SESSION_KEYS.reopenEditor.replace(DECK_ID, savedId), reopen);
+          const held = sessionStorage.getItem(SESSION_KEYS.heldImports);
+          if (held) sessionStorage.setItem(SESSION_KEYS.heldImports.replace(DECK_ID, savedId), held);
+        }
       } catch (e) { /* no session storage */ }
       this.savedPulse();   // ("Saved" shows at once; the reloaded page shows it again, so the blink has a face)
       await new Promise(resolve => setTimeout(resolve, 120));
@@ -393,10 +404,10 @@
       deck.appendChild(pulse);
       setTimeout(() => pulse.remove(), 1700);
     },
-    /** Export without editor: a copy to share or send; only this file keeps the editor. */
+    /** Save a view-only copy with notes: no editor, but the presenter view and the speaker notes (for the presenter, not the audience). */
     async exportWithoutEditor() {
       editorCanvas.finishTyping();
-      const name = exportStem() + '-presentation.html';
+      const name = exportStem() + '-with-notes.html';
       await this.writeNewFile(name, this.serialize({ withoutEditor: true }), true);
     },
     /** Export without presenter view (keeps the editor), or slides only (neither): a copy for one screen.

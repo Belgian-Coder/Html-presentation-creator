@@ -2,8 +2,9 @@
 //@ uses: editor, editorCanvas, exportScope, slidePictures, root, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
-     The 16:9 slides stay as they are: each one is drawn as a picture of its finished state (slidePictures), scaled to fit
-     a 1080 x 1080 or 1080 x 1350 page, with the theme's background around it and, when asked, a small page number "3/10".
+     Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words
+     and pictures fills the page as far as it can (larger text; the empty edges of the slide are left out). Whole slide: the 16:9 slide
+     fitted on a 1080 x 1080 or 1080 x 1350 page. The theme's background around it and, when asked, a small page number "3/10".
      The PDF is written here (one JPEG page each, drawn at twice the size so text stays sharp): one file, the exact page
      shape, no print window. The PNG pictures go in one zip (the store-only zip writer of slidePictures). */
   const CAROUSEL_SHAPES = { square: [1080, 1080], portrait: [1080, 1350] };
@@ -20,12 +21,15 @@
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + exportScope.html(true, false) +
         '<div class="picture-options">' +
         '<label class="editor-field"><span class="carousel-shape-label"></span><select class="carousel-shape"></select></label>' +
-        '<label class="editor-field"><span class="carousel-format-label"></span><select class="carousel-format"></select></label></div>' +
+        '<label class="editor-field"><span class="carousel-format-label"></span><select class="carousel-format"></select></label>' +
+        '<label class="editor-field"><span class="carousel-fit-label"></span><select class="carousel-fit"></select></label></div>' +
         '<label class="editor-check"><input type="checkbox" class="carousel-numbers" checked><span></span></label>' +
         '<p class="editor-note picture-progress" role="status" aria-live="polite" hidden></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary carousel-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.carousel-go'), progress = box.querySelector('.picture-progress');
-      const shape = box.querySelector('.carousel-shape'), format = box.querySelector('.carousel-format'), numbers = box.querySelector('.carousel-numbers');
+      const shape = box.querySelector('.carousel-shape'), format = box.querySelector('.carousel-format'), numbers = box.querySelector('.carousel-numbers'), fit = box.querySelector('.carousel-fit');
+      box.querySelector('.carousel-fit-label').textContent = ui('carousel.fit');
+      fit.replaceChildren(new Option(ui('carousel.zoom'), 'zoom'), new Option(ui('carousel.whole'), 'whole'));
       box.querySelector('.editor-note').textContent = ui('carousel.intro');
       box.querySelector('.carousel-shape-label').textContent = ui('carousel.shape');
       box.querySelector('.carousel-format-label').textContent = ui('carousel.format');
@@ -43,7 +47,7 @@
         go.disabled = true;
         progress.hidden = false;
         const job = this.job = { stopped: false };
-        const options = { shape: shape.value, pdf: format.value !== 'png', png: format.value !== 'pdf', numbers: numbers.checked };
+        const options = { shape: shape.value, pdf: format.value !== 'png', png: format.value !== 'pdf', numbers: numbers.checked, zoom: fit.value === 'zoom' };
         this.save(picked, options, job, (done, total) => { progress.textContent = ui('pictures.progress', { done, total }); }).then(saved => {
           if (!saved) { showToast(ui('carousel.stopped')); return; }
           editor.closeDialog();
@@ -77,7 +81,7 @@
           if (job.stopped) return false;
           onProgress(at, scenes.length);
           await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          const canvas = await this.page(scenes[at], options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route);
+          const canvas = await this.page(scenes[at], options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
           if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
           if (options.png) {
             const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
@@ -94,17 +98,20 @@
       return true;
     },
 
-    /** One page as a canvas (`scale` times the page size): the theme's background, the slide's finished picture fitted on it, the page number. */
-    async page(scene, number, layout, scale, route) {
-      const style = getComputedStyle(root), slide = layout.slide;
-      const picture = await createImageBitmap(await slidePictures.draw(scene, { width: slide.width * scale, height: slide.height * scale, route }));   // (no step: the last click)
+    /** One page as a canvas (`scale` times the page size): the theme's background, the slide's finished picture on it (zoom: its part with words and pictures, as large as fits), the page number. */
+    async page(scene, number, layout, scale, route, zoom) {
+      const style = getComputedStyle(root), crop = zoom ? carouselCrop(slidePictures.contentBounds(scene, { route }), layout.area) : { x: 0, y: 0, width: 1, height: 1 };
+      const slide = zoom ? carouselFit(crop, layout.area) : layout.slide;
+      const width = Math.min(4096, Math.round(slide.width * scale / crop.width)), height = Math.round(width * 9 / 16);   // (the whole slide drawn so large that its part fills the place sharply)
+      const picture = await createImageBitmap(await slidePictures.draw(scene, { width, height, route }));   // (no step: the last click)
       const canvas = document.createElement('canvas');
       canvas.width = layout.width * scale;
       canvas.height = layout.height * scale;
       const context = canvas.getContext('2d');
       context.fillStyle = style.getPropertyValue('--color-background').trim() || '#000';
       context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(picture, slide.x * scale, slide.y * scale, slide.width * scale, slide.height * scale);
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(picture, crop.x * width, crop.y * height, crop.width * width, crop.height * height, slide.x * scale, slide.y * scale, slide.width * scale, slide.height * scale);
       picture.close();
       if (number && layout.number) {
         const font = '600 ' + layout.number.size * scale + 'px ' + (style.getPropertyValue('--font-body').trim() || 'sans-serif');
@@ -142,7 +149,23 @@
     const scale = Math.min((width - 2 * margin) / 1600, (height - 2 * margin - 2 * band) / 900);
     const slideWidth = Math.round(1600 * scale), slideHeight = Math.round(900 * scale);
     const slide = { x: Math.round((width - slideWidth) / 2), y: Math.round((height - slideHeight) / 2), width: slideWidth, height: slideHeight };
-    return { width, height, slide, number: numbered ? { x: Math.round(width / 2), y: height - margin, size } : null };
+    const area = { x: margin, y: margin + band, width: width - 2 * margin, height: height - 2 * margin - 2 * band };   // (the room a zoomed slide may fill)
+    return { width, height, slide, area, number: numbered ? { x: Math.round(width / 2), y: height - margin, size } : null };
+  }
+  /** The part of a 16:9 slide to show on a carousel page (all as parts of the slide, 0 to 1): the words and pictures (`bounds`) with a little room,
+      grown to the shape of `area` where the slide allows it, centred on them. */
+  function carouselCrop(bounds, area) {
+    const pad = 0.03, shape = area.width / area.height;   // (the room around the words, as a part of the slide's width)
+    let w = Math.min(16, (bounds.width + 2 * pad) * 16), h = Math.min(9, (bounds.height + 2 * pad * 16 / 9) * 9);   // (in slide units: 16 x 9)
+    if (w / h < shape) w = Math.min(16, h * shape); else h = Math.min(9, w / shape);
+    const centreX = (bounds.x + bounds.width / 2) * 16, centreY = (bounds.y + bounds.height / 2) * 9;
+    const x = Math.min(16 - w, Math.max(0, centreX - w / 2)), y = Math.min(9 - h, Math.max(0, centreY - h / 2));
+    return { x: x / 16, y: y / 9, width: w / 16, height: h / 9 };
+  }
+  /** Where a crop of the slide (carouselCrop) goes in `area`: as large as fits, centred. Whole pixels. */
+  function carouselFit(crop, area) {
+    const shape = (crop.width * 16) / (crop.height * 9), width = Math.round(Math.min(area.width, area.height * shape)), height = Math.round(width / shape);
+    return { x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2), width, height };
   }
 
   /** A PDF of one JPEG picture per page, as the pieces of a Blob (ASCII text and the pictures' own data). pages: [{ width, height (points),

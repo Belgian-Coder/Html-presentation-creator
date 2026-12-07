@@ -52,7 +52,7 @@
         case 'replace-everywhere': if (!hasOwn(editor.modelAssets(), entry.name)) return false; mediaInventory.replaceEverywhere(entry.name, dataUrl); return true;
         case 'relink': mediaInventory.relink(entry.name, dataUrl); return true;
         case 'replace-media': if (!target || (target.getAttribute('data-asset') || '') !== entry.asset) return false; this.useReplacementMedia(target, file, dataUrl, entry.captions ? { mode: entry.captions, fileName: entry.captionFile, cues: entry.captionCues } : undefined); return true;
-        case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl); return true;
+        case 'logo': if (!editor.modelStage().querySelector(':scope > .logo img')) return false; this.useLogoFile(dataUrl, entry.fileName); return true;
         case 'placeholder': if (!target) return false; this.useForPlaceholder(target, file, dataUrl); return true;
         case 'insert-media': this.insertMediaFile(entry.media, file, dataUrl, () => this.newBlock(entry.media)); return true;
         case 'background': editorTools.setBackgroundPicture(editor.selected, dataUrl); return true;
@@ -193,16 +193,22 @@
     },
     /** Replace logo: reads the chosen file, then uses it as the logo. */
     replaceLogo(file) {
-      this.readFile(file, dataUrl => this.useLogoFile(dataUrl), { kind: 'logo' });
+      this.readFile(file, dataUrl => this.useLogoFile(dataUrl, file.name), { kind: 'logo' });
     },
-    /** The picture becomes the deck's logo (an asset named logo) in one undo step. */
-    useLogoFile(dataUrl) {
+    /** The name a logo's file gives ("logo-datanova.png", "Datanova_Logo_2026.svg": "Datanova"); '' when it holds no name. */
+    logoNameOf(fileName) {
+      const words = String(fileName || '').replace(/\.[a-z0-9]{2,5}$/i, '').split(/[\s_.-]+/).filter(word => word && !/^(logo|logos|final|new|copy|img|image|dsc|screenshot|v?\d+|rgb|cmyk|png|svg|white|black|dark|light|transparent)$/i.test(word));
+      return words.map(word => (word === word.toLowerCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word)).join(' ').slice(0, 60);
+    },
+    /** The picture becomes the deck's logo (an asset named logo) in one undo step; its description becomes the name in the file's name (else it stays). */
+    useLogoFile(dataUrl, fileName) {
+      const company = this.logoNameOf(fileName);
       editor.edit(() => {
         const assets = editor.modelAssets();
         const name = addAsset(assets, dataUrl, 'logo');
         writeAssetsOf(editor.model, assets);
         const logo = editor.modelStage().querySelector(':scope > .logo img');
-        if (logo) { logo.setAttribute('data-asset', name); logo.removeAttribute('src'); }
+        if (logo) { logo.setAttribute('data-asset', name); logo.removeAttribute('src'); if (company) logo.setAttribute('alt', company); }
       }, { node: editor.modelStage().querySelector(':scope > .logo') });
     },
 

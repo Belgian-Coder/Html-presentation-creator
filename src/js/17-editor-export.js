@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, CONFIG (from 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
+//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, CONFIG (from 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -155,7 +155,7 @@
       showToast(ui('editor.pack.working'));
       await new Promise(resume => setTimeout(resume, 30));   // (the message shows before the heavy work)
       try {
-        const audience = base + '-audience.html';
+        const audience = base + '-talk-with-notes.html';   // (it keeps the presenter view and the notes: a name that never says it is for the audience)
         const files = [
           { name: audience, text: editor.serialize({ withoutEditor: true, scope, showPack: true }), type: 'text/html;charset=utf-8' },
           { name: base + '-print.html', text: this.printLauncher(audience), type: 'text/html;charset=utf-8' },
@@ -209,7 +209,7 @@
         number: (scene, at) => at + 1, title: slideTitle, seconds: plannedSeconds, by: formatMinutesSeconds,
         speaker: scene => editorSpeakers.inForce(scene),   // (from the whole talk: a version may start after the name was given)
         clicks: scene => stepCues(scene, this.clickCue),
-        notes: scene => Array.from((scene.querySelector('.speaker-notes') || { children: [] }).children).map(part => {
+        notes: scene => Array.from((notesWithoutSamples(scene.querySelector('.speaker-notes')) || { children: [] }).children).map(part => {   // (the starter's example tips are not the speaker's words)
           const text = part.textContent.replace(/\s+/g, ' ').trim();
           const click = part.hasAttribute('data-note-step') ? parseInt(part.getAttribute('data-note-step'), 10) : 0;
           return text ? '<p>' + (click ? '<b class="at">' + escapeHtml(ui('editor.pack.clickN', { step: click })) + '</b> ' : '') + escapeHtml(text) + '</p>' : '';
