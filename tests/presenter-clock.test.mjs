@@ -40,7 +40,7 @@ test('caption errors: a refused microphone stops, also when not listening', () =
 test('caption errors: the server failing leaves it; a refused service marks it failed', () => {
   let { next, left } = onError({}, 'network');
   assert.ok(left);
-  assert.equal(next.notice, 'no-internet');
+  assert.equal(next.notice, 'server-blocked');
   assert.equal(next.serverFailed, false);
   ({ next, left } = onError({ local: 'available' }, 'service-not-allowed'));
   assert.ok(left);

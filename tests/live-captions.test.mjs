@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -35,7 +35,7 @@ test('connection drops mid-talk: server moves to on-device at once; back online 
 test('network error of the server: on-device when downloaded, else waiting', () => {
   assert.equal(run({ ...OFF, local: 'available', mode: 'server' }, [{ type: 'error', code: 'network' }]).state.mode, 'on-device');
   const waiting = run({ ...OFF, local: 'downloadable', mode: 'server' }, [{ type: 'error', code: 'network' }]);
-  assert.deepEqual(plain(waiting.steps[0]), { mode: 'none', restart: false, notice: 'no-internet' });
+  assert.deepEqual(plain(waiting.steps[0]), { mode: 'none', restart: false, notice: 'server-blocked-download' });
   assert.equal(run(waiting.state, [{ type: 'online' }]).steps[0].mode, 'server');   // (tried again later)
 });
 test('server refused (service-not-allowed) is not used again when the connection returns', () => {
@@ -164,4 +164,41 @@ test('captionLines: a translation that is still the spoken words shows "…" und
   const shown = plain(h.captionLines('Le pilote coûte 4 900 euros', 'fr', lines, ''));
   assert.deepEqual(shown.map(line => line.text), ['Le pilote coûte 4 900 euros', '…', 'The pilot costs 4,900 euros.']);
   assert.equal(plain(h.captionLines('Merci', 'fr', [{ lang: 'nl', text: 'Merci' }], ''))[1].text, 'Merci');   // (one word may be the same in both)
+});
+
+test('stopped while the window is away (a click in the audience window): started again later, never counted as failing', () => {
+  const { steps, state } = run({ ...OFF, local: 'available', mode: 'on-device' }, Array(6).fill({ type: 'end', quick: true, away: true }));
+  assert.ok(steps.every(step => step.mode === 'on-device' && !step.restart && step.notice === ''));
+  assert.equal(state.later, true);
+  assert.equal(state.quickEnds, 0);
+});
+test('a blocked speech server: said once, then quiet retries that wait longer each time; a result resets them', () => {
+  let { steps, state } = run({ ...OFF, local: 'unavailable', mode: 'server' }, [{ type: 'error', code: 'network' }]);
+  assert.deepEqual(plain(steps[0]), { mode: 'none', restart: false, notice: 'server-blocked' });
+  ({ steps, state } = run(state, [{ type: 'retry' }, { type: 'error', code: 'network' }]));
+  assert.deepEqual(plain(steps[0]), { mode: 'server', restart: true, notice: '' });
+  assert.equal(steps[1].notice, '');
+  assert.equal(state.retries, 2);
+  assert.deepEqual([1, 2, 3, 9].map(n => h.captionRetryMs(15000, n)), [15000, 30000, 60000, 300000]);
+  assert.equal(run(state, [{ type: 'retry' }, { type: 'result' }]).state.retries, 0);
+  ({ state } = run({ ...OFF, local: 'unavailable', mode: 'server' }, [{ type: 'end', quick: true }, { type: 'end', quick: true }, { type: 'end', quick: true }]));
+  assert.equal(state.mode, 'none');
+  assert.equal(run(state, [{ type: 'retry' }]).state.mode, 'server');   // (quick stops once marked the server failed for good)
+});
+test('downloads: progress, a stall without progress, going on, a failure in plain words', () => {
+  let state = h.downloadStep(null, { type: 'start' }, 0, 1000);
+  assert.equal(h.downloadNoteKey(state), 'download.progress');
+  state = h.downloadStep(state, { type: 'progress', share: 0 }, 500, 1000);
+  state = h.downloadStep(state, { type: 'tick' }, 900, 1000);
+  assert.equal(state.phase, 'downloading');
+  state = h.downloadStep(state, { type: 'tick' }, 1100, 1000);   // (a progress event without growth is no progress)
+  assert.equal(state.phase, 'stalled');
+  assert.ok(h.downloadNeedsRetry(state));
+  state = h.downloadStep(state, { type: 'progress', share: 0.4 }, 1200, 1000);
+  assert.deepEqual([state.phase, state.share], ['downloading', 0.4]);
+  assert.equal(h.downloadStep(state, { type: 'done' }, 1300, 1000).phase, 'done');
+  const failed = h.downloadStep(state, { type: 'fail', error: { name: 'NetworkError', message: 'x' } }, 1300, 1000);
+  assert.equal(h.downloadNoteKey(failed), 'download.failedNetwork');
+  assert.deepEqual([{ name: 'NotAllowedError' }, { name: 'QuotaExceededError' }, new Error('Not enough disk space'), new Error('odd')].map(h.downloadFailure), ['click', 'space', 'space', 'other']);
+  assert.equal(h.downloadNoteKey(null), '');
 });

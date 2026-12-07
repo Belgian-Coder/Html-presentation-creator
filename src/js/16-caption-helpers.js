@@ -83,12 +83,14 @@
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
       state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
       downloading, unavailable, unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
-      event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick } · result.
+      event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick, away } · result · retry (the wait after a failing server is over).
+      The answer may also carry `later` (start the recognition again after a short wait: it was stopped while the window was away).
+      `retries` counts the server failures in a row (liveCaptions waits longer each time: captionRetryMs; a result sets it back to 0).
       The answer is the next state with `restart` (start the recognition again, in its new mode) and `notice` (a message to show once).
       Rules: on-device first when available; the server only when on-device cannot and there is a connection; a lost connection or a failing
       server moves to on-device at once; a connection that returns leaves on-device alone (no flapping). */
   function captionMode(state, event, maxQuickEnds = 5) {
-    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, ...state, restart: false, notice: '' };
+    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, ...state, restart: false, later: false, notice: '' };
     const listening = next.mode === 'on-device' || next.mode === 'server';
     const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
     const leaveServer = () => {   // the server cannot be used now: on-device, else wait
@@ -97,7 +99,7 @@
     };
     switch (event.type) {
       case 'start':
-        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0 });
+        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0 });
         if (event.local) next.local = event.local;
         if (next.local === 'available') next.mode = 'on-device';
         else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
@@ -121,15 +123,22 @@
         next.local = event.local;
         if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
         break;
-      case 'result': next.quickEnds = 0; break;
+      case 'result': next.quickEnds = 0; next.retries = 0; break;
+      case 'retry':   // (the server failed a while ago: try it again, or on this computer when it got there meanwhile)
+        if (next.mode !== 'none') break;
+        if (next.local === 'available') next.mode = 'on-device';
+        else if (next.online) { next.mode = 'server'; next.serverFailed = false; }
+        next.restart = next.mode !== 'none';
+        break;
       case 'error': captionModeError(next, event.code, listening, leaveServer); break;
       case 'end':
         if (!listening) break;
+        if (event.away) { next.later = true; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again in a moment, not counted as a failure)
         next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
         next.restart = true;
         if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
           next.quickEnds = 0;
-          if (next.mode === 'server') { next.serverFailed = true; leaveServer(); }
+          if (next.mode === 'server') { next.serverFailed = true; next.retries++; leaveServer(); if (next.retries > 1 && next.notice !== 'switched') next.notice = ''; }
           else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
         }
         break;
@@ -143,8 +152,10 @@
     if (!listening) return;
     if (next.mode === 'server' && (code === 'network' || code === 'service-not-allowed')) {
       if (code === 'service-not-allowed') next.serverFailed = true;
+      next.retries++;
       leaveServer();
-      if (next.mode === 'none' && code === 'network' && next.online) next.notice = 'no-internet';
+      if (next.mode === 'none' && code === 'network' && next.online) next.notice = next.local === 'downloadable' ? 'server-blocked-download' : 'server-blocked';   // (online, yet the server cannot be reached: often a company network or proxy)
+      if (next.mode === 'none' && next.retries > 1) next.notice = '';   // (said at the first failure in a row only: the tries after it are quiet)
     } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
       next.local = 'unavailable';
       if (next.online && !next.serverFailed) { next.mode = 'server'; next.restart = true; next.notice = 'local-failed'; }
@@ -164,6 +175,46 @@
     if (state.mode === 'on-device' || state.local === 'available') return '';
     return state.local === 'downloadable' || state.local === 'downloading' ? 'first' : 'always';
   }
+  /** How long captionMode waits before trying the speech server again after `retries` failures in a row: base, then twice as long each time, at most `max`. */
+  function captionRetryMs(base, retries, max = 300000) { return Math.min(max, base * 2 ** Math.max(0, (retries || 1) - 1)); }
+
+  /* ---- An on-device download (a speech language, a translation pair, an AI model): pure helpers (tests/live-captions.test.mjs) ----
+     The browser downloads these itself, through its own connection (a company network or proxy may block it); the page only sees
+     progress events, a promise that settles, or nothing at all (a blocked download can hang without an error). */
+  /** The next state of one download after `event` at `now` (ms). state: { phase ('downloading', 'stalled', 'failed', 'done'), share (0 to 1),
+      at (when the share last grew), reason (a failure: downloadFailure), detail (the browser's words) }. event: start · progress { share } ·
+      tick (no growth for `stallMs`: stalled; growth again goes on) · done · fail { error }. */
+  function downloadStep(state, event, now, stallMs) {
+    const next = { phase: 'downloading', share: 0, at: now, reason: '', detail: '', ...state };
+    if (event.type === 'start') return { phase: 'downloading', share: 0, at: now, reason: '', detail: '' };
+    if (event.type === 'done') return { ...next, phase: 'done', share: 1 };
+    if (event.type === 'fail') return { ...next, phase: 'failed', reason: downloadFailure(event.error), detail: String((event.error && event.error.message) || event.error || '') };
+    if (next.phase !== 'downloading' && next.phase !== 'stalled') return next;
+    if (event.type === 'progress') {
+      const share = Math.max(0, Math.min(1, Number(event.share) || 0));
+      return share > next.share ? { ...next, phase: 'downloading', share, at: now } : next;
+    }
+    if (event.type === 'tick' && next.phase === 'downloading' && now - next.at >= stallMs) return { ...next, phase: 'stalled' };
+    return next;
+  }
+  /** What a failed download means: 'click' (the browser wants a click first), 'space' (not enough disk space), 'network' (no connection, or blocked: also a proxy) or 'other'. */
+  function downloadFailure(error) {
+    const name = String((error && error.name) || ''), text = String((error && error.message) || error || '');
+    if (name === 'NotAllowedError' || /activation|gesture/i.test(text)) return 'click';
+    if (name === 'QuotaExceededError' || /disk|space|storage/i.test(text)) return 'space';
+    if (name === 'NetworkError' || /network|proxy|connect|internet|download/i.test(text)) return 'network';
+    return 'other';
+  }
+  /** The interface text key of a download's note ('' when there is nothing to say): its progress, a stall or a failure in plain words. */
+  function downloadNoteKey(state) {
+    if (!state) return '';
+    if (state.phase === 'downloading') return 'download.progress';
+    if (state.phase === 'stalled') return 'download.stalled';
+    if (state.phase === 'failed') return 'download.failed' + state.reason.charAt(0).toUpperCase() + state.reason.slice(1);
+    return '';
+  }
+  /** True when a download needs the person's click to go on: it stalled or failed (Try again). */
+  function downloadNeedsRetry(state) { return !!state && (state.phase === 'stalled' || state.phase === 'failed'); }
 
   /* ---- The microphone choice: pure helpers (tests/microphone.test.mjs; the microphone object is in 16-microphone.js) ---- */
   /** A label to compare microphones by: no "Default - " in front, no port number ("2- ") and no USB id ("(2e1a:0001)"), lower case. */

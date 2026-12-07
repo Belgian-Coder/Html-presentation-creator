@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, deck, storage, showToast, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow, transcriptKeeper, captionLanguageLabel (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper)
+//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow, transcriptKeeper, captionLanguageLabel (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -61,6 +61,8 @@
     noticed: {},          // messages already shown (once per language)
     watching: false,
     retryTimer: 0,
+    laterTimer: 0,        // a restart after the browser stopped the recognition while this window was away
+    lastError: '',        // the last error of the recognition that runs ('aborted': the browser stopped it)
     track: null,          // the chosen microphone's track, given to the recognition (microphone.forSpeech)
     trackStream: null,
 
@@ -98,16 +100,23 @@
       this.feed({ type: 'local', local: best ? best.state : blocked ? 'blocked' : 'unavailable' });
       return this.machine.local;
     },
-    /** Downloads the language for use on this computer (after a click: the browser asks for one). */
+    /** Downloads the language for use on this computer: call it from a click (the browser asks for one), install() starts before anything is awaited.
+        A download that gives no answer for CONFIG.captions.stallMs is said to be stuck (downloadWatch), and Download can be pressed again. */
     async install() {
       const Recognition = this.Recognition();
       if (!this.canRunLocally() || typeof Recognition.install !== 'function' || stopWhenOffline()) return false;
+      const watch = downloadWatch.begin('speech', () => captionControls.render());
+      let done = false, failure = null;
+      const asked = (() => { try { return Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { return Promise.reject(error); } })();   // (now, inside the click)
       this.feed({ type: 'local', local: 'downloading' });
-      let done = false;
-      try { done = await Recognition.install({ langs: [this.locale || this.language()], processLocally: true }); } catch (error) { done = false; }
+      try { done = await asked; } catch (error) { failure = error; }
+      if (!watch.current()) return false;   // (Download pressed again meanwhile: that try decides)
       await this.checkLocal();
-      if (!done || this.machine.local !== 'available') showToast(ui('captions.notice.downloadFailed', { language: this.languageName() }));
-      return this.machine.local === 'available';
+      if (done && this.machine.local === 'available') { watch.done(); return true; }
+      watch.fail(failure || new Error('download'));
+      if (this.machine.local === 'downloading') this.feed({ type: 'local', local: 'downloadable' });   // (the browser still says downloading: Download may be pressed again)
+      showToast(ui('download.failedToast', { name: this.languageName() }));
+      return false;
     },
 
     /** Feeds an event to captionMode and acts on the answer: restart the recognition, stop it, show a message once. */
@@ -119,12 +128,15 @@
         if (next.notice) this.notify(next.notice);
         if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
         else if (next.restart) this.listen();
+        else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, CONFIG.captions.awayRestartMs); }   // (stopped while this window was away: again in a moment, or at once when it comes back)
         else if (next.mode === 'none') this.quiet();
         clearTimeout(this.retryTimer);
-        if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'online' }); }, CONFIG.captions.retryMs);   // (the server failed while the connection seems up: try again later)
+        if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'retry' }); }, captionRetryMs(CONFIG.captions.retryMs, this.machine.retries));   // (the server failed while the connection seems up: try again later, longer after each failure)
       }
       if (before.mode !== this.machine.mode || before.local !== this.machine.local || before.online !== this.machine.online || event.type === 'start' || event.type === 'stop') captionControls.render();
     },
+    /** True while the recognition should run (on this computer or through the server). */
+    listening() { return this.machine.mode === 'on-device' || this.machine.mode === 'server'; },
     /** A message for the presenter (each kind once per language, except the ones that stop the captions). */
     notify(notice) {
       const language = this.languageName(), seen = notice + ':' + this.language();
@@ -133,8 +145,9 @@
       const download = { label: ui('captions.download', { language }), run: () => this.install() };
       const messages = {
         switched: ['captions.notice.switched'], 'not-installed': ['captions.notice.notInstalled', download], 'no-offline': ['captions.notice.noOffline'],
-        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed'], 'no-internet': ['toast.captionsNoInternet'],
+        'can-download': ['captions.notice.canDownload', download], 'local-failed': ['captions.notice.localFailed'],
         'no-microphone': ['toast.captionsNoMicrophone'], language: ['toast.captionsLanguage'], stopped: ['toast.captionsStopped'],
+        'server-blocked': ['captions.notice.serverBlocked'], 'server-blocked-download': ['captions.notice.serverBlockedDownload', download],
       };
       const [key, action] = messages[notice] || [];
       if (key) showToast(ui(key, { language }), null, action || null);
@@ -192,9 +205,14 @@
       this.watching = true;
       window.addEventListener('offline', () => { if (this.on) this.feed({ type: 'offline' }); else { this.machine.online = false; captionControls.render(); } });
       window.addEventListener('online', () => { if (this.on) this.feed({ type: 'online' }); else { this.machine.online = true; captionControls.render(); } captionTranslation.check(); });
+      const back = () => { if (this.laterTimer && this.on && this.listening() && !document.hidden) { clearTimeout(this.laterTimer); this.laterTimer = 0; this.listen(); } };   // (this window is back: listen at once)
+      window.addEventListener('focus', back);
+      document.addEventListener('visibilitychange', back);
     },
     /** Ends the recognition that runs (without starting it again). */
     quiet() {
+      clearTimeout(this.laterTimer);
+      this.laterTimer = 0;
       const old = this.recognition;
       this.recognition = null;
       if (!old) return;
@@ -218,24 +236,30 @@
           if (event.results[i].isFinal) added += ' ' + text;
           else interim += text;
         }
-        if (this.machine.quickEnds) this.feed({ type: 'result' });
+        if (this.machine.quickEnds || this.machine.retries) this.feed({ type: 'result' });
         if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
         if (!this.lineAt) this.lineAt = this.heardAt;
         this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
         const heard = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords), line = this.hidesFillers() ? withoutFillers(heard) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
-        captionTranslation.request(line);   // (the whole line, again as it grows: its translation follows at once)
-        rehearsalCoach.heard(added, interim);   // (the Presenter Coach listens along during a rehearsal)
-        voiceFollow.heard(added, interim);   // (the note line said lights up; the spoken Next: 16-voice-follow)
-        transcriptKeeper.heard(added, interim);   // (Keep a transcript: the line grows)
-        this.show(line);
+        runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
+        runSafely('captions', () => this.show(line));
+        heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
       };
-      recognition.onerror = event => { if (recognition === this.recognition) this.feed({ type: 'error', code: event.error }); };
+      const heardBy = [['coach', rehearsalCoach], ['voice follow', voiceFollow], ['transcript', transcriptKeeper]];   // the Presenter Coach (a rehearsal), the note line said and the spoken Next (16-voice-follow), Keep a transcript
+      this.lastError = '';
+      recognition.onerror = event => { if (recognition !== this.recognition) return; this.lastError = event.error; this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();
-      recognition.onend = () => { if (recognition === this.recognition && this.on) this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs }); };   // (it stops by itself after a pause: captionMode starts it again)
+      recognition.onend = () => {   // (it stops by itself after a pause: captionMode starts it again)
+        if (recognition !== this.recognition || !this.on) return;
+        const away = document.hidden || !document.hasFocus() || this.lastError === 'aborted';   // (the browser stops the recognition of a window that is hidden or lost the focus to another one, e.g. a click in the audience window)
+        this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs, away });
+      };
       const track = this.track && this.track.readyState === 'live' ? this.track : null;
       try { if (track) recognition.start(track); else recognition.start(); }
-      catch (e) { if (track) { try { recognition.start(); } catch (again) { /* already started */ } } }   /* (a browser that refuses the track: the default input) */
+      catch (e) {   /* (a browser that refuses the track: the default input; one that refuses both: tried again in a moment) */
+        try { recognition.start(); } catch (again) { this.feed({ type: 'end', quick: true, away: true }); }
+      }
     },
 
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
@@ -245,7 +269,7 @@
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
-    only() { return this.saved().translatedOnly && captionTranslation.targets().length ? 'translated' : ''; },
+    only() { return this.saved().translatedOnly && captionTranslation.ready().length ? 'translated' : ''; },   // (no translation ready, e.g. a download that is stuck: the spoken words show)
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
     placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
     /** Shows the line heard (with its translations, as captionView pairs them) here and in the other windows; it disappears after a moment of silence. */
