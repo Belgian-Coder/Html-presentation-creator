@@ -1,5 +1,5 @@
 //@ Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit.
-//@ uses: state, scenes, stage, deck, root, motion, mainSlideCount, nextSlideIndex, firstSlideOfTalk, makeStillCopy, sendToPeer, editorIsOpen, boothMode, narratedPlay, presenterTimer, goToSlide, announce, updatePresenterView, ui, CONFIG (from 02-state, 05-sync, 10-talk-routes, 10-stills-print, 03-helpers, 16-booth-captions, 10-timer, 08-navigation, 03c-interface, 10-presenter-bridges, 04-texts, 01-config)
+//@ uses: state, scenes, stage, deck, root, motion, mainSlideCount, nextSlideIndex, firstSlideOfTalk, makeStillCopy, sendToPeer, editorIsOpen, boothMode, narratedPlay, presenterTimer, rehearsals, goToSlide, announce, updatePresenterView, ui, CONFIG (from 02-state, 05-sync, 10-rehearsals, 10-talk-routes, 10-stills-print, 03-helpers, 16-booth-captions, 10-timer, 08-navigation, 03c-interface, 10-presenter-bridges, 04-texts, 01-config)
 //@ where: shared
   /* ---- The end of the talk (167) ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
@@ -46,6 +46,7 @@
       if (this.element) return true;   // (a second Next does nothing more)
       if (automatic || !endsTheTalk(state.currentIndex) || editorIsOpen() || boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.hasAttribute('data-loop')) return false;
       this.open();
+      if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
       return true;
     },
     /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by fill(). */

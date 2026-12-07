@@ -322,8 +322,8 @@
     /** The words of a passage and of the whole notes: the lines said at click `step`. */
     passageOf(scene, step) {
       const notes = scene.querySelector('.speaker-notes');
-      let parts = notes ? Array.from(notes.children) : [];
-      if (notes && !parts.length && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
+      let parts = notes ? Array.from(notes.children).filter(part => !part.hasAttribute('data-sample')) : [];   // (a starter's example tip is not read out)
+      if (notes && !parts.length && !notes.querySelector('[data-sample]') && notes.textContent.trim()) { const line = document.createElement('p'); line.textContent = notes.textContent.trim(); parts = [line]; }
       let current = 0, tied = false;
       const lines = parts.map(part => {
         if (part.hasAttribute('data-note-step')) { current = parseInt(part.getAttribute('data-note-step'), 10) || 0; tied = true; }

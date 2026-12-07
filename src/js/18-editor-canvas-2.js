@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas.
 //@ inside: const editorCanvas = { ... } (from 18-editor-canvas)
-//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue (from 14-texts, 17-editor-core, 19-tools-animations, 03-helpers, 02-state, 01-config, 17-editor-languages)
+//@ uses: editor, editorTools, runSafely, stage, CONFIG, editorLanguages, resolveAssets, editorLayers, parseCountUpValue, setCountUpValue, WORD_HEADS (from 07-cover-title, 14-texts, 17-editor-core, 19-tools-animations, 03-helpers, 02-state, 01-config, 17-editor-languages)
 //@ where: editor-only
     /** Scrolls the zoomed canvas (only the canvas, never the slide inside it) so the selection is in view. */
     scrollToSelection() {
@@ -173,9 +173,10 @@
         element.style.removeProperty('--asset-background');   // put in by resolveAssets; the file names the asset
         if (element.getAttribute('style') === '') element.removeAttribute('style');
       });
-      copy.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => {   // a cover title's (or giant word's) fitted size: worked out where it shows (fitHeroTitle)
+      copy.querySelectorAll('.hero h1, .fx-fill-word, ' + WORD_HEADS).forEach(title => {   // a cover title's (or giant word's, or box heading's) fitted size: worked out where it shows (fitHeroTitle)
         title.style.removeProperty('--title-fit');
         title.style.removeProperty('--title-wrap');
+        title.style.removeProperty('--word-fit');
         if (title.getAttribute('style') === '') title.removeAttribute('style');
       });
       copy.querySelectorAll('[class=""]').forEach(element => element.removeAttribute('class'));
@@ -293,7 +294,7 @@
       }
       if (!watch || !scene || (scene.getAttribute('data-title') || '').trim() !== watch.title) return;
       const layoutNames = editor.layoutNames(editor.model.documentElement.getAttribute('lang'));
-      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start)
+      if (watch.title && watch.title !== watch.heading && !layoutNames.includes(watch.title.toLowerCase()) && !editor.isStarterTitle(watch.title) && watch.title !== ui('editor.blankTitle') && watch.title !== ui('editor.newTitle')) return;   // (also the first slide of a blank start, and a starter's chapter name such as "Training")
       const heading = scene.querySelector('h1, h2'), words = heading ? heading.cloneNode(true) : null;
       if (words) words.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));   // (a title on two lines: a space between them)
       const text = words ? words.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';

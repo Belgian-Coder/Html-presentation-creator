@@ -1,5 +1,5 @@
 //@ Section 7: charts with several series (grouped and horizontal bars, lines, areas; stacked bars are in charts-4): legend, direct labels, target line, delta label, one series per click.
-//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 07-components-charts-4)
+//@ uses: chartUnitScale, moneyText, chartNumberText, documentDecimalMark, chartCompactDiv, chartLocal, chartCompact, CHART_SCALE, chartCompactLocal, percentText, ui, chartStoryAt, isCalmMotion, currentScene, stepsOf, clamp, revealStepOf, chartShown, escapeHtml, chartTextWidth, CHART_LABEL, CHART_SIZE, chartTicks, chartAxisTop, chartAxisStart, chartAxisWord, chartGroupAdd, chartZeroTicks, chartLabelLayout, chartGridSvg, chartLabelBox, chartLabelSvg, chartShow, chartNotesDraw, chartStoryDraw, drawStackedBars (from 07-chart-helpers, 05b-numbers, 04-texts, 07-components-charts-3, 05-sync, 03-helpers, 07-components-charts, 07-components-charts-4)
 //@ where: shared
   /* ---- Charts with several series ----
      The table has a header row (<tr><th></th><th>Ours</th><th>Rival A</th></tr>) and one value column per series. A header cell with class
@@ -203,7 +203,7 @@
     const { width, height: baseHeight, labelSpace, valueSpace } = CHART_SIZE;
     const plotHeight = baseHeight - labelSpace - valueSpace;
     const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s)));
-    const extra = setup.target === null ? [] : [setup.target];
+    const extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const { low, high, list } = chartTicks(chartAxisStart(extra.concat(all), isLine), Math.max(0, ...extra, ...all));
     const axisText = (i, s) => chartAxisWord(rows[i].values[s], setup.unit, high);   // (a value counted in k under an axis in millions says millions too)
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);   // (an axis top of five digits: thousands marks from four digits everywhere in the chart)
@@ -326,7 +326,7 @@
   /** Several series as horizontal bars: one row per label, a bar per series (the benchmark layout); values at the bar ends, the delta after the highlighted series' value. */
   function drawMultiHBars(figure, setup) {
     const { rows, series } = setup, n = rows.length, count = series.length, { width } = CHART_SIZE;
-    const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = setup.target === null ? [] : [setup.target];
+    const all = rows.flatMap((row, i) => series.map((x, s) => setup.value(i, s))), extra = (setup.target === null ? [] : [setup.target]).concat(chartAxisTop(figure));
     const ticks = chartTicks(Math.min(0, ...extra, ...all), Math.max(0, ...extra, ...all)), { low, high } = ticks;
     chartGroupAdd([{ value: high, text: setup.token(0, 0) }]);
     const deltaTexts = rows.map((row, i) => { const delta = setup.delta(i); return delta ? delta.text + ' ' + ui('chart.vs', { name: series[setup.compare].name }) : ''; });

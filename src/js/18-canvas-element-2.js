@@ -127,6 +127,7 @@
         chartSeries: () => this.setChartSeries(element, clamp(parseInt(value, 10) || 1, 1, 8)),
         chartLabels: () => this.setOrRemove(element, 'data-labels', value),
         chartTarget: () => this.setOrRemove(element, 'data-target', Number.isFinite(parseFloat(value)) ? String(parseFloat(value)) : ''),
+        chartMax: () => this.setOrRemove(element, 'data-max', parseFloat(value) > 0 ? String(parseFloat(value)) : ''),   // (the axis reaches at least this far: marks out of 20)
         chartTargetLabel: () => this.setOrRemove(element, 'data-target-label', value.trim()),
         chartCompare: () => this.setOrRemove(element, 'data-compare', value),
         chartBetter: () => this.setOrRemove(element, 'data-better', value),

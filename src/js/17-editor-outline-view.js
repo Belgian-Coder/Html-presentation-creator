@@ -390,7 +390,7 @@
       heading.innerHTML = this.cleanHtml(html);
       [heading, ...heading.querySelectorAll('[data-sample]')].forEach(element => element.removeAttribute('data-sample'));   // (typed over: no example any more)
       const words = this.plain(heading.innerHTML).slice(0, 80);
-      if (words && (!name || name === old)) scene.setAttribute('data-title', words);
+      if (words && (!name || name === old || editor.isStarterTitle(name))) scene.setAttribute('data-title', words);   // (a starter's chapter name is an example too)
     },
     /** The words of a point (its sub-points stay). */
     writePoint(point, html) {

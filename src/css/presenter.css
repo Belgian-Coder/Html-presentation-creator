@@ -48,6 +48,8 @@
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; }
 .presenter-notes ul { padding-left: 1.2em; }
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: 1rem; }
+.presenter-notes [data-sample] { color: var(--color-text-muted); font-style: italic; opacity: .75; }   /* (a starter's example tip: not the speaker's own words) */
+.presenter-notes .notes-sample-label { margin-bottom: 2px; color: var(--color-text-muted); font-size: .72em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .presenter-notes [data-note-step] { opacity: .5; transition: opacity var(--duration-fast) ease; }
 .presenter-notes [data-note-step].is-current-step { opacity: 1; box-shadow: inset 3px 0 0 var(--color-accent); padding-left: 8px; }
 /* the slides follow your voice (16-voice-follow): the sentence being said, and a quiet "Next?" after the last one */

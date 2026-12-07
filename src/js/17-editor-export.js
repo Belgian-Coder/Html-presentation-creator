@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug (from 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
+//@ uses: editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, CONFIG (from 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -66,22 +66,27 @@
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
-      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + dataUrlBytes(assets[name]), 0);   // (the files' own sizes, as the media checklist counts them)
-      return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept) };
+      const kept = Object.keys(assets).filter(name => used.has(name)), sizeOf = names => names.reduce((sum, name) => sum + String(assets[name]).length, 0);   // (what they take in the file, as the Make smaller message and the file size count them)
+      return { kept: kept.length, total: Object.keys(assets).length, size: sizeOf(kept), big: kept.some(name => String(assets[name]).length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(assets[name])) };
     },
     /** Save a copy with the slides only…: the window, then the copy (no editor, no presenter view, no speaker notes). */
     open() {
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button></div></div>';
-      const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save');
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button><button type="button" class="scope-shrink" hidden></button></div></div>';
+      const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save'), shrink = box.querySelector('.scope-shrink');
       box.querySelector('.editor-note').textContent = ui('scope.introSlides');
       go.textContent = ui('scope.saveSlides');
+      shrink.textContent = ui('editor.pictureBigShrink');
+      shrink.addEventListener('click', () => { mediaInventory.open(); mediaShrink.open(); });   // (big pictures: the Make smaller window, before the copy is saved)
       const scope = this.bind(box, { extra: picked => {
         const media = this.mediaKept(picked.scenes);
         const cut = this.linksCut(picked.scenes);
-        return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
+        shrink.hidden = !media.big;
+        const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
+        const bytes = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }).length : 0;
+        return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
       }, onChange: picked => { go.disabled = !picked.scenes.length; } });
       go.addEventListener('click', () => {
         const picked = scope.picked();

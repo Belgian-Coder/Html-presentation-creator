@@ -23,6 +23,7 @@
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
       ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
       ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
+      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],

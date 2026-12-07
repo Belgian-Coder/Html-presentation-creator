@@ -1,4 +1,4 @@
-//@ Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room.
+//@ Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits.
 //@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours, 07-components-agenda-morph)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
@@ -18,13 +18,14 @@
   function heroTitleFits(title, room = heroTitleRoom(title)) {
     return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
   }
-  /** Fits a cover title to its room; a slide that waits off screen is laid out just for the measuring. */
+  /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
     if (!title || !title.isConnected) return;
     const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
-    if (!waiting || waiting.style.contentVisibility) return fitHeroTitleNow(title);
+    const fit = title.matches(WORD_HEADS) ? fitWordHead : fitHeroTitleNow;
+    if (!waiting || waiting.style.contentVisibility) return fit(title);
     waiting.style.contentVisibility = 'visible';
-    try { fitHeroTitleNow(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
+    try { fit(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
   /** Whether a giant gradient word (.fx-fill-word) fits: no word wider than its column, and at most two lines. */
   function fillWordFits(word) {
@@ -58,9 +59,28 @@
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
     Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
   }
-  /** Every cover title and giant gradient word in `container` (a slide, the stage, a list of pictures) fitted again. */
+  /* ---- A box's heading (a card, an agenda chapter, a step, a roadmap point): its longest word fits ----
+     A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
+     zoom, css 7z, never saved), down to WORD_FIT_FLOOR; only a word too long even then breaks (with a hyphen where the
+     browser knows the language). */
+  const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b';
+  const WORD_FIT_FLOOR = .6;
+  /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
+  function fitWordHead(head) {
+    head.style.removeProperty('--word-fit');
+    if (head.getAttribute('style') === '') head.removeAttribute('style');
+    head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
+    const room = head.clientWidth, wide = head.scrollWidth;
+    head.classList.remove('is-word-measure');
+    if (!head.classList.length) head.removeAttribute('class');
+    if (!room || wide <= room + 1) return;
+    head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+  }
+  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again. */
   function fitHeroTitles(container) {
-    if (container) container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+    if (!container) return;
+    container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
+    container.querySelectorAll(WORD_HEADS).forEach(head => runSafely('box heading', () => fitHeroTitle(head)));
   }
 
   const slideComponents = {

@@ -77,7 +77,8 @@
 :where(.toast) { --ui-shift: 8px; animation: ui-in var(--motion-base) var(--ease-out); }
 .is-leaving:not(.scene) { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 .scene :is(h1, h2, h3, h4, p, li, b, strong, figcaption, dt, dd, td, th, .subtitle) { hyphens: auto; overflow-wrap: break-word; }   /* long Dutch and French words break with a hyphen (by <html lang>) instead of running off the slide */
-.scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(h1, h2, h3, h4, p, li, b, strong, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort */
+.scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(p, li, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort (a card's heading is made smaller instead: fitWordHead, js/07) */
+.is-word-measure { overflow-wrap: normal !important; hyphens: manual !important; }   /* (for a moment, while fitWordHead measures its longest word) */
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
    shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
 @keyframes boot-in { from { opacity: 0; } }

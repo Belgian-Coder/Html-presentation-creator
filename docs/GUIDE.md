@@ -328,7 +328,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 
 ![The reading view](reading-view.png)
 
-**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as Markdown or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
+**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as a text file (Markdown) or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
 
 **Operator window and production cues.** For whoever runs sound, lights or a demo.
 - **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
@@ -385,10 +385,10 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **Menus.** A row with an arrow opens its choices under it. In the File menu these are **Save a copy**, **Export**, **Import** and **Windows** (it starts with **Connect…**). The long Insert, Slide and Arrange menus work the same way. **F10** goes to the menu bar.
 
 **New presentation.** *File › New presentation…* asks for **Blank** or a starter: **Pitch**, **Team update**, **Training**, **Workshop**, **Product demo**.
-- **Starters.** A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. Each starter shows a fan of three of its slides: its title and its two most typical ones. Point at it to spread the fan.
+- **Starters.** A starter is a ready talk of 10 to 12 slides with example texts that say what to write, a speaker tip on each slide and planned times. A tip is an example, like the texts: the presenter view shows it faded under *Example tip*, and a handout, the phone, the prompter and a copy without the editor leave it out until you change it in the notes. Each starter shows a fan of three of its slides: its title and its two most typical ones. Point at it to spread the fan.
 - **Theme.** The **Theme** row above the starters (a mini slide per theme, in its colours and font) shows every starter in that theme and gives the new presentation that theme.
-- **Language of the slides.** The chips (NL, FR, EN; your browser's language is picked first) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
-- **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. A break or exercise keeps its timer.
+- **Language of the slides.** The chips (NL, FR, EN; a Dutch or French file picks its own language first, else your browser's) set the language the new slides are written in. The starters' texts, slide titles, speaker tips and pictures are then in Dutch or French. Slide names in the address stay short English ids. The new file's title is *Presentatie* or *Présentation*. In a Dutch or French presentation, **+ Slide** puts the layout's example words in that language too.
+- **Talk length (minutes)** starts at the starter's length. Type another and the slides' planned times are spread over it. Left as it is, the talk's length follows the plan: delete a slide and *Settings › Time* shows the shorter total. A break or exercise keeps its timer.
 - **Where it goes.** The second step shows the chosen starter, the talk length and two large cards. **Save as a new file** keeps this presentation as it is and writes the starter to a new file. **Start fresh in this file** replaces all slides here with the starter (one undo step); the Undo in its message takes back only that step and leaves with your next change. **Blank** asks no talk length: it is one blank slide. From the start screen, **Save as a new file** comes first; from *File › New presentation…*, **Start fresh in this file** does.
 - **Speaker tips** are example texts. *Check my slides* offers to remove them. Narration made from the notes and the transcript leave them out.
 
@@ -652,6 +652,7 @@ Tips for single layouts:
 
 **Charts.** *Insert › Insert a chart* (under Tables and charts) adds a bar or line chart.
 - **Negative numbers.** Bar and line charts draw them below a zero line. A pie, ring, funnel or waffle cannot show them, so they are left out and *Check my slides* names them.
+- **Axis up to.** The Element tab's *Axis up to* field (`data-max`) sets where the value axis ends, such as 20 for marks out of 20. Empty: the highest row decides.
 - **Labels.** Chart labels wrap onto two lines, shrink together down to a floor and end with an ellipsis if still too long (hover for the whole label). For many or long categories choose **Horizontal bars** under *Chart › Type*. The Element tab says when labels are tight.
 
 **Chart look.** Bar and line charts draw dashed gridlines with round numbers at the left edge (left out when a number would meet the first bar). A line has a soft field under it. While presenting, the part under the mouse stays and the others step back, and a small tip names it ("Q4: 92%"). Donut slices and line points do the same.
@@ -773,7 +774,7 @@ Tips for single layouts:
 
 **Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A. The groups are: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
 
-**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser.
+**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop, or press Next on the last slide: the rehearsal is kept and a message offers its report. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser.
 - **Report.** *Settings › Rehearsals* (or *Slide › Talk and timing › Rehearsals…* in the editor) shows each slide's plan next to the runs as small bars. It shows the time measured, the plan it proposes, and how often *you moved on before a click finished*. Each run shows as a timeline against the plan (ahead, on time or behind), with a bar per slide and a comparison with an earlier run.
 - **Use my average times as the plan** lists the proposed plan (old → new per slide). In the editor it then writes it into the file (Undo takes it back).
 - A copy without the presenter view has no Rehearsals section.
@@ -946,6 +947,7 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 |---|---|
 | Slides | One slide per page, landscape |
 | Handout with notes | One slide per page with its notes below, portrait (*File › Export › Print a handout with notes…*) |
+| Handout with writing lines | For students or the audience: two slides a page with empty lines to write on, never the notes (*File › Export › Print a handout with writing lines…*). A copy without the editor or presenter view has this button too |
 
 | Handout page | Slides page |
 |---|---|

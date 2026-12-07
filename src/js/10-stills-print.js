@@ -75,15 +75,20 @@
   };
   window.__deckCue = cueParity;
 
-  /** The notes of a slide as HTML ('' when it has none). */
-  function notesOf(scene) {
+  /** The notes of a slide as HTML ('' when it has none); a starter's example tip (data-sample, never edited) is left out unless `withTips`. */
+  function notesOf(scene, withTips) {
     const notes = scene.querySelector('.speaker-notes');
-    return notes ? notes.innerHTML.trim() : '';
+    if (!notes) return '';
+    if (withTips || !notes.querySelector('[data-sample]')) return notes.innerHTML.trim();
+    const own = notes.cloneNode(true);
+    own.querySelectorAll('[data-sample]').forEach(tip => tip.remove());
+    return own.textContent.trim() ? own.innerHTML.trim() : '';
   }
   /* ---- Print: every slide as a still copy in its end state, optionally with its notes ----
      The browser's print window can also save as PDF ("Save as PDF" as the printer). onWhite: light colours on a white page
      (Settings › Print on white; left out: the choice kept in this browser, by default on for the handout and off for slides).
-     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF). */
+     withInk: each slide with the lines drawn on it in this talk (More › Save drawings as a PDF).
+     withNotes 'lines': the handout for the audience (students): the slides on A4 with empty writing lines, never the notes. */
   function printSlides(withNotes, onWhite, withInk) {
     if (window.top !== window) {   // inside a web page (e.g. the published artifact) printing is usually blocked
       showToast(ui('toast.printNeedsFile'));
@@ -102,13 +107,14 @@
       }
     }, 150));
   }
-  /** Builds the print pages (every slide as a still copy, with notes for the handout, with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
+  /** Builds the print pages (every slide as a still copy, with notes for the handout or writing lines for 'lines', with its drawn lines for withInk) and the page size; returns the clean-up, also run after printing. */
   function buildPrintPages(withNotes, onWhite, withInk) {
+    const withLines = withNotes === 'lines';
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
     const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
-    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '');
+    pages.className = 'print-pages' + (withNotes ? ' is-handout' : '') + (withLines ? ' is-lines' : '');
     pages.style.setProperty('--print-width', widthMm + 'mm');
     const paper = (typeof onWhite === 'boolean' ? onWhite : printOnWhite.isOn(withNotes ? 'handout' : 'slides')) ? printOnWhite.tokens() : null;
     if (paper) {   // (a dark theme on white: the light colours on the pages, so every slide, chart and colour fill inherits them)
@@ -136,7 +142,12 @@
       backdrop.appendChild(copy);
       slide.appendChild(printStage);
       page.appendChild(slide);
-      if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
+      if (withLines) {   // (room to write: lines, never the speaker's notes)
+        const lines = document.createElement('div');
+        lines.className = 'print-lines';
+        lines.setAttribute('aria-hidden', 'true');
+        page.appendChild(lines);
+      } else if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');
         notes.className = 'print-notes';
         notes.innerHTML = notesOf(scene);

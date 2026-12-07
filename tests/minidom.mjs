@@ -1,5 +1,5 @@
 // A tiny DOM for the unit tests: parses a small HTML text and supports what the copy policy and the asset walk use
-// (attributes, children, template content, #id / .class / tag / [attribute] / [attribute="value"] selectors, outerHTML,
+// (attributes, children, template content, #id / .class / tag / [attribute] / [attribute="value"] selectors and descendants of them, outerHTML,
 // closest / parentElement / contains for the review places). Not a general DOM.
 /** A text node (data is its text, as in the browser). */
 class Txt {
@@ -44,6 +44,17 @@ class El {
   }
   all() { return this.children.filter(child => child.tag).flatMap(child => [child, ...child.all()]); }
   matches(selector) {
+    const parts = selector.trim().split(/\s+/);
+    if (parts.length > 1) {   // a descendant selector ("a b"): the last part here, each earlier one on an ancestor, in order
+      if (!this.matches(parts.pop())) return false;
+      let at = this.parent;
+      for (let i = parts.length - 1; i >= 0; i--) {
+        while (at && (at.tag.startsWith('#') || !at.matches(parts[i]))) at = at.parent;
+        if (!at) return false;
+        at = at.parent;
+      }
+      return true;
+    }
     const [, tag, id, cls, attrs] = /^([a-z0-9]*)(?:#([\w-]+))?(?:\.([\w-]+))?((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(selector.trim());
     return (!tag || this.tag === tag) && (!id || this.getAttribute('id') === id) && (!cls || (this.getAttribute('class') || '').split(' ').includes(cls)) &&
       [...attrs.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, attr, value]) => value === undefined ? this.hasAttribute(attr) : this.getAttribute(attr) === value);
