@@ -188,6 +188,7 @@ js/17-editor-keys.js
 js/17-editor-layouts.js
 js/17-editor-layout-finder.js
 js/17-editor-design-ideas.js
+js/17-editor-zip.js
 js/17-editor-outline-pictures.js
 js/17-editor-outline-pictures-2.js
 js/17-editor-outline-view.js

@@ -70,7 +70,7 @@
       const before = this.originalCode();
       try {
         editor.edit(() => {
-          // a count-up's marks that were the old language's own (stored by typing before round 175) followed it: they follow the new one too
+          // a count-up's marks that were the old language's own (stored by typing in older files) followed it: they follow the new one too
           editor.model.querySelectorAll('.count-up[data-separator], .count-up[data-decimal]').forEach(number => {
             if (Object.keys(countUpMarks(number, before)).length) return;
             number.removeAttribute('data-separator');

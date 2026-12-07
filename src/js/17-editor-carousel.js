@@ -1,12 +1,12 @@
 //@ Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf.
-//@ uses: editor, editorCanvas, exportScope, slidePictures, root, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
+//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, root, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-zip, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
      Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words
      and pictures fills the page as far as it can (larger text; the empty edges of the slide are left out). Whole slide: the 16:9 slide
      fitted on a 1080 x 1080 or 1080 x 1350 page. The theme's background around it and, when asked, a small page number "3/10".
      The PDF is written here (one JPEG page each, drawn at twice the size so text stays sharp): one file, the exact page
-     shape, no print window. The PNG pictures go in one zip (the store-only zip writer of slidePictures). */
+     shape, no print window. The PNG pictures go in one zip (the store-only zip writer, zipWriter). */
   const CAROUSEL_SHAPES = { square: [1080, 1080], portrait: [1080, 1350] };
   const CAROUSEL_MAX_PAGES = 20;   // (Instagram and LinkedIn take at most 20 pages in one post)
 
@@ -72,28 +72,21 @@
     async save(picked, options, job, onProgress) {
       const scenes = picked.scenes, [width, height] = CAROUSEL_SHAPES[options.shape], scale = options.pdf ? 2 : 1;
       const layout = carouselLayout(width, height, options.numbers);
-      const base = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
-      const zip = options.png && scenes.length > 1 ? slidePictures.zipStart() : null, pages = [];
-      const digits = String(scenes.length).length > 2 ? 3 : 2;
-      slidePictures.cssCache = null;
-      try {
-        for (let at = 0; at < scenes.length; at++) {
-          if (job.stopped) return false;
-          onProgress(at, scenes.length);
-          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          const canvas = await this.page(scenes[at], options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
-          if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
-          if (options.png) {
-            const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
-            const name = String(at + 1).padStart(digits, '0') + '-' + (exportScope.slugOf(scenes[at].getAttribute('data-name')) || 'slide') + '.png';
-            if (!zip) downloadFile(base + '-' + name, png, 'image/png');
-            else if (!(await slidePictures.zipAdd(zip, name, png, () => job.stopped))) return false;
-          }
-          canvas.width = canvas.height = 0;
+      const base = exportStem(picked.route) + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
+      const zip = options.png && scenes.length > 1 ? zipWriter.start() : null, pages = [];
+      const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async (scene, at) => {
+        const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
+        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
+        if (options.png) {
+          const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
+          if (!zip) downloadFile(base + '-' + name, png, 'image/png');
+          else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
         }
-      } finally { slidePictures.cssCache = null; }
-      if (job.stopped) return false;
-      if (zip) downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
+        canvas.width = canvas.height = 0;
+      });
+      if (!drawn || job.stopped) return false;
+      if (zip) downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
       if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },

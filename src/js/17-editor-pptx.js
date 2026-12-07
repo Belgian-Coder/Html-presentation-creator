@@ -1,11 +1,11 @@
 //@ Section 17: pptxExport (File › Export › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
-//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, shownTitle, currentFileName, downloadFile, showToast (from 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
+//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-zip, 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- File › Export › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
      with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
      Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
-     store-only zip writer of slidePictures. Nothing is editable: the slides are pictures. */
+     store-only zip writer (zipWriter). Nothing is editable: the slides are pictures. */
   const PPTX_SMALLER = { above: 600 * 1024, quality: 0.88 };   // a slide picture over 600 KB as a PNG (a photo) is saved as a JPEG at this quality when that is smaller
 
   const pptxExport = {
@@ -61,23 +61,18 @@
 
     /** Makes the package and downloads it; resolves true when saved, false when the window was closed first. */
     async save(picked, job, onProgress) {
-      const scenes = picked.scenes, zip = slidePictures.zipStart(), pictures = [];
-      slidePictures.cssCache = null;
-      try {
-        for (let at = 0; at < scenes.length; at++) {   // (the pictures first: a photo-like slide is a JPEG, and the package's parts name each file)
-          if (job.stopped) return false;
-          onProgress(at, scenes.length);
-          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          pictures.push(await slidePictures.draw(scenes[at], { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
-        }
-      } finally { slidePictures.cssCache = null; }
+      const scenes = picked.scenes, zip = zipWriter.start(), pictures = [];
+      const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async scene => {   // (the pictures first: a photo-like slide is a JPEG, and the package's parts name each file)
+        pictures.push(await slidePictures.draw(scene, { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
+      });
+      if (!drawn) return false;
       const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1, picked.notes), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
-      for (const part of pptxParts(editorTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (const part of pptxParts(editorTitle(), slides)) await zipWriter.add(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
-        if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
+        if (job.stopped || !(await zipWriter.add(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
       }
-      const name = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
-      downloadFile(name, slidePictures.zipFinish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+      const name = exportStem(picked.route) + '.pptx';
+      downloadFile(name, zipWriter.finish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
       return true;
     },
   };

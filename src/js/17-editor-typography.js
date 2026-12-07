@@ -1,7 +1,7 @@
 //@ Section 17: frenchTypography, French spacing and apostrophes put right while you type a French text (the slide language or a French translation), and typographyWhileTyping that applies it at the cursor.
 //@ uses: editor, editorLanguages (from 17-editor-core, 17-editor-languages)
 //@ where: editor-only
-  /* ---- French typography while typing (round 186) ----
+  /* ---- French typography while typing ----
      In a French text the editor writes what French typesetting asks for, as you type: ’ for a ' after a letter, a narrow
      no-break space (U+202F) before ; ? !, a no-break space (U+00A0) before : and inside « », one space where two were typed.
      Only a space you typed is changed (a time 12:30 or "Note:" without a space stays), and web addresses, e-mail addresses

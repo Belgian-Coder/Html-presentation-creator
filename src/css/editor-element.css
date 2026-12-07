@@ -80,7 +80,7 @@
 .editor.is-touch .ctl-swatches .ctl-swatch::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .ctl-slider { height: 44px; }
 .editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
-/* ==== Effect fields (round 51D, js 18 editorEffects): the Preview, list fields as rows ==== */
+/* ==== Effect fields (js 18 editorEffects): the Preview, list fields as rows ==== */
 .fx-preview { gap: 6px; }
 .fx-preview-box { border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); animation: ui-in var(--motion-base) var(--ease-out); }
 .fx-preview-box[hidden] { display: none; }

@@ -60,8 +60,13 @@
     return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
   }
 
-  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem. */
-  function exportStem() {
+  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem; with a talk version (`route`), its name after a dash. */
+  function exportStem(route) {
+    const version = route ? fileSlug(route.name || '') : '';
+    return deckStem() + (version ? '-' + version : '');
+  }
+  /** exportStem without a talk version. */
+  function deckStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
     const own = currentFileName().replace(/\.html?$/i, '');
     const stem = /^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60);

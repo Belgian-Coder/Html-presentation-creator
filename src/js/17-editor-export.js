@@ -1,5 +1,5 @@
 //@ Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack).
-//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, CONFIG (from 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
+//@ uses: notesWithoutSamples, editor, escapeHtml, scenes, editorRoutes, showToast, shownTitle, mediaInventory, currentFileName, formatClockTime, formatDay, fileSlug, mediaShrink, zipWriter, CONFIG (from 17-editor-zip, 13-copy-policy, 17-editor-shrink, 01-config, 17-editor-core, 03-helpers, 02-state, 04-texts, 17-editor-routes, 03c-interface, 17-editor-links-media)
 //@ where: editor-only
   /* ---- Which slides go in a shared copy (Save a copy with the slides only…, Save a reading version…) ----
      The whole talk or one talk version, with or without the backup slides, and the list of slides that will be in the
@@ -106,7 +106,7 @@
 
   /* ---- File › Save a show pack… ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
-     date) and saved as one zip (the store-only writer of slidePictures) or as separate downloads:
+     date) and saved as one zip (zipWriter, the store-only writer) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)
        -print.html           opens the audience copy at #print-pdf (the page prints one slide a page: choose Save as PDF);
                              a PDF cannot be made offline without a library, so the print window does it
@@ -141,9 +141,7 @@
     },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
-      const deckName = exportStem();
-      const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
-      return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
+      return exportStem(picked.route) + '-' + formatDay(now);
     },
 
     /** Makes the files and saves them. */
@@ -164,9 +162,9 @@
         ];
         files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
         if (how === 'zip') {
-          const zip = slidePictures.zipStart();
-          for (const file of files) await slidePictures.zipAdd(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
-          downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
+          const zip = zipWriter.start();
+          for (const file of files) await zipWriter.add(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
           showToast(ui('editor.pack.done', { count: files.length, name: base + '.zip' }));
         } else {
           for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)

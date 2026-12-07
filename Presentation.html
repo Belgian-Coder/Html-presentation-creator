@@ -6629,7 +6629,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
-/* ==== On-device AI (round 60A) ==== */
+/* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
 .ai-browser { font-weight: 600; }
@@ -7643,7 +7643,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .ctl-swatches .ctl-swatch::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .ctl-slider { height: 44px; }
 .editor.is-touch .ctl-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
-/* ==== Effect fields (round 51D, js 18 editorEffects): the Preview, list fields as rows ==== */
+/* ==== Effect fields (js 18 editorEffects): the Preview, list fields as rows ==== */
 .fx-preview { gap: 6px; }
 .fx-preview-box { border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); animation: ui-in var(--motion-base) var(--ease-out); }
 .fx-preview-box[hidden] { display: none; }
@@ -51736,8 +51736,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return outputTitle(shown(title), heading ? heading.getAttribute('aria-label') || shown(heading) : '', ui('deck.untitled'));
   }
 
-  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem. */
-  function exportStem() {
+  /** The start of every exported file's name (a preview tab: the one it was given): this file's name, or (a default name such as Presentation.html) the talk's title, made safe and short by fileStem; with a talk version (`route`), its name after a dash. */
+  function exportStem(route) {
+    const version = route ? fileSlug(route.name || '') : '';
+    return deckStem() + (version ? '-' + version : '');
+  }
+  /** exportStem without a talk version. */
+  function deckStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
     const own = currentFileName().replace(/\.html?$/i, '');
     const stem = /^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60);
@@ -52739,16 +52744,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
       const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
-      const name = (id, scenes) => {   // a tile's name and its line under it, in the language chosen for the new slides (the rest of the editor stays English)
-        const label = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
-        return [label, id ? this.starterText('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo')];
-      };
-      const label = button => {   // writes a tile's name in the chosen language
-        const [text, info] = name(button.dataset.starter, button.dataset.starter ? this.starterScenes(this.model, button.dataset.starter) : [1]);
-        button.querySelector('.starter-name').textContent = text;
-        button.querySelector('.editor-starter-info').textContent = info;
-        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
-      };
       const add = (id, scenes) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
@@ -52757,7 +52752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
         const fan = fanOf(id, scenes);
         button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
-        label(button);
+        this.labelStarterTile(button);
         grid.appendChild(button);
         show(button, fan);
       };
@@ -52769,7 +52764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (title) add('', [blank]);
       const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
-        label(tile);
+        this.labelStarterTile(tile);
         if (!id) { blank = blankScene(); show(tile, [blank]); return; }
         show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
@@ -52785,6 +52780,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
         first.focus({ preventScroll: true });
       }
+    },
+    /** Writes a starter tile's name and the line under it, in the language chosen for the new slides (the rest of the editor stays English). */
+    labelStarterTile(button) {
+      const id = button.dataset.starter;
+      const text = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
+      const info = id ? this.starterText('editor.starterInfo', { count: this.starterScenes(this.model, id).length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo');
+      button.querySelector('.starter-name').textContent = text;
+      button.querySelector('.editor-starter-info').textContent = info;
+      button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
     },
     /** New presentation: the strip of themes over the starters (a swatch redraws the pictures in that theme; the file's own theme comes back when the window closes). */
     addStarterThemes(grid) {
@@ -55021,11 +55025,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         editorTools.openMenu({ target, clientX: Math.round(box.left + Math.min(box.width / 2, 120)), clientY: Math.round(box.top + Math.min(box.height / 2, 80)), preventDefault() {} });
         return;
       }
+      if (this.typeByKey(event, onSlide, withModifier)) return;
+      if (editorTools.onKey(event)) return;
+      if (editorLayers.onKey(event)) return;
+      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
+        event.preventDefault();
+        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
+        return;
+      }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
+      if (this.arrowKey(event, onSlide, withModifier)) return;
+      if (event.key === 'PageDown' || event.key === 'PageUp') {
+        event.preventDefault();
+        const list = this.modelScenes();
+        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
+        if (list[index]) this.select(list[index]);
+      }
+    },
+    /** Typing on the selected element by key (onCanvasKey): Enter or F2 starts typing in its text, a letter on a selected item goes into its first text; true when it took the key. */
+    typeByKey(event, onSlide, withModifier) {
+      const picked = editorCanvas.selected;
+      if (!onSlide || !picked || event.defaultPrevented || withModifier || event.altKey || editorTools.group.length > 1) return false;
       // Enter or F2 on a selected text: typing in it, the caret at the end (as F2 in Excel, Enter in PowerPoint)
       // (not the Enter that just finished a text: section 18 took it and gave the keyboard back)
-      if ((event.key === 'Enter' || event.key === 'F2') && !event.defaultPrevented && !event.repeat && !withModifier && !event.altKey && !event.shiftKey && onSlide && editorCanvas.selected && editorTools.group.length <= 1) {
-        const element = editorCanvas.selected;
-        const host = element.isContentEditable ? element : element.querySelector('[contenteditable="true"]');
+      if ((event.key === 'Enter' || event.key === 'F2') && !event.repeat && !event.shiftKey) {
+        const host = picked.isContentEditable ? picked : picked.querySelector('[contenteditable="true"]');
         if (host) {
           event.preventDefault();
           host.focus();
@@ -55035,12 +55059,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
-          return;
+          return true;
         }
       }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
-      const picked = editorCanvas.selected;
-      if (event.key.length === 1 && event.key !== ' ' && !event.defaultPrevented && !withModifier && !event.altKey && onSlide && picked && !picked.isContentEditable && editorTools.group.length <= 1) {
+      if (event.key.length === 1 && event.key !== ' ' && !picked.isContentEditable) {
         const first = picked.querySelector('[contenteditable="true"]');
         if (first && editorCanvas.itemOf(first) === picked) {
           event.preventDefault();
@@ -55055,41 +55078,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             window.getSelection().addRange(range);
             document.execCommand('insertText', false, letter);
           });
-          return;
+          return true;
         }
       }
-      if (editorTools.onKey(event)) return;
-      if (editorLayers.onKey(event)) return;
-      if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
-        event.preventDefault();
-        if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
-        return;
-      }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
-      const grouped = editorTools.group.length > 1;
+      return false;
+    },
+    /** The arrow keys on the selected element (onCanvasKey): Alt turns a freely placed one, the arrows nudge it (or the group); an element of the layout gets a hint once. True when the key was used. */
+    arrowKey(event, onSlide, withModifier) {
+      const selected = editorCanvas.selected, grouped = editorTools.group.length > 1;
+      if (!selected || !event.key.startsWith('Arrow')) return false;
       // Alt+← / →: turn a freely placed element 15° (Alt+Shift: 1°)
-      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && editorCanvas.selected && !grouped && editorCanvas.isFree(editorCanvas.selected)) {
+      if (event.altKey && !withModifier && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !grouped && editorCanvas.isFree(selected)) {
         event.preventDefault();
         editorCanvas.turnBy((event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 15));
-        return;
+        return true;
       }
-      if (event.key.startsWith('Arrow') && editorCanvas.selected && (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(editorCanvas.selected))) {
+      if (grouped ? editorTools.group.some(item => editorCanvas.isFree(item)) || editorCanvas.groupLayoutMembers().length > 0 : editorCanvas.isFree(selected)) {
         event.preventDefault();
         const step = event.shiftKey ? 10 : 1;
         const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
         if (grouped) editorTools.nudgeGroup(delta); else editorCanvas.nudge(delta);
-        return;
+        return true;
       }
-      if (onSlide && event.key.startsWith('Arrow') && editorCanvas.selected && !editorCanvas.selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== editorCanvas.selected) {   // (an element of the layout: the arrows do not move it; said once)
-        this.arrowHintFor = editorCanvas.selected;
+      if (onSlide && !selected.closest('table') && !grouped && !event.ctrlKey && !event.metaKey && !event.altKey && this.arrowHintFor !== selected) {   // (an element of the layout: the arrows do not move it; said once)
+        this.arrowHintFor = selected;
         showToast(ui('editor.arrowsLayoutHint'));
       }
-      if (event.key === 'PageDown' || event.key === 'PageUp') {
-        event.preventDefault();
-        const list = this.modelScenes();
-        const index = list.indexOf(this.selected) + (event.key === 'PageDown' ? 1 : -1);
-        if (list[index]) this.select(list[index]);
-      }
+      return false;
     },
   };
 
@@ -55973,6 +55988,87 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (beside) beside.remove();
     },
   };
+  /* ---- A zip file without compression (store) ----
+     Made piece by piece: start(), add() for each file, then finish() (one blob) or finishInto() (a file stream, set as
+     zip.sink before the first add: nothing big stays in memory). The files stay blobs; their checksums are read in pieces. */
+  const zipWriter = {
+    crcTable: null,
+
+    /** A new, empty zip; its files carry the time of now. */
+    start() {
+      const now = new Date();
+      return { pieces: [], directory: [], offset: 0, count: 0, sink: null, closed: false, encoder: new TextEncoder(),
+        time: (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date: ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate() };
+    },
+    /** A zip record of `size` bytes from [offset, byte count (2 or 4), value] fields, little-endian. */
+    record(size, fields) {
+      const view = new DataView(new ArrayBuffer(size));
+      fields.forEach(([at, bytes, value]) => (bytes === 4 ? view.setUint32(at, value >>> 0, true) : view.setUint16(at, value, true)));
+      return new Uint8Array(view.buffer);
+    },
+    /** The CRC-32 of a blob, read in pieces (the page stays responsive and nothing big is held); null when `cancelled()` says stop. */
+    async crcOfBlob(blob, cancelled) {
+      const table = this.crcTable || (this.crcTable = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+      const reader = (typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).getReader();
+      let c = 0xFFFFFFFF, sinceYield = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        for (let i = 0; i < value.length; i++) c = table[(c ^ value[i]) & 0xFF] ^ (c >>> 8);
+        sinceYield += value.length;
+        if (sinceYield >= 4194304) {   // (every 4 MB: let the page breathe, and look whether the window was closed)
+          sinceYield = 0;
+          await new Promise(resume => setTimeout(resume, 0));
+          if (cancelled && cancelled()) { reader.cancel().catch(() => {}); return null; }
+        }
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    },
+    /** Adds one file (a blob) to the zip being made: its headers now, its data as the blob itself. False when stopped. */
+    async add(zip, fileName, blob, cancelled) {
+      const crc = await this.crcOfBlob(blob, cancelled);
+      if (crc === null || (cancelled && cancelled())) return false;
+      const name = zip.encoder.encode(fileName), size = blob.size;
+      const head = this.record(30, [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, size], [22, 4, size], [26, 2, name.length], [28, 2, 0]]);
+      const entry = this.record(46, [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]);
+      await this.write(zip, [head, name, blob]);
+      zip.directory.push(entry, name);
+      zip.offset += 30 + name.length + size;
+      zip.count++;
+      if (zip.offset > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));   // (stops at once, not after every slide is drawn)
+      return true;
+    },
+    /** The pieces of a file's entry go to the file stream when there is one (nothing stays in memory), else they are kept. */
+    async write(zip, pieces) {
+      if (!zip.sink) { zip.pieces.push(...pieces); return; }
+      for (const piece of pieces) await zip.sink.write(piece);
+    },
+    /** The end of the zip: the directory of the entries and the closing record. */
+    tail(zip) {
+      const directorySize = zip.directory.reduce((sum, piece) => sum + piece.length, 0);
+      const end = this.record(22, [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, zip.count], [10, 2, zip.count], [12, 4, directorySize], [16, 4, zip.offset], [20, 2, 0]]);
+      if (zip.offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
+      return zip.directory.concat([end]);
+    },
+    /** The zip file (a blob of the pieces: nothing is copied) from the files added. */
+    finish(zip) { return new Blob(zip.pieces.concat(this.tail(zip)), { type: 'application/zip' }); },
+    /** The zip written to its file stream is finished and closed; false (and nothing committed) when `cancelled()` says stop before the last write or the close. */
+    async finishInto(zip, cancelled) {
+      for (const piece of this.tail(zip)) {
+        if (cancelled && cancelled()) return false;
+        await zip.sink.write(piece);
+      }
+      if (cancelled && cancelled()) return false;
+      await zip.sink.close();
+      zip.closed = true;
+      return true;
+    },
+  };
+
+  /** The name of slide picture `at` (from 0) of `count`: "07-results.png" (three digits from 100 pictures on; a slide without a usable name is "slide"). */
+  function numberedPictureName(at, count, slug) {
+    return String(at + 1).padStart(String(count).length > 2 ? 3 : 2, '0') + '-' + (slug || 'slide') + '.png';
+  }
   /* ---- Slide › Slides from an outline… ----
      People paste an outline: "# " a chapter, "## " a slide title, "- " points, "> " a quote, a line with only a number
      and a label ("42% fewer errors") a big number, "notes:" speaker notes; other lines are points. Each block becomes
@@ -56112,22 +56208,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!found[1] && !found[3] && !number.decimals && !number.group && !number.negative) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
       return { text, prefix: found[1], value: found[2].replace('\u2212', '-').replace(/[ \u00a0]/g, '\u202f'), to: String(number.value), decimals: number.decimals, mark: number.mark, group: number.group, suffix: (found[3] || '').trim(), label: found[4] };
     },
+    /** The lines left out as a whole: a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text.
+        Returns skips(line), true for each of their lines (a block closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside it is code). */
+    skipper() {
+      let fence = '', comment = false;
+      return line => {
+        let found;
+        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; return true; }
+        if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; return true; }
+        if (comment) { if (line.includes('-->')) comment = false; return true; }
+        if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; return true; }
+        return false;
+      };
+    },
+    /** A line of words on the open slide: a number before any point is a big number, the line under one big number its explanation, else a point (numbers among points are points too). */
+    addLine(open, words, number) {
+      if (number && !open.points.length) open.numbers.push(number);
+      else if (open.layout === 'bignumber' && open.numbers.length) open.points.push(words);
+      else { open.points.push(...open.numbers.map(item => item.text), words); open.numbers = []; }
+    },
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false, at = 0;
-      const pendingNotes = [];
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, at = 0;
+      const pendingNotes = [], skips = this.skipper();
       const start = title => { open = { kind: '', title, chapter, line: at, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
       String(text || '').split(/\r?\n/).forEach((raw, lineNumber) => {
         const line = raw.trim();
         at = lineNumber;
         let found;
-        // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
-        // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
-        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; skipped++; return; }
-        if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; skipped++; return; }
-        if (comment) { if (line.includes('-->')) comment = false; skipped++; return; }
-        if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; skipped++; return; }
+        if (skips(line)) { skipped++; return; }
         if (!line) { quote = null; return; }   // (an empty line ends a quote)
         if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
           const note = this.clean(found[1]);
@@ -56171,9 +56281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!words) { skipped++; return; }
         const number = !bullet && this.numberOf(words);
         if (!open) start('');   // points with no slide title before them: a slide of their own
-        if (number && !open.points.length) open.numbers.push(number);
-        else if (open.layout === 'bignumber' && open.numbers.length) open.points.push(words);   // (the line under one big number: its explanation)
-        else { open.points.push(...open.numbers.map(item => item.text), words); open.numbers = []; }   // (numbers among points are points)
+        this.addLine(open, words, number);
       });
       slides.forEach(slide => this.decide(slide));
       const total = slides.length;
@@ -56257,24 +56365,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const templates = editor.templateScenes();
       const template = templates.find(scene => scene.getAttribute('data-name') === LAYOUT[slide.kind]) || templates.find(scene => scene.getAttribute('data-name') === 'template-title-bullets');
       const scene = (template || editor.blankSlide()).cloneNode(true);
-      const doc = scene.ownerDocument;
       const one = selector => scene.querySelector(selector);
-      const setText = this.setText;
+      const setText = this.setText, refill = this.refill;
       const eyebrow = () => { const label = one('.eyebrow'); if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove(); };
-      // a list of copies of the first item (with the template's spacing between them)
-      const refill = (container, model, items, fill) => {
-        const space = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE ? model.previousSibling.nodeValue : '\n';
-        const end = container.lastChild && container.lastChild.nodeType === Node.TEXT_NODE ? container.lastChild.nodeValue : '';
-        const models = Array.from(container.children);
-        container.replaceChildren();
-        items.forEach((item, index) => {
-          container.appendChild(doc.createTextNode(space));
-          const copy = models[Math.min(index, models.length - 1)].cloneNode(true);
-          fill(copy, item, index, models);
-          container.appendChild(copy);
-        });
-        container.appendChild(doc.createTextNode(end));
-      };
       const kind = template && template.getAttribute('data-name') === LAYOUT[slide.kind] ? slide.kind : 'points';
       const heading = one('h1, h2');
       if (outlineLayouts.fill(kind, scene, slide, { one, setText, eyebrow, refill, heading })) {   // the layouts a "layout:" line asks for (17-editor-ai-deck.js)
@@ -56302,25 +56395,42 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           cards.classList.remove('cols-4', 'cols-5');
           if (slide.points.length > 3) cards.classList.add('cols-' + slide.points.length);
         }
-      } else {
-        const label = one('.eyebrow');
-        if (label) label.remove();
-        if (heading) heading.textContent = slide.title;
-        let list = one('ul, ol');
-        if (!list && slide.points.length) {   // (an empty slide as layout: a list of its own)
-          list = doc.createElement('ul');
-          list.className = 'big-list reveal';
-          list.setAttribute('style', '--order:1');
-          list.innerHTML = '<li><span></span></li>';
-          (heading || scene).after(list);
-        }
-        if (list && list.querySelector('li')) {
-          if (slide.points.length) refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
-          else list.remove();
-        }
-      }
+      } else this.fillPoints(scene, slide, heading);
       this.finishBuilt(scene, slide);
       return scene;
+    },
+    /** `container`'s items made again: a copy of its first item for each of `items` (from the matching item when the layout has more), filled by fill(copy, item, index, models), with the layout's spacing between them. */
+    refill(container, model, items, fill) {
+      const doc = container.ownerDocument;
+      const space = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE ? model.previousSibling.nodeValue : '\n';
+      const end = container.lastChild && container.lastChild.nodeType === Node.TEXT_NODE ? container.lastChild.nodeValue : '';
+      const models = Array.from(container.children);
+      container.replaceChildren();
+      items.forEach((item, index) => {
+        container.appendChild(doc.createTextNode(space));
+        const copy = models[Math.min(index, models.length - 1)].cloneNode(true);
+        fill(copy, item, index, models);
+        container.appendChild(copy);
+      });
+      container.appendChild(doc.createTextNode(end));
+    },
+    /** A slide of points: its title, and a list item a point (an empty slide as layout gets a list of its own). */
+    fillPoints(scene, slide, heading) {
+      const doc = scene.ownerDocument, label = scene.querySelector('.eyebrow');
+      if (label) label.remove();
+      if (heading) heading.textContent = slide.title;
+      let list = scene.querySelector('ul, ol');
+      if (!list && slide.points.length) {
+        list = doc.createElement('ul');
+        list.className = 'big-list reveal';
+        list.setAttribute('style', '--order:1');
+        list.innerHTML = '<li><span></span></li>';
+        (heading || scene).after(list);
+      }
+      if (list && list.querySelector('li')) {
+        if (slide.points.length) this.refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
+        else list.remove();
+      }
     },
     /** One figure of a numbers slide: a copy of the layout's first figure with the number counting up, its prefix, suffix and label. */
     fillStat(copy, number, index, models) {
@@ -56399,7 +56509,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
      (the selectors of html and body moved to two wrapper elements) and only the embedded fonts the slide uses, and the browser
      draws that image on a canvas. Pictures are already in the file as data, so nothing is fetched. The result is saved as
-     separate files or as one zip (a store-only zip writer below: no library). */
+     separate files or as one zip (zipWriter, 17-editor-zip: no library). */
   const slidePictures = {
     SIZES: [[1920, 1080], [3840, 2160]],
     cssCache: null,   // the page's CSS as the picture needs it, made once per run
@@ -56464,8 +56574,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.cssCache = null;
       const job = options.job || { stopped: false };   // (this run's own cancellation: closing the window sets it, a later window never clears it)
       const base = this.baseName(options);
-      const digits = String(options.scenes.length).length > 2 ? 3 : 2, single = options.scenes.length === 1;
-      const zip = options.zip ? this.zipStart() : null;
+      const single = options.scenes.length === 1;
+      const zip = options.zip ? zipWriter.start() : null;
       if (zip && options.sink) zip.sink = options.sink;
       let count = 0;
       try {
@@ -56476,15 +56586,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const scene = options.scenes[at], slug = exportScope.slugOf(scene.getAttribute('data-name')) || 'slide';
           const blob = await this.draw(scene, options);
           if (job.stopped) return zip ? 0 : count;   // (closed while this slide was drawn: this one is not saved either)
-          const numbered = String(at + 1).padStart(digits, '0') + '-' + slug + '.png';
-          if (zip) { if (!(await this.zipAdd(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
+          const numbered = numberedPictureName(at, options.scenes.length, slug);
+          if (zip) { if (!(await zipWriter.add(zip, single ? base + '-' + slug + '.png' : numbered, blob, () => job.stopped))) return 0; }
           else downloadFile(single ? base + '-' + slug + '.png' : base + '-' + numbered, blob, 'image/png');   // (a picture leaves memory as soon as it is handed over)
           count++;
         }
         if (job.stopped) return zip ? 0 : count;
         onProgress(count, options.scenes.length);
-        if (zip && zip.sink) { if (!(await this.zipFinishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
-        else if (zip) downloadFile(base + '-slides.zip', this.zipFinish(zip), 'application/zip');
+        if (zip && zip.sink) { if (!(await zipWriter.finishInto(zip, () => job.stopped))) return 0; job.finished = true; }   // (closed during the last writes: the file is dropped, not finished)
+        else if (zip) downloadFile(base + '-slides.zip', zipWriter.finish(zip), 'application/zip');
         return count;
       } finally {
         if (this.job === job || !this.job) this.cssCache = null;
@@ -56492,7 +56602,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** The file name without its ending: the presentation's, with the talk version's name. */
-    baseName(options) { return exportStem() + (options.route ? '-' + exportScope.slugOf(options.route.name) : ''); },
+    baseName(options) { return exportStem(options.route); },
+    /** The slides of another export (PowerPoint, carousel) one by one: `work(scene, at)` for each (it draws with draw), the count shown
+        between slides by `onProgress`; false when `job` was stopped or `work` returned false. The page's CSS is read once for the run. */
+    async eachSlide(scenes, job, onProgress, work) {
+      this.cssCache = null;
+      try {
+        for (let at = 0; at < scenes.length; at++) {
+          if (job.stopped) return false;
+          onProgress(at, scenes.length);
+          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
+          if ((await work(scenes[at], at)) === false) return false;
+        }
+        return true;
+      } finally { this.cssCache = null; }
+    },
     /** A zip goes straight to a file on disk (showSaveFilePicker, then a writable stream: no big blob in memory). Returns the stream,
         null when the browser has no such window (the zip is built in memory), false when the save window was cancelled. */
     async openZipFile(base) {
@@ -56653,75 +56777,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }
-    },
-
-    /** A zip file without compression (store), made piece by piece: zipStart(), zipAdd() for each picture, zipFinish(). The pictures stay blobs. */
-    zipStart() {
-      const now = new Date();
-      return { pieces: [], directory: [], offset: 0, count: 0, encoder: new TextEncoder(), time: (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date: ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate() };
-    },
-    /** The CRC-32 of a blob, read in pieces (the page stays responsive and nothing big is held); null when `cancelled()` says stop. */
-    async crcOfBlob(blob, cancelled) {
-      const table = this.crcTable || (this.crcTable = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
-      const reader = (typeof blob.stream === 'function' ? blob.stream() : new Response(blob).body).getReader();
-      let c = 0xFFFFFFFF, sinceYield = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        for (let i = 0; i < value.length; i++) c = table[(c ^ value[i]) & 0xFF] ^ (c >>> 8);
-        sinceYield += value.length;
-        if (sinceYield >= 4194304) {   // (every 4 MB: let the page breathe, and look whether the window was closed)
-          sinceYield = 0;
-          await new Promise(resume => setTimeout(resume, 0));
-          if (cancelled && cancelled()) { reader.cancel().catch(() => {}); return null; }
-        }
-      }
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    },
-    /** Adds one picture (a blob) to the zip being made: its headers now, its data as the blob itself. False when stopped. */
-    async zipAdd(zip, fileName, blob, cancelled) {
-      const crc = await this.crcOfBlob(blob, cancelled);
-      if (crc === null || (cancelled && cancelled())) return false;
-      const name = zip.encoder.encode(fileName), size = blob.size;
-      const head = new DataView(new ArrayBuffer(30));
-      [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, zip.time], [12, 2, zip.date], [14, 4, crc], [18, 4, size], [22, 4, size], [26, 2, name.length], [28, 2, 0]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? head.setUint32(at, value, true) : head.setUint16(at, value, true)));
-      const entry = new DataView(new ArrayBuffer(46));
-      [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, zip.time], [14, 2, zip.date], [16, 4, crc], [20, 4, size], [24, 4, size], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, zip.offset]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? entry.setUint32(at, value, true) : entry.setUint16(at, value, true)));
-      await this.zipWrite(zip, [new Uint8Array(head.buffer), name, blob]);
-      zip.directory.push(new Uint8Array(entry.buffer), name);
-      zip.offset += 30 + name.length + size;
-      zip.count++;
-      if (zip.offset > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));   // (stops at once, not after every slide is drawn)
-      return true;
-    },
-    /** The pieces of a picture's entry go to the file stream when there is one (nothing stays in memory), else they are kept. */
-    async zipWrite(zip, pieces) {
-      if (!zip.sink) { zip.pieces.push(...pieces); return; }
-      for (const piece of pieces) await zip.sink.write(piece);
-    },
-    /** The end of the zip: the directory of the entries and the closing record. */
-    zipTail(zip) {
-      const directorySize = zip.directory.reduce((sum, piece) => sum + piece.length, 0);
-      const end = new DataView(new ArrayBuffer(22));
-      [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, zip.count], [10, 2, zip.count], [12, 4, directorySize], [16, 4, zip.offset], [20, 2, 0]]
-        .forEach(([at, bytes, value]) => (bytes === 4 ? end.setUint32(at, value, true) : end.setUint16(at, value, true)));
-      if (zip.offset + directorySize > 0xFFFFFFFE) throw new Error(ui('pictures.tooBig'));
-      return zip.directory.concat([new Uint8Array(end.buffer)]);
-    },
-    /** The zip file (a blob of the pieces: nothing is copied) from the pictures added. */
-    zipFinish(zip) { return new Blob(zip.pieces.concat(this.zipTail(zip)), { type: 'application/zip' }); },
-    /** The zip written to its file stream is finished and closed; false (and nothing committed) when `cancelled()` says stop before the last write or the close. */
-    async zipFinishInto(zip, cancelled) {
-      for (const piece of this.zipTail(zip)) {
-        if (cancelled && cancelled()) return false;
-        await zip.sink.write(piece);
-      }
-      if (cancelled && cancelled()) return false;
-      await zip.sink.close();
-      zip.closed = true;
-      return true;
     },
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
@@ -57453,7 +57508,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
      with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
      Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
-     store-only zip writer of slidePictures. Nothing is editable: the slides are pictures. */
+     store-only zip writer (zipWriter). Nothing is editable: the slides are pictures. */
   const PPTX_SMALLER = { above: 600 * 1024, quality: 0.88 };   // a slide picture over 600 KB as a PNG (a photo) is saved as a JPEG at this quality when that is smaller
 
   const pptxExport = {
@@ -57509,23 +57564,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Makes the package and downloads it; resolves true when saved, false when the window was closed first. */
     async save(picked, job, onProgress) {
-      const scenes = picked.scenes, zip = slidePictures.zipStart(), pictures = [];
-      slidePictures.cssCache = null;
-      try {
-        for (let at = 0; at < scenes.length; at++) {   // (the pictures first: a photo-like slide is a JPEG, and the package's parts name each file)
-          if (job.stopped) return false;
-          onProgress(at, scenes.length);
-          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          pictures.push(await slidePictures.draw(scenes[at], { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
-        }
-      } finally { slidePictures.cssCache = null; }
+      const scenes = picked.scenes, zip = zipWriter.start(), pictures = [];
+      const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async scene => {   // (the pictures first: a photo-like slide is a JPEG, and the package's parts name each file)
+        pictures.push(await slidePictures.draw(scene, { width: 1920, height: 1080, route: picked.route, smaller: PPTX_SMALLER }));   // (no step: the last click)
+      });
+      if (!drawn) return false;
       const slides = scenes.map((scene, at) => Object.assign(this.textsOf(scene, at + 1, picked.notes), { picture: pictures[at].type === 'image/jpeg' ? 'jpeg' : 'png' }));
-      for (const part of pptxParts(editorTitle(), slides)) await slidePictures.zipAdd(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
+      for (const part of pptxParts(editorTitle(), slides)) await zipWriter.add(zip, part.name, new Blob([part.text], { type: 'application/xml' }), null);
       for (let at = 0; at < pictures.length; at++) {
-        if (job.stopped || !(await slidePictures.zipAdd(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
+        if (job.stopped || !(await zipWriter.add(zip, 'ppt/media/image' + (at + 1) + '.' + slides[at].picture, pictures[at], () => job.stopped))) return false;
       }
-      const name = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '.pptx';
-      downloadFile(name, slidePictures.zipFinish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+      const name = exportStem(picked.route) + '.pptx';
+      downloadFile(name, zipWriter.finish(zip), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
       return true;
     },
   };
@@ -57599,7 +57649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      and pictures fills the page as far as it can (larger text; the empty edges of the slide are left out). Whole slide: the 16:9 slide
      fitted on a 1080 x 1080 or 1080 x 1350 page. The theme's background around it and, when asked, a small page number "3/10".
      The PDF is written here (one JPEG page each, drawn at twice the size so text stays sharp): one file, the exact page
-     shape, no print window. The PNG pictures go in one zip (the store-only zip writer of slidePictures). */
+     shape, no print window. The PNG pictures go in one zip (the store-only zip writer, zipWriter). */
   const CAROUSEL_SHAPES = { square: [1080, 1080], portrait: [1080, 1350] };
   const CAROUSEL_MAX_PAGES = 20;   // (Instagram and LinkedIn take at most 20 pages in one post)
 
@@ -57665,28 +57715,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async save(picked, options, job, onProgress) {
       const scenes = picked.scenes, [width, height] = CAROUSEL_SHAPES[options.shape], scale = options.pdf ? 2 : 1;
       const layout = carouselLayout(width, height, options.numbers);
-      const base = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
-      const zip = options.png && scenes.length > 1 ? slidePictures.zipStart() : null, pages = [];
-      const digits = String(scenes.length).length > 2 ? 3 : 2;
-      slidePictures.cssCache = null;
-      try {
-        for (let at = 0; at < scenes.length; at++) {
-          if (job.stopped) return false;
-          onProgress(at, scenes.length);
-          await new Promise(done => setTimeout(done, 20));   // (the window shows the count between slides)
-          const canvas = await this.page(scenes[at], options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
-          if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
-          if (options.png) {
-            const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
-            const name = String(at + 1).padStart(digits, '0') + '-' + (exportScope.slugOf(scenes[at].getAttribute('data-name')) || 'slide') + '.png';
-            if (!zip) downloadFile(base + '-' + name, png, 'image/png');
-            else if (!(await slidePictures.zipAdd(zip, name, png, () => job.stopped))) return false;
-          }
-          canvas.width = canvas.height = 0;
+      const base = exportStem(picked.route) + '-carousel-' + (options.shape === 'square' ? '1x1' : '4x5');
+      const zip = options.png && scenes.length > 1 ? zipWriter.start() : null, pages = [];
+      const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async (scene, at) => {
+        const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
+        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
+        if (options.png) {
+          const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
+          if (!zip) downloadFile(base + '-' + name, png, 'image/png');
+          else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
         }
-      } finally { slidePictures.cssCache = null; }
-      if (job.stopped) return false;
-      if (zip) downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
+        canvas.width = canvas.height = 0;
+      });
+      if (!drawn || job.stopped) return false;
+      if (zip) downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
       if (options.pdf) downloadFile(base + '.pdf', new Blob(carouselPdf(pages, editorTitle()), { type: 'application/pdf' }), 'application/pdf');
       return true;
     },
@@ -57894,7 +57937,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /* ---- File › Save a show pack… ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
-     date) and saved as one zip (the store-only writer of slidePictures) or as separate downloads:
+     date) and saved as one zip (zipWriter, the store-only writer) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)
        -print.html           opens the audience copy at #print-pdf (the page prints one slide a page: choose Save as PDF);
                              a PDF cannot be made offline without a library, so the print window does it
@@ -57929,9 +57972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The part every file name starts with: deck name, the version's name when there is one, and the date. */
     baseName(picked, now) {
-      const deckName = exportStem();
-      const version = picked.route ? exportScope.slugOf(picked.route.name) : '';
-      return deckName + (version ? '-' + version : '') + '-' + formatDay(now);
+      return exportStem(picked.route) + '-' + formatDay(now);
     },
 
     /** Makes the files and saves them. */
@@ -57952,9 +57993,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ];
         files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
         if (how === 'zip') {
-          const zip = slidePictures.zipStart();
-          for (const file of files) await slidePictures.zipAdd(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
-          downloadFile(base + '.zip', slidePictures.zipFinish(zip), 'application/zip');
+          const zip = zipWriter.start();
+          for (const file of files) await zipWriter.add(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
           showToast(ui('editor.pack.done', { count: files.length, name: base + '.zip' }));
         } else {
           for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
@@ -58103,7 +58144,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         go.disabled = true;
         go.textContent = ui('reading.saving');
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = exportStem() + (picked.route ? '-' + exportScope.slugOf(picked.route.name) : '') + '-reading.html';
+          const fileName = exportStem(picked.route) + '-reading.html';
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));
@@ -59240,7 +59281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const before = this.originalCode();
       try {
         editor.edit(() => {
-          // a count-up's marks that were the old language's own (stored by typing before round 175) followed it: they follow the new one too
+          // a count-up's marks that were the old language's own (stored by typing in older files) followed it: they follow the new one too
           editor.model.querySelectorAll('.count-up[data-separator], .count-up[data-decimal]').forEach(number => {
             if (Object.keys(countUpMarks(number, before)).length) return;
             number.removeAttribute('data-separator');
@@ -60243,7 +60284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- Keep drawings in the file (round 177) ----
+  /* ---- Keep drawings in the file ----
      The pen and highlighter lines of the talk (ink, section 9: memory and this browser's store) are written into each slide as
      `<svg class="ink-kept" data-ink>`: ONE undo step. A line drawn at click N goes in a `<g data-reveal-step="N">`, so it appears at
      that click again (applyCueState shows it, as any click item). A slide that kept lines before gets the new ones added. The talk's
@@ -61523,17 +61564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(task.title, { icon: 'star' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="ai-box ai-preview">' +
-        '<p class="editor-note is-tip">' + escapeHtml(task.intro || ui('ai.previewIntro')) + '</p>' +
-        (task.original ? '<div class="ai-original"><b>' + escapeHtml(ui('ai.original')) + '</b><p></p></div>' : '') +
-        (task.instruction !== undefined ? '<label class="ai-instruction"><span>' + escapeHtml(ui(task.instructionLabel || 'ai.instruction')) + '</span><textarea rows="2"></textarea></label>' : '') +
-        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
-        '<label class="ai-result"><span>' + escapeHtml(ui('ai.result')) + '</span><textarea rows="' + (task.multiLine ? 9 : 4) + '"' + (task.editable === false ? ' readonly' : '') + '></textarea></label>' +
-        '<div class="ai-details"></div>' +
-        '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p>' +
-        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="accept" disabled>' + escapeHtml(task.acceptLabel || ui('ai.accept')) + '</button>' +
-        '<button type="button" data-ai="again">' + escapeHtml(ui(task.instruction !== undefined ? 'ai.make' : 'ai.tryAgain')) + '</button>' +
-        '<button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div></div>';
+      grid.innerHTML = this.boxHtml(task);
       const box = grid.querySelector('.ai-preview');
       const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
       const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
@@ -61591,6 +61622,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
         instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
       } else go();
+    },
+    /** The window's markup for a task: its tip, the original, the instruction, the result and the buttons. */
+    boxHtml(task) {
+      return '<div class="ai-box ai-preview">' +
+        '<p class="editor-note is-tip">' + escapeHtml(task.intro || ui('ai.previewIntro')) + '</p>' +
+        (task.original ? '<div class="ai-original"><b>' + escapeHtml(ui('ai.original')) + '</b><p></p></div>' : '') +
+        (task.instruction !== undefined ? '<label class="ai-instruction"><span>' + escapeHtml(ui(task.instructionLabel || 'ai.instruction')) + '</span><textarea rows="2"></textarea></label>' : '') +
+        '<p class="ai-progress" role="status" aria-live="polite"></p>' +
+        '<label class="ai-result"><span>' + escapeHtml(ui('ai.result')) + '</span><textarea rows="' + (task.multiLine ? 9 : 4) + '"' + (task.editable === false ? ' readonly' : '') + '></textarea></label>' +
+        '<div class="ai-details"></div>' +
+        '<p class="editor-note ai-warn">' + escapeHtml(ui('ai.checkFacts')) + '</p>' +
+        '<div class="editor-buttons"><button type="button" class="is-primary" data-ai="accept" disabled>' + escapeHtml(task.acceptLabel || ui('ai.accept')) + '</button>' +
+        '<button type="button" data-ai="again">' + escapeHtml(ui(task.instruction !== undefined ? 'ai.make' : 'ai.tryAgain')) + '</button>' +
+        '<button type="button" data-ai="stop" hidden>' + escapeHtml(ui('ai.stop')) + '</button></div></div>';
     },
     /** Stops what runs (the model stops making text). */
     stop() {
@@ -61729,7 +61774,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return range.toString().length;
   }
 
-  /* ---- French typography while typing (round 186) ----
+  /* ---- French typography while typing ----
      In a French text the editor writes what French typesetting asks for, as you type: ’ for a ' after a letter, a narrow
      no-break space (U+202F) before ; ? !, a no-break space (U+00A0) before : and inside « », one space where two were typed.
      Only a space you typed is changed (a time 12:30 or "Note:" without a space stays), and web addresses, e-mail addresses
@@ -62213,82 +62258,96 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Fills a copy of a layout for one of these kinds; false for the outline's own kinds (or a layout that lacks its parts). */
     fill(kind, scene, slide, tools) {
-      const { one, setText, eyebrow, refill, heading } = tools, doc = scene.ownerDocument;
-      const titled = () => { eyebrow(); if (heading) setText(heading, slide.title); };
-      if (kind === 'bignumber') {
-        const label = one('.eyebrow'), big = one('.section-number'), line = one('p.subtitle'), number = slide.numbers[0];
-        if (!big || !number) return false;
-        if (label && slide.title) label.textContent = slide.title; else if (label) label.remove();
-        big.replaceChildren(...this.numberParts(doc, number));
-        setText(heading, number.label);
-        if (line && slide.points.length) line.textContent = slide.points.join(' '); else if (line) line.remove();
-        return true;
-      }
-      if (kind === 'steps' || kind === 'timeline') {
-        const list = one(kind === 'steps' ? '.process-steps' : '.roadmap'), model = list && list.querySelector('li');
-        if (!model) return false;
-        titled();
-        refill(list, model, slide.points, (copy, point, index) => {
-          copy.setAttribute('data-reveal-step', String(index + 1));
-          copy.removeAttribute('data-confetti');
-          let body = point;
-          if (kind === 'timeline') {
-            const [when, rest] = this.split(point, 20), time = copy.querySelector('time');
-            if (rest) body = rest;
-            if (time && rest) time.textContent = when; else if (time) time.remove();
-          }
-          const [name, detail] = this.split(body, 60);
-          setText(copy.querySelector('b'), name);
-          const line = copy.querySelector('span');
-          if (line && detail) line.textContent = detail; else if (line) line.remove();
-        });
-        return true;
-      }
-      if (kind === 'agenda') {
-        const box = one('.agenda'), model = box && box.querySelector('.agenda-item');
-        if (!model) return false;
-        titled();
-        refill(box, model, slide.points, (copy, point, index) => {
-          copy.setAttribute('style', '--order:' + (index + 2));
-          copy.removeAttribute('data-goto');
-          copy.removeAttribute('data-until');
-          const [name, detail] = this.split(point, 60);
-          setText(copy.querySelector('.agenda-number'), String(index + 1).padStart(2, '0'));
-          setText(copy.querySelector('b'), name);
-          const small = copy.querySelector('small');
-          if (small && detail) small.textContent = detail; else if (small) small.remove();
-        });
-        return true;
-      }
-      if (kind === 'compare') {
-        const boxes = Array.from(scene.querySelectorAll('.compare-column'));
-        if (boxes.length < 2) return false;
-        titled();
-        this.columns(slide.points).forEach((column, index) => {
-          const head = boxes[index].querySelector('h3'), list = boxes[index].querySelector('ul'), model = list && list.querySelector('li');
-          if (head && column.heading) head.textContent = column.heading;
-          if (model) refill(list, model, column.points, (copy, point) => { copy.textContent = point; });
-        });
-        return true;
-      }
-      if (kind === 'chart') {
-        const figure = one('figure.chart'), table = figure && figure.querySelector('table'), rows = slide.points.map(point => this.chartRow(point)).filter(Boolean);
-        const body = table && (table.querySelector('tbody') || table), model = body && body.querySelector('tr');
-        if (!model || !rows.length) return false;
-        titled();
-        const caption = figure.querySelector('figcaption');
-        if (caption) caption.remove();
-        if (rows.every(row => row.unit === '%')) figure.setAttribute('data-unit', '%'); else figure.removeAttribute('data-unit');
-        refill(body, model, rows, (copy, row) => {
-          copy.removeAttribute('class');
-          const name = doc.createElement('th'), value = doc.createElement('td');
-          name.textContent = row.label;
-          value.textContent = row.value;
-          copy.replaceChildren(name, value);
-        });
-        return true;
-      }
+      if (kind === 'bignumber') return this.fillBigNumber(scene, slide, tools);
+      if (kind === 'steps' || kind === 'timeline') return this.fillSteps(kind, slide, tools);
+      if (kind === 'agenda') return this.fillAgenda(slide, tools);
+      if (kind === 'compare') return this.fillCompare(scene, slide, tools);
+      if (kind === 'chart') return this.fillChart(scene, slide, tools);
       return false;
+    },
+    /** The eyebrow of a filled layout, and the slide's title in its heading. */
+    titled(slide, { eyebrow, setText, heading }) { eyebrow(); if (heading) setText(heading, slide.title); },
+    /** A big number: the number, its label as the heading, the slide's title above it and its points under it. */
+    fillBigNumber(scene, slide, { one, setText, heading }) {
+      const label = one('.eyebrow'), big = one('.section-number'), line = one('p.subtitle'), number = slide.numbers[0];
+      if (!big || !number) return false;
+      if (label && slide.title) label.textContent = slide.title; else if (label) label.remove();
+      big.replaceChildren(...this.numberParts(scene.ownerDocument, number));
+      setText(heading, number.label);
+      if (line && slide.points.length) line.textContent = slide.points.join(' '); else if (line) line.remove();
+      return true;
+    },
+    /** Steps or a timeline: a step a point (a timeline's point starts with its time), each on its own click. */
+    fillSteps(kind, slide, tools) {
+      const { one, setText, refill } = tools;
+      const list = one(kind === 'steps' ? '.process-steps' : '.roadmap'), model = list && list.querySelector('li');
+      if (!model) return false;
+      this.titled(slide, tools);
+      refill(list, model, slide.points, (copy, point, index) => {
+        copy.setAttribute('data-reveal-step', String(index + 1));
+        copy.removeAttribute('data-confetti');
+        let body = point;
+        if (kind === 'timeline') {
+          const [when, rest] = this.split(point, 20), time = copy.querySelector('time');
+          if (rest) body = rest;
+          if (time && rest) time.textContent = when; else if (time) time.remove();
+        }
+        const [name, detail] = this.split(body, 60);
+        setText(copy.querySelector('b'), name);
+        const line = copy.querySelector('span');
+        if (line && detail) line.textContent = detail; else if (line) line.remove();
+      });
+      return true;
+    },
+    /** An agenda: a numbered line a point. */
+    fillAgenda(slide, tools) {
+      const { one, setText, refill } = tools;
+      const box = one('.agenda'), model = box && box.querySelector('.agenda-item');
+      if (!model) return false;
+      this.titled(slide, tools);
+      refill(box, model, slide.points, (copy, point, index) => {
+        copy.setAttribute('style', '--order:' + (index + 2));
+        copy.removeAttribute('data-goto');
+        copy.removeAttribute('data-until');
+        const [name, detail] = this.split(point, 60);
+        setText(copy.querySelector('.agenda-number'), String(index + 1).padStart(2, '0'));
+        setText(copy.querySelector('b'), name);
+        const small = copy.querySelector('small');
+        if (small && detail) small.textContent = detail; else if (small) small.remove();
+      });
+      return true;
+    },
+    /** Two columns compared: each column's heading and points. */
+    fillCompare(scene, slide, tools) {
+      const { refill } = tools;
+      const boxes = Array.from(scene.querySelectorAll('.compare-column'));
+      if (boxes.length < 2) return false;
+      this.titled(slide, tools);
+      this.columns(slide.points).forEach((column, index) => {
+        const head = boxes[index].querySelector('h3'), list = boxes[index].querySelector('ul'), model = list && list.querySelector('li');
+        if (head && column.heading) head.textContent = column.heading;
+        if (model) refill(list, model, column.points, (copy, point) => { copy.textContent = point; });
+      });
+      return true;
+    },
+    /** A chart: a bar a point ("label: value"); all in % gives the chart a % unit. */
+    fillChart(scene, slide, tools) {
+      const { one, refill } = tools, doc = scene.ownerDocument;
+      const figure = one('figure.chart'), table = figure && figure.querySelector('table'), rows = slide.points.map(point => this.chartRow(point)).filter(Boolean);
+      const body = table && (table.querySelector('tbody') || table), model = body && body.querySelector('tr');
+      if (!model || !rows.length) return false;
+      this.titled(slide, tools);
+      const caption = figure.querySelector('figcaption');
+      if (caption) caption.remove();
+      if (rows.every(row => row.unit === '%')) figure.setAttribute('data-unit', '%'); else figure.removeAttribute('data-unit');
+      refill(body, model, rows, (copy, row) => {
+        copy.removeAttribute('class');
+        const name = doc.createElement('th'), value = doc.createElement('td');
+        name.textContent = row.label;
+        value.textContent = row.value;
+        copy.replaceChildren(name, value);
+      });
+      return true;
     },
     /** The agenda lines of new slides go to the slide with the same title (a chapter divider first; new slides before the rest of the deck); a chapter runs to the next one's start. */
     linkAgenda(inserted) {
@@ -82108,6 +82167,53 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** True when a shared stream shows a browser tab (a window or a whole screen was not chosen). */
   function videoIsTab(track) { return !!track && !(track.getSettings && track.getSettings().displaySurface && track.getSettings().displaySurface !== 'browser'); }
+  /** The size and file type fields of a video window (Export as video, Record a take) in `box`: labelled, filled (videoFillChoices) and set to the last `choice`; returns the test of a file type. */
+  function videoFormatFields(box, choice) {
+    const size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format');
+    box.querySelector('.vid-size-label').textContent = ui('video.size');
+    box.querySelector('.vid-format-label').textContent = ui('video.format');
+    const can = videoFillChoices(size, format);
+    size.value = String(choice.height);
+    if (Array.from(format.options).some(option => option.value === choice.format)) format.value = choice.format;
+    return can;
+  }
+  /** The markup of the size and file type fields (videoFormatFields fills them). */
+  const VIDEO_FORMAT_FIELDS = '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
+    '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>';
+  /** The options of a recording tab from its address (#?video=1080&format=mp4… or #?take=…), when it is a preview copy: { height, format, read(name) }; else null. */
+  function videoAddressOptions(kind) {
+    const match = new RegExp('[?&]' + kind + '=(\\d+)').exec(location.hash);
+    if (!match || !deck.hasAttribute('data-preview-copy')) return null;
+    const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
+    return { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', read };
+  }
+  /** The card of a recording tab (Export as video, Record a take), shown on the page: a title, words, an optional part and buttons [[ui key, run, secondary, icon]]; the first button gets the keyboard. */
+  function recordingCard(className, label, title, words, part, buttons) {
+    const box = document.createElement('div');
+    box.className = 'narrated-start video-card' + (className ? ' ' + className : '');
+    markInterface(box);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', label);
+    box.innerHTML = '<h2></h2><p></p><div class="video-card-buttons"></div>';
+    box.querySelector('h2').textContent = title;
+    box.querySelector('p').textContent = words;
+    if (part) box.insertBefore(part, box.lastChild);
+    let first = null;
+    buttons.forEach(([key, run, secondary, icon]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      if (secondary) button.className = 'is-secondary';
+      button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
+      button.querySelector('span').textContent = ui(key);
+      button.addEventListener('click', () => runSafely('recording card', run));
+      box.lastChild.appendChild(button);
+      first = first || button;
+    });
+    deck.appendChild(box);
+    if (first) first.focus();
+    return box;
+  }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer). */
   function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches); }
 
@@ -82122,9 +82228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const code = editorLanguages.code(), narrated = narratedPlay.hasAny(editor.modelScenes(), code);   // (the narration of the language shown here, else the original's)
       grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' +
-        '<div class="picture-options">' +
-        '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
-        '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>' +
+        '<div class="picture-options">' + VIDEO_FORMAT_FIELDS +
         (narrated ? '' : '<label class="editor-field"><span class="vid-pace-label"></span><select class="vid-pace"></select></label>') + '</div>' +
         '<p class="editor-note vid-estimate" role="status"></p><p class="editor-note vid-limits"></p>' +
         '<div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
@@ -82132,17 +82236,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const go = box.querySelector('.vid-go'), estimate = box.querySelector('.vid-estimate');
       box.querySelector('.editor-note').textContent = ui(narrated ? 'video.introNarrated' : 'video.intro') + (narratedPlay.hasSpoken(editor.modelScenes(), code) ? ' ' + ui('video.spokenNotRecorded') : '') +
         (narrated && editorLanguages.list().length ? ' ' + ui('video.narrationLanguage', { language: editorLanguages.nameOf(code), original: editorLanguages.originalName() }) : '');
-      box.querySelector('.vid-size-label').textContent = ui('video.size');
-      box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.vid-limits').textContent = ui('video.limits');
-      const can = videoFillChoices(size, format);
+      const can = videoFormatFields(box, this.choice);
       if (pace) {
         box.querySelector('.vid-pace-label').textContent = ui('video.pace');
         VIDEO_PACES.forEach(seconds => pace.appendChild(new Option(seconds ? ui('video.paceSeconds', { seconds }) : ui('video.pacePlanned'), String(seconds))));
         pace.value = String(this.choice.pace);
       }
-      size.value = String(this.choice.height);
-      if (Array.from(format.options).some(option => option.value === this.choice.format)) format.value = this.choice.format;
       go.textContent = ui('video.record');
       const update = () => {
         this.choice = { height: Number(size.value), format: format.value, pace: pace ? Number(pace.value) : 0 };
@@ -82212,12 +82312,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The tab's card: what to do now (kind: start, denied, wrongSurface, unsupported, failed, cancelled, done). */
     showCard(kind, detail) {
       this.closeCard();
-      const box = this.card = document.createElement('div');
-      box.className = 'narrated-start video-card';
-      markInterface(box);
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.setAttribute('aria-label', ui('video.title'));
       const [width, height] = VIDEO_SIZES[this.options.height] || VIDEO_SIZES[1080];
       const texts = {
         start: [editorTitle(), ui(this.narrated ? 'video.cardNoteNarrated' : 'video.cardNote', { height }) + (narratedPlay.hasSpoken() ? ' ' + ui('video.spokenNotRecorded') : '')],
@@ -82228,31 +82322,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         cancelled: [ui('video.cancelledTitle'), ui('video.cancelled')],
         done: [ui('video.doneTitle'), detail || ''],
       }[kind];
-      box.innerHTML = '<h2></h2><p></p><p class="video-card-tip"></p><div class="video-card-buttons"></div>';
-      box.querySelector('h2').textContent = texts[0];
-      box.querySelector('p').textContent = texts[1];
-      const tip = box.querySelector('.video-card-tip'), shown = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      if (kind === 'start' && Math.round(shown.width * dpr) < width - 8) tip.textContent = ui('video.smallWindow', { width: Math.round(shown.width * dpr), height: Math.round(shown.height * dpr), wanted: height });
-      else if (kind === 'done' && this.mode === 'tab') tip.textContent = ui('video.wholeTab');
-      else tip.remove();
-      const buttons = box.querySelector('.video-card-buttons');
-      const add = (key, run, secondary, icon) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (secondary) button.className = 'is-secondary';
-        button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
-        button.querySelector('span').textContent = ui(key);
-        button.addEventListener('click', run);
-        buttons.appendChild(button);
-        return button;
-      };
-      let first;
-      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') first = add(kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video');
-      if (kind === 'cancelled' || kind === 'done') first = add('video.recordAgain', () => { goToSlide(firstSlideOfTalk()); this.showCard('start'); }, kind === 'done', 'video');
-      if (kind === 'done' && window.showSaveFilePicker) add('video.saveCopy', () => this.saveCopy(), true);
-      add('video.closeTab', () => window.close(), true);
-      deck.appendChild(box);
-      if (first) first.focus();
+      const shown = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const tipText = kind === 'start' && Math.round(shown.width * dpr) < width - 8 ? ui('video.smallWindow', { width: Math.round(shown.width * dpr), height: Math.round(shown.height * dpr), wanted: height }) :
+        kind === 'done' && this.mode === 'tab' ? ui('video.wholeTab') : '';
+      const tip = tipText ? Object.assign(document.createElement('p'), { className: 'video-card-tip', textContent: tipText }) : null;
+      const buttons = [];
+      if (kind === 'start' || kind === 'denied' || kind === 'wrongSurface' || kind === 'failed') buttons.push([kind === 'start' ? 'video.startRecording' : 'video.tryAgain', () => this.begin(), false, 'video']);
+      if (kind === 'cancelled' || kind === 'done') buttons.push(['video.recordAgain', () => { goToSlide(firstSlideOfTalk()); this.showCard('start'); }, kind === 'done', 'video']);
+      if (kind === 'done' && window.showSaveFilePicker) buttons.push(['video.saveCopy', () => this.saveCopy(), true]);
+      buttons.push(['video.closeTab', () => window.close(), true]);
+      this.card = recordingCard('', ui('video.title'), texts[0], texts[1], tip, buttons);
     },
     /** Removes the card of the recording tab. */
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
@@ -82450,10 +82529,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** A preview copy opened by Export as video (#?video=1080&format=mp4&pace=0) records itself, once the page has started. */
     fromAddress() {
-      const match = /[?&]video=(\d+)/.exec(location.hash);
-      if (!match || !deck.hasAttribute('data-preview-copy')) return;
-      const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
-      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', pace: VIDEO_PACES.includes(Number(read('pace'))) ? Number(read('pace')) : 0 };
+      const found = videoAddressOptions('video');
+      if (!found) return;
+      const options = { height: found.height, format: found.format, pace: VIDEO_PACES.includes(Number(found.read('pace'))) ? Number(found.read('pace')) : 0 };
       setTimeout(() => runSafely('video export', () => this.setUp(options)), 0);   // (after init: section 23)
     },
   };
@@ -82515,23 +82593,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('take.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' +
-        '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
-        '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>' +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' + VIDEO_FORMAT_FIELDS +
         '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label></div>' +
         '<p class="editor-note vid-limits"></p><div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), camera = box.querySelector('.take-camera'), go = box.querySelector('.vid-go');
       box.querySelector('.editor-note').textContent = ui('take.intro');
-      box.querySelector('.vid-size-label').textContent = ui('video.size');
-      box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.take-camera-label').textContent = ui('take.camera');
       box.querySelector('.vid-limits').textContent = ui('take.limits');
-      const can = videoFillChoices(size, format);
+      const can = videoFormatFields(box, this.choice);
       camera.appendChild(new Option(ui('take.cameraNone'), ''));
       [['bottom-right', 'fx.set.lsBottomRight'], ['bottom-left', 'fx.set.lsBottomLeft'], ['top-right', 'fx.set.lsTopRight'], ['top-left', 'fx.set.lsTopLeft']].forEach(([corner, key]) => camera.appendChild(new Option(ui(key), corner)));
-      size.value = String(this.choice.height);
       camera.value = this.choice.camera;
-      if (Array.from(format.options).some(option => option.value === this.choice.format)) format.value = this.choice.format;
       go.textContent = ui('video.record');
       [size, format, camera].forEach(field => field.addEventListener('change', () => { this.choice = { height: Number(size.value), format: format.value, camera: camera.value }; }));
       if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) { go.disabled = true; box.querySelector('.vid-limits').textContent = ui('video.unsupported'); }
@@ -82584,29 +82656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The tab's card: a title, words, an optional part (a list, the microphone picker) and buttons [[ui key, run, secondary, icon]]. */
     showCard(title, words, part, buttons) {
       this.closeCard();
-      const box = this.card = document.createElement('div');
-      box.className = 'narrated-start video-card take-card';
-      markInterface(box);
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.setAttribute('aria-label', title);
-      box.innerHTML = '<h2></h2><p></p><div class="video-card-buttons"></div>';
-      box.querySelector('h2').textContent = title;
-      box.querySelector('p').textContent = words;
-      if (part) box.insertBefore(part, box.lastChild);
-      let first = null;
-      buttons.forEach(([key, run, secondary, icon]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (secondary) button.className = 'is-secondary';
-        button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
-        button.querySelector('span').textContent = ui(key);
-        button.addEventListener('click', () => runSafely('take', run));
-        box.lastChild.appendChild(button);
-        first = first || button;
-      });
-      deck.appendChild(box);
-      if (first) first.focus();
+      this.card = recordingCard('take-card', title, title, words, part, buttons);
     },
     /** Removes the card. */
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
@@ -82981,10 +83031,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** A preview copy opened by Record a take (#?take=1080&format=auto&camera=bottom-right) starts its Start card once the page has started. */
     fromAddress() {
-      const match = /[?&]take=(\d+)/.exec(location.hash);
-      if (!match || !deck.hasAttribute('data-preview-copy')) return;
-      const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
-      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', camera: TAKE_CORNERS.includes(read('camera')) ? read('camera') : '', deck: takeDeckOf(location.hash, DECK_ID) };
+      const found = videoAddressOptions('take');
+      if (!found) return;
+      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: TAKE_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };

@@ -140,22 +140,36 @@
       if (!found[1] && !found[3] && !number.decimals && !number.group && !number.negative) return null;   // a whole number with words and no unit ("2024 goals", "3 reasons why") is a sentence
       return { text, prefix: found[1], value: found[2].replace('\u2212', '-').replace(/[ \u00a0]/g, '\u202f'), to: String(number.value), decimals: number.decimals, mark: number.mark, group: number.group, suffix: (found[3] || '').trim(), label: found[4] };
     },
+    /** The lines left out as a whole: a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text.
+        Returns skips(line), true for each of their lines (a block closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside it is code). */
+    skipper() {
+      let fence = '', comment = false;
+      return line => {
+        let found;
+        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; return true; }
+        if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; return true; }
+        if (comment) { if (line.includes('-->')) comment = false; return true; }
+        if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; return true; }
+        return false;
+      };
+    },
+    /** A line of words on the open slide: a number before any point is a big number, the line under one big number its explanation, else a point (numbers among points are points too). */
+    addLine(open, words, number) {
+      if (number && !open.points.length) open.numbers.push(number);
+      else if (open.layout === 'bignumber' && open.numbers.length) open.points.push(words);
+      else { open.points.push(...open.numbers.map(item => item.text), words); open.numbers = []; }
+    },
     /** The outline as slides: { slides: [{ kind, title, chapter, points, numbers, quote, source, notes, number }], total, capped, skipped }. */
     parse(text) {
       const slides = [];
-      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, fence = '', comment = false, at = 0;
-      const pendingNotes = [];
+      let chapter = '', chapters = 0, open = null, quote = null, last = null, skipped = 0, at = 0;
+      const pendingNotes = [], skips = this.skipper();
       const start = title => { open = { kind: '', title, chapter, line: at, points: [], numbers: [], notes: pendingNotes.splice(0) }; slides.push(open); last = open; quote = null; return open; };
       String(text || '').split(/\r?\n/).forEach((raw, lineNumber) => {
         const line = raw.trim();
         at = lineNumber;
         let found;
-        // a fenced block (``` or ~~~ … the same mark again) and an HTML comment are no slide text: left out as a whole
-        // (it closes only with a line of the same mark, at least as long, and nothing else: ```js or ``` text inside the block is code)
-        if (fence) { if (new RegExp('^\\' + fence[0] + '{' + fence.length + ',}$').test(line)) fence = ''; skipped++; return; }
-        if ((found = /^(`{3,}|~{3,})/.exec(line))) { fence = found[1]; skipped++; return; }
-        if (comment) { if (line.includes('-->')) comment = false; skipped++; return; }
-        if (line.startsWith('<!--') && !line.includes('-->')) { comment = true; skipped++; return; }
+        if (skips(line)) { skipped++; return; }
         if (!line) { quote = null; return; }   // (an empty line ends a quote)
         if ((found = /^notes?\s*:\s*(.*)$/i.exec(line))) {   // speaker notes: for the slide just made (none yet: the next one)
           const note = this.clean(found[1]);
@@ -199,9 +213,7 @@
         if (!words) { skipped++; return; }
         const number = !bullet && this.numberOf(words);
         if (!open) start('');   // points with no slide title before them: a slide of their own
-        if (number && !open.points.length) open.numbers.push(number);
-        else if (open.layout === 'bignumber' && open.numbers.length) open.points.push(words);   // (the line under one big number: its explanation)
-        else { open.points.push(...open.numbers.map(item => item.text), words); open.numbers = []; }   // (numbers among points are points)
+        this.addLine(open, words, number);
       });
       slides.forEach(slide => this.decide(slide));
       const total = slides.length;
@@ -285,24 +297,9 @@
       const templates = editor.templateScenes();
       const template = templates.find(scene => scene.getAttribute('data-name') === LAYOUT[slide.kind]) || templates.find(scene => scene.getAttribute('data-name') === 'template-title-bullets');
       const scene = (template || editor.blankSlide()).cloneNode(true);
-      const doc = scene.ownerDocument;
       const one = selector => scene.querySelector(selector);
-      const setText = this.setText;
+      const setText = this.setText, refill = this.refill;
       const eyebrow = () => { const label = one('.eyebrow'); if (label && slide.chapter) label.textContent = slide.chapter; else if (label) label.remove(); };
-      // a list of copies of the first item (with the template's spacing between them)
-      const refill = (container, model, items, fill) => {
-        const space = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE ? model.previousSibling.nodeValue : '\n';
-        const end = container.lastChild && container.lastChild.nodeType === Node.TEXT_NODE ? container.lastChild.nodeValue : '';
-        const models = Array.from(container.children);
-        container.replaceChildren();
-        items.forEach((item, index) => {
-          container.appendChild(doc.createTextNode(space));
-          const copy = models[Math.min(index, models.length - 1)].cloneNode(true);
-          fill(copy, item, index, models);
-          container.appendChild(copy);
-        });
-        container.appendChild(doc.createTextNode(end));
-      };
       const kind = template && template.getAttribute('data-name') === LAYOUT[slide.kind] ? slide.kind : 'points';
       const heading = one('h1, h2');
       if (outlineLayouts.fill(kind, scene, slide, { one, setText, eyebrow, refill, heading })) {   // the layouts a "layout:" line asks for (17-editor-ai-deck.js)
@@ -330,25 +327,42 @@
           cards.classList.remove('cols-4', 'cols-5');
           if (slide.points.length > 3) cards.classList.add('cols-' + slide.points.length);
         }
-      } else {
-        const label = one('.eyebrow');
-        if (label) label.remove();
-        if (heading) heading.textContent = slide.title;
-        let list = one('ul, ol');
-        if (!list && slide.points.length) {   // (an empty slide as layout: a list of its own)
-          list = doc.createElement('ul');
-          list.className = 'big-list reveal';
-          list.setAttribute('style', '--order:1');
-          list.innerHTML = '<li><span></span></li>';
-          (heading || scene).after(list);
-        }
-        if (list && list.querySelector('li')) {
-          if (slide.points.length) refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
-          else list.remove();
-        }
-      }
+      } else this.fillPoints(scene, slide, heading);
       this.finishBuilt(scene, slide);
       return scene;
+    },
+    /** `container`'s items made again: a copy of its first item for each of `items` (from the matching item when the layout has more), filled by fill(copy, item, index, models), with the layout's spacing between them. */
+    refill(container, model, items, fill) {
+      const doc = container.ownerDocument;
+      const space = model.previousSibling && model.previousSibling.nodeType === Node.TEXT_NODE ? model.previousSibling.nodeValue : '\n';
+      const end = container.lastChild && container.lastChild.nodeType === Node.TEXT_NODE ? container.lastChild.nodeValue : '';
+      const models = Array.from(container.children);
+      container.replaceChildren();
+      items.forEach((item, index) => {
+        container.appendChild(doc.createTextNode(space));
+        const copy = models[Math.min(index, models.length - 1)].cloneNode(true);
+        fill(copy, item, index, models);
+        container.appendChild(copy);
+      });
+      container.appendChild(doc.createTextNode(end));
+    },
+    /** A slide of points: its title, and a list item a point (an empty slide as layout gets a list of its own). */
+    fillPoints(scene, slide, heading) {
+      const doc = scene.ownerDocument, label = scene.querySelector('.eyebrow');
+      if (label) label.remove();
+      if (heading) heading.textContent = slide.title;
+      let list = scene.querySelector('ul, ol');
+      if (!list && slide.points.length) {
+        list = doc.createElement('ul');
+        list.className = 'big-list reveal';
+        list.setAttribute('style', '--order:1');
+        list.innerHTML = '<li><span></span></li>';
+        (heading || scene).after(list);
+      }
+      if (list && list.querySelector('li')) {
+        if (slide.points.length) this.refill(list, list.querySelector('li'), slide.points, (copy, point) => { copy.replaceChildren(); const words = doc.createElement('span'); words.textContent = point; copy.appendChild(words); });
+        else list.remove();
+      }
     },
     /** One figure of a numbers slide: a copy of the layout's first figure with the number counting up, its prefix, suffix and label. */
     fillStat(copy, number, index, models) {

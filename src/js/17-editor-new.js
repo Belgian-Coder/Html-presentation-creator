@@ -21,16 +21,6 @@
         if (stages.length > 1) requestAnimationFrame(() => setTimeout(() => { for (let at = 1; at < stages.length; at++) runSafely('starter fan', () => fill(at)); }));
       };
       const fanOf = (id, scenes) => (id ? this.starterFanPicks((specs[id] || []).map(spec => spec.layout), specs) : [0]).map(at => scenes[at]).filter(Boolean);
-      const name = (id, scenes) => {   // a tile's name and its line under it, in the language chosen for the new slides (the rest of the editor stays English)
-        const label = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
-        return [label, id ? this.starterText('editor.starterInfo', { count: scenes.length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo')];
-      };
-      const label = button => {   // writes a tile's name in the chosen language
-        const [text, info] = name(button.dataset.starter, button.dataset.starter ? this.starterScenes(this.model, button.dataset.starter) : [1]);
-        button.querySelector('.starter-name').textContent = text;
-        button.querySelector('.editor-starter-info').textContent = info;
-        button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
-      };
       const add = (id, scenes) => {
         const button = document.createElement('button');
         button.dataset.action = 'new-start';
@@ -39,7 +29,7 @@
         button.style.setProperty('--n', grid.children.length);   // (the tiles come in one after another)
         const fan = fanOf(id, scenes);
         button.innerHTML = '<div class="starter-fan">' + fan.map((scene, at) => '<div class="editor-thumb still-slide" style="--at:' + at + '"><div class="editor-thumb-stage"></div></div>').join('') + '</div><span class="starter-name"></span><span class="editor-starter-info"></span>';
-        label(button);
+        this.labelStarterTile(button);
         grid.appendChild(button);
         show(button, fan);
       };
@@ -51,7 +41,7 @@
       if (title) add('', [blank]);
       const redraw = () => grid.querySelectorAll('.starter-tile').forEach(tile => runSafely('starter ' + tile.dataset.starter, () => {   // another language: every fan again, in it (once per language)
         const id = tile.dataset.starter;
-        label(tile);
+        this.labelStarterTile(tile);
         if (!id) { blank = blankScene(); show(tile, [blank]); return; }
         show(tile, fanOf(id, this.starterScenes(this.model, id)));
       }));
@@ -67,6 +57,15 @@
         first.addEventListener('blur', () => first.classList.remove('is-first-focus'), { once: true });
         first.focus({ preventScroll: true });
       }
+    },
+    /** Writes a starter tile's name and the line under it, in the language chosen for the new slides (the rest of the editor stays English). */
+    labelStarterTile(button) {
+      const id = button.dataset.starter;
+      const text = this.starterText(id ? 'editor.starter.' + id : 'editor.starterBlank');
+      const info = id ? this.starterText('editor.starterInfo', { count: this.starterScenes(this.model, id).length, minutes: this.starterMinutes(id) }) : this.starterText('editor.starterBlankInfo');
+      button.querySelector('.starter-name').textContent = text;
+      button.querySelector('.editor-starter-info').textContent = info;
+      button.setAttribute('aria-label', ui('editor.starterTileLabel', { name: text, info }));
     },
     /** New presentation: the strip of themes over the starters (a swatch redraws the pictures in that theme; the file's own theme comes back when the window closes). */
     addStarterThemes(grid) {

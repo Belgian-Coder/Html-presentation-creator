@@ -1,5 +1,5 @@
 //@ Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole.
-//@ uses: editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFillChoices, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
+//@ uses: editor, editorCanvas, VIDEO_SIZES, VIDEO_AUDIO_BITS, videoMimeChoice, videoBitrate, videoCanRecord, videoFormatFields, VIDEO_FORMAT_FIELDS, videoAddressOptions, recordingCard, videoShareThisTab, videoIsTab, videoRecorder, microphone, canRecordSound, audioContextClass, openIdb, idbRun, askToConfirm, goToSlide, firstSlideOfTalk, currentScene, titleOf, state, stage, deck, scenes, DECK_ID, KEYS, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle, escapeHtml, ui, editorUi (from 17-editor-core, 18-editor-canvas, 20e-editor-video-export, 16-microphone, 03-helpers, 03c-interface, 08-navigation, 10-talk-routes, 02-state, 09-controls-input, 13-files-import, 03b-icons, 04-texts)
 //@ where: editor-only
   /* ---- Record a take ----
      The editor's window (takeExport.open) picks the size, the file type and the corner of the camera bubble, then opens a preview copy of the
@@ -58,23 +58,17 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('take.title'), { icon: 'video' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' +
-        '<label class="editor-field"><span class="vid-size-label"></span><select class="vid-size"></select></label>' +
-        '<label class="editor-field"><span class="vid-format-label"></span><select class="vid-format"></select></label>' +
+      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p><div class="picture-options">' + VIDEO_FORMAT_FIELDS +
         '<label class="editor-field"><span class="take-camera-label"></span><select class="take-camera"></select></label></div>' +
         '<p class="editor-note vid-limits"></p><div class="editor-buttons"><button type="button" class="is-primary vid-go"></button></div></div>';
       const box = grid.querySelector('.reading-box'), size = box.querySelector('.vid-size'), format = box.querySelector('.vid-format'), camera = box.querySelector('.take-camera'), go = box.querySelector('.vid-go');
       box.querySelector('.editor-note').textContent = ui('take.intro');
-      box.querySelector('.vid-size-label').textContent = ui('video.size');
-      box.querySelector('.vid-format-label').textContent = ui('video.format');
       box.querySelector('.take-camera-label').textContent = ui('take.camera');
       box.querySelector('.vid-limits').textContent = ui('take.limits');
-      const can = videoFillChoices(size, format);
+      const can = videoFormatFields(box, this.choice);
       camera.appendChild(new Option(ui('take.cameraNone'), ''));
       [['bottom-right', 'fx.set.lsBottomRight'], ['bottom-left', 'fx.set.lsBottomLeft'], ['top-right', 'fx.set.lsTopRight'], ['top-left', 'fx.set.lsTopLeft']].forEach(([corner, key]) => camera.appendChild(new Option(ui(key), corner)));
-      size.value = String(this.choice.height);
       camera.value = this.choice.camera;
-      if (Array.from(format.options).some(option => option.value === this.choice.format)) format.value = this.choice.format;
       go.textContent = ui('video.record');
       [size, format, camera].forEach(field => field.addEventListener('change', () => { this.choice = { height: Number(size.value), format: format.value, camera: camera.value }; }));
       if (!videoCanRecord() || !videoMimeChoice(can, 'auto', true)) { go.disabled = true; box.querySelector('.vid-limits').textContent = ui('video.unsupported'); }
@@ -127,29 +121,7 @@
     /** The tab's card: a title, words, an optional part (a list, the microphone picker) and buttons [[ui key, run, secondary, icon]]. */
     showCard(title, words, part, buttons) {
       this.closeCard();
-      const box = this.card = document.createElement('div');
-      box.className = 'narrated-start video-card take-card';
-      markInterface(box);
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.setAttribute('aria-label', title);
-      box.innerHTML = '<h2></h2><p></p><div class="video-card-buttons"></div>';
-      box.querySelector('h2').textContent = title;
-      box.querySelector('p').textContent = words;
-      if (part) box.insertBefore(part, box.lastChild);
-      let first = null;
-      buttons.forEach(([key, run, secondary, icon]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (secondary) button.className = 'is-secondary';
-        button.innerHTML = (icon ? uiIcon(icon) : '') + '<span></span>';
-        button.querySelector('span').textContent = ui(key);
-        button.addEventListener('click', () => runSafely('take', run));
-        box.lastChild.appendChild(button);
-        first = first || button;
-      });
-      deck.appendChild(box);
-      if (first) first.focus();
+      this.card = recordingCard('take-card', title, title, words, part, buttons);
     },
     /** Removes the card. */
     closeCard() { if (this.card) { this.card.remove(); this.card = null; } },
@@ -524,10 +496,9 @@
 
     /** A preview copy opened by Record a take (#?take=1080&format=auto&camera=bottom-right) starts its Start card once the page has started. */
     fromAddress() {
-      const match = /[?&]take=(\d+)/.exec(location.hash);
-      if (!match || !deck.hasAttribute('data-preview-copy')) return;
-      const read = name => (new RegExp('[?&]' + name + '=([^&]*)').exec(location.hash) || [])[1] || '';
-      const options = { height: VIDEO_SIZES[match[1]] ? Number(match[1]) : 1080, format: /^(mp4|webm)$/.test(read('format')) ? read('format') : 'auto', camera: TAKE_CORNERS.includes(read('camera')) ? read('camera') : '', deck: takeDeckOf(location.hash, DECK_ID) };
+      const found = videoAddressOptions('take');
+      if (!found) return;
+      const camera = found.read('camera'), options = { height: found.height, format: found.format, camera: TAKE_CORNERS.includes(camera) ? camera : '', deck: takeDeckOf(location.hash, DECK_ID) };
       setTimeout(() => this.setUp(options).catch(error => console.error('take', error)), 0);   // (after init: section 23)
     },
   };

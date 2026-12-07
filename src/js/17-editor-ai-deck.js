@@ -43,82 +43,96 @@
     },
     /** Fills a copy of a layout for one of these kinds; false for the outline's own kinds (or a layout that lacks its parts). */
     fill(kind, scene, slide, tools) {
-      const { one, setText, eyebrow, refill, heading } = tools, doc = scene.ownerDocument;
-      const titled = () => { eyebrow(); if (heading) setText(heading, slide.title); };
-      if (kind === 'bignumber') {
-        const label = one('.eyebrow'), big = one('.section-number'), line = one('p.subtitle'), number = slide.numbers[0];
-        if (!big || !number) return false;
-        if (label && slide.title) label.textContent = slide.title; else if (label) label.remove();
-        big.replaceChildren(...this.numberParts(doc, number));
-        setText(heading, number.label);
-        if (line && slide.points.length) line.textContent = slide.points.join(' '); else if (line) line.remove();
-        return true;
-      }
-      if (kind === 'steps' || kind === 'timeline') {
-        const list = one(kind === 'steps' ? '.process-steps' : '.roadmap'), model = list && list.querySelector('li');
-        if (!model) return false;
-        titled();
-        refill(list, model, slide.points, (copy, point, index) => {
-          copy.setAttribute('data-reveal-step', String(index + 1));
-          copy.removeAttribute('data-confetti');
-          let body = point;
-          if (kind === 'timeline') {
-            const [when, rest] = this.split(point, 20), time = copy.querySelector('time');
-            if (rest) body = rest;
-            if (time && rest) time.textContent = when; else if (time) time.remove();
-          }
-          const [name, detail] = this.split(body, 60);
-          setText(copy.querySelector('b'), name);
-          const line = copy.querySelector('span');
-          if (line && detail) line.textContent = detail; else if (line) line.remove();
-        });
-        return true;
-      }
-      if (kind === 'agenda') {
-        const box = one('.agenda'), model = box && box.querySelector('.agenda-item');
-        if (!model) return false;
-        titled();
-        refill(box, model, slide.points, (copy, point, index) => {
-          copy.setAttribute('style', '--order:' + (index + 2));
-          copy.removeAttribute('data-goto');
-          copy.removeAttribute('data-until');
-          const [name, detail] = this.split(point, 60);
-          setText(copy.querySelector('.agenda-number'), String(index + 1).padStart(2, '0'));
-          setText(copy.querySelector('b'), name);
-          const small = copy.querySelector('small');
-          if (small && detail) small.textContent = detail; else if (small) small.remove();
-        });
-        return true;
-      }
-      if (kind === 'compare') {
-        const boxes = Array.from(scene.querySelectorAll('.compare-column'));
-        if (boxes.length < 2) return false;
-        titled();
-        this.columns(slide.points).forEach((column, index) => {
-          const head = boxes[index].querySelector('h3'), list = boxes[index].querySelector('ul'), model = list && list.querySelector('li');
-          if (head && column.heading) head.textContent = column.heading;
-          if (model) refill(list, model, column.points, (copy, point) => { copy.textContent = point; });
-        });
-        return true;
-      }
-      if (kind === 'chart') {
-        const figure = one('figure.chart'), table = figure && figure.querySelector('table'), rows = slide.points.map(point => this.chartRow(point)).filter(Boolean);
-        const body = table && (table.querySelector('tbody') || table), model = body && body.querySelector('tr');
-        if (!model || !rows.length) return false;
-        titled();
-        const caption = figure.querySelector('figcaption');
-        if (caption) caption.remove();
-        if (rows.every(row => row.unit === '%')) figure.setAttribute('data-unit', '%'); else figure.removeAttribute('data-unit');
-        refill(body, model, rows, (copy, row) => {
-          copy.removeAttribute('class');
-          const name = doc.createElement('th'), value = doc.createElement('td');
-          name.textContent = row.label;
-          value.textContent = row.value;
-          copy.replaceChildren(name, value);
-        });
-        return true;
-      }
+      if (kind === 'bignumber') return this.fillBigNumber(scene, slide, tools);
+      if (kind === 'steps' || kind === 'timeline') return this.fillSteps(kind, slide, tools);
+      if (kind === 'agenda') return this.fillAgenda(slide, tools);
+      if (kind === 'compare') return this.fillCompare(scene, slide, tools);
+      if (kind === 'chart') return this.fillChart(scene, slide, tools);
       return false;
+    },
+    /** The eyebrow of a filled layout, and the slide's title in its heading. */
+    titled(slide, { eyebrow, setText, heading }) { eyebrow(); if (heading) setText(heading, slide.title); },
+    /** A big number: the number, its label as the heading, the slide's title above it and its points under it. */
+    fillBigNumber(scene, slide, { one, setText, heading }) {
+      const label = one('.eyebrow'), big = one('.section-number'), line = one('p.subtitle'), number = slide.numbers[0];
+      if (!big || !number) return false;
+      if (label && slide.title) label.textContent = slide.title; else if (label) label.remove();
+      big.replaceChildren(...this.numberParts(scene.ownerDocument, number));
+      setText(heading, number.label);
+      if (line && slide.points.length) line.textContent = slide.points.join(' '); else if (line) line.remove();
+      return true;
+    },
+    /** Steps or a timeline: a step a point (a timeline's point starts with its time), each on its own click. */
+    fillSteps(kind, slide, tools) {
+      const { one, setText, refill } = tools;
+      const list = one(kind === 'steps' ? '.process-steps' : '.roadmap'), model = list && list.querySelector('li');
+      if (!model) return false;
+      this.titled(slide, tools);
+      refill(list, model, slide.points, (copy, point, index) => {
+        copy.setAttribute('data-reveal-step', String(index + 1));
+        copy.removeAttribute('data-confetti');
+        let body = point;
+        if (kind === 'timeline') {
+          const [when, rest] = this.split(point, 20), time = copy.querySelector('time');
+          if (rest) body = rest;
+          if (time && rest) time.textContent = when; else if (time) time.remove();
+        }
+        const [name, detail] = this.split(body, 60);
+        setText(copy.querySelector('b'), name);
+        const line = copy.querySelector('span');
+        if (line && detail) line.textContent = detail; else if (line) line.remove();
+      });
+      return true;
+    },
+    /** An agenda: a numbered line a point. */
+    fillAgenda(slide, tools) {
+      const { one, setText, refill } = tools;
+      const box = one('.agenda'), model = box && box.querySelector('.agenda-item');
+      if (!model) return false;
+      this.titled(slide, tools);
+      refill(box, model, slide.points, (copy, point, index) => {
+        copy.setAttribute('style', '--order:' + (index + 2));
+        copy.removeAttribute('data-goto');
+        copy.removeAttribute('data-until');
+        const [name, detail] = this.split(point, 60);
+        setText(copy.querySelector('.agenda-number'), String(index + 1).padStart(2, '0'));
+        setText(copy.querySelector('b'), name);
+        const small = copy.querySelector('small');
+        if (small && detail) small.textContent = detail; else if (small) small.remove();
+      });
+      return true;
+    },
+    /** Two columns compared: each column's heading and points. */
+    fillCompare(scene, slide, tools) {
+      const { refill } = tools;
+      const boxes = Array.from(scene.querySelectorAll('.compare-column'));
+      if (boxes.length < 2) return false;
+      this.titled(slide, tools);
+      this.columns(slide.points).forEach((column, index) => {
+        const head = boxes[index].querySelector('h3'), list = boxes[index].querySelector('ul'), model = list && list.querySelector('li');
+        if (head && column.heading) head.textContent = column.heading;
+        if (model) refill(list, model, column.points, (copy, point) => { copy.textContent = point; });
+      });
+      return true;
+    },
+    /** A chart: a bar a point ("label: value"); all in % gives the chart a % unit. */
+    fillChart(scene, slide, tools) {
+      const { one, refill } = tools, doc = scene.ownerDocument;
+      const figure = one('figure.chart'), table = figure && figure.querySelector('table'), rows = slide.points.map(point => this.chartRow(point)).filter(Boolean);
+      const body = table && (table.querySelector('tbody') || table), model = body && body.querySelector('tr');
+      if (!model || !rows.length) return false;
+      this.titled(slide, tools);
+      const caption = figure.querySelector('figcaption');
+      if (caption) caption.remove();
+      if (rows.every(row => row.unit === '%')) figure.setAttribute('data-unit', '%'); else figure.removeAttribute('data-unit');
+      refill(body, model, rows, (copy, row) => {
+        copy.removeAttribute('class');
+        const name = doc.createElement('th'), value = doc.createElement('td');
+        name.textContent = row.label;
+        value.textContent = row.value;
+        copy.replaceChildren(name, value);
+      });
+      return true;
     },
     /** The agenda lines of new slides go to the slide with the same title (a chapter divider first; new slides before the rest of the deck); a chapter runs to the next one's start. */
     linkAgenda(inserted) {
