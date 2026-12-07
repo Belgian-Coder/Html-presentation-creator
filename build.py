@@ -151,7 +151,10 @@ def clean_saved(text):
     """The saved text without the editor's formatting of the file and the settings it bakes in."""
     text = text.replace('<!doctype html>\n<html', '<!doctype html><html', 1)
     text = text.replace('</script></body></html>', '</script>\n</body></html>')
-    return re.sub(r' data-(?:saved-at|spotlight)="[^"]*"', '', text)
+    text = re.sub(r' data-(?:saved-at|spotlight)="[^"]*"', '', text)
+    if ' data-sample-deck' not in text:   # (every file the page writes drops the sample's mark; the source is the sample: it keeps it)
+        text = text.replace('<div class="deck" id="deck"', '<div class="deck" id="deck" data-sample-deck', 1)
+    return text
 
 
 def find_part(lines, first, at):

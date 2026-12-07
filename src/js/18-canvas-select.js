@@ -114,6 +114,13 @@
         event.preventDefault();   // the press takes the group: no cursor in a text of it (keys move or ungroup the group)
         if (document.activeElement && document.activeElement.isContentEditable && outside.contains(document.activeElement)) document.activeElement.blur();
       }
+      // a text in an item with several texts (a card, a step): the first click takes the item (its bar, Animate), the next one types in the text
+      const item = block === part && block && block.isContentEditable && !typingHere && !event.shiftKey && event.button === 0 ? this.itemOf(block) : null;
+      if (item && !(this.selected && item.contains(this.selected))) {
+        block = item;
+        event.preventDefault();
+        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+      }
       if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
       if (holder && holder === this.selected && block === part) {
         if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
@@ -128,6 +135,16 @@
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** The item a text belongs to: a card, step or list line that holds several texts and has siblings like it (null for a lone text, a table cell or a slide column). */
+    itemOf(text) {
+      for (let node = text.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
+        if (node.matches('table, thead, tbody, tfoot, tr, .content, [data-group], .is-free, .speaker-notes')) return null;
+        if (node.querySelectorAll('[contenteditable="true"]').length < 2) continue;
+        const alike = Array.from(node.parentElement.children).filter(other => other.tagName === node.tagName && other.classList[0] === node.classList[0]);
+        return alike.length > 1 ? node : null;
+      }
+      return null;
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
     dataOf(target, doubleClick) {

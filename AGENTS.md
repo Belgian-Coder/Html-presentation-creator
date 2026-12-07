@@ -59,7 +59,7 @@ and a line in `src/slides/order.txt`. Extract finds a part by its first lines af
   back into `src/`: slides (new, removed and reordered ones too), data blocks, and other parts. A part is left alone when the
   editor only wrote it its own way (`<path/>` as `<path></path>`, `hidden=""`, `\u003c`, an added `<tbody>`). A `PREFIX`
   (`slides`, `data`, `shell`) limits it to those folders. The editor also bakes this browser's `data-spotlight` and a `data-saved-at`
-  stamp into the file; extract drops both. Then `git diff src/`, `python build.py`, commit.
+  stamp into the file; extract drops both. Every file the page writes drops `data-sample-deck` (the shipped example's mark on `#deck`, which the editor's welcome reads); extract keeps it in `src/`. Then `git diff src/`, `python build.py`, commit.
 - **Unit tests** (`tests/*.test.mjs`, `node --test "tests/*.test.mjs"`, never part of the build): `tests/helpers.mjs` reads a function by
   name from `src/js` and runs it in `node:vm` with a few stubs (no change to the app code). Add pure helpers there.
   Python tests of `build.py` and `deck.py`: `tests/test_*.py` (`python -m unittest discover -s tests -p "test_*.py"`; `test.py` runs them).

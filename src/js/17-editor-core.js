@@ -439,12 +439,18 @@
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.pushStep(snapshot);
     },
+    /** The last undo step names `scene`'s place (a step that added the slide: its number, not the one of the slide before it). */
+    stepAt(scene) {
+      const step = this.history[this.history.length - 1], index = scene ? this.modelScenes().indexOf(scene) : -1;
+      if (step && index >= 0) step.where = ui('editor.historySlide', { number: index + 1 });
+    },
     /** A new undo step: the oldest goes past the limit, the redo list is cleared, an open History list (its numbers old now) closes. */
     pushStep(step) {
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)
       this.history.push(step);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
+      if (this.toastUntilChange) { if (this.toastUntilChange.isConnected) fadeOut(this.toastUntilChange); this.toastUntilChange = null; }   // (a message whose button belonged to the step before: Start fresh's Undo)
     },
     /** Runs `work` as ONE undo step named `label`, however many changes it makes (Check my slides: one Fix for a slide). */
     asOneStep(label, work) {

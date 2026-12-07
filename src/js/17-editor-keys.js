@@ -111,6 +111,26 @@
           return;
         }
       }
+      // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
+      const picked = editorCanvas.selected;
+      if (event.key.length === 1 && event.key !== ' ' && !event.defaultPrevented && !withModifier && !event.altKey && onSlide && picked && !picked.isContentEditable && editorTools.group.length <= 1) {
+        const first = picked.querySelector('[contenteditable="true"]');
+        if (first && editorCanvas.itemOf(first) === picked) {
+          event.preventDefault();
+          const letter = event.key, sample = first.matches('[data-sample], .is-sample-text');
+          first.focus();
+          setTimeout(() => {   // (after the focus's own work: example words get selected then, section 18)
+            if (document.activeElement !== first) return;
+            const range = document.createRange();
+            range.selectNodeContents(first);
+            if (!sample) range.collapse(false);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('insertText', false, letter);
+          });
+          return;
+        }
+      }
       if (editorTools.onKey(event)) return;
       if (editorLayers.onKey(event)) return;
       if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {

@@ -28,8 +28,8 @@
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
-      const title = editor.model && editor.model.title || '', saved = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-saved-at');
-      const own = editor.dirty ? 'draft' : saved ? 'continue' : 'example';   // (the third tile: unsaved changes, a file saved before, or the example as it came)
+      const title = editor.model && editor.model.title || '', sample = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-sample-deck');
+      const own = editor.dirty ? 'draft' : sample ? 'example' : 'continue';   // (the third tile: unsaved changes, the example as it came (data-sample-deck, which every written file drops), or your own file)
       layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +

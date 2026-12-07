@@ -200,6 +200,7 @@
     addSlide(source) {
       let added = null;
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
+      this.stepAt(added);
       this.select(added);
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
@@ -246,6 +247,7 @@
         let after = sources[sources.length - 1];
         sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
       }, { render: false });
+      this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)

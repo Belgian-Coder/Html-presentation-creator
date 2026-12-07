@@ -76,15 +76,18 @@
       const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
-      const coversOthers = top => [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>
-          editorCanvas.scene.contains(node) && node !== editorCanvas.scene && !node.matches('.content') && !ours.some(item => node.contains(item) || item.contains(node))));
+      // what the bar must not lie on: the words of every other text (a short kicker line too) and every picture, chart or number, by their boxes
+      const range = document.createRange();
+      const others = Array.from(editorCanvas.scene.querySelectorAll('[contenteditable="true"], img, svg, video, .chart, .count-up, .image-placeholder, .is-free'))
+        .filter(node => !ours.some(item => node.contains(item) || item.contains(node)) && !(node.parentElement && node.parentElement.closest('svg')))
+        .map(node => { if (!node.matches('[contenteditable="true"]')) return node.getBoundingClientRect(); range.selectNodeContents(node); return range.getBoundingClientRect(); })
+        .filter(rect => rect.width > 0 && rect.height > 0);
+      const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
-      const candidates = [box.top - height - (free ? handle * 3.6 : 10), box.bottom + (grip ? handle * 3 : 10)].filter(fits);
+      // above the selection, else below it; a text in the way (the kicker over a title): past it, above or below the whole block, a few times at most
+      const clear = (top, up) => { for (let tries = 0; tries < 4 && fits(top); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
-      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried)
-      const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
-      bar.style.visibility = '';
-      return { left, top };
+      return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {
@@ -306,6 +309,8 @@
     },
     /** The tip for this kind of element, the first time one is selected in this browser (TIPS). */
     tipFor(element) {
+      const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
+      if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
       if (!element || element === this.tippedElement || editorTools.playStep >= 0) return;
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
@@ -316,6 +321,8 @@
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       showToast(keyWords(ui(tip[1])), 'info');
+      this.tipToast = deck.querySelector('.toast');
+      this.tipWhere = where;
     },
     /** Shows the tips that were already seen again. */
     resetTips() {

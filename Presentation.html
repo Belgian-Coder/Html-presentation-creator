@@ -7990,6 +7990,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .oview-text:focus { background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .oview-row[data-level="0"] .oview-text { font-size: 1.12rem; font-weight: 650; }
 .oview-row[data-kind="name"] .oview-text { font-style: italic; font-weight: 500; color: var(--color-text-muted); }
+.oview-text > :is(b, strong) + span::before { content: " \2013  "; font-weight: 400; color: var(--color-text-muted); }   /* a card's title and its words (li > b + span, shown apart on the slide): a dash between them here */
 .oview-text:empty::before { content: attr(data-placeholder); color: var(--color-text-muted); opacity: .6; pointer-events: none; }
 /* the parts the outline leaves alone */
 .oview-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0 2px 52px; }
@@ -8134,7 +8135,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-deck-id="presentation" data-backdrop="#0b1a20"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20"><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
@@ -15965,6 +15966,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newHowTitle": "How do you want to start?",
   "editor.newHowIntro": "Start fresh here and the {count} slides in this file are replaced by the starter. Undo brings them back.",
   "editor.newHowIntroOne": "Start fresh here and the slide in this file is replaced by the starter. Undo brings it back.",
+  "editor.newHowIntroBlank": "Start fresh here and the {count} slides in this file are replaced by one blank slide. Undo brings them back.",
+  "editor.newHowIntroBlankOne": "Start fresh here and the slide in this file is replaced by one blank slide. Undo brings it back.",
   "editor.newHere": "Start fresh in this file",
   "editor.newTalkMinutes": "Talk length (minutes)",
   "editor.newTalkMinutesNote": "The slides' planned times are spread over it. Leave it empty to keep them.",
@@ -43444,6 +43447,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The document as the text of an HTML file. */
   function serializeDocument(copy) {
+    if (copy.getElementById('deck')) copy.getElementById('deck').removeAttribute('data-sample-deck');   // (only the file as shipped is the example: every file written from it is someone's own; editorWelcome)
     if (!copy.querySelector('meta[charset]')) {   // make sure "·", "≈" and accents survive
       const meta = copy.createElement('meta');
       meta.setAttribute('charset', 'utf-8');
@@ -50633,12 +50637,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorWelcome.endCoach();   // (the first real edit ends the coach marks: they pointed at an empty start)
       this.pushStep(snapshot);
     },
+    /** The last undo step names `scene`'s place (a step that added the slide: its number, not the one of the slide before it). */
+    stepAt(scene) {
+      const step = this.history[this.history.length - 1], index = scene ? this.modelScenes().indexOf(scene) : -1;
+      if (step && index >= 0) step.where = ui('editor.historySlide', { number: index + 1 });
+    },
     /** A new undo step: the oldest goes past the limit, the redo list is cleared, an open History list (its numbers old now) closes. */
     pushStep(step) {
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)
       this.history.push(step);
       if (this.history.length > CONFIG.editor.undoSteps) this.history.shift();
       this.future = [];
+      if (this.toastUntilChange) { if (this.toastUntilChange.isConnected) fadeOut(this.toastUntilChange); this.toastUntilChange = null; }   // (a message whose button belonged to the step before: Start fresh's Undo)
     },
     /** Runs `work` as ONE undo step named `label`, however many changes it makes (Check my slides: one Fix for a slide). */
     asOneStep(label, work) {
@@ -51501,19 +51511,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const count = this.modelScenes().length, slides = this.startSlides(this.model, starterId);
       const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
-      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui(count === 1 ? 'editor.newHowIntroOne' : 'editor.newHowIntro', { count }))];
+      const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui('editor.newHowIntro' + (starterId ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count }))];
       if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
       grid.innerHTML = '<div class="new-how"><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
         this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
+      if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
       grid.querySelector('.new-how-name b').textContent = starterId ? ui('editor.starter.' + starterId) : ui('editor.starterBlank');
       grid.querySelector('.new-how-name small').textContent = starterId ? ui('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : ui('editor.starterBlankInfo');
       const undoTrial = themeName && themeLibrary.colorsOf(themeName) ? colorSettings.tryOut(themeName) : null;   // (the picture in the theme chosen in step 1; the file's own comes back when the window closes)
       grid.whenClosed = () => { if (undoTrial) undoTrial(); };
       if (slides[0]) grid.querySelector('.new-how-pick .editor-thumb-stage').replaceChildren(editorCanvas.stillCopyOf(slides[0], this.modelAssets()));
       scaleThumbnails(grid.querySelector('.new-how-pick'));
-      const minutes = () => Math.max(0, Math.round(parseFloat(grid.querySelector('.new-minutes').value) || 0));   // (the talk length asked: the slides' times are scaled to it)
+      const minutes = () => Math.max(0, Math.round(parseFloat((grid.querySelector('.new-minutes') || {}).value) || 0));   // (the talk length asked: the slides' times are scaled to it)
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
       grid.querySelector('.new-how-card').focus({ preventScroll: true });
@@ -51541,7 +51552,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
-      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => this.undo() });
+      const step = this.history[this.history.length - 1];   // (its Undo takes back this step only: never a later one)
+      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
+      this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>); that language is no translation of it. */
     useStarterLang(doc) {
@@ -51832,6 +51845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     addSlide(source) {
       let added = null;
       this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
+      this.stepAt(added);
       this.select(added);
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
@@ -51878,6 +51892,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         let after = sources[sources.length - 1];
         sources.forEach(source => { after = this.insertSlide(source, after); added = added || after; });   // (each copy after the one before it)
       }, { render: false });
+      this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
       showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
@@ -52703,6 +52718,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (replacing.length) editorRoutes.dropMissing();
       }, { render: false });
       this.nextLabel = null;
+      this.stepAt(first);
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
@@ -53463,6 +53479,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
+          return;
+        }
+      }
+      // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
+      const picked = editorCanvas.selected;
+      if (event.key.length === 1 && event.key !== ' ' && !event.defaultPrevented && !withModifier && !event.altKey && onSlide && picked && !picked.isContentEditable && editorTools.group.length <= 1) {
+        const first = picked.querySelector('[contenteditable="true"]');
+        if (first && editorCanvas.itemOf(first) === picked) {
+          event.preventDefault();
+          const letter = event.key, sample = first.matches('[data-sample], .is-sample-text');
+          first.focus();
+          setTimeout(() => {   // (after the focus's own work: example words get selected then, section 18)
+            if (document.activeElement !== first) return;
+            const range = document.createRange();
+            range.selectNodeContents(first);
+            if (!sample) range.collapse(false);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('insertText', false, letter);
+          });
           return;
         }
       }
@@ -62173,6 +62209,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.preventDefault();   // the press takes the group: no cursor in a text of it (keys move or ungroup the group)
         if (document.activeElement && document.activeElement.isContentEditable && outside.contains(document.activeElement)) document.activeElement.blur();
       }
+      // a text in an item with several texts (a card, a step): the first click takes the item (its bar, Animate), the next one types in the text
+      const item = block === part && block && block.isContentEditable && !typingHere && !event.shiftKey && event.button === 0 ? this.itemOf(block) : null;
+      if (item && !(this.selected && item.contains(this.selected))) {
+        block = item;
+        event.preventDefault();
+        if (document.activeElement && document.activeElement.isContentEditable && this.scene.contains(document.activeElement)) document.activeElement.blur();
+      }
       if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
       if (holder && holder === this.selected && block === part) {
         if (canDrag(holder)) { this.armBodyDrag(event, holder, () => this.selectElement(part)); return; }
@@ -62187,6 +62230,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!isText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** The item a text belongs to: a card, step or list line that holds several texts and has siblings like it (null for a lone text, a table cell or a slide column). */
+    itemOf(text) {
+      for (let node = text.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
+        if (node.matches('table, thead, tbody, tfoot, tr, .content, [data-group], .is-free, .speaker-notes')) return null;
+        if (node.querySelectorAll('[contenteditable="true"]').length < 2) continue;
+        const alike = Array.from(node.parentElement.children).filter(other => other.tagName === node.tagName && other.classList[0] === node.classList[0]);
+        return alike.length > 1 ? node : null;
+      }
+      return null;
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
     dataOf(target, doubleClick) {
@@ -77768,15 +77821,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grip = free || !!members;   // a free element's move grip sits below it (a layout block's: left of it)
       const width = bar.offsetWidth, height = bar.offsetHeight;
       const left = clamp(box.left + box.width / 2 - width / 2, area.left + 4, area.right - width - 4);
-      const coversOthers = top => [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]].some(([x, y]) => document.elementsFromPoint(left + width * x, top + height * y).some(node =>
-          editorCanvas.scene.contains(node) && node !== editorCanvas.scene && !node.matches('.content') && !ours.some(item => node.contains(item) || item.contains(node))));
+      // what the bar must not lie on: the words of every other text (a short kicker line too) and every picture, chart or number, by their boxes
+      const range = document.createRange();
+      const others = Array.from(editorCanvas.scene.querySelectorAll('[contenteditable="true"], img, svg, video, .chart, .count-up, .image-placeholder, .is-free'))
+        .filter(node => !ours.some(item => node.contains(item) || item.contains(node)) && !(node.parentElement && node.parentElement.closest('svg')))
+        .map(node => { if (!node.matches('[contenteditable="true"]')) return node.getBoundingClientRect(); range.selectNodeContents(node); return range.getBoundingClientRect(); })
+        .filter(rect => rect.width > 0 && rect.height > 0);
+      const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
-      const candidates = [box.top - height - (free ? handle * 3.6 : 10), box.bottom + (grip ? handle * 3 : 10)].filter(fits);
+      // above the selection, else below it; a text in the way (the kicker over a title): past it, above or below the whole block, a few times at most
+      const clear = (top, up) => { for (let tries = 0; tries < 4 && fits(top); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
-      bar.style.visibility = 'hidden';   // what lies under the bar's place, not the bar itself (hidden once for all the places tried)
-      const top = candidates.find(candidate => !coversOthers(candidate)) ?? area.top + 4;
-      bar.style.visibility = '';
-      return { left, top };
+      return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
     },
     /** The farther the pointer from the bar, the fainter it is; far away it lets clicks through (it never stays in the way). */
     fadeBar() {
@@ -77998,6 +78054,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The tip for this kind of element, the first time one is selected in this browser (TIPS). */
     tipFor(element) {
+      const where = (editor.selected ? editor.selected.getAttribute('data-name') : '') + ':' + (element && editorCanvas.selectedPath ? editorCanvas.selectedPath.join('.') : '');
+      if (this.tipToast && this.tipWhere !== where) { if (this.tipToast.isConnected) fadeOut(this.tipToast); this.tipToast = null; }   // (a tip belongs to its selection: one held under a window never shows later on another slide)
       if (!element || element === this.tippedElement || editorTools.playStep >= 0) return;
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
@@ -78008,6 +78066,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       seen.push(tip[1]);
       try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) { return; }
       showToast(keyWords(ui(tip[1])), 'info');
+      this.tipToast = deck.querySelector('.toast');
+      this.tipWhere = where;
     },
     /** Shows the tips that were already seen again. */
     resetTips() {
@@ -79945,8 +80005,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
-      const title = editor.model && editor.model.title || '', saved = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-saved-at');
-      const own = editor.dirty ? 'draft' : saved ? 'continue' : 'example';   // (the third tile: unsaved changes, a file saved before, or the example as it came)
+      const title = editor.model && editor.model.title || '', sample = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-sample-deck');
+      const own = editor.dirty ? 'draft' : sample ? 'example' : 'continue';   // (the third tile: unsaved changes, the example as it came (data-sample-deck, which every written file drops), or your own file)
       layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
         '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
