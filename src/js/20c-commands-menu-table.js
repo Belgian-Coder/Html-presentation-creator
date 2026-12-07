@@ -28,7 +28,7 @@
       ['menu.subShapes', ['insert-rect', 'insert-circle', 'insert-triangle', 'insert-arrow', 'insert-line', 'insert-star', 'insert-callout', 'insert-diamond', 'insert-hexagon', 'insert-heart', 'insert-chevron', 'insert-check', 'insert-cross', 'insert-plus', 'insert-pentagon', 'insert-octagon', 'insert-cloud', 'insert-curve', 'insert-twoway']]]],
     ['format', 'menu.format', [{ heading: 'menu.secStyles' }, 'style-title', 'style-heading', 'style-body', ['menu.subMoreStyles', ['style-caption', 'style-label', 'style-quote', 'style-plain']],
       { heading: 'menu.secText' }, 'bold', 'accent', ['menu.subAlignText', ['align-left', 'align-centre', 'align-right']], ['menu.subLists', ['list-bullets', 'list-numbers']], 'insert-link',
-      { heading: 'menu.secLook' }, 'theme-colours', 'box-border', 'copy-style', 'paste-style']],
+      { heading: 'menu.secLook' }, 'theme-colours', 'brand-kit', 'make-it-mine', 'box-border', 'copy-style', 'paste-style']],
     ['slide', 'menu.slide', ['add-slide', 'duplicate-slide', 'delete-slide', ['menu.subAddMore', ['duplicate-glide', 'import-slides', 'outline-slides', 'ai-notes']], '-',
       'change-layout', 'design-ideas', 'reset-layout', 'slide-background', 'slide-notes', 'slide-transition', 'preview-transition', '-',
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
@@ -48,6 +48,8 @@
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
     ['theme-colours', 'cmd.themeColours', '', { action: 'settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
+    ['brand-kit', 'cmd.brandKit', '', { action: 'brand-kit' }],   // Theme from a brand… (20h-brand-kit)
+    ['make-it-mine', 'cmd.makeItMine', '', { action: 'make-it-mine' }],   // Make it mine… (logo, theme, name and date)
     ['slide-up', 'cmd.slideUp', '', { action: 'slide-up' }], ['slide-down', 'cmd.slideDown', '', { action: 'slide-down' }],
     ['line-up-left', 'cmd.lineUpLeft', '', { action: 'line-up-left' }, 'free'], ['line-up-right', 'cmd.lineUpRight', '', { action: 'line-up-right' }, 'free'],
     ['line-up-top', 'cmd.lineUpTop', '', { action: 'line-up-top' }, 'free'], ['line-up-bottom', 'cmd.lineUpBottom', '', { action: 'line-up-bottom' }, 'free'],
@@ -100,7 +102,7 @@
     'tab-deck': 'theme colours colors all slides text size bigger larger classroom fonts', 'box-border': 'border edge outline frame line around padding space inside room box',
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
-    'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    'brand-kit': 'brand logo company colours colors corporate template potx thmx theme from logo huisstijl charte', 'make-it-mine': 'my logo personal brand name date make it mine', 'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',
