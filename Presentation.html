@@ -5016,72 +5016,101 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
 .settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }   /* (backwards: while the browser is still busy opening it, the first frame is the faded one, never the open panel that then fades in again) */
-.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
+.settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1080px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 18px 24px 20px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out) backwards; }
 .settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
-.settings-header h2 { font-size: 1.5rem; }
-/* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
-.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; }
-.settings-nav { display: flex; flex-direction: column; gap: 4px; align-content: start; }
-.settings-card .settings-nav button { display: flex; align-items: center; gap: 10px; border-color: transparent; background: none; color: var(--color-text-muted); transition: var(--state-transition); }
+.settings-header h2 { font-size: 1.4rem; }
+/* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
+.settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.settings-now:empty { display: none; }
+.settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: 999px; border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: .84rem; white-space: nowrap; }
+.settings-chip > span { color: var(--color-text-muted); }
+.settings-chip > b { font-weight: 600; }
+.settings-card .settings-chip.is-attention { border-color: color-mix(in srgb, var(--color-rose, #e5484d) 60%, transparent); }
+.settings-chip.is-attention > b::before, .settings-state.is-attention::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--color-rose, #e5484d); vertical-align: 1px; }
+/* the body: the page list on the left, the page shown in a list that scrolls (a narrow window: the list becomes a strip of tabs above it) */
+.settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
+.settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
+.settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: .95rem; transition: var(--state-transition); }
 .settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
 .settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
-.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding-right: 6px; scroll-behavior: smooth; }
+.settings-card .settings-nav button.is-attention::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-rose, #e5484d); }   /* (a page with something that needs you, e.g. a download) */
+.settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
+.settings-nav-dot[hidden] { display: none; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 8px 2px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
-.settings-sections section { padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); }
-.settings-card h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
+/* a page: its cards one under the other; while searching every page shows, under its name */
+.settings-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.settings-sections.is-searching .settings-page.is-empty { display: none; }   /* (js search: a page without a match) */
+.settings-sections.is-searching .settings-page::before { content: attr(data-label); margin: 10px 0 -4px; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.settings-sections.is-searching .settings-page-foot { display: none; }
+.settings-search-status { margin: 0 2px 8px; }
+.settings-search-status:empty { display: none; }
+.settings-sections section { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); }
+.settings-card h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 700; }
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: .9rem; }
+.settings-head + .settings-note { margin-top: 2px; }
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-actions > button[hidden] { display: none; }
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
-.speech-row .settings-note, .speech-row h4 { flex: 1 0 100%; margin: 0; }   /* (Delete theme for a built-in theme: 13 renderThemeChoice) */
-.speech-row h4 { margin-top: 10px; }   /* (Read aloud and voice, in the Speech card) */
-.speech-row .theme-choice, .speech-row .theme-choice select { min-width: 0; max-width: 100%; }   /* (a long voice name never scrolls the card sideways on a phone) */
-.settings-card button { all: unset; cursor: pointer; font-size: .9rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
+.settings-card .theme-choice, .settings-card .theme-choice > :is(select, input) { min-width: 0; max-width: 100%; }   /* (a long voice or version name never scrolls the card sideways on a phone) */
+.settings-card button { all: unset; cursor: pointer; min-height: 32px; box-sizing: border-box; font-size: .9rem; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
-.settings-card button:focus-visible, .settings-card input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.settings-card button:focus-visible, .settings-card input:focus-visible, .settings-card select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .settings-card button.is-first-focus:focus { outline: 2px solid var(--color-text-muted); outline-offset: 2px; }   /* (Close, focused as the panel opens: a quiet ring; a Tab to it later gets the accent one) */
+/* the foot of a page: what its one Reset puts back, and the button */
+.settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+.settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: .85rem; }
+/* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
+.settings-card .is-hit { border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.settings-card .is-flash { animation: settings-flash 1.6s var(--ease-out); }
+@keyframes settings-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--color-accent-text, var(--color-accent)); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (max-width: 760px) {
-  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; }
+  .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; gap: 10px; }
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .settings-nav { flex-direction: row; flex-wrap: wrap; }   /* (wraps: every label whole, never cut at the edge) */
-  .settings-card .settings-nav button { flex: none; padding: 4px 9px; }
+  .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }   /* (wraps: every label whole, never cut at the edge) */
+  .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav .ic { display: none; }
+  .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
   .settings-side { gap: 8px; }
   .settings-card .estimate-wrap { max-height: none; }   /* (the time table grows with the list: one scroll, not one inside another) */
 }
-/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet) */
+/* a phone upright: Settings comes up from the bottom as a sheet with a handle (js 9 pullSheet); the pages are tabs in one row, the chips one row, both scroll sideways */
 @media (max-width: 600px) {
   .settings-panel { place-items: end center; }
-  .settings-card { width: 100%; height: min(92%, 760px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
+  .settings-card { width: 100%; height: min(94%, 780px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); --ui-shift: 48px; --ui-scale: 1; }
   .settings-panel[hidden] .settings-card { translate: 0 48px; scale: 1; }
   .settings-card.is-dragging { transition: none; }
   .settings-card > .sheet-handle { display: block; margin: 0 -14px; }
-  .settings-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 4px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
-  .settings-nav::-webkit-scrollbar { display: none; }
-  .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; }
+  .settings-nav, .settings-now { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; scroll-padding-inline: 14px; }   /* (one row that scrolls sideways: the cards keep the height; js renderNav keeps the current tab in view) */
+  .settings-nav { border-bottom: 1px solid var(--color-line); padding-bottom: 0; gap: 2px; }
+  :is(.settings-nav, .settings-now)::-webkit-scrollbar { display: none; }
+  .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: 8px 8px 0 0; }
+  .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
+  .settings-card .settings-chip { flex: none; }
+  .settings-sections { padding-right: 2px; }
+  .settings-sections section { padding: 14px; }
 }
-/* a phone lying down: the cards get the height (no description, a smaller title, a search field a finger hits) */
+/* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: 1.15rem; }
-  .settings-top > .settings-source { display: none; }
-  .settings-top { margin: 0 0 6px; }
+  .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
 }
-/* the search field, Reset everything kept in this browser, the More folds of a group and the folds inside a card */
-.settings-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -6px 0 14px; }
-.settings-top > .settings-source { flex: 1 1 320px; margin: 0; }
-.settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.settings-card .text-field.settings-search { width: 100%; box-sizing: border-box; }
+/* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
-.settings-no-match { margin: 8px 4px; }
-.settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; padding: 6px 12px; border-radius: 8px; color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
+.settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: 8px; color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
 .settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.settings-more > section { margin-top: 16px; }
+.settings-more > summary::marker, .settings-fold > summary::marker { content: ""; }
+.settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
+:is(.settings-more, .settings-fold)[open] > summary::before { rotate: 90deg; }
+.settings-more > section { margin-top: 12px; }
 .settings-fold { margin-top: 12px; }
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }
@@ -5093,10 +5122,16 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
 .swatch > span { font-size: .9rem; line-height: 1.2; }
 .swatch output { font: .75rem var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
-/* a section's heading with a small picture tile (js settingsPanel.buildHeads) */
-.settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.settings-head > .ic { flex: none; width: 20px; height: 20px; padding: 7px; border-radius: 11px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
-.settings-head > h3 { margin: 0; }
+/* a card's heading: a small picture tile, the name and its state on the right ("On · Dutch"; js settingsPanel.buildHeads, renderStates) */
+.settings-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
+.settings-head > .ic { flex: none; width: 18px; height: 18px; padding: 7px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.settings-head > h3 { flex: 1 1 8em; margin: 0; min-width: 0; }
+.settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.settings-state[hidden] { display: none; }
+.settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
+/* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
+.settings-models { display: grid; gap: 8px; }
+.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
 /* a setting: its name with a one-line hint under it */
 .settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: .95rem; }
 .settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: .82rem; line-height: 1.35; }
@@ -10771,20 +10806,203 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   <!-- ==================== SETTINGS PANEL (filled by the script, see settingsPanel) ====================
        The texts come from src/interface-texts.json: data-ui="key" sets the text of an element,
-       data-ui-placeholder / data-ui-aria-label set those attributes. -->
+       data-ui-placeholder / data-ui-aria-label set those attributes. One .settings-page per task (data-page,
+       SETTINGS_GROUPS); the left list (a tab strip on a phone) shows one page at a time; a search shows every page. -->
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
-      <div class="settings-top"><p class="settings-note settings-source" id="settingsSource"></p><button id="btnResetBrowser" data-ui="settings.resetBrowser" hidden></button></div>
+      <div class="settings-now" id="settingsNow" role="group" data-ui-aria-label="settings.nowLabel"></div>
       <div class="settings-body">
         <div class="settings-side">
-          <input type="search" class="text-field settings-search" id="settingsSearch" autocomplete="off" data-ui-placeholder="settings.searchPlaceholder" data-ui-aria-label="settings.searchPlaceholder">
+          <input type="search" class="text-field settings-search" id="settingsSearch" autocomplete="off" aria-describedby="settingsSearchStatus" data-ui-placeholder="settings.searchPlaceholder" data-ui-aria-label="settings.searchPlaceholder">
           <nav class="settings-nav" id="settingsNav" data-ui-aria-label="settings.navLabel"></nav>
         </div>
         <div class="settings-sections" id="settingsSections">
-        <p class="settings-note settings-no-match" id="settingsNoMatch" data-ui="settings.searchEmpty" role="status" hidden></p>
-      <section data-group="look" data-keywords="settings.kw.theme">
+        <p class="settings-note settings-search-status" id="settingsSearchStatus" role="status"></p>
+      <div class="settings-page" data-page="talk">
+      <section id="languageSection" hidden data-keywords="settings.kw.language">
+        <h3 data-ui="lang.heading"></h3>
+        <p class="settings-note" data-ui="lang.note"></p>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
+      </section>
+      <section id="routeSection" hidden data-keywords="settings.kw.route">
+        <h3 data-ui="route.heading"></h3>
+        <p class="settings-note" data-ui="route.note"></p>
+        <div class="settings-actions">
+          <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
+        </div>
+      </section>
+      <section id="timesSection" data-keywords="settings.kw.times">
+        <h3 data-ui="settings.timesHeading"></h3>
+        <p class="settings-note" data-ui="settings.timesNote"></p>
+        <div class="settings-actions talk-length">
+          <label class="range-field"><span><b data-ui="settings.talkMinutes"></b></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
+          <span class="estimate-total" id="estimateTotal"></span>
+          <button id="btnFitTalk" hidden></button>
+        </div>
+        <details class="settings-fold">
+          <summary data-ui="settings.timesEach"></summary>
+        <p class="settings-note" data-ui="settings.timesEachNote"></p>
+        <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
+        <div class="settings-actions">
+          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
+          <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
+        </div>
+        <!-- PRESENTER-ONLY-START -->
+        <p class="settings-note" id="realizedNote"></p>
+        <!-- PRESENTER-ONLY-END -->
+        <div class="settings-actions">
+          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
+          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
+          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
+        </div>
+        </details>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section id="rehearseSection" data-keywords="settings.kw.rehearse">
+        <h3 data-ui="rehearse.heading"></h3>
+        <div class="rehearsal-view" id="rehearsalView"></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <details class="settings-more">
+        <summary></summary>
+      <section id="narratedSection" hidden data-keywords="settings.kw.narrated">
+        <h3 data-ui="narrated.heading"></h3>
+        <p class="settings-note" data-ui="narrated.note"></p>
+        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
+      </section>
+      <section data-keywords="settings.kw.booth">
+        <h3 data-ui="settings.boothHeading"></h3>
+        <p class="settings-note" data-ui="settings.boothNote"></p>
+        <div class="settings-actions">
+          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
+          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+        </div>
+      </section>
+      </details>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetPage"></button></div>
+      </div>
+      <div class="settings-page" data-page="devices" hidden>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-keywords="settings.kw.connect">
+        <h3 data-ui="connect.title"></h3>
+        <p class="settings-note" data-ui="connect.settingsNote"></p>
+        <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
+      </section>
+      <section data-keywords="settings.kw.tech">
+        <h3 data-ui="tech.heading"></h3>
+        <p class="settings-note" data-ui="tech.settingsNote"></p>
+        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section id="clickerSection" data-keywords="settings.kw.clicker">
+        <h3 data-ui="settings.clickerHeading"></h3>
+        <p class="settings-note" data-ui="settings.clickerNote"></p>
+        <div class="clicker-keys" id="clickerKeys"></div>
+        <div class="settings-actions">
+          <button id="btnClickerSetup" data-ui="settings.clickerSetup"></button>
+          <button id="btnClickerTest" data-ui="settings.clickerTest"></button>
+        </div>
+        <div class="settings-actions" id="clickerLearnButtons" hidden>
+          <button id="btnClickerSkip" data-ui="clicker.skip"></button>
+          <button id="btnClickerCancel" data-ui="clicker.cancel"></button>
+        </div>
+        <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section data-keywords="settings.kw.projector">
+        <h3 data-ui="settings.projectorHeading"></h3>
+        <p class="settings-note" data-ui="settings.projectorNote"></p>
+        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-keywords="settings.kw.remote">
+        <h3 data-ui="remote.heading"></h3>
+        <p class="settings-note" data-ui="remote.settingsNote"></p>
+        <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section id="devicesSection" data-keywords="settings.kw.devices">
+        <h3 data-ui="devices.heading"></h3>
+        <p class="settings-note" data-ui="devices.note"></p>
+        <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
+        <div class="device-list" id="deviceList" aria-live="polite"></div>
+        <div class="settings-actions">
+          <button id="btnDeviceConnect" data-ui="devices.connect"></button>
+          <button id="btnDeviceDiagnostics" data-ui="devices.diagnostics" aria-expanded="false"></button>
+        </div>
+        <div class="device-diagnostics" id="deviceDiagnostics" hidden>
+          <p class="settings-note" data-ui="devices.diagnosticsNote"></p>
+          <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
+          <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      <section id="readingSection" data-keywords="settings.kw.reading">
+        <h3 data-ui="readview.settingsHeading"></h3>
+        <p class="settings-note" data-ui="readview.settingsNote"></p>
+        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
+      </section>
+      </details>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetPage"></button></div>
+      </div>
+      <div class="settings-page" data-page="voice" hidden>
+      <section id="captionsSection" data-keywords="settings.kw.speech">
+        <h3 data-ui="settings.captionsHeading"></h3>
+        <p class="settings-note" data-ui="settings.captionsNote"></p>
+        <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
+        <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
+        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
+        <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
+      </section>
+      <section class="captions-translate" id="captionsTranslate" hidden data-keywords="settings.kw.translate">
+        <h3 data-ui="settings.captionsTranslate"></h3>
+        <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
+        <div class="captions-targets" id="captionsTargets"></div>
+        <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
+      </section>
+      <p class="settings-note captions-translate-reason" id="captionsTranslateReason" hidden></p>
+      <section id="transcriptSection" data-keywords="settings.kw.transcript">
+        <h3 data-ui="settings.transcriptHeading"></h3>
+        <label class="check-field"><input type="checkbox" id="captionsShow"><span><b data-ui="settings.captionsShow"></b><small data-ui="settings.captionsShowHint"></small></span></label>
+        <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
+        <div class="settings-actions"><button type="button" id="btnTranscripts" data-ui="subs.open"></button></div>
+      </section>
+      <section id="voiceNextSection" data-keywords="settings.kw.voiceNext">
+        <h3 data-ui="settings.voiceNextHeading"></h3>
+        <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input class="text-field" type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label></div>
+      </section>
+      <section class="speech-row" id="speechRow" hidden data-keywords="settings.kw.readAloud">
+        <h3 data-ui="settings.readAloudHeading"></h3>
+        <div class="settings-actions">
+          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
+          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
+        </div>
+        <div class="settings-actions"><button id="btnReadAloud" data-ui="speech.readSlide"></button><button id="btnSpeechTest" data-ui="speech.test"></button></div>
+        <p class="settings-note" id="speechVoicesNote"></p>
+      </section>
+      <!-- Voice and captions › On-device models: the diagnostics list (speech, translation, AI) renders into #settingsModels; the card shows once it has content. -->
+      <section id="modelsSection" data-keywords="settings.kw.models">
+        <h3 data-ui="settings.modelsHeading"></h3>
+        <p class="settings-note" data-ui="settings.modelsNote"></p>
+        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
+      </section>
+      <details class="settings-more">
+        <summary></summary>
+      <section data-keywords="settings.kw.captionsLook">
+        <h3 data-ui="settings.captionsMore"></h3>
+        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
+        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label></div>
+        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
+        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
+      </section>
+      </details>
+      </div>
+      <div class="settings-page" data-page="look" hidden>
+      <section id="themeSection" data-keywords="settings.kw.theme">
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
@@ -10830,131 +11048,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         </details>
       </section>
-      <details class="settings-more">
-        <summary></summary>
-      <section data-group="look" data-keywords="settings.kw.layouts">
-        <h3 data-ui="settings.layoutsHeading"></h3>
-        <p class="settings-note" data-ui="settings.layoutsNote"></p>
-        <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="look" data-keywords="settings.kw.texts">
-        <h3 data-ui="settings.textsHeading"></h3>
-        <p class="settings-note" data-ui="settings.textsNote"></p>
-        <div class="settings-actions">
-          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
-          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      </details>
-      <section id="routeSection" data-group="time" hidden data-keywords="settings.kw.route">
-        <h3 data-ui="route.heading"></h3>
-        <p class="settings-note" data-ui="route.note"></p>
-        <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
-        </div>
-      </section>
-      <section data-group="time" data-keywords="settings.kw.times">
-        <h3 data-ui="settings.timesHeading"></h3>
-        <p class="settings-note" data-ui="settings.timesNote"></p>
-        <div class="settings-actions talk-length">
-          <label class="range-field"><span><b data-ui="settings.talkMinutes"></b></span><input class="text-field number-field" type="number" id="talkMinutes" min="0" max="600" step="1"></label>
-          <span class="estimate-total" id="estimateTotal"></span>
-          <button id="btnFitTalk" hidden></button>
-        </div>
-        <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
-        <div class="settings-actions">
-          <button id="btnResetEstimates" data-ui="settings.resetTimes"></button>
-          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
-          <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
-        </div>
-        <!-- PRESENTER-ONLY-START -->
-        <p class="settings-note" id="realizedNote"></p>
-        <!-- PRESENTER-ONLY-END -->
-        <div class="settings-actions">
-          <button id="btnExportPlan" data-ui="settings.exportPlan"></button>
-          <button id="btnExportReportCsv" data-ui="settings.exportReportCsv"></button>
-          <button id="btnExportReportJson" data-ui="settings.exportReportJson"></button>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="time" data-keywords="settings.kw.rehearse">
-        <h3 data-ui="rehearse.heading"></h3>
-        <div class="rehearsal-view" id="rehearsalView"></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <details class="settings-more">
-        <summary></summary>
-      <section data-group="time" data-keywords="settings.kw.export">
-        <h3 data-ui="settings.exportHeading"></h3>
-        <div class="settings-actions">
-          <button id="btnImport" data-ui="settings.import"></button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-        <p class="settings-note" data-ui="settings.importNote"></p>
-      </section>
-      </details>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices" data-keywords="settings.kw.connect">
-        <h3 data-ui="connect.title"></h3>
-        <p class="settings-note" data-ui="connect.settingsNote"></p>
-        <div class="settings-actions"><button id="btnConnect" data-ui="connect.button"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices" data-keywords="settings.kw.clicker">
-        <h3 data-ui="settings.clickerHeading"></h3>
-        <p class="settings-note" data-ui="settings.clickerNote"></p>
-        <div class="clicker-keys" id="clickerKeys"></div>
-        <div class="settings-actions">
-          <button id="btnClickerSetup" data-ui="settings.clickerSetup"></button>
-          <button id="btnClickerTest" data-ui="settings.clickerTest"></button>
-          <button id="btnClickerReset" data-ui="settings.clickerReset"></button>
-        </div>
-        <div class="settings-actions" id="clickerLearnButtons" hidden>
-          <button id="btnClickerSkip" data-ui="clicker.skip"></button>
-          <button id="btnClickerCancel" data-ui="clicker.cancel"></button>
-        </div>
-        <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section data-group="devices" data-keywords="settings.kw.tech">
-        <h3 data-ui="tech.heading"></h3>
-        <p class="settings-note" data-ui="tech.settingsNote"></p>
-        <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      <section data-group="devices" data-keywords="settings.kw.projector">
-        <h3 data-ui="settings.projectorHeading"></h3>
-        <p class="settings-note" data-ui="settings.projectorNote"></p>
-        <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
-      </section>
-      <details class="settings-more">
-        <summary></summary>
-      <section data-group="devices" data-keywords="settings.kw.remote">
-        <h3 data-ui="remote.heading"></h3>
-        <p class="settings-note" data-ui="remote.settingsNote"></p>
-        <div class="settings-actions"><button id="btnPhoneRemote" data-ui="remote.open"></button><button id="btnBePhoneRemote" data-ui="remote.beRemote"></button></div>
-      </section>
-      <!-- PRESENTER-ONLY-START -->
-      <section id="devicesSection" data-group="devices" data-keywords="settings.kw.devices">
-        <h3 data-ui="devices.heading"></h3>
-        <p class="settings-note" data-ui="devices.note"></p>
-        <p class="settings-note devices-unsupported" data-ui="devices.notSupported" hidden></p>
-        <div class="device-list" id="deviceList" aria-live="polite"></div>
-        <div class="settings-actions">
-          <button id="btnDeviceConnect" data-ui="devices.connect"></button>
-          <button id="btnDeviceDiagnostics" data-ui="devices.diagnostics" aria-expanded="false"></button>
-        </div>
-        <div class="device-diagnostics" id="deviceDiagnostics" hidden>
-          <p class="settings-note" data-ui="devices.diagnosticsNote"></p>
-          <pre class="device-log" id="deviceLogText" tabindex="0"></pre>
-          <div class="settings-actions"><button id="btnDeviceLogCopy" data-ui="devices.logCopy"></button><button id="btnDeviceLogClear" data-ui="devices.logClear"></button></div>
-        </div>
-      </section>
-      <!-- PRESENTER-ONLY-END -->
-      </details>
-      <section data-group="present" data-keywords="settings.kw.spotlight">
+      <section data-keywords="settings.kw.spotlight">
         <h3 data-ui="settings.spotlightHeading"></h3>
         <p class="settings-note" data-ui="settings.spotlightNote"></p>
         <div class="spot-row">
@@ -10965,25 +11059,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="spot-preview" id="spotPreview" aria-hidden="true"><b></b><i></i><i></i></div>
         </div>
         <label class="check-field"><input type="checkbox" id="spotlightFollow"><span><b data-ui="settings.spotlightFollow"></b><small data-ui="settings.spotlightFollowHint"></small></span></label>
-        <div class="settings-actions"><button id="btnResetSpotlight" data-ui="settings.resetSpotlight"></button></div>
       </section>
-      <section id="narratedSection" data-group="present" hidden data-keywords="settings.kw.narrated">
-        <h3 data-ui="narrated.heading"></h3>
-        <p class="settings-note" data-ui="narrated.note"></p>
-        <div class="settings-actions"><button id="btnStartNarrated" data-ui="narrated.button"></button></div>
-      </section>
-      <details class="settings-more">
-        <summary></summary>
-      <section data-group="present" data-keywords="settings.kw.booth">
-        <h3 data-ui="settings.boothHeading"></h3>
-        <p class="settings-note" data-ui="settings.boothNote"></p>
-        <div class="settings-actions">
-          <label class="range-field"><span><b data-ui="settings.boothSeconds"></b><small data-ui="settings.boothSecondsHint"></small></span><input class="text-field number-field" type="number" id="boothSeconds" min="5" max="300" step="1"></label>
-          <button id="btnStartBooth" data-ui="settings.startBooth"></button>
+      <section data-keywords="settings.kw.calm">
+        <h3 data-ui="settings.calmHeading"></h3>
+        <p class="settings-note" data-ui="settings.calmNote"></p>
+        <div class="calm-row">
+          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
+          <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </section>
-      </details>
-      <section data-group="files" data-keywords="settings.kw.print">
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetLookHint"></p><button id="btnResetLook" data-ui="settings.resetPage"></button></div>
+      </div>
+      <div class="settings-page" data-page="files" hidden>
+      <section data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
@@ -11005,7 +11093,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <!-- PRESENTER-ONLY-END -->
       </section>
-      <section data-group="files" data-keywords="settings.kw.file">
+      <section data-keywords="settings.kw.file">
         <h3 data-ui="settings.fileHeading"></h3>
         <p class="settings-note" data-ui="settings.fileNote"></p>
         <div class="settings-actions">
@@ -11013,78 +11101,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note" id="saveCopyEmbeddedNote" data-ui="settings.saveCopyEmbedded" hidden></p>
       </section>
-      <section id="readingSection" data-group="access" data-keywords="settings.kw.reading">
-        <h3 data-ui="readview.settingsHeading"></h3>
-        <p class="settings-note" data-ui="readview.settingsNote"></p>
-        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
-      </section>
-      <section id="languageSection" data-group="access" hidden data-keywords="settings.kw.language">
-        <h3 data-ui="lang.heading"></h3>
-        <p class="settings-note" data-ui="lang.note"></p>
-        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
-      </section>
-      <section data-group="access" data-keywords="settings.kw.calm">
-        <h3 data-ui="settings.calmHeading"></h3>
-        <p class="settings-note" data-ui="settings.calmNote"></p>
-        <div class="calm-row">
-          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
-          <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
-        </div>
-      </section>
-      <section data-group="access" data-keywords="settings.kw.speech">
-        <h3 data-ui="settings.speechHeading"></h3>
-        <h4 data-ui="settings.captionsHeading"></h4>
-        <p class="settings-note" data-ui="settings.captionsNote"></p>
+      <section data-keywords="settings.kw.export">
+        <h3 data-ui="settings.exportHeading"></h3>
+        <p class="settings-note" data-ui="settings.importNote"></p>
         <div class="settings-actions">
-          <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
-          <label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label>
-        </div>
-        <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
-        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
-        <div class="settings-actions voice-next-row">
-          <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
-          <label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label>
-        </div>
-        <div class="settings-actions transcript-row">
-          <label class="check-field"><input type="checkbox" id="captionsShow"><span><b data-ui="settings.captionsShow"></b><small data-ui="settings.captionsShowHint"></small></span></label>
-          <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
-          <button type="button" id="btnTranscripts" data-ui="subs.open"></button>
-        </div>
-        <div class="captions-translate" id="captionsTranslate" hidden>
-          <h4 data-ui="settings.captionsTranslate"></h4>
-          <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
-          <div class="captions-targets" id="captionsTargets"></div>
-          <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
-        </div>
-        <details class="settings-fold">
-          <summary data-ui="settings.captionsMore"></summary>
-        <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
-        <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
-        </details>
-        <p class="settings-note" id="captionsTranslateReason" hidden></p>
-        <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
-        <details class="settings-fold models-fold" id="modelsFold">
-          <summary data-ui="models.heading"></summary>
-          <div class="models-list" id="modelsList"></div>
-        </details>
-        <div class="settings-actions speech-row" id="speechRow" hidden>
-          <h4 data-ui="settings.readAloudHeading"></h4>
-          <button id="btnReadAloud" data-ui="speech.readSlide"></button>
-          <label class="theme-choice"><span data-ui="speech.voice"></span> <select id="speechVoice"></select></label>
-          <label class="theme-choice"><span data-ui="speech.rate"></span> <select id="speechRate"></select></label>
-          <button id="btnSpeechTest" data-ui="speech.test"></button>
-          <p class="settings-note" id="speechVoicesNote"></p>
+          <button id="btnImport" data-ui="settings.import"></button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
       </section>
-      <details class="settings-more">
-        <summary></summary>
-      <section data-group="access" data-keywords="settings.kw.letter">
+      </div>
+      <div class="settings-page" data-page="advanced" hidden>
+      <section id="keptSection" data-keywords="settings.kw.kept">
+        <h3 data-ui="settings.keptHeading"></h3>
+        <p class="settings-note settings-source" id="settingsSource"></p>
+        <div class="settings-actions"><button id="btnResetBrowser" data-ui="settings.resetBrowser"></button></div>
+      </section>
+      <section data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
         <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
       </section>
-      </details>
+      <section data-keywords="settings.kw.layouts">
+        <h3 data-ui="settings.layoutsHeading"></h3>
+        <p class="settings-note" data-ui="settings.layoutsNote"></p>
+        <div class="settings-actions"><button id="btnShowTemplates" data-ui="settings.showTemplates"></button></div>
+      </section>
+      <!-- PRESENTER-ONLY-START -->
+      <section data-keywords="settings.kw.texts">
+        <h3 data-ui="settings.textsHeading"></h3>
+        <p class="settings-note" data-ui="settings.textsNote"></p>
+        <div class="settings-actions">
+          <button id="btnExportTexts" data-ui="settings.exportTexts"></button>
+          <button id="btnResetTexts" data-ui="settings.resetTexts"></button>
+        </div>
+      </section>
+      <!-- PRESENTER-ONLY-END -->
+      </div>
         </div>
       </div>
       <div class="color-popover" id="colorPopover" popover role="dialog" data-ui-aria-label="theme.pickerLabel">
@@ -11603,14 +11654,52 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.coloursHeading": "Single colours",
   "settings.navLabel": "Settings sections",
   "settings.navLook": "Look",
-  "settings.navTime": "Time",
-  "settings.navPresent": "Presenting",
-  "settings.navAccess": "Reading and access",
-  "settings.navDevices": "Before you present",
-  "settings.speechHeading": "Speech",
+  "settings.navDevices": "Screens and devices",
   "settings.readAloudHeading": "Read aloud and voice",
-  "settings.navFiles": "Files and print",
+  "settings.navFiles": "Sharing and print",
   "settings.searchPlaceholder": "Find a setting",
+  "settings.navTalk": "Talk",
+  "settings.navVoice": "Voice and captions",
+  "settings.navAdvanced": "Advanced",
+  "settings.nowLabel": "What’s on now",
+  "settings.nowTalk": "Length",
+  "settings.nowVersion": "Version",
+  "settings.nowLanguage": "Slides in",
+  "settings.nowCaptions": "Captions",
+  "settings.nowTheme": "Theme",
+  "settings.nowKept": "This browser",
+  "settings.stateOn": "On",
+  "settings.stateOff": "Off",
+  "settings.stateMinutes": "{minutes} min",
+  "settings.stateKept": "{count} kept",
+  "settings.stateOwnKeys": "Your own keys",
+  "settings.stateStandardKeys": "Standard keys",
+  "settings.stateNeedsDownload": "Needs a download",
+  "settings.stateUnavailable": "Not in this browser",
+  "settings.stateSeconds": "{seconds} s a slide",
+  "settings.stateOnWhite": "On white",
+  "settings.stateItems": "{count} changed",
+  "settings.stateNone": "Nothing changed",
+  "settings.searchCount": "{count} found. Enter goes to the first.",
+  "settings.resetPage": "Reset this page",
+  "settings.resetTalkHint": "Puts the time per slide back as the file has it.",
+  "settings.resetDevicesHint": "Forgets the clicker keys you taught.",
+  "settings.resetLookHint": "Puts the theme, colours, spotlight and calm motion back as the file has them.",
+  "confirm.resetLook": "Put the theme, colours, spotlight and calm motion back as the file has them?",
+  "settings.keptHeading": "Kept in this browser",
+  "settings.transcriptHeading": "Transcript",
+  "settings.voiceNextHeading": "Next slide by voice",
+  "settings.modelsHeading": "On-device models",
+  "settings.modelsNote": "Speech, translation and AI that run on this computer: what is downloaded and what is not.",
+  "settings.timesEach": "Time per slide, plans and exports",
+  "settings.timesEachNote": "Type 1:30 or 90 per slide. Backup slides are not part of the plan.",
+  "settings.kw.translate": "translated captions translation translate languages subtitles",
+  "settings.kw.transcript": "transcript subtitles export vtt srt keep record words",
+  "settings.kw.voiceNext": "voice next phrase command say hands free",
+  "settings.kw.readAloud": "read aloud voice speech text to speech rate",
+  "settings.kw.models": "on-device models download offline ai translator speech language diagnostics",
+  "settings.kw.captionsLook": "caption pause new line place top bottom filler um uh hesitation",
+  "settings.kw.kept": "reset browser kept stored clear defaults start again",
   "settings.searchEmpty": "No setting matches these words.",
   "settings.kw.letter": "letter keys shortcuts keyboard single key",
   "settings.kw.speech": "live captions subtitles speech recognition microphone voice next read aloud deaf hearing translate filler um uh hesitation",
@@ -11644,7 +11733,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.layoutsNote": "Show every slide layout as a slide, to look them over. The page loads again.",
   "settings.fontsEditorNote": "In the editor, the fonts of the whole file are in All slides › Fonts.",
   "settings.fontsEditorOpen": "Open All slides › Fonts",
-  "settings.captionsMore": "More caption options",
+  "settings.captionsMore": "Caption timing and place",
   "settings.colSlide": "Slide",
   "settings.colPlan": "Planned",
   "settings.colTook": "Took",
@@ -11682,9 +11771,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "theme.miniText": "Text on the background",
   "theme.miniMuted": "Muted note",
   "theme.miniButton": "Accent",
-  "settings.timesHeading": "Time per slide",
-  "settings.timesNote": "Minutes:seconds (1:30) or seconds (90). The presenter view uses this plan to show if you are ahead or behind. Backup slides are not part of the plan.",
-  "settings.resetTimes": "Reset times",
+  "settings.timesHeading": "Talk length",
+  "settings.timesNote": "The presenter view uses this plan to show if you are ahead or behind.",
   "settings.talkMinutes": "Talk length (minutes)",
   "settings.totalOf": "Total {time} of {talk}",
   "settings.totalOver": "Total {time} of {talk} · {diff} over",
@@ -11706,13 +11794,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.realizedTook": "took {time}",
   "settings.realizedSoFar": "Realized so far: {actual} over {slides} slides (planned for those slides: {planned}). The slide on screen is still counting.",
   "settings.realizedExplained": "Realized times are measured by the presenter view timer: press P and present, then export them here. Export before you close the window: they are not saved.",
-  "settings.exportHeading": "Import",
+  "settings.exportHeading": "Import a settings file",
   "settings.exportPlan": "Export time plan",
   "settings.exportReportCsv": "Export realized times (Excel CSV)",
   "settings.exportReportJson": "Export realized times (JSON)",
   "settings.exportTheme": "Export theme",
   "settings.import": "Import a file…",
-  "settings.importNote": "Import takes a time plan, a realized-times file (JSON; its real times of finished slides of at least 5 s become the new plan), a theme or a texts file. The Excel file has number columns in seconds you can calculate with.",
+  "settings.importNote": "A time plan, a file of real times, a theme or a texts file.",
   "settings.textsHeading": "Texts",
   "settings.textsNote": "Change the texts of the slides and of the interface in the presenter view (P), in the Texts drawer at the left edge (T). Export texts saves every text in one file; Import a file reads it back.",
   "settings.exportTexts": "Export texts",
@@ -11725,7 +11813,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.spotlightFollowHint": "Shows the circle while the mouse moves, hides it when it stops. Handy with a remote that moves the mouse.",
   "settings.spotlightDim": "Darkness outside the circle",
   "settings.spotlightFollow": "Follow the mouse",
-  "settings.resetSpotlight": "Reset spotlight",
   "settings.printHeading": "Print, handout and PDF",
   "settings.printNote": "Every slide in its final state. In the print window, choose \"Save as PDF\" as the printer to get a PDF.",
   "settings.printSlides": "Print or save as PDF: slides",
@@ -11769,15 +11856,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "net.alwaysTip": "Works only with an internet connection.",
   "net.firstTip": "Needs internet once, to download it. After that it works offline.",
   "net.offlineToast": "No internet connection: this needs the internet. Try again when you are online.",
-  "settings.boothHeading": "Booth mode",
-  "settings.boothNote": "The presentation plays by itself and starts again after the last slide, for a screen at a stand. Clicks inside a slide come every 4 s. Any key, click or touch stops it. Also: open the file with ?booth=20 at the end of the address.",
+  "settings.boothHeading": "Play by itself (booth mode)",
+  "settings.boothNote": "The slides play by themselves and start again after the last one, for a screen at a stand. Any key, click or touch stops it.",
   "settings.boothSeconds": "Seconds per slide",
   "settings.boothSecondsHint": "How long each slide stays before the next one.",
   "settings.startBooth": "Start booth mode",
-  "settings.captionsHeading": "Live captions (optional)",
-  "settings.captionsNote": "What you say appears as subtitles at the bottom (or top) of the slides, also on the projector. It uses the browser's speech recognition. In Chrome and Edge 139 or later it runs on this computer once the language is downloaded: private, and it works offline. Otherwise the browser sends the sound of your microphone to Google or Microsoft, so it needs internet. Off until you switch it on; it stops when you close the window.",
+  "settings.captionsHeading": "Live captions",
+  "settings.captionsNote": "Your words appear as subtitles on the slides, also on the projector. The browser recognises them on this computer when it can (private, offline); otherwise it sends your microphone’s sound to Google or Microsoft.",
   "settings.captionsOn": "Show live captions",
-  "settings.captionsHint": "Your words appear as subtitles at the bottom (or top) of the slides. While they run, the presenter view lights up the note line you are saying, and the teleprompter follows your words.",
+  "settings.captionsHint": "The presenter view lights up the note line you are saying; the teleprompter follows your words.",
   "settings.captionsLanguage": "Language you speak",
   "settings.captionsUnsupported": "This browser has no speech recognition. Use Chrome or Edge.",
   "components.qrEmpty": "Put a link in data-qr (or in the Texts drawer: QR code link).",
@@ -12306,7 +12393,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.settingsNote": "A short test before the talk: your clicker, the audience window, a cue to it and back, sound, caption place and the projector window. It shows what passed and where it failed.",
   "tech.open": "Open the tech check…",
   "remote.heading": "Phone as remote",
-  "remote.settingsNote": "Drive the talk from your phone over the local Wi-Fi, without a server: Next and Back, the slide title, the next slide, the clock, your notes, black screen and a pointer. Both devices need this file and the same network. Pairing takes about a minute, about 3 when the phone first needs a copy of the file.",
+  "remote.settingsNote": "Drive the talk from your phone over the local Wi-Fi: Next and Back, your notes, the clock and a pointer. Both devices need this file and the same network.",
   "remote.open": "Pair a phone…",
   "remote.beRemote": "Use this device as the remote",
   "remote.button": "Phone as remote…",
@@ -12533,7 +12620,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.calmOn": "Calm motion",
   "settings.calmHint": "For the whole presentation, in this browser.",
   "settings.calmSystem": "On because your system asks for less motion.",
-  "settings.letterHeading": "Letter keys",
+  "settings.letterHeading": "One-key shortcuts",
   "settings.letterOn": "Shortcuts with one letter or number",
   "settings.letterHint": "Off: only arrows, Page Up/Down, Space, Enter, Esc, Home, End and your clicker work. Useful with speech input.",
   "settings.themeNoteEditor": "Pick a theme, or change single colours. Changes apply at once; Save writes them into the file.",
@@ -16169,7 +16256,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.clickerNote": "Press the buttons of your remote once each, so this deck knows which keys it sends. Kept in this browser; both windows use it.",
   "settings.clickerSetup": "Set up a clicker",
   "settings.clickerTest": "Test the buttons",
-  "settings.clickerReset": "Reset to defaults",
   "clicker.skip": "Skip this button",
   "clicker.cancel": "Stop",
   "clicker.stopTest": "Stop testing",
@@ -17291,11 +17377,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.coloursHeading": "Losse kleuren",
 "settings.navLabel": "Onderdelen van de instellingen",
 "settings.navLook": "Weergave",
-"settings.navTime": "Tijd",
-"settings.navPresent": "Presenteren",
-"settings.navAccess": "Lezen en toegankelijkheid",
-"settings.navFiles": "Bestanden en afdrukken",
+"settings.navFiles": "Delen en afdrukken",
 "settings.searchPlaceholder": "Zoek een instelling",
+"settings.navTalk": "Presentatie",
+"settings.navVoice": "Stem en ondertitels",
+"settings.navAdvanced": "Geavanceerd",
+"settings.nowLabel": "Wat nu aan staat",
+"settings.nowTalk": "Duur",
+"settings.nowVersion": "Versie",
+"settings.nowLanguage": "Dia’s in",
+"settings.nowCaptions": "Ondertitels",
+"settings.nowTheme": "Thema",
+"settings.nowKept": "Deze browser",
+"settings.stateOn": "Aan",
+"settings.stateOff": "Uit",
+"settings.stateMinutes": "{minutes} min",
+"settings.stateKept": "{count} bewaard",
+"settings.stateOwnKeys": "Je eigen toetsen",
+"settings.stateStandardKeys": "Standaardtoetsen",
+"settings.stateNeedsDownload": "Download nodig",
+"settings.stateUnavailable": "Niet in deze browser",
+"settings.stateSeconds": "{seconds} s per dia",
+"settings.stateOnWhite": "Op wit",
+"settings.stateItems": "{count} gewijzigd",
+"settings.stateNone": "Niets gewijzigd",
+"settings.searchCount": "{count} gevonden. Enter gaat naar de eerste.",
+"settings.resetPage": "Deze pagina terugzetten",
+"settings.resetTalkHint": "Zet de tijd per dia terug zoals in het bestand.",
+"settings.resetDevicesHint": "Vergeet de klikkertoetsen die je hebt aangeleerd.",
+"settings.resetLookHint": "Zet thema, kleuren, spotlight en rustige beweging terug zoals in het bestand.",
+"confirm.resetLook": "Thema, kleuren, spotlight en rustige beweging terugzetten zoals in het bestand?",
+"settings.keptHeading": "Bewaard in deze browser",
+"settings.transcriptHeading": "Transcript",
+"settings.voiceNextHeading": "Volgende dia met je stem",
+"settings.modelsHeading": "Modellen op dit apparaat",
+"settings.modelsNote": "Spraak, vertaling en AI die op deze computer werken: wat gedownload is en wat niet.",
+"settings.timesEach": "Tijd per dia, plannen en exporteren",
+"settings.timesEachNote": "Typ 1:30 of 90 per dia. Reservedia’s horen niet bij de planning.",
+"settings.kw.translate": "vertaalde ondertitels vertaling vertalen talen",
+"settings.kw.transcript": "transcript ondertitels exporteren bewaren",
+"settings.kw.voiceNext": "stem volgende zin commando zeggen handsfree",
+"settings.kw.readAloud": "voorlezen stem spraak snelheid",
+"settings.kw.models": "modellen op apparaat downloaden offline ai vertaler spraak taal",
+"settings.kw.captionsLook": "ondertitel pauze nieuwe regel plaats boven onder stopwoorden",
+"settings.kw.kept": "terugzetten browser bewaard wissen standaard opnieuw",
 "settings.searchEmpty": "Geen instelling past bij deze woorden.",
 "settings.kw.letter": "lettertoetsen sneltoetsen toetsenbord",
 "settings.kw.speech": "live ondertitels ondertiteling spraakherkenning microfoon stem volgende voorlezen doof slechthorend vertalen stopwoorden eh ehm",
@@ -17331,7 +17456,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.layoutsNote": "Toon elke dia-indeling als een dia, om ze te bekijken. De pagina laadt opnieuw.",
 "settings.fontsEditorNote": "In de editor staan de lettertypen van het hele bestand in All slides › Fonts.",
 "settings.fontsEditorOpen": "All slides › Fonts openen",
-"settings.captionsMore": "Meer opties voor ondertitels",
+"settings.captionsMore": "Timing en plaats van ondertitels",
 "settings.colSlide": "Dia",
 "settings.colPlan": "Gepland",
 "settings.colTook": "Duurde",
@@ -17339,9 +17464,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.themeNamePlaceholder": "Naam voor een nieuw thema",
 "settings.saveTheme": "Bewaren als thema",
 "settings.resetColours": "Kleuren herstellen",
-"settings.timesHeading": "Tijd per dia",
-"settings.timesNote": "Minuten:seconden (1:30) of seconden (90). De presentatorweergave toont met deze planning of je voor of achter ligt. Reservedia's horen niet bij de planning.",
-"settings.resetTimes": "Tijden herstellen",
+"settings.timesHeading": "Duur van de presentatie",
+"settings.timesNote": "De presentatorweergave toont met deze planning of je voor of achter ligt.",
 "settings.talkMinutes": "Duur van de presentatie (minuten)",
 "settings.totalOf": "Totaal {time} van {talk}",
 "settings.totalOver": "Totaal {time} van {talk} · {diff} te lang",
@@ -17363,13 +17487,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.realizedTook": "duurde {time}",
 "settings.realizedSoFar": "Tot nu toe: {actual} over {slides} dia's (gepland voor die dia's: {planned}). De dia op het scherm telt nog.",
 "settings.realizedExplained": "De timer van de presentatorweergave meet de echte tijden: druk op P en presenteer, exporteer ze dan hier. Exporteer voor je het venster sluit: ze worden niet bewaard.",
-"settings.exportHeading": "Importeren",
+"settings.exportHeading": "Een instellingenbestand importeren",
 "settings.exportPlan": "Tijdsplanning exporteren",
 "settings.exportReportCsv": "Echte tijden exporteren (Excel CSV)",
 "settings.exportReportJson": "Echte tijden exporteren (JSON)",
 "settings.exportTheme": "Thema exporteren",
 "settings.import": "Een bestand importeren…",
-"settings.importNote": "Importeren neemt een tijdsplanning, een bestand met echte tijden (JSON; de echte tijden van afgewerkte dia's van minstens 5 s worden de nieuwe planning), een thema of een tekstbestand. Het Excel-bestand heeft kolommen met seconden om mee te rekenen.",
+"settings.importNote": "Een tijdsplanning, een bestand met echte tijden, een thema of een tekstbestand.",
 "settings.spotlightHeading": "Spotlight",
 "settings.spotlightNote": "L zet de spotlight aan en uit. Terwijl hij zichtbaar is, maken het muiswiel of de toetsen + en − de cirkel groter of kleiner; de grootte hieronder is de start. Bewaard in deze browser.",
 "settings.spotlightSize": "Grootte van de cirkel",
@@ -17378,7 +17502,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightFollowHint": "Toont de cirkel als de muis beweegt, verbergt hem als ze stopt. Handig met een afstandsbediening die de muis beweegt.",
 "settings.spotlightDim": "Donker buiten de cirkel",
 "settings.spotlightFollow": "De muis volgen",
-"settings.resetSpotlight": "Spotlight herstellen",
 "settings.printHeading": "Afdrukken, hand-out en pdf",
 "settings.printNote": "Elke dia in zijn eindtoestand. Kies in het afdrukvenster \"Opslaan als pdf\" als printer om een pdf te krijgen.",
 "settings.printSlides": "Afdrukken of opslaan als pdf: dia's",
@@ -17403,15 +17526,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "net.alwaysTip": "Werkt alleen met een internetverbinding.",
 "net.firstTip": "Heeft één keer internet nodig om te downloaden. Daarna werkt het offline.",
 "net.offlineToast": "Geen internetverbinding: dit heeft internet nodig. Probeer opnieuw zodra je online bent.",
-"settings.boothHeading": "Standmodus",
-"settings.boothNote": "De presentatie speelt vanzelf en begint opnieuw na de laatste dia, voor een scherm op een beursstand. Klikken binnen een dia komen om de 4 s. Elke toets, klik of aanraking stopt hem. Ook: open het bestand met ?booth=20 achter het adres.",
+"settings.boothHeading": "Vanzelf afspelen (standmodus)",
+"settings.boothNote": "De dia’s spelen vanzelf en beginnen opnieuw na de laatste, voor een scherm op een stand. Elke toets, klik of aanraking stopt het.",
 "settings.boothSeconds": "Seconden per dia",
 "settings.boothSecondsHint": "Hoelang elke dia blijft voor de volgende komt.",
 "settings.startBooth": "Standmodus starten",
-"settings.captionsHeading": "Live ondertitels (optioneel)",
-"settings.captionsNote": "Wat je zegt verschijnt als ondertitels onderaan (of bovenaan) de dia's, ook op de projector. Het gebruikt de spraakherkenning van de browser. In Chrome en Edge 139 of later werkt die op deze computer zodra de taal gedownload is: privé, en ook offline. Anders stuurt de browser het geluid van je microfoon naar Google of Microsoft, dus dan is internet nodig. Uit tot je het aanzet; het stopt als je het venster sluit.",
+"settings.captionsHeading": "Live ondertitels",
+"settings.captionsNote": "Je woorden verschijnen als ondertitels op de dia’s, ook op de projector. De browser herkent ze op deze computer als dat kan (privé, offline); anders stuurt hij het geluid van je microfoon naar Google of Microsoft.",
 "settings.captionsOn": "Live ondertitels tonen",
-"settings.captionsHint": "Je woorden verschijnen als ondertitels onderaan (of bovenaan) de dia's. Zolang ze lopen, licht in de presentatorweergave de notitieregel op die je uitspreekt, en de teleprompter volgt je woorden.",
+"settings.captionsHint": "De presentatorweergave licht de notitieregel op die je uitspreekt; de teleprompter volgt je woorden.",
 "settings.captionsLanguage": "Taal die je spreekt",
 "settings.captionsUnsupported": "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Edge.",
 "toast.captionsLanguage": "Live ondertitels gestopt: deze taal is hier niet beschikbaar voor spraakherkenning.",
@@ -17611,7 +17734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmOn": "Rustige beweging",
 "settings.calmHint": "Voor de hele presentatie, in deze browser.",
 "settings.calmSystem": "Aan omdat je systeem om minder beweging vraagt.",
-"settings.letterHeading": "Lettertoetsen",
+"settings.letterHeading": "Sneltoetsen met één toets",
 "settings.letterOn": "Sneltoetsen met één letter of cijfer",
 "settings.letterHint": "Uit: alleen pijlen, Page Up/Down, spatie, Enter, Esc, Home, End en je clicker werken. Handig met spraakinvoer.",
 "toast.themeUndo": "Ongedaan maken",
@@ -17820,7 +17943,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.clickerNote": "Druk één keer op elke knop van je afstandsbediening, zodat deze presentatie weet welke toetsen hij stuurt. Bewaard in deze browser; beide vensters gebruiken het.",
 "settings.clickerSetup": "Een clicker instellen",
 "settings.clickerTest": "De knoppen testen",
-"settings.clickerReset": "Standaard herstellen",
 "clicker.skip": "Deze knop overslaan",
 "clicker.cancel": "Stoppen",
 "clicker.stopTest": "Testen stoppen",
@@ -18642,7 +18764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.windowTitle": "Uitzendoverlay",
 "prompter.windowTitle": "Teleprompter",
 "remote.heading": "Telefoon als afstandsbediening",
-"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi, zonder server: Volgende en Vorige, de titel van de dia, de volgende dia, de klok, je notities, zwart scherm en een aanwijzer. Beide apparaten hebben dit bestand en hetzelfde netwerk nodig. Koppelen duurt ongeveer een minuut, ongeveer 3 als de telefoon eerst een kopie van het bestand nodig heeft.",
+"remote.settingsNote": "Bedien je presentatie vanaf je telefoon via het lokale wifi: Volgende en Vorige, je notities, de klok en een aanwijzer. Beide apparaten hebben dit bestand en hetzelfde netwerk nodig.",
 "remote.open": "Een telefoon koppelen…",
 "remote.beRemote": "Dit apparaat als afstandsbediening gebruiken",
 "remote.button": "Telefoon als afstandsbediening…",
@@ -18687,8 +18809,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op Nieuwe code en begin opnieuw.",
 "remote.phoneTitle": "Telefoon als afstandsbediening",
 "remote.phoneHow": "Open op de laptop Instellingen › Voor je presenteert › Meer › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
-"settings.navDevices": "Voor je presenteert",
-"settings.speechHeading": "Spraak",
+"settings.navDevices": "Schermen en apparaten",
 "settings.readAloudHeading": "Voorlezen en stem",
 "connect.button": "Verbinden…",
 "connect.tooltip": "Schermen, scherm delen, publieks- en extra vensters, telefoon als afstandsbediening, apparaten, microfoon en de techniekcheck",
@@ -19016,11 +19137,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.coloursHeading": "Couleurs une à une",
 "settings.navLabel": "Sections des réglages",
 "settings.navLook": "Apparence",
-"settings.navTime": "Temps",
-"settings.navPresent": "Présenter",
-"settings.navAccess": "Lecture et accessibilité",
-"settings.navFiles": "Fichiers et impression",
+"settings.navFiles": "Partage et impression",
 "settings.searchPlaceholder": "Chercher un réglage",
+"settings.navTalk": "Présentation",
+"settings.navVoice": "Voix et sous-titres",
+"settings.navAdvanced": "Avancé",
+"settings.nowLabel": "Ce qui est actif",
+"settings.nowTalk": "Durée",
+"settings.nowVersion": "Version",
+"settings.nowLanguage": "Diapositives en",
+"settings.nowCaptions": "Sous-titres",
+"settings.nowTheme": "Thème",
+"settings.nowKept": "Ce navigateur",
+"settings.stateOn": "Activé",
+"settings.stateOff": "Désactivé",
+"settings.stateMinutes": "{minutes} min",
+"settings.stateKept": "{count} gardées",
+"settings.stateOwnKeys": "Vos propres touches",
+"settings.stateStandardKeys": "Touches standard",
+"settings.stateNeedsDownload": "Téléchargement requis",
+"settings.stateUnavailable": "Pas dans ce navigateur",
+"settings.stateSeconds": "{seconds} s par diapositive",
+"settings.stateOnWhite": "Sur blanc",
+"settings.stateItems": "{count} modifié(s)",
+"settings.stateNone": "Rien de modifié",
+"settings.searchCount": "{count} trouvé(s). Entrée mène au premier.",
+"settings.resetPage": "Réinitialiser cette page",
+"settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
+"settings.resetDevicesHint": "Oublie les touches de télécommande apprises.",
+"settings.resetLookHint": "Remet le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier.",
+"confirm.resetLook": "Remettre le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier ?",
+"settings.keptHeading": "Gardé dans ce navigateur",
+"settings.transcriptHeading": "Transcription",
+"settings.voiceNextHeading": "Diapositive suivante à la voix",
+"settings.modelsHeading": "Modèles sur l’appareil",
+"settings.modelsNote": "Parole, traduction et IA qui tournent sur cet ordinateur : ce qui est téléchargé et ce qui ne l’est pas.",
+"settings.timesEach": "Temps par diapositive, plans et exports",
+"settings.timesEachNote": "Tapez 1:30 ou 90 par diapositive. Les diapositives de réserve ne font pas partie du plan.",
+"settings.kw.translate": "sous-titres traduits traduction traduire langues",
+"settings.kw.transcript": "transcription sous-titres exporter garder",
+"settings.kw.voiceNext": "voix suivante phrase commande dire mains libres",
+"settings.kw.readAloud": "lecture à voix haute voix parole vitesse",
+"settings.kw.models": "modèles sur l appareil téléchargement hors ligne ia traducteur parole langue",
+"settings.kw.captionsLook": "sous-titre pause nouvelle ligne place haut bas hésitation euh",
+"settings.kw.kept": "réinitialiser navigateur gardé effacer défaut recommencer",
 "settings.searchEmpty": "Aucun réglage ne correspond à ces mots.",
 "settings.kw.letter": "touches lettres raccourcis clavier",
 "settings.kw.speech": "sous-titres en direct reconnaissance vocale micro voix suivant lecture à voix haute sourd malentendant traduire euh hésitations",
@@ -19056,7 +19216,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.layoutsNote": "Affiche chaque mise en page comme une diapositive, pour les parcourir. La page se recharge.",
 "settings.fontsEditorNote": "Dans l’éditeur, les polices de tout le fichier sont dans All slides › Fonts.",
 "settings.fontsEditorOpen": "Ouvrir All slides › Fonts",
-"settings.captionsMore": "Plus d’options de sous-titres",
+"settings.captionsMore": "Rythme et place des sous-titres",
 "settings.colSlide": "Diapositive",
 "settings.colPlan": "Prévu",
 "settings.colTook": "Réel",
@@ -19064,9 +19224,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.themeNamePlaceholder": "Nom d’un nouveau thème",
 "settings.saveTheme": "Enregistrer comme thème",
 "settings.resetColours": "Rétablir les couleurs",
-"settings.timesHeading": "Temps par diapositive",
-"settings.timesNote": "Minutes:secondes (1:30) ou secondes (90). Le mode présentateur utilise ce plan pour montrer si vous êtes en avance ou en retard. Les diapositives de réserve n’en font pas partie.",
-"settings.resetTimes": "Rétablir les temps",
+"settings.timesHeading": "Durée de l’exposé",
+"settings.timesNote": "La vue présentateur indique avec ce plan si vous êtes en avance ou en retard.",
 "settings.talkMinutes": "Durée de la présentation (minutes)",
 "settings.totalOf": "Total {time} sur {talk}",
 "settings.totalOver": "Total {time} sur {talk} · {diff} de trop",
@@ -19088,13 +19247,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.realizedTook": "a pris {time}",
 "settings.realizedSoFar": "Réel jusqu’ici : {actual} sur {slides} diapositives (prévu pour celles-ci : {planned}). La diapositive à l’écran compte encore.",
 "settings.realizedExplained": "Le chronomètre du mode présentateur mesure les temps réels : appuyez sur P et présentez, puis exportez-les ici. Exportez avant de fermer la fenêtre : ils ne sont pas enregistrés.",
-"settings.exportHeading": "Importer",
+"settings.exportHeading": "Importer un fichier de réglages",
 "settings.exportPlan": "Exporter le plan de temps",
 "settings.exportReportCsv": "Exporter les temps réels (Excel CSV)",
 "settings.exportReportJson": "Exporter les temps réels (JSON)",
 "settings.exportTheme": "Exporter le thème",
 "settings.import": "Importer un fichier…",
-"settings.importNote": "L’import accepte un plan de temps, un fichier de temps réels (JSON ; les temps réels des diapositives terminées d’au moins 5 s deviennent le nouveau plan), un thème ou un fichier de textes. Le fichier Excel a des colonnes en secondes pour vos calculs.",
+"settings.importNote": "Un plan de temps, un fichier de temps réels, un thème ou un fichier de textes.",
 "settings.spotlightHeading": "Spot",
 "settings.spotlightNote": "L active et désactive le spot. Pendant qu’il est visible, la molette ou les touches + et − agrandissent ou réduisent le cercle ; la taille ci-dessous est celle du départ. Enregistré dans ce navigateur.",
 "settings.spotlightSize": "Taille du cercle",
@@ -19103,7 +19262,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightFollowHint": "Montre le cercle quand la souris bouge, le cache quand elle s’arrête. Pratique avec un présentateur sans fil qui déplace la souris.",
 "settings.spotlightDim": "Obscurité hors du cercle",
 "settings.spotlightFollow": "Suivre la souris",
-"settings.resetSpotlight": "Rétablir le spot",
 "settings.printHeading": "Impression, document et PDF",
 "settings.printNote": "Chaque diapositive dans son état final. Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF.",
 "settings.printSlides": "Imprimer ou enregistrer en PDF : diapositives",
@@ -19128,15 +19286,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "net.alwaysTip": "Fonctionne uniquement avec une connexion Internet.",
 "net.firstTip": "Nécessite Internet une seule fois, pour le téléchargement. Ensuite, cela fonctionne hors ligne.",
 "net.offlineToast": "Pas de connexion Internet : cette action a besoin d’Internet. Réessayez lorsque vous êtes en ligne.",
-"settings.boothHeading": "Mode stand",
-"settings.boothNote": "La présentation défile toute seule et recommence après la dernière diapositive, pour un écran sur un stand. Les clics dans une diapositive viennent toutes les 4 s. Toute touche, tout clic ou toucher l’arrête. Aussi : ouvrez le fichier avec ?booth=20 à la fin de l’adresse.",
+"settings.boothHeading": "Lecture automatique (mode stand)",
+"settings.boothNote": "Les diapositives défilent seules et recommencent après la dernière, pour un écran sur un stand. Toute touche, tout clic ou toucher l’arrête.",
 "settings.boothSeconds": "Secondes par diapositive",
 "settings.boothSecondsHint": "Combien de temps chaque diapositive reste avant la suivante.",
 "settings.startBooth": "Lancer le mode stand",
-"settings.captionsHeading": "Sous-titres en direct (facultatif)",
-"settings.captionsNote": "Ce que vous dites apparaît en sous-titres en bas (ou en haut) des diapositives, aussi sur le projecteur. Cela utilise la reconnaissance vocale du navigateur. Dans Chrome et Edge 139 ou plus récent, elle fonctionne sur cet ordinateur dès que la langue est téléchargée : privé, et aussi hors ligne. Sinon, le navigateur envoie le son de votre micro à Google ou Microsoft, et il faut internet. Désactivé tant que vous ne l’activez pas ; s’arrête quand vous fermez la fenêtre.",
+"settings.captionsHeading": "Sous-titres en direct",
+"settings.captionsNote": "Vos paroles s’affichent en sous-titres sur les diapositives, aussi sur le projecteur. Le navigateur les reconnaît sur cet ordinateur quand il le peut (privé, hors ligne) ; sinon il envoie le son de votre micro à Google ou Microsoft.",
 "settings.captionsOn": "Afficher les sous-titres en direct",
-"settings.captionsHint": "Vos paroles apparaissent en sous-titres en bas (ou en haut) des diapositives. Pendant ce temps, la vue présentateur met en évidence la ligne de notes que vous prononcez, et le téléprompteur suit vos mots.",
+"settings.captionsHint": "La vue présentateur met en évidence la ligne de notes que vous prononcez ; le téléprompteur suit vos mots.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n’a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
 "toast.captionsLanguage": "Sous-titres en direct arrêtés : cette langue n’est pas disponible ici pour la reconnaissance vocale.",
@@ -19336,7 +19494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmOn": "Mouvement calme",
 "settings.calmHint": "Pour toute la présentation, dans ce navigateur.",
 "settings.calmSystem": "Activé car votre système demande moins d’animations.",
-"settings.letterHeading": "Touches lettres",
+"settings.letterHeading": "Raccourcis à une touche",
 "settings.letterOn": "Raccourcis d’une lettre ou d’un chiffre",
 "settings.letterHint": "Désactivé : seules les flèches, Page Up/Down, Espace, Entrée, Échap, Début, Fin et votre télécommande fonctionnent. Utile avec la saisie vocale.",
 "toast.themeUndo": "Annuler",
@@ -19545,7 +19703,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.clickerNote": "Appuyez une fois sur chaque bouton de votre présentateur sans fil, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
 "settings.clickerSetup": "Configurer un présentateur sans fil",
 "settings.clickerTest": "Tester les boutons",
-"settings.clickerReset": "Rétablir les valeurs par défaut",
 "clicker.skip": "Passer ce bouton",
 "clicker.cancel": "Arrêter",
 "clicker.stopTest": "Arrêter le test",
@@ -20367,7 +20524,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "overlay.windowTitle": "Incrustation vidéo",
 "prompter.windowTitle": "Téléprompteur",
 "remote.heading": "Téléphone comme télécommande",
-"remote.settingsNote": "Pilotez la présentation depuis votre téléphone par le Wi-Fi local, sans serveur : Suivante et Précédente, le titre de la diapositive, la suivante, l’horloge, vos notes, l’écran noir et un pointeur. Les deux appareils ont besoin de ce fichier et du même réseau. L’association prend environ une minute, environ 3 quand le téléphone doit d’abord recevoir une copie du fichier.",
+"remote.settingsNote": "Pilotez l’exposé depuis votre téléphone par le Wi-Fi local : Suivante et Précédente, vos notes, l’horloge et un pointeur. Les deux appareils ont besoin de ce fichier et du même réseau.",
 "remote.open": "Associer un téléphone…",
 "remote.beRemote": "Utiliser cet appareil comme télécommande",
 "remote.button": "Téléphone comme télécommande…",
@@ -20412,8 +20569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.otherCode": "Ce code appartient à une autre association. Appuyez sur Nouveau code sur l’ordinateur et recommencez.",
 "remote.phoneTitle": "Téléphone comme télécommande",
 "remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Avant de présenter › Plus › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
-"settings.navDevices": "Avant de présenter",
-"settings.speechHeading": "Parole",
+"settings.navDevices": "Écrans et appareils",
 "settings.readAloudHeading": "Lecture à voix haute et voix",
 "connect.button": "Connecter…",
 "connect.tooltip": "Écrans, partage d’écran, fenêtres public et supplémentaires, téléphone comme télécommande, appareils, micro et vérification technique",
@@ -36985,7 +37141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.rehearsing = false;
         const kept = this.stop();
         const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
-        const report = kept ? { label: ui('rehearse.seeReport'), run: () => { settingsPanel.open(); const tab = byId('settingsNav').querySelector('[data-group="time"]'); if (tab) tab.click(); } } : null;
+        const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
@@ -44650,13 +44806,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (from) focusReturn.restore(from);
     },
     /** Opens Settings at the card of the button `id`, with the keyboard on that button. */
-    settingsAt(id) {
-      settingsPanel.open();
-      const button = byId(id);
-      if (!button) return;
-      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8, behavior: 'instant' });   // (at once: a long glide on a phone)
-      button.focus({ preventScroll: true });
-    },
+    settingsAt(id) { settingsPanel.openAt(id); },
     /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
     build() {
       const element = this.dialog = document.createElement('div');
@@ -44994,11 +45144,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { navigator.clipboard.writeText(deviceLog.text()).then(done, () => showToast(ui('devices.logCopyFailed'))); } catch (error) { showToast(ui('devices.logCopyFailed')); }
     },
     /** More › Devices…: Settings at the Devices card. */
-    openPanel() {
-      settingsPanel.open();
-      const section = byId('devicesSection');
-      if (section) byId('settingsSections').scrollTo({ top: section.offsetTop - 8 });
-    },
+    openPanel() { settingsPanel.openAt('devicesSection'); },
     /** The Tech check's step: a press on a connected device (skipped without one). */
     async techStep() {
       if (!navigator.hid) return { status: 'skip', detail: ui('devices.notSupported') };
@@ -45799,14 +45945,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- The settings panel ---- */
-  /** The groups of cards of the panel, in the order of the tasks: the id (data-group of a card), its icon (UI_ICONS) and the text of its button in the list on the left.
-      Rare cards of a group sit in its closed More fold (details.settings-more in the markup). */
-  const SETTINGS_GROUPS = [['look', 'palette', 'settings.navLook'], ['time', 'clock', 'settings.navTime'], ['devices', 'check', 'settings.navDevices'], ['present', 'present', 'settings.navPresent'],
-    ['files', 'file', 'settings.navFiles'], ['access', 'eye', 'settings.navAccess']];
+  /** The pages of the panel, in the order of the tasks: the id (data-page of a .settings-page), its icon (UI_ICONS) and the text of its button in the list on the left (a tab strip on a phone).
+      Rare cards of a page sit in its closed More fold (details.settings-more in the markup). */
+  const SETTINGS_GROUPS = [['talk', 'clock', 'settings.navTalk'], ['devices', 'panel', 'settings.navDevices'], ['voice', 'mic', 'settings.navVoice'], ['look', 'palette', 'settings.navLook'],
+    ['files', 'printer', 'settings.navFiles'], ['advanced', 'sliders', 'settings.navAdvanced']];
   /** The picture of each card's heading, by the heading's interface text key. */
-  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'deck', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
-    'settings.boothHeading': 'play', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
-    'settings.captionsHeading': 'text', 'settings.speechHeading': 'mic', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'download', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer', 'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck' };
+  const SETTINGS_ICONS = { 'settings.themeHeading': 'palette', 'route.heading': 'route', 'settings.timesHeading': 'clock', 'rehearse.heading': 'timer', 'settings.spotlightHeading': 'pointer',
+    'settings.boothHeading': 'repeat', 'narrated.heading': 'volume', 'settings.clickerHeading': 'keyboard', 'remote.heading': 'phone', 'readview.settingsHeading': 'book', 'lang.heading': 'globe', 'settings.calmHeading': 'pause',
+    'settings.captionsHeading': 'text', 'settings.captionsTranslate': 'globe', 'settings.transcriptHeading': 'file', 'settings.voiceNextHeading': 'mic', 'settings.readAloudHeading': 'volume', 'settings.modelsHeading': 'download',
+    'settings.captionsMore': 'sliders', 'connect.title': 'panel', 'settings.projectorHeading': 'eye', 'tech.heading': 'check', 'settings.exportHeading': 'upload', 'settings.textsHeading': 'edit', 'settings.printHeading': 'printer',
+    'settings.fileHeading': 'file', 'settings.layoutsHeading': 'deck', 'settings.keptHeading': 'history', 'settings.letterHeading': 'keyboard', 'devices.heading': 'sliders' };
+  /** The state a card shows beside its heading, by the heading's text key: [words, needs attention]; '' shows nothing. Read after the cards were drawn. */
+  const SETTINGS_STATES = {
+    'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui('theme.customNotSaved') : themeLibrary.labelOf(colorSettings.activeThemeName())],
+    'lang.heading': () => [selectedText('slideLanguage')],
+    'route.heading': () => [selectedText('routeSelect').split(' \u00b7 ')[0]],   // (the version's name, without its slides and time)
+    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(timePlan.totalMs() / 60000)) })],
+    'rehearse.heading': () => [rehearsals.saved().length ? ui('settings.stateKept', { count: rehearsals.saved().length }) : ''],
+    'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
+    'settings.captionsHeading': () => captionsState(),
+    'settings.captionsTranslate': () => [captionTranslation.targets().map(code => captionTranslation.nameOf(code)).join(', ') || ui('settings.stateOff')],
+    'settings.transcriptHeading': () => [switchState('transcriptKeep')],
+    'settings.voiceNextHeading': () => [switchState('voiceNext')],
+    'settings.spotlightHeading': () => [spotlightSettings.current().sizePercent + ' %'],
+    'settings.calmHeading': () => [switchState('calmMotion')],
+    'settings.letterHeading': () => [switchState('letterKeys')],
+    'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
+    'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
+    'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
+  };
+  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],
+    ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
+    ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
+  /** The text of the chosen option of the select `id` ('' when there is none). */
+  function selectedText(id) { const option = byId(id) && byId(id).selectedOptions[0]; return option ? option.text : ''; }
+  /** On or Off, as the switch `id` stands. */
+  function switchState(id) { return ui(byId(id).checked ? 'settings.stateOn' : 'settings.stateOff'); }
+  /** The live captions' state: Off, On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
+  function captionsState() {
+    if (!liveCaptions.isSupported()) return [ui('settings.stateUnavailable')];
+    if (!liveCaptions.on) return [ui('settings.stateOff')];
+    if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
+    return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
+  }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   /** True when every word typed (`query`) starts a word of `text`, case and accents left out ("phone" is not found in "microphone"; an empty query matches everything). */
@@ -45848,8 +46030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
       if (byId('settingsSearch').value) this.search('');
       this.element.hidden = false;
-      byId('settingsSections').scrollTop = 0;
-      this.renderNav();   // (after the panel is shown: the cards have a place)
+      this.showPage(this.page);   // (the page last shown, from its top)
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       const close = byId('btnCloseSettings');
       close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
@@ -45932,7 +46113,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       onSpotlightChange('spotlightSize', 'input', input => ({ sizePercent: Number(input.value) }));
       onSpotlightChange('spotlightDim', 'input', input => ({ dimPercent: Number(input.value) }));
       onSpotlightChange('spotlightFollow', 'change', input => ({ followEnabled: input.checked }));
-      onClick('btnResetSpotlight', () => { spotlightSettings.reset(); pointerTools.applySpotlightSettings(); });
+      onClick('btnResetLook', () => this.resetLook());
 
       // booth mode and live captions
       byId('boothSeconds').addEventListener('change', event => {
@@ -46075,7 +46256,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
-    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key). */
+    /** Each card's heading gets a small picture tile (SETTINGS_ICONS, by the heading's text key) and a place for its state (SETTINGS_STATES). */
     buildHeads() {
       this.element.querySelectorAll('#settingsSections section > h3').forEach(heading => {
         const head = document.createElement('div');
@@ -46083,44 +46264,136 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         heading.before(head);
         head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
         head.append(heading);
+        if (SETTINGS_STATES[heading.dataset.ui]) head.insertAdjacentHTML('beforeend', '<span class="settings-state" hidden></span>');
       });
     },
-    /** The section list on the left: one button per group of cards (SETTINGS_GROUPS); it scrolls to the group and follows the scrolling. */
+    /** The page list on the left (a tab strip on a phone): one button per page (SETTINGS_GROUPS); a press shows that page, the arrow keys move along the list. */
     buildNav() {
-      const nav = byId('settingsNav'), list = byId('settingsSections');
-      nav.innerHTML = SETTINGS_GROUPS.map(([group, icon, key]) => '<button data-group="' + group + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span></button>').join('');
+      const nav = byId('settingsNav');
+      nav.innerHTML = SETTINGS_GROUPS.map(([page, icon, key]) => '<button type="button" data-page="' + page + '">' + uiIcon(icon) + '<span data-ui="' + key + '"></span><i class="settings-nav-dot" hidden></i></button>').join('');
       nav.addEventListener('click', event => {
         const button = event.target.closest('button');
-        if (button) list.scrollTo({ top: this.firstCard(button.dataset.group).offsetTop - 8 });   // (smooth: css scroll-behavior)
+        if (!button) return;
+        if (byId('settingsSearch').value) this.search('');
+        this.showPage(button.dataset.page);
       });
-      list.addEventListener('scroll', () => this.renderNav());
+      nav.addEventListener('keydown', event => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        const buttons = Array.from(nav.children).filter(button => !button.hidden), at = buttons.indexOf(document.activeElement);
+        if (at < 0) return;
+        event.preventDefault();
+        buttons[(at + step + buttons.length) % buttons.length].focus();
+      });
+      byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
+        if (event.key !== 'Enter' || !event.target.value.trim()) return;
+        event.preventDefault();
+        const first = this.firstHit();
+        if (first) { this.search(''); this.reveal(first); }
+      });
+      byId('settingsSections').addEventListener('change', () => this.renderStates());   // (a switch, choice or slider changed: the states and the chips follow)
+      this.element.querySelector('.settings-now').addEventListener('click', event => {
+        const chip = event.target.closest('button[data-jump]');
+        if (chip) this.reveal(this.headOf(chip.dataset.jump));
+      });
     },
-    /** The first card of a group that is shown now (a group of cards that are all hidden or filtered out has none). */
-    firstCard(group) { return this.element.querySelector('#settingsSections section[data-group="' + group + '"]:not([hidden], .is-filtered-out)'); },
-    /** The list shows only the groups that have a card; the one at the top of the scrolled list is marked. A More fold without a card shown is hidden. */
+    /** The page shown now (one of SETTINGS_GROUPS; Talk first). */
+    page: 'talk',
+    /** Shows the page `page` (the others hide) from its top. */
+    showPage(page) {
+      this.page = page;
+      this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
+      byId('settingsSections').scrollTop = 0;
+      this.renderNav();
+      this.renderStates();   // (a card that showed itself meanwhile gets its state)
+    },
+    /** The heading row of the card whose heading has the text key `key`. */
+    headOf(key) { const heading = this.element.querySelector('#settingsSections section > .settings-head > h3[data-ui="' + key + '"]'); return heading && heading.parentElement; },
+    /** Shows the page of `target` (a card, its heading or a row), opens its folds, scrolls it into view, lights it up a moment and puts the keyboard on its first control. */
+    reveal(target) {
+      if (!target) return;
+      const card = target.closest('section') || target, lit = target.matches('.settings-head') ? card : target;
+      this.showPage(target.closest('.settings-page').dataset.page);
+      for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
+      lit.scrollIntoView({ block: 'center', behavior: 'instant' });
+      lit.classList.remove('is-flash');
+      void lit.offsetWidth;   // (the light-up plays again on a second jump)
+      lit.classList.add('is-flash');
+      lit.addEventListener('animationend', () => lit.classList.remove('is-flash'), { once: true });
+      const firstControl = part => part.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled), summary');
+      const control = target.matches('input, select, button') ? target : (lit !== card && firstControl(target)) || firstControl(card);
+      if (control) control.focus({ preventScroll: true });
+    },
+    /** Opens the panel at the card that holds the element `id`, with the keyboard on it (Connect, Devices, See report). */
+    openAt(id) {
+      this.open();
+      this.reveal(byId(id));
+    },
+    /** The list shows only the pages that have a card; the page shown is marked (aria-current); while searching, the pages with a match get a dot. Empty More folds and the models card without content hide. */
     renderNav() {
-      const list = byId('settingsSections');
+      const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
+      byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
-      const buttons = Array.from(byId('settingsNav').children).filter(button => { button.hidden = !this.firstCard(button.dataset.group); return !button.hidden; });
-      const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 4;
-      const current = atEnd ? buttons[buttons.length - 1] : buttons.filter(button => this.firstCard(button.dataset.group).offsetTop <= list.scrollTop + 40).pop();
-      buttons.forEach(button => { button.classList.toggle('is-current', button === current); if (button === current) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current'); });
-      if (current && current.parentElement.scrollWidth > current.parentElement.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the section you are in)
+      Array.from(byId('settingsNav').children).forEach(button => {
+        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
+        button.hidden = !shown.length;
+        button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
+        button.classList.toggle('is-current', current);
+        if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+        if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
+      });
+    },
+    /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
+    renderStates() {
+      byId('btnResetLook').disabled = !this.lookChanged();
+      const states = {};
+      this.element.querySelectorAll('#settingsSections .settings-state').forEach(place => {
+        const key = place.previousElementSibling.dataset.ui, card = place.closest('section');
+        if (card.hidden) return;
+        const [text, attention] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+        states[key] = [text, attention];
+        place.textContent = text;
+        place.hidden = !text;
+        place.classList.toggle('is-attention', !!attention);
+      });
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
+      const now = byId('settingsNow');
+      if (now.innerHTML !== chips) now.innerHTML = chips;
+      byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
     },
 
-    /** Shows only the cards whose texts (headings, notes, labels) or search words (data-keywords: English, Dutch and French) hold the words typed
-        in the search field, case and accents left out; the More folds open while searching. An empty search shows every card again (Esc in the field empties it: settingsPanelKey). */
+    /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
+    cardText(card) { return Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .settings-actions > button:not([hidden])')); },
+    /** The first row lit up by the search (else the heading of the first card found). */
+    firstHit() {
+      const card = Array.from(this.element.querySelectorAll('#settingsSections section')).find(part => !part.hidden && !part.classList.contains('is-filtered-out'));
+      return card && (card.querySelector('.is-hit:not(.settings-head)') || card.querySelector('.settings-head'));
+    },
+    /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
+        the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
-      const searching = !!query.trim();
+      const searching = !!query.trim(), list = byId('settingsSections');
       byId('settingsSearch').value = query;
+      list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
+      let found = 0;
       cards.forEach(card => {
-        const text = Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : '');
-        card.classList.toggle('is-filtered-out', !settingsMatch(query, text));
+        const hit = settingsMatch(query, this.cardText(card));
+        card.classList.toggle('is-filtered-out', !hit);
+        if (hit && !card.hidden) found++;
+        this.rowsOf(card).forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+      });
+      list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
+        page.hidden = !searching && page.dataset.page !== this.page;
+        page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
-      byId('settingsNoMatch').hidden = !searching || cards.some(card => !card.hidden && !card.classList.contains('is-filtered-out'));
-      byId('settingsSections').scrollTop = 0;
+      if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
+      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      list.scrollTop = 0;
       this.renderNav();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
@@ -46133,6 +46406,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pointerTools.applySpotlightSettings();
       if (slideTexts.changeCount() + Object.keys(interfaceTexts.overrides()).length) textEditor.resetAll();
     },
+    /** Reset of the Look page: after a yes, the theme and colours, the spotlight and calm motion go back to the file's (in the editor, the colours are one undo step). */
+    resetLook() {
+      if (!this.lookChanged() || !askToConfirm(ui('confirm.resetLook'))) return;
+      colorSettings.reset();
+      spotlightSettings.reset();
+      pointerTools.applySpotlightSettings();
+      calmMotion.set(false);
+    },
+    /** True when the Look page has something of this browser's to reset. */
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
@@ -46322,7 +46605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Says where the current settings come from, so a surprise is explainable; Reset everything kept in this browser shows when there is something. */
     renderSource() {
       const fromBrowser = editorIsOpen() ? [] : this.browserValues();
-      byId('btnResetBrowser').hidden = !fromBrowser.length;
+      byId('btnResetBrowser').disabled = !fromBrowser.length;
       const themeNote = byId('settingsThemeNote');
       themeNote.dataset.ui = editorIsOpen() ? 'settings.themeNoteEditor' : 'settings.themeNote';   // (data-ui: a later applyInterfaceTexts keeps it)
       themeNote.textContent = ui(themeNote.dataset.ui);
@@ -46334,9 +46617,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
-      this.element.querySelectorAll('.settings-more > summary').forEach(summary => {   // (More: Look, More: Time…: the group it belongs to)
-        const group = SETTINGS_GROUPS.find(([id]) => id === summary.parentElement.querySelector('section').dataset.group);
-        summary.textContent = ui('settings.more', { group: ui(group[2]) });
+      this.element.querySelectorAll('.settings-page').forEach(page => {   // (More: Talk…, and the page's name over its cards while searching)
+        const name = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]);
+        page.dataset.label = name;
+        const summary = page.querySelector('.settings-more > summary');
+        if (summary) summary.textContent = ui('settings.more', { group: name });
       });
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
@@ -46368,6 +46653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.checked = printOnWhite.isOn(kind.toLowerCase()); });
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
+      this.renderStates();
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {
@@ -46390,6 +46676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
       transcriptKeeper.renderSettings();   // (Show captions on the slide, Keep a transcript)
+      this.renderStates();
     },
     /** Shows the spotlight settings (size, dim, follow) and its little preview. */
     renderSpotlight() {

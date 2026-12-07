@@ -69,13 +69,7 @@
       else if (from) focusReturn.restore(from);
     },
     /** Opens Settings at the card of the button `id`, with the keyboard on that button. */
-    settingsAt(id) {
-      settingsPanel.open();
-      const button = byId(id);
-      if (!button) return;
-      byId('settingsSections').scrollTo({ top: button.closest('section').offsetTop - 8, behavior: 'instant' });   // (at once: a long glide on a phone)
-      button.focus({ preventScroll: true });
-    },
+    settingsAt(id) { settingsPanel.openAt(id); },
     /** Builds the window: a group per heading (the extra windows folded), the microphone, the Tech check last. */
     build() {
       const element = this.dialog = document.createElement('div');
