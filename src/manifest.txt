@@ -37,6 +37,7 @@ css/editor-canvas.css
 css/editor-core-2.css
 css/editor-dialogs.css
 css/editor-dialogs-2.css
+css/editor-find-share.css
 css/editor-ai.css
 css/editor-panels.css
 css/editor-gallery-tour.css
@@ -258,6 +259,7 @@ js/20b-motion-timeline.js
 js/20b-motion-path.js
 js/20b-motion-path-2.js
 js/20c-editor-commands.js
+js/20c-commands-menu-table.js
 js/20c-editor-commands-2.js
 js/20c-commands-menus.js
 js/20c-commands-menubar.js

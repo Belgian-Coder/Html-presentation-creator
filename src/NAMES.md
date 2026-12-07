@@ -35,7 +35,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/editor-core.css: 13. EDITOR, Speed
 - css/editor-core-2.css: Help and learning
 - css/editor-dialogs.css: Talk versions, Data tables and reusable blocks, Grid tools, Fit to a time slot, Save slides as pictures, Save a reading version… and Pictures, Edit captions…
-- css/editor-dialogs-2.css: Languages of the slides, Narration of a slide, Find and replace bar, Outline, Translations and Talk versi, File › Share and export…, After Save, New presentation
+- css/editor-dialogs-2.css: Languages of the slides, Narration of a slide
+- css/editor-find-share.css: Find and replace bar, Outline, Translations and Talk versi, File › Share and export…, After Save, New presentation
 - css/editor-ai.css: On-device AI
 - css/editor-panels.css: Animations tab and timeline, The animation panel
 - css/editor-design-ideas.css: Design ideas panel
@@ -240,7 +241,8 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/20b-motion-timeline.js: Methods: editorMotion.rulerHtml, editorMotion.keysHtml, editorMotion.kindOf, editorMotion.easeLabel, editorMotion.onPanelPointerDown, editorMotion.startScrub, editorMotion.scrubTo, editorMotion.restoreScrub, editorMotion.stopScrub, editorMotion.startKeyDrag
 - js/20b-motion-path.js: Methods: editorMotion.setRecording, editorMotion.toggleRecording, editorMotion.recordDrag, editorMotion.shownValues, editorMotion.addKey, editorMotion.openEase, editorMotion.showEase, editorMotion.dragHandle, editorMotion.applyEase, editorMotion.closeEase, editorMotion.hasPath, editorMotion.drawPath, editorMotion.pathOnSlide, editorMotion.editPath, editorMotion.nearPath, editorMotion.onPathDoubleClick, editorMotion.addPathPoint, editorMotion.removePathPoint, editorMotion.smoothPath
 - js/20b-motion-path-2.js: Methods: editorMotion.setDrawing, editorMotion.toggleDrawing, editorMotion.startPathDraw, editorMotion.makePath, editorMotion.ownDefinition, editorMotion.canMove, editorMotion.pathShape, editorMotion.followShape, editorMotion.reverseAnimation, editorMotion.morphPartners, editorMotion.morphCandidates, editorMotion.morphSectionHtml, editorMotion.openMorphPicker, editorMotion.pairMorph, editorMotion.dragPathDot
-- js/20c-editor-commands.js: COMMANDS, wordCount, MENUS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
+- js/20c-editor-commands.js: COMMANDS
+- js/20c-commands-menu-table.js: wordCount, MENUS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, OTHER_KIND_SETTINGS, TIPS, TIPS_KEY, LAYOUT_KEY, TEXT_COLOURS, TOUR_STEPS, TOUR_KEY, TOUR_ART, editorTour, +2 more
 - js/20c-commands-menus.js: menuRowsHtml, editorCommands
 - js/20c-commands-menubar.js: Methods: editorCommands.drawMenubar, editorCommands.commandById, editorCommands.checked, editorCommands.menuRowHtml, editorCommands.menuRows, editorCommands.openMenu, editorCommands.closeMenu, editorCommands.runFromMenu, editorCommands.runCommand, editorCommands.focusMenubar, editorCommands.onMenubarKey, editorCommands.onMenuKey, editorCommands.onAppKey, editorCommands.wordsSelected, editorCommands.insertLink, editorCommands.startSpelling, editorCommands.spellTexts, editorCommands.spellStep, editorCommands.stopSpelling, editorCommands.spellBar, editorCommands.applyLayout, editorCommands.pin, editorCommands.dockOf, editorCommands.openDock, editorCommands.closeDock, editorCommands.closeDockSoon, editorCommands.updateStatus
