@@ -43,3 +43,15 @@ test('layout search: Dutch and French words for pictures, quizzes, exercises and
   assert.ok(found('meerkeuzevraag').some(name => found('quiz').includes(name)));
   assert.ok(found('pauze').some(name => found('break').includes(name)));
 });
+
+test('layout search: the French and Dutch task words (round 186) and the words a French presenter tried find layouts', () => {
+  const texts = readFileSync(new URL('../src/data/ui-texts.html', import.meta.url), 'utf8');
+  for (const key of ['editor.layoutTaskWordsFr', 'editor.layoutTaskWordsNl']) {
+    const words = new RegExp('"' + key.replace('.', '\\.') + '": "([^"]+)"').exec(texts)[1].split(/,\s*/);
+    for (const word of words) assert.ok(found(word).length > 0, key + ': ' + word + ' finds nothing');
+  }
+  for (const word of ['témoignage', 'tarifs', 'problème', 'solution', 'appel', 'organigramme', 'entonnoir', 'tijdlijn', 'organogram', 'prijzen', 'oplossing'])
+    assert.ok(found(word).length > 0, word + ' finds nothing');
+  assert.ok(found('témoignage').includes('quote'));
+  assert.ok(found('tarifs').includes('plans'));
+});

@@ -193,7 +193,7 @@
         '<label class="editor-check"><input type="checkbox" data-deck-field="loop"' + (deckElement.hasAttribute('data-loop') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.deckLoop')) + '</span></label>' +
         this.field('editor.deckFooter', '<select data-deck-field="footer">' + ['', 'number', 'text', 'both'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-footer') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.footer_' + (value || 'none'))) + '</option>').join('') + '</select>', ui('editor.deckFooterNote')) +
         (['text', 'both'].includes(deckElement.getAttribute('data-footer')) ? this.field('editor.deckFooterText', '<input data-deck-field="footerText" value="' + escapeHtml(deckElement.getAttribute('data-footer-text') || '') + '">') : '') +
-        this.field('editor.deckDecimal', '<select data-deck-field="decimal">' + ['', '.', ','].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-decimal') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.decimal_' + ({ '': 'auto', '.': 'point', ',': 'comma' })[value])) + '</option>').join('') + '</select>', ui('editor.deckDecimalNote')) +
+        this.field('editor.deckDecimal', '<select data-deck-field="decimal">' + ['', '.', ',', ' ,'].map(value => '<option value="' + value + '"' + (value === (deckElement.getAttribute('data-thousands') === ' ' ? ' ' : '') + (deckElement.getAttribute('data-decimal') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.decimal_' + ({ '': 'auto', '.': 'point', ',': 'comma', ' ,': 'spaceComma' })[value])) + '</option>').join('') + '</select>', ui('editor.deckDecimalNote')) +
         this.field('editor.deckEnterDelay', '<input type="number" min="0" max="3000" step="10" data-step-by="10" data-deck-field="enterDelay" value="' + valueOf('--scene-enter-delay') + '">', ui('editor.deckEnterDelayNote')) +
         editorRoutes.deckSectionHtml() +   // Talk versions
         editorLayers.logoPanelHtml() +
@@ -332,7 +332,11 @@
         return;
       }
       if (field === 'decimal') {   // how numbers are written in charts and counted numbers (section 5, documentDecimalMark)
-        this.edit(() => { if (['.', ','].includes(input.value)) deckElement.setAttribute('data-decimal', input.value); else deckElement.removeAttribute('data-decimal'); });
+        this.edit(() => {   // (" ,": "1 234,5", a decimal comma and a narrow space between thousands)
+          const mark = input.value.trim();
+          if (['.', ','].includes(mark)) deckElement.setAttribute('data-decimal', mark); else deckElement.removeAttribute('data-decimal');
+          if (input.value === ' ,') deckElement.setAttribute('data-thousands', ' '); else deckElement.removeAttribute('data-thousands');
+        });
         this.renderAll();
         return;
       }

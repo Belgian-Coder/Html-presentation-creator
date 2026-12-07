@@ -180,9 +180,9 @@
         if (title.getAttribute('style') === '') title.removeAttribute('style');
       });
       copy.querySelectorAll('[class=""]').forEach(element => element.removeAttribute('class'));
-      // Chrome types a non-breaking space at the end of a word; a normal space reads better in the file
+      // Chrome types a non-breaking space at the end of a word; a normal space reads better in the file (French typography's before : and inside « » stays)
       const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\u00a0')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\u00a0/g, ' ');
+      while (walker.nextNode()) if (walker.currentNode.nodeValue.includes('\u00a0')) walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/(?<!«)\u00a0(?![:»])/g, ' ');
       // a title read out as one word ("IDEA", "Thank you") follows its edited letters
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
@@ -243,9 +243,10 @@
         ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], { duration: 180, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => ghost.remove();
       });
     },
-    /** Typing on the canvas: counted numbers follow, and the text is written back a moment later. */
+    /** Typing on the canvas: French typography in a French text, counted numbers follow, and the text is written back a moment later. */
     onInput(event) {
       if (!event.target.isContentEditable) return;
+      typographyWhileTyping(event);   // (a French text: the apostrophe and the no-break spaces as you type)
       this.followTypedNumbers(event.target);
       this.noteTyping(event.target);
     },

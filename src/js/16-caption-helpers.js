@@ -42,11 +42,12 @@
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
     return words.slice(-keep).join(' ');
   }
-  /** The lines a caption box shows: the original (labelled by `lang`, left out when empty), then each translation; `only` keeps one
+  /** The lines a caption box shows: the original (labelled by `lang`, left out when empty), then each translation ("…" while it is still the spoken words); `only` keeps one
       language (a code, falling back to the original when that one is not there yet) or every translation ('translated': never the original). */
   function captionLines(text, lang, lines, only) {
     const original = String(text || '') ? [{ lang: captionBase(lang), text: String(text), original: true }] : [];
-    const translated = (Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: String(line.text), original: false }));
+    const same = line => String(line.text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase() === String(text || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase() && /\s/.test(String(text).trim());
+    const translated = (Array.isArray(lines) ? lines : []).filter(line => line && line.text).map(line => ({ lang: captionBase(line.lang), text: same(line) ? '\u2026' : String(line.text), original: false }));   // (the spoken words back unchanged: never under another language's badge, "…" until its translation comes)
     if (only === 'translated') return translated;
     const all = original.concat(translated);
     if (!only) return all;

@@ -32,6 +32,17 @@
     });
     return found;
   }
+  /** A spoken text without its hesitations (um, euh, ehm: COACH_HESITATION, in any language), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
+  function withoutFillers(text) {
+    const kept = [];
+    String(text || '').split(/\s+/).filter(Boolean).forEach(token => {
+      const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token);
+      if (!found || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(token); return; }
+      const end = found[3].replace(/[,;:]/g, '');   // (a full stop, ? or ! after it ends the words before it)
+      if (end && kept.length) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
+    });
+    return kept.join(' ');
+  }
   /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
   function coachWpm(words, ms, pauseMs) {
     const talkMs = Math.max(1000, (Number(ms) || 0) - (Number(pauseMs) || 0));

@@ -1,4 +1,4 @@
-//@ Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText).
+//@ Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn).
 //@ uses: nothing
 //@ where: shared
   /* ---- Numbers as people write them (the effects read their numbers from the slide's text) ----
@@ -42,6 +42,17 @@
     const lang = typeof document !== 'undefined' && document.documentElement ? document.documentElement.lang : '';
     return (lang || 'en').toLowerCase().split('-')[0];
   }
+  /** The digits from which the shown language (or `lang`) writes thousands marks: 4 in French ("1 200", as French typography asks), else 5 ("1200", "12,500"). */
+  function numberGroupFrom(lang = numberLanguage()) { return String(lang).toLowerCase().split('-')[0] === 'fr' ? 4 : 5; }
+  /** An example number of a layout written with a decimal point ("12.4", "+14%", "\u22124%") as language `code` writes it ("12,4", "+14\u202f%" in French); any other text stays as it is. */
+  function sampleNumberIn(text, code) {
+    const found = /^(\s*)([+\u2212-]?)(\d+)(?:\.(\d+))?(%?)(\s*)$/.exec(String(text));
+    if (!found) return text;
+    const [, lead, sign, whole, fraction, percent, trail] = found;
+    let comma = false, gap = '';
+    try { comma = new Intl.NumberFormat(code).format(1.5).includes(','); gap = /\d[\s\u00a0\u202f]%/.test(new Intl.NumberFormat(code, { style: 'percent' }).format(.25)) ? '\u202f' : ''; } catch (error) { /* an unknown language: as written */ }
+    return lead + sign + whole + (fraction ? (comma ? ',' : '.') + fraction : '') + (percent ? gap + '%' : '') + trail;
+  }
   /** A number's text with a percent sign, the way the language writes it: "25%" in English and Dutch, "25 %" (a narrow space that never breaks) in French or German. */
   function percentText(number) {
     const lang = numberLanguage();
@@ -53,8 +64,10 @@
     }
     return number + percentText.gap + '%';
   }
-  /** The thousands mark of language `lang` (default: the shown one): its own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
+  /** The thousands mark of language `lang` (default: the shown one): a narrow space when #deck has data-thousands=" ", else its own when it is not the decimal mark (a narrow no-break space in French), else a point beside a decimal comma and a comma beside a point. */
   function numberGroupMark(lang = numberLanguage()) {
+    const deckElement = typeof document !== 'undefined' && document.getElementById('deck');
+    if (deckElement && deckElement.getAttribute('data-thousands') === ' ') return '\u202f';   // (All slides › Numbers "1 234,5": a narrow space in every language)
     const decimal = documentDecimalMark(lang), marks = numberGroupMark.marks || (numberGroupMark.marks = {}), key = lang + decimal;
     if (!marks[key]) {
       let mark = '';
@@ -63,9 +76,9 @@
     }
     return marks[key];
   }
-  /** A number as the shown language writes it ("1,234.5" English, "1.234,5" Dutch, "1 234,5" French): `decimals` decimals, thousands marks from `groupFrom` digits,
+  /** A number as the shown language writes it ("1,234.5" English, "1.234,5" Dutch, "1 234,5" French): `decimals` decimals, thousands marks from `groupFrom` digits (numberGroupFrom),
       `unit` "%" or a currency sign placed the way the language places it ("38,4 %", "1 245 300 €", "€1,245,300"); `group` and `decimal` replace the language's marks. Never "-0". */
-  function numberText(value, { decimals = 0, groupFrom = 5, group = numberGroupMark(), decimal = documentDecimalMark(), unit = '' } = {}) {
+  function numberText(value, { decimals = 0, groupFrom = numberGroupFrom(), group = numberGroupMark(), decimal = documentDecimalMark(), unit = '' } = {}) {
     const fixed = Math.abs(value).toFixed(decimals), [whole, fraction] = fixed.split('.');
     const text = (value < 0 && Number(fixed) !== 0 ? '\u2212' : '') + (group && whole.length >= groupFrom ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole) + (fraction ? decimal + fraction : '');
     return unit === '%' ? percentText(text) : unit ? moneyText(text + unit) : text;

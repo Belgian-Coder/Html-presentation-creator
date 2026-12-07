@@ -1,5 +1,5 @@
 //@ Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure).
-//@ uses: motion, isCalmMotion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark, numberText, numberGroupMark, writtenLanguage (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
+//@ uses: motion, isCalmMotion, CONFIG, cueAccess, clamp, setPlainText, colorWithAlpha, documentDecimalMark, numberText, numberGroupMark, numberGroupFrom, writtenLanguage (from 05b-numbers, 05-sync, 01-config, 06-behaviours, 03-helpers)
 //@ where: shared
   /* ---- Count-ups --------------------------------------------------------------
      <span class="count-up" data-to="92.2" data-decimals="1"> counts from 0 to
@@ -7,12 +7,12 @@
      data-unit="%" or "€" (placed as the language does: "38,4 %", "€1,245,300"), data-separator="," / " " / "." / "" (a choice: 12,500 · 12 500 · 12.500 with a decimal comma · none),
      data-count-style="roll" (the digits roll up like an odometer instead of counting: rollCountUp).
      In a click item it counts on its click (onClick: called by the click, section 6). */
-  /** A count-up's number as text, in the language the slides are shown in (numberText): its decimals, thousands marks when its biggest number has five digits or more,
+  /** A count-up's number as text, in the language the slides are shown in (numberText): its decimals, thousands marks when its biggest number has five digits or more (four in French: numberGroupFrom),
       its data-unit ("%" or a currency sign) placed as the language does; a separator chosen in its Separator field (countUpMarks) is kept. */
   function countUpText(element, value) {
     const data = element.dataset, own = countUpMarks(element);
     const biggest = Math.max(Math.abs(parseFloat(data.to)) || 0, Math.abs(parseFloat(data.from)) || 0, Math.abs(value));
-    const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= 5 ? numberGroupMark() : '';
+    const group = own.group !== undefined ? own.group : Math.trunc(biggest).toString().length >= numberGroupFrom() ? numberGroupMark() : '';
     return numberText(Number(value), { decimals: parseInt(data.decimals || '0', 10), groupFrom: 4, group, decimal: own.decimal || documentDecimalMark(), unit: data.unit || '' });
   }
   /** The marks chosen in a count-up's Separator field: { group, decimal } (one missing: the shown language's). data-separator "" is None; a mark that is

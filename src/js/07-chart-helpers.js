@@ -1,5 +1,5 @@
 //@ Section 7: chart helpers shared by the chart component and the chart effects: text, SVG parts, numbers (read, rounded, shortened, in the deck's marks), poll figures.
-//@ uses: writtenDecimalSign, moneyText, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage (from 05b-numbers, 07-components-charts-2)
+//@ uses: writtenDecimalSign, moneyText, parseWrittenNumber, percentText, chartUnits, chartAmount, documentDecimalMark, numberLanguage, numberGroupFrom (from 05b-numbers, 07-components-charts-2)
 //@ where: shared
   /* ===========================================================================
      7. SLIDE COMPONENTS
@@ -102,8 +102,8 @@
     return zero < 0 || next === undefined || word(texts[zero]) === word(next) ? texts : texts.map((text, i) => (i === zero ? '0' : text));
   }
   let chartGroupFrom = 5;   // (the digits from which a number gets thousands marks: 5, or 4 in a chart that has a number of five digits, so "9.710" and "10.205" match)
-  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written), else from five. */
-  function chartGroupFor(values) { chartGroupFrom = 5; chartGroupAdd(values); }
+  /** Sets the thousands marks of the chart being drawn from its numbers (`values`: { value, text }): from four digits when any number has five or more (a unit such as k€ counts the number as written) or in French, else from five. */
+  function chartGroupFor(values) { chartGroupFrom = numberGroupFrom(); chartGroupAdd(values); }
   /** Also counts more numbers of the chart (its axis top, the totals of stacked bars): `values` as { value, text }; from five digits in any of them the marks start at four. */
   function chartGroupAdd(values) {
     if (values.some(item => chartTypedGroup(item.text))) chartGroupFrom = 4;

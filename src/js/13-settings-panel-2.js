@@ -244,6 +244,7 @@
       const pause = liveCaptions.pauseMs() / 1000;
       byId('captionsPause').value = pause;
       byId('captionsPlace').value = liveCaptions.placeChoice();
+      byId('captionsNoFillers').checked = liveCaptions.hidesFillers();
       byId('captionsPauseValue').textContent = ui('settings.captionsPauseValue', { seconds: pause.toLocaleString(document.documentElement.lang || undefined) });
       const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches && !calmMotion.isOn();   // (the system asks for less motion: the switch shows it on, with a hint)
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;

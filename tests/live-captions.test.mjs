@@ -158,3 +158,10 @@ test('captionLines and captionView: two and three translations all show, each wi
   const only = h.captionView({ text: 'hello', pair, targets: 3, only: 'translated', age: 0, waitMs: 600, behind: false });
   assert.deepEqual(plain(h.captionLines(only.text, 'en', only.lines, 'translated')).map(line => line.lang), ['fr', 'nl', 'de']);
 });
+
+test('captionLines: a translation that is still the spoken words shows "…" under its badge (round 186)', () => {
+  const lines = [{ lang: 'nl', text: 'Le pilote coûte 4 900 euros.' }, { lang: 'en', text: 'The pilot costs 4,900 euros.' }];
+  const shown = plain(h.captionLines('Le pilote coûte 4 900 euros', 'fr', lines, ''));
+  assert.deepEqual(shown.map(line => line.text), ['Le pilote coûte 4 900 euros', '…', 'The pilot costs 4,900 euros.']);
+  assert.equal(plain(h.captionLines('Merci', 'fr', [{ lang: 'nl', text: 'Merci' }], ''))[1].text, 'Merci');   // (one word may be the same in both)
+});

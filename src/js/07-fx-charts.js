@@ -1,5 +1,5 @@
 //@ Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block.
-//@ uses: effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
+//@ uses: effects, parseWrittenNumber, formatWrittenNumber, chartGroupFor, chartGroupFrom, clamp, setPlainText, numberGroupFrom (from 07-effects-registry, 05b-numbers, 07-chart-helpers, 03-helpers)
 //@ where: shared
   /* ==== EFFECTS START (one block per effect; see the list above) ==== */
   /* ---- fx-odometer: one big number whose digits roll like a slot machine and land left to right ---- */
@@ -47,7 +47,7 @@
     shown(text) {
       const read = parseWrittenNumber(text), written = text.trim();
       if (!read.ok || !/^[\d.,'\s\u00a0\u202f]+$/.test(written) || Math.abs(read.value).toFixed(read.decimals).replace(/\D/g, '') !== written.replace(/\D/g, '')) return written;
-      return numberText(read.value, { decimals: read.decimals, groupFrom: read.group ? 4 : 5 });
+      return numberText(read.value, { decimals: read.decimals, groupFrom: read.group ? 4 : numberGroupFrom() });
     },
     /** Builds the rolling number: a window with a strip of digits for each digit of the written value. */
     build(el) {
