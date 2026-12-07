@@ -106,14 +106,14 @@ function sweepStaleBrowsers() {
 
 // Starts the browser and opens one page session. Returns { call, evaluate, waitFor, key, errors, close }.
 // errors collects the page's script errors and console errors; `close()` closes the browser and removes its profile.
-export async function launch({ width = 1600, height = 900, minutes = 15 } = {}) {
+export async function launch({ width = 1600, height = 900, minutes = 15, args = [] } = {}) {   // (args: extra browser flags, e.g. a fake microphone)
   const browserPath = findBrowser();
   sweepStaleBrowsers();
   const profile = mkdtempSync(join(tmpdir(), 'deck-render-'));
   writeFileSync(join(profile, 'owner.pid'), String(process.pid));   // (sweepStaleBrowsers: whose browser this is)
   seedPasswordCheck(profile, browserPath);
   const child = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--allow-file-access-from-files', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
+    '--allow-file-access-from-files', `--window-size=${width},${height}`, ...args, 'about:blank'], { stdio: 'ignore', detached: platform() !== 'win32' });
   let finished = false;
   // (on Windows the started chrome.exe can hand over to another browser process and exit; the real one is asked below)
   let browserPid = child.pid;
