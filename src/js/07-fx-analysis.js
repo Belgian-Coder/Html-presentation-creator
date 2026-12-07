@@ -51,7 +51,7 @@
       }
     });
   }
-  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  /** The number of a waterfall bar counts up in step with its bar's growth: a run-time copy stands in for the written one, which stays as typed. */
   function waterfallCount(item, bar) {
     const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
     const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');

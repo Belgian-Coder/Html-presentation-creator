@@ -174,7 +174,7 @@
     for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; if (curve(find[0], find[1], u) < t) lo = u; else hi = u; }
     return curve(give[0], give[1], (lo + hi) / 2);
   }
-  /* ---- Counting chart numbers (round 183): a number counts up from zero while its bar grows; one frame loop for all of them ---- */
+  /* ---- Counting chart numbers: a number counts up from zero while its bar grows; one frame loop for all of them ---- */
   /** The written number in `text` at `share` (0 to 1) of its way up from zero, with its own sign, unit, decimals and thousands marks ("€1,245.5" at .5 is "€622.8"); `mark` is its decimal mark ('' for none). */
   function chartCountText(text, share, mark) {
     return String(text).replace(/\d(?:[\d\s.,']*\d)?/, digits => {

@@ -187,7 +187,7 @@
     },
   };
 
-  /* ---- An agenda card opens into its chapter (round 175) ----
+  /* ---- An agenda card opens into its chapter ----
      A slide change with a named morph pair whose old part sits in an agenda card (.agenda-item): the new slide grows out of that card's
      frame to the whole stage, over the old one, while the pair glides and the chapter title rises in as usual. Back to the agenda
      closes the slide into its card. Calm or reduced motion: the slide's own transition. */

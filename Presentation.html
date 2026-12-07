@@ -561,12 +561,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
 .scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; transition: background-size .5s var(--ease-out); }
 .scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
-/* underline: an accent line draws in under it; shake (round 183: no shaking any more): an accent ring swells out from it once and fades, to point at it (both there before their click) */
+/* underline: an accent line draws in under it; shake (no shaking): an accent ring swells out from it once and fades, to point at it (both there before their click) */
 .scene [data-reveal-step][data-reveal-effect="underline"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; padding-bottom: .08em; transition: background-size .6s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="underline"].is-revealed { background-size: 100% .12em; }
 @keyframes reveal-shake { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 70%, transparent); } to { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-accent) 0%, transparent); } }
 .scene [data-reveal-step][data-reveal-effect="shake"].is-revealed:not([data-animation]) { animation: reveal-shake .5s var(--ease-out) 2; }
-/* pulse: it grows a little and back, once · jump (round 183: no bouncing any more): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
+/* pulse: it grows a little and back, once · jump (no bouncing): it lifts a little while an accent line sweeps under it, in from the left and out to the right (both there before their click, to point at it) */
 @keyframes reveal-pulse { 0%, 100% { scale: 1; } 40% { scale: 1.14; } 70% { scale: .97; } }
 @keyframes reveal-jump { 0% { translate: 0 0; background-size: 0% .12em; background-position: 0 100%; } 40% { translate: 0 -6px; } 50% { background-size: 100% .12em; background-position: 0 100%; } 100% { translate: 0 0; background-size: 0% .12em; background-position: 100% 100%; } }
 .scene [data-reveal-step][data-reveal-effect="jump"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; }   /* (longhands: a card keeps its own background colour) */
@@ -1232,7 +1232,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-line-draw.fx-live .dot { offset-distance: 0%; opacity: 0; }
 
 /* drawing: the line, the riding dot, the area, then each point and bubble at its moment (--at: 0 to 1 along the line) */
-/* (round 183: one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
+/* (one ease in and out for the line, its dot and the field under it; js cubicBezier times the points on it, sweepArea opens the field at the dot) */
 .fx-line-draw.fx-live.is-drawing .line { animation: fx-line-draw-trace var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards; }
 .fx-line-draw.fx-live.is-drawing .dot { animation: fx-line-draw-ride var(--fx-line-dur) var(--ease-in-out) var(--fx-line-lead) forwards, fx-line-draw-glow 1.8s ease-in-out calc(var(--fx-line-lead) + var(--fx-line-dur)) 2; }   /* (two beats, then still) */
 .fx-line-draw.fx-live.is-drawing .area { opacity: 1; }   /* (the field opens with the line's leading edge: js sweepArea clips it) */
@@ -1824,7 +1824,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-kanban.fx-live .fx-ghost { transition: none; animation: none; }
 }
 
-/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (round 183: no endless spin) ---- */
+/* ---- fx-orbit: items on two elliptical rings around a central idea; they make one turn as the slide comes and settle, then each click turns the rings so the next item comes to the front (no endless spin) ---- */
 @property --fx-orbit-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --fx-orbit-turn { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
@@ -1952,7 +1952,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   html:not(.force-motion) .fx-constellation.fx-live .fx-star, html:not(.force-motion) .fx-constellation.fx-live .fx-name { animation: none; }
 }
 .fx-matrix .fx-quad[data-quadrant="2"] .fx-quad-name { color: var(--color-accent-text, var(--color-accent)); }   /* (the accent for small text: readable in light themes) */
-/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
+/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (no blur, no overshoot, no shake); the key word is the accent ---- */
 /* (its size: 11rem, smaller for a long word (--kin-word: it fits the column) or a long sentence (--kin-len: about four lines fit under a title); both from js build) */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: max(var(--label-size), min(calc(11rem * var(--title-scale, 1)), calc(1280px / (var(--kin-word, 4) * .62)), calc(sqrt(680000 / var(--kin-len, 20)) * 1px))); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
@@ -2201,7 +2201,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
-/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (round 183: no slam, no shake, no flicker) ---- */
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (no slam, no shake, no flicker) ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
@@ -3344,11 +3344,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes draw-stroke { to { stroke-dashoffset: 0; } }   /* lines with stroke-dasharray: 1 and pathLength="1" */
 
 /* ===========================================================================
-   7. PER-SLIDE STYLES (in slide order)
+   7. PER-SLIDE STYLES (the layouts and slides with their own look)
    =========================================================================== */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 02-big-letters · a title in big letters and a tagline
+   A title in big letters and a tagline
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
@@ -3366,21 +3366,18 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   60% { opacity: .2; filter: blur(1.5px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 06-three-options · three options, one gets chosen
+   Three options, one gets chosen
    The cards pop in, their drawings draw themselves, and 2 s after the last
    card lands the "Chosen" stamp hits the chosen one (the others dim).
    --------------------------------------------------------------------------- */
 .chosen-stamp { position: absolute; top: -18px; right: 16px; background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-family: var(--font-mono); font-weight: 700; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; padding: 7px 14px; border-radius: calc(6px * var(--radius-scale)); opacity: 0; }
 .scene.is-visible .chosen-stamp { animation: stamp-in .5s var(--ease-out) both 3.2s; }
-@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (round 183: it settles onto the card, no slam from big)  */
-@keyframes choose-card { to { border-color: var(--color-accent); transform: scale(1.04); } }
-@keyframes choose-stroke { to { stroke: var(--color-accent); } }
-@keyframes dim-card { to { opacity: .75; } }
+@keyframes stamp-in { from { transform: translateY(-12px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }   /* (it settles onto the card) */
 /* end state (entered with Back): everything at once, the row rises in as a whole */
 .scene.is-finished .chosen-stamp { animation-delay: 0s !important; animation-duration: 1ms !important; }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 07-road · the road: planned date and actual date
+   The road: planned date and actual date
    Click 1: the car drives to the goal (the line is drawn behind it). Click 2: the plan is struck
    through, the actual date, the old deadline's fading marker, the saved months and the result come.
    (Positions use `translate`, so the click effects' own `transform` leaves them alone.)
@@ -3393,7 +3390,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .milestone i { width: 2px; height: 40px; background: var(--color-text-muted); }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 11-numbers · six stat cards that count up (see animateCountUps)
+   Six stat cards that count up (see animateCountUps)
    --------------------------------------------------------------------------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
 .stat { container-type: inline-size; position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 32px 32px 24px; }
@@ -3403,16 +3400,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .stat.key-figure .stat-value { color: var(--color-accent); }   /* amber number, flashes when its count ends */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 15-swimlanes · swimlanes: who does what
-   Three lanes (classes lane-analyst, lane-developer, lane-harness) with nine steps that appear one after another;
-   the arrows are a fixed drawing that fades in after the step they lead to (its 1440 wide viewBox stretched over the grid: the grid's columns
-   are that drawing's, scaled; the grid starts on the heading's line and reaches 80 px past the column on the right).
-   --------------------------------------------------------------------------- */
-/* a lane class sets the lane's row and colour */
-.lane-background { grid-column: 1 / -1; border-radius: calc(16px * var(--radius-scale)); background: color-mix(in srgb, var(--lane-color) 7%, transparent); border: 1px solid color-mix(in srgb, var(--lane-color) 22%, transparent); }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 18-quality · checks and a dashboard card
+   Checks and a dashboard card
    Six checks light up one by one; the dashboard card (.sonar) fills its ring
    and gets its "passed" stamp.
    --------------------------------------------------------------------------- */
@@ -3427,16 +3415,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene.is-visible .gate-badge { animation: gate-stamp .5s var(--ease-pop) both 2s, gate-ring 1s ease-out 2.45s; }
 @keyframes gate-stamp { from { opacity: 0; transform: scale(1.9) rotate(-6deg); } to { opacity: 1; transform: none; } }
 @keyframes gate-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-teal) 70%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
-@keyframes coverage-fill { to { stroke-dashoffset: 7.8; } }   /* 100 - 92.2 % coverage */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 30-principles · a statement and a list that wipes in
-   The lines wipe in from the left.
-   --------------------------------------------------------------------------- */
-@keyframes wipe-in { from { clip-path: inset(-10% 100% -10% 0); opacity: .3; } to { clip-path: inset(-10% -2% -10% 0); opacity: 1; } }
-
-/* ---------------------------------------------------------------------------
-   SLIDE 10-four-cards · four cards in a frame
+   Four cards in a frame
    A thin teal frame, closed all round, wipes in from the left around the four cards. It stands 18 px outside them; the
    row keeps that room above and below (margin), so the frame never comes close to the heading.
    --------------------------------------------------------------------------- */
@@ -3447,7 +3428,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes frame-wipe { from { opacity: 0; clip-path: inset(0 100% 0 0); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 09-three-points · points that zoom in
+   Points that zoom in
    The lines zoom in from the right with a short speed trail.
    --------------------------------------------------------------------------- */
 .big-list.zoom-in li { position: relative; }
@@ -3460,7 +3441,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes speed-trail { 0% { opacity: .9; transform: translateX(120px) scaleX(1); } 70% { opacity: .5; } 100% { opacity: 0; transform: translateX(0) scaleX(0); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 08-product-tour · a product tour: screenshots and feature cards
+   A product tour: screenshots and feature cards
    A browser window with four screenshots and four feature cards. Each click brings the next
    screenshot over the last one and the next card (the others dim).
    --------------------------------------------------------------------------- */
@@ -3478,7 +3459,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
 
 /* ---------------------------------------------------------------------------
-   SLIDE 35-next · next steps and a car that leaves
+   Next steps and a car that leaves
    A small car drives off the slide, leaving an amber line behind it.
    --------------------------------------------------------------------------- */
 .exit-road { position: relative; height: 47px; margin-top: 10px; overflow: hidden; }
@@ -3489,7 +3470,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
 
 /* ---------------------------------------------------------------------------
-   SLIDE 38-thanks · thank you, contact and a QR code
+   Thank you, contact and a QR code
    --------------------------------------------------------------------------- */
 .closing h1 { font-size: calc(10rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); }
 .closing h1.drop-in-words span { display: inline-block; }
@@ -3548,7 +3529,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene :is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b { min-width: 0; zoom: var(--word-fit, 1); }   /* (no wider than its box, whatever its longest word; the fitted size: run time only, never saved) */
 .chart figcaption { font-size: 1.8rem; line-height: 1.35; max-width: var(--measure); }
 .content > .chart > .chart-drawing { max-width: calc(100% - max(0px, (var(--title-scale, 1) - 1) * 4.6rem * 2.5)); }   /* (a theme with bigger titles (Forest): the chart is as much lower as the title is taller, so it keeps its margin at the bottom; its drawings are about 2.5 times as wide as high) */
-.stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room, round 181) */
+.stat .stat-label { font-size: 1.8rem; line-height: 1.3; }   /* (a caption read from the back of the room) */
 .source-note, .quote-source { font-size: 1.6rem; line-height: 1.4; }
 /* the big numbers use the theme's number font (--font-numbers, a theme can set it, else the display font). Editorial: Fraunces has old-style
    figures only ("42", "3" hang below the line), so its numbers are Newsreader's lining figures */
@@ -22853,7 +22834,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; if (curve(find[0], find[1], u) < t) lo = u; else hi = u; }
     return curve(give[0], give[1], (lo + hi) / 2);
   }
-  /* ---- Counting chart numbers (round 183): a number counts up from zero while its bar grows; one frame loop for all of them ---- */
+  /* ---- Counting chart numbers: a number counts up from zero while its bar grows; one frame loop for all of them ---- */
   /** The written number in `text` at `share` (0 to 1) of its way up from zero, with its own sign, unit, decimals and thousands marks ("€1,245.5" at .5 is "€622.8"); `mark` is its decimal mark ('' for none). */
   function chartCountText(text, share, mark) {
     return String(text).replace(/\d(?:[\d\s.,']*\d)?/, digits => {
@@ -22930,7 +22911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const count = Math.max(1, ...rows.map(row => row.values.length));
     return Array.from({ length: count }, (x, s) => ({ name: cells[s + 1] ? cells[s + 1].textContent.trim() : ui('chart.seriesName', { n: s + 1 }), highlight: !!cells[s + 1] && cells[s + 1].classList.contains('is-highlight'), colour: cells[s + 1] ? chartCleanColour(cells[s + 1].getAttribute('data-colour')) : '', ...chartFocusOf(cells[s + 1]) }));
   }
-  /** A series' story highlight (round 183): { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
+  /** A series' story highlight: { focus (the click that brings it forward, null for none), takeaway (the words of its callout) } from data-focus-step and data-takeaway on its header cell. */
   function chartFocusOf(cell) {
     const step = cell ? parseInt(cell.getAttribute('data-focus-step'), 10) : NaN;
     return { focus: Number.isFinite(step) && step >= 0 ? step : null, takeaway: Number.isFinite(step) ? (cell.getAttribute('data-takeaway') || '').trim() : '' };
@@ -23900,7 +23881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function chartNotesOf(rows) {
     return rows.flatMap((row, i) => row.values.map((value, s) => ({ i, s, text: value.note, step: value.noteStep })).filter(item => item.text));
   }
-  /** The takeaways of a story highlight (round 183): a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
+  /** The takeaways of a story highlight: a callout at the largest mark of each series with data-focus-step and data-takeaway, there while its focus is (its click until the next focus). */
   function chartTakeawaysOf(figure, rows) {
     const series = chartSeriesOf(figure, rows);
     if (series.length < 2) return [];
@@ -25044,7 +25025,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- An agenda card opens into its chapter (round 175) ----
+  /* ---- An agenda card opens into its chapter ----
      A slide change with a named morph pair whose old part sits in an agenda card (.agenda-item): the new slide grows out of that card's
      frame to the whole stage, over the old one, while the pair glides and the chapter title rises in as usual. Back to the agenda
      closes the slide into its card. Calm or reduced motion: the slide's own transition. */
@@ -29805,7 +29786,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     });
   }
-  /** The number of a waterfall bar counts up in step with its bar's growth (round 183): a run-time copy stands in for the written one, which stays as typed. */
+  /** The number of a waterfall bar counts up in step with its bar's growth: a run-time copy stands in for the written one, which stays as typed. */
   function waterfallCount(item, bar) {
     const shown = item.querySelector('.fx-waterfall-sum') || item.querySelector('span');
     const growth = bar.getAnimations().find(animation => animation.transitionProperty === 'transform');

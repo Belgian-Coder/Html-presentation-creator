@@ -1,7 +1,7 @@
 /*@ Section 5b: kinetic, decode, split flap, marker, swap, fill text, word cloud, terminal, before/after, balance, versus (first half; the rest is in effects-text-compare-2.css). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
-/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (round 183: no blur, no overshoot, no shake); the key word is the accent ---- */
+/* ---- fx-kinetic: the words rise one at a time out of a mask at the foot of the line (no blur, no overshoot, no shake); the key word is the accent ---- */
 /* (its size: 11rem, smaller for a long word (--kin-word: it fits the column) or a long sentence (--kin-len: about four lines fit under a title); both from js build) */
 .fx-kinetic { margin: 0; font-family: var(--font-display); font-size: max(var(--label-size), min(calc(11rem * var(--title-scale, 1)), calc(1280px / (var(--kin-word, 4) * .62)), calc(sqrt(680000 / var(--kin-len, 20)) * 1px))); font-weight: 900; line-height: 1; letter-spacing: var(--title-tracking); text-wrap: balance; }
 .fx-kinetic .split-part { display: inline-block; margin-inline: .04em; }
@@ -250,7 +250,7 @@
 .fx-balance.fx-live .bal-item[data-reveal-step][data-reveal-step].is-revealed { transition: opacity .2s linear, transform .55s var(--ease-drop); }
 .fx-balance.fx-instant .bal-item[data-reveal-step][data-reveal-step] { transition: none; }
 
-/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (round 183: no slam, no shake, no flicker) ---- */
+/* ---- fx-versus: versus screen, two diagonal halves slide in and the VS settles in with a soft glow (no slam, no shake, no flicker) ---- */
 .fx-versus { position: relative; height: 520px; overflow: hidden; isolation: isolate; border-radius: calc(18px * var(--radius-scale)); background: var(--color-surface); }
 /* the whole box is the click item: it is always on screen, its parts play */
 .fx-versus[data-reveal-step][data-reveal-step] { opacity: 1; transform: none; transition: none; }
