@@ -4983,9 +4983,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-panel[hidden] { display: none; opacity: 0; pointer-events: none; }
 .settings-panel, .settings-card { transition: var(--exit-transition); }
 .settings-panel[hidden] .settings-card { translate: 0 10px; scale: .98; }
-.settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
+.settings-panel:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out) backwards; }   /* (backwards: while the browser is still busy opening it, the first frame is the faded one, never the open panel that then fades in again) */
 .settings-card { display: flex; flex-direction: column; gap: 12px; width: min(1040px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-text) 16%, var(--color-line)); border-radius: 20px; padding: 20px 24px; font-size: 1rem; box-shadow: 0 24px 60px rgb(0 0 0 / .45), inset 0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent); }
-:where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out); }
+:where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out) backwards; }
 .settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
 .settings-header h2 { font-size: 1.5rem; }
 /* the body: the list of groups on the left, the cards in a list that scrolls (a narrow window: the list becomes a row above the cards) */
@@ -11770,6 +11770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "captions.translate.available": "On this computer (already downloaded).",
   "captions.translate.downloadable": "Downloads once when you turn it on.",
   "captions.translate.downloading": "Downloading… {percent}%",
+  "captions.translate.waiting": "Chosen: it gets ready at your next click or key press.",
   "captions.translate.ready": "{language} translation is ready on this computer.",
   "captions.translate.failed": "The {language} translation could not be prepared.",
   "captions.translate.unsupported": "Translated captions need Chrome 144 or later, or Edge 148 or later, on a computer.",
@@ -16987,6 +16988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.translate.available": "Op deze computer (al gedownload).",
 "captions.translate.downloadable": "Zet je het aan, dan wordt het één keer gedownload.",
 "captions.translate.downloading": "Downloaden… {percent}%",
+"captions.translate.waiting": "Gekozen: het wordt klaargezet bij je volgende klik of toetsdruk.",
 "captions.translate.ready": "Vertaling naar het {language} staat klaar op deze computer.",
 "captions.translate.failed": "De vertaling naar het {language} kon niet klaargezet worden.",
 "captions.translate.unsupported": "Vertaalde ondertitels vragen Chrome 144 of later, of Edge 148 of later, op een computer.",
@@ -18541,6 +18543,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.translate.available": "Sur cet ordinateur (déjà téléchargé).",
 "captions.translate.downloadable": "Téléchargé une fois quand vous l’activez.",
 "captions.translate.downloading": "Téléchargement… {percent} %",
+"captions.translate.waiting": "Choisi : prêt à votre prochain clic ou appui sur une touche.",
 "captions.translate.ready": "La traduction en {language} est prête sur cet ordinateur.",
 "captions.translate.failed": "La traduction en {language} n’a pas pu être préparée.",
 "captions.translate.unsupported": "Les sous-titres traduits demandent Chrome 144 ou plus récent, ou Edge 148 ou plus récent, sur un ordinateur.",
@@ -46892,6 +46895,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const spoken = captionBase(source);
     return (Array.isArray(wanted) ? wanted : []).map(captionBase).filter((code, i, all) => code !== spoken && choices.includes(code) && all.indexOf(code) === i).slice(0, max);
   }
+  /** The translated lines of one round, in the order of `codes`: each language's new words, else (it failed this round) its words of the
+      last round `previous` ([{ lang, text }]), so no chosen language drops out of the caption. `results`: { lang, text } or null per code. */
+  function captionPairLines(codes, results, previous) {
+    return codes.map((code, i) => {
+      const result = results[i];
+      if (result && result.text) return { lang: code, text: result.text };
+      return (previous || []).find(line => line.lang === code && line.text) || null;
+    }).filter(Boolean);
+  }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
   /** Adds words to a running caption and keeps its last `keep` words. */
@@ -47452,11 +47464,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       this.newLine();
       this.watchConnection();
+      captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
       if (this.checkedFor !== this.language()) await this.checkLocal();
       await this.takeMicrophone();
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
-      if (settingsPanel.isOpen()) settingsPanel.render();
+      if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
     /** Stops the live captions and lets the microphone go. */
     stop() {
@@ -47467,7 +47480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.show('');
       voiceFollow.reset();
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach listens itself again)
-      if (settingsPanel.isOpen()) settingsPanel.render();
+      if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
     /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
     async takeMicrophone() {
@@ -47596,7 +47609,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      translation follows the voice closely. Each round's result is a pair (the words and their translations): liveCaptions shows them
      together (captionView). The translations go with the `caption` message ({ text, lang, lines: [{ lang, text }], only, listening }). */
   const captionTranslation = {
-    items: {},            // code -> { state, progress, translator, pending (the promise while it is made), final, interim, seq, timer, chain }
+    items: {},            // code -> { state, progress, translator, pending (the promise while it is made), waiting (it needs a click to be made) }
     checkedFor: '',       // the spoken language the states belong to
     checkedAt: 0,
     pair: null,           // the last round done: { source (the line it translated), lines: [{ lang, text }], at (when that line was heard) }
@@ -47605,6 +47618,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     wantedAt: 0,
     busy: false,          // a round runs
     roundTimer: 0,
+    armed: false,         // the next click or key press makes the translators that wait for one
 
     supported() { return typeof window.Translator !== 'undefined' && typeof window.Translator.create === 'function'; },
     source() { return captionBase(liveCaptions.language()); },
@@ -47613,7 +47627,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
-    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, line: 0 }); },
+    item(code) { return this.items[code] || (this.items[code] = { state: '', progress: 0, translator: null, waiting: false }); },
     /** The languages picked whose translator is ready (the ones a caption can wait for). */
     ready() { return this.targets().filter(code => this.item(code).translator); },
 
@@ -47631,13 +47645,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         catch (error) { item.state = location.protocol === 'file:' && error && error.name === 'SecurityError' ? 'blocked' : 'unavailable'; }
       }));
       if (this.source() !== source) return;
-      this.targets().forEach(code => { if (this.item(code).state === 'available') this.prepare(code); });   // (downloaded before: ready without a click)
+      this.warm();
       captionControls.render();
+    },
+    /** Makes the translator of every chosen language that has none: at once when the browser says it is on this computer, else at the
+        next click or key press (the browser says "downloadable" for every pair this page has not used yet, also a downloaded one, and
+        makes it only after a click: a chosen language is never left out). */
+    warm() {
+      this.targets().forEach(code => {
+        const item = this.item(code);
+        if (item.translator || item.pending) return;
+        if (item.state === 'available') this.prepare(code);
+        else if (['downloadable', 'downloading'].includes(item.state)) {
+          if (navigator.userActivation && navigator.userActivation.isActive) this.prepare(code);   // (a click just now, e.g. on Live captions)
+          else { item.waiting = true; this.armClick(); }
+        }
+      });
+    },
+    /** Waits for the next click or key press anywhere, then makes the translators that wait for one. */
+    armClick() {
+      if (this.armed) return;
+      this.armed = true;
+      const run = () => {
+        this.armed = false;
+        ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
+        this.targets().forEach(code => { if (this.item(code).waiting) this.prepare(code); });
+      };
+      ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, run, true));
     },
     /** Makes the translator of a language (a download needs a click first: call it from one); shows the progress. Resolves when done. */
     prepare(code) {
       const item = this.item(code), source = this.source();
       if (item.translator || item.pending || !['available', 'downloadable', 'downloading'].includes(item.state)) return item.pending || Promise.resolve();
+      item.waiting = false;
       const downloading = item.state !== 'available';
       const created = window.Translator.create({ sourceLanguage: source, targetLanguage: code, monitor(monitor) {
         monitor.addEventListener('downloadprogress', event => {
@@ -47653,9 +47693,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.state = 'available';
         if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
       }, error => {
-        item.state = error && error.name === 'NotAllowedError' ? 'downloadable' : 'unavailable';
-        if (downloading) showToast(ui('captions.translate.failed', { language: this.nameOf(code) }));
-      }).finally(() => { item.pending = null; captionControls.render(); });
+        item.state = 'downloadable';   // (no click yet, or the download failed: tried again at the next click, never left out)
+        if (this.targets().includes(code)) { item.waiting = true; this.armClick(); }
+        if (downloading && !(error && error.name === 'NotAllowedError')) showToast(ui('captions.translate.failed', { language: this.nameOf(code) }));
+      }).finally(() => { item.pending = null; captionControls.render(); liveCaptions.resend(); });
       if (downloading) { item.state = 'downloading'; captionControls.render(); }
       return done;
     },
@@ -47670,7 +47711,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A new caption line: no old translated words; a round still running for the old line is dropped when it ends. */
     reset() {
       this.line++;
-      Object.values(this.items).forEach(item => { item.line = this.line; });
       this.pair = null;
       this.wanted = '';
       clearTimeout(this.roundTimer);
@@ -47683,7 +47723,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.wantedAt = performance.now();
       if (!this.busy && !this.roundTimer) this.roundTimer = setTimeout(() => this.round(), CONFIG.captions.translateInterimMs);
     },
-    /** Translates the wanted line into every ready language; keeps the pair (unless a new line began meanwhile), shows it and starts the next round when the line grew. */
+    /** Translates the wanted line into every ready language; keeps the pair (unless a new line began meanwhile; a language that failed this
+        round keeps its last words: captionPairLines), shows it and starts the next round when the line grew. */
     round() {
       this.roundTimer = 0;
       const source = this.wanted, at = this.wantedAt, line = this.line, codes = this.ready();
@@ -47692,12 +47733,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.busy = true;
       Promise.all(codes.map(code => {
         const item = this.item(code);
-        return item.translator.translate(source).then(text => ({ lang: code, text: String(text || ''), line: item.line }), () => null);   // (a language that could not translate is left out)
+        return item.translator.translate(source).then(text => ({ lang: code, text: String(text || '') }), () => null);
       })).then(results => {
         this.busy = false;
         if (this.wanted && !this.roundTimer) this.roundTimer = setTimeout(() => this.round(), CONFIG.captions.translateInterimMs);   // (the line grew meanwhile)
         if (line !== this.line) return;   // (a new line started meanwhile: these words are gone from the original too)
-        const lines = results.filter(result => result && result.line === line && result.text).map(result => ({ lang: result.lang, text: result.text }));
+        const lines = captionPairLines(codes, results, this.pair && this.pair.lines);
         if (lines.length) { this.pair = { source, lines, at }; liveCaptions.resend(); }
       });
     },
@@ -47769,7 +47810,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!state) return '';
         if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); return ''; }
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
-        const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + state);
+        const note = state === 'downloading' ? ui('captions.translate.downloading', { percent: item.progress || 0 }) : ui('captions.translate.' + (on && item.waiting ? 'waiting' : state));
         return '<label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full || state === 'downloading' ? ' disabled' : '') + '>' +
           '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small>' + escapeHtml(note) + '</small></span></label>';
       }).join('');
@@ -47798,9 +47839,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!row) return;
       row.hidden = !liveCaptions.on;
       if (row.hidden) return;
-      const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).translator);
+      const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');   // (a language still being made shows with "…")
       const state = row.querySelector('.presenter-captions-state');
-      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase()).join(', ') }) : '');
+      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase() + (captionTranslation.item(code).translator ? '' : '…')).join(', ') }) : '');
       state.dataset.mode = liveCaptions.machine.mode;
       setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.downloadLabel();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionView', 'captionSpot', 'captionMode', 'captionStatusKey', 'captionNetKind']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionMode', 'captionStatusKey', 'captionNetKind']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -141,4 +141,20 @@ test('captionDefaultLanguage: the language of the slides, else the first', () =>
   assert.equal(h.captionDefaultLanguage(languages, 'nl-NL'), 'nl-BE');
   assert.equal(h.captionDefaultLanguage(languages, 'de'), 'en-US');
   assert.equal(h.captionDefaultLanguage(languages, ''), 'en-US');
+});
+
+test('captionPairLines: every chosen language stays, a failed one keeps its last words, in the order chosen', () => {
+  const codes = ['fr', 'nl'];
+  assert.deepEqual(plain(h.captionPairLines(codes, [{ lang: 'fr', text: 'bonjour' }, { lang: 'nl', text: 'hallo' }], null)), [{ lang: 'fr', text: 'bonjour' }, { lang: 'nl', text: 'hallo' }]);
+  const previous = [{ lang: 'fr', text: 'bonjour' }, { lang: 'nl', text: 'hallo' }];
+  assert.deepEqual(plain(h.captionPairLines(codes, [null, { lang: 'nl', text: 'hallo wereld' }], previous)), [{ lang: 'fr', text: 'bonjour' }, { lang: 'nl', text: 'hallo wereld' }]);
+  assert.deepEqual(plain(h.captionPairLines(['de', 'fr', 'nl'], [{ lang: 'de', text: 'hallo' }, null, { lang: 'nl', text: 'hoi' }], null)), [{ lang: 'de', text: 'hallo' }, { lang: 'nl', text: 'hoi' }]);
+});
+test('captionLines and captionView: two and three translations all show, each with the original or alone (translated only)', () => {
+  const lines = [{ lang: 'fr', text: 'bonjour' }, { lang: 'nl', text: 'hallo' }, { lang: 'de', text: 'hallo' }];
+  const pair = { source: 'hello', lines };
+  const shown = h.captionView({ text: 'hello', pair, targets: 3, only: '', age: 0, waitMs: 600, behind: false });
+  assert.deepEqual(plain(h.captionLines(shown.text, 'en', shown.lines, '')).map(line => line.lang), ['en', 'fr', 'nl', 'de']);
+  const only = h.captionView({ text: 'hello', pair, targets: 3, only: 'translated', age: 0, waitMs: 600, behind: false });
+  assert.deepEqual(plain(h.captionLines(only.text, 'en', only.lines, 'translated')).map(line => line.lang), ['fr', 'nl', 'de']);
 });
