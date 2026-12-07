@@ -252,6 +252,7 @@
           this.selected = block;
           if (words) { block.textContent = words; block.removeAttribute('data-sample'); }
           runSafely('block size', () => this.fitNewPicture(block));
+          if (free && !at) runSafely('block place', () => this.placeFree(block));   // (the empty part of the slide, or below its last text: never over the title)
         }
       }, { rerender: true });
       this.placeholderStep = kind === 'image' ? editor.history[editor.history.length - 1] : null;   // (the chosen file joins this step: applyReplacement)

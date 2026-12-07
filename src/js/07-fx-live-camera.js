@@ -144,7 +144,7 @@
     /** Shows the bubble and the slide's camera elements as they are now, and tells the presenting window. */
     render() {
       const look = this.shownLook || this.look();
-      if (this.on && this.stream) {
+      if (this.on && this.stream && !this.users.size) {   // (a slide that shows the camera itself: no second one in the corner until it goes)
         if (!this.bubble) this.bubble = cameraBubble.make(this.stream);
         else cameraBubble.show(this.bubble, this.stream);
         Object.assign(this.bubble.dataset, { corner: look.corner, size: look.size, shape: look.shape, mirror: look.mirror ? 'on' : 'off' });

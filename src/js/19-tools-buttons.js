@@ -203,7 +203,7 @@
     /* ---- Inserted blocks: text box and shapes, placed freely in the middle of the slide ---- */
     freeBlockHtml(kind, at) {
       // in the middle of the slide, or at a point (double-click, right-click "Add here"): a shape around it, a text box starting
-      // there; always inside the slide
+      // there; always inside the slide (no point: insertBlock then moves it to the empty part, editorCanvas.placeFree)
       // (in the middle, where another one already is: a little lower and to the right, so the new one is seen)
       const taken = (x, y) => !!editorCanvas.scene && Array.from(editorCanvas.scene.querySelectorAll('.is-free')).some(item => Math.round(editorCanvas.freeValue(item, '--x')) === x && Math.round(editorCanvas.freeValue(item, '--y')) === y);
       const place = (width, height, left, top) => {
@@ -212,22 +212,7 @@
         return '--x:' + x + 'px; --y:' + y + 'px; --w:' + width + 'px' + (height ? '; --h:' + height + 'px' : '');
       };
       const centred = (width, height) => at ? place(width, height, at.x - width / 2, at.y - height / 2) : place(width, height, CONFIG.stage.width / 2 - width / 2, CONFIG.stage.height / 2 - height / 2);
-      // (no point given: the spot nearest the middle that touches no visible content block, tried on a grid, below the first block (the heading) when there is room; none: the middle)
-      const freeSpot = (width, height) => {
-        const scene = editorCanvas.scene, box = scene && scene.getBoundingClientRect();
-        if (!box || !box.width) return null;
-        const scale = box.width / CONFIG.stage.width;
-        const blocks = Array.from(scene.querySelectorAll(':scope > .content > *, :scope > .is-free')).map(block => block.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
-        const middle = { x: CONFIG.stage.width / 2 - width / 2, y: CONFIG.stage.height / 2 - height / 2 };
-        const spots = [];
-        for (let y = 40; y <= CONFIG.stage.height - height - 40; y += 40) for (let x = 40; x <= CONFIG.stage.width - width - 40; x += 40) spots.push({ x, y });
-        const headingEnd = blocks.length ? (blocks[0].bottom - box.top) / scale : 0;
-        const above = spot => (spot.y < headingEnd ? 1 : 0);
-        spots.sort((a, b) => above(a) - above(b) || Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y));
-        return spots.find(spot => !blocks.some(rect => spot.x * scale < rect.left - box.left + rect.width && spot.x * scale + width * scale > rect.left - box.left && spot.y * scale < rect.top - box.top + rect.height && spot.y * scale + height * scale > rect.top - box.top)) || null;
-      };
-      const spot = kind === 'textbox' && !at ? freeSpot(560, 160) : null;
-      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : spot ? place(560, 160, spot.x, spot.y) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
+      if (kind === 'textbox') return '<p class="text-box is-free" data-fit-text="shrink" style="' + (at ? place(560, 160, at.x, at.y - 24) : centred(560, 160)) + '">' + escapeHtml(ui('editor.newText')) + '</p>';   // (a height of its own: more text makes its text smaller, refitShrinking)
       if (kind === 'icon-art') return editorIcons.blockHtml(centred(editorIcons.size, editorIcons.size));   // an icon of the library (section 19b)
       if (kind === 'formula') return editorFormula.blockHtml(centred(720, 160).replace(/; --h:\d+px/, ''));   // a formula of the Formula window (section 19e): as high as it is
       if (kind === 'icon') return '<div class="icon-badge is-free" style="' + centred(140, 140) + '">' + ICONS[0] + '</div>';   // a symbol in a round badge (css/05)
