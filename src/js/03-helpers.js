@@ -163,6 +163,9 @@
     return /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(stem) ? stem + '-' : stem;
   }
 
+  /** The one rule for an output file's name start: `stem` (already made safe: fileStem, exportStem), "presentation" when empty, then each non-empty part after a dash ("Q1-talk", "subtitles" -> "Q1-talk-subtitles"). */
+  function outputStem(stem, ...parts) { return [stem || 'presentation', ...parts.filter(Boolean)].join('-'); }
+
   /** The bytes a data: URL holds once decoded (base64: three bytes for four characters, less the padding; else the URL-decoded text). */
   function dataUrlBytes(dataUrl) {
     const text = String(dataUrl || ''), comma = text.indexOf(',');
@@ -353,6 +356,15 @@
       const loudest = Math.max(0.01, ...peaks);
       return peaks.map(peak => peak / loudest);
     } catch (error) { return []; }
+  }
+
+  /* ---- Speech languages (live captions, the Presenter Coach, transcripts) ---- */
+  /** The language part of a code: 'nl-BE' -> 'nl'. */
+  function captionBase(code) { return String(code || '').toLowerCase().split(/[-_]/)[0]; }
+  /** The label of `code` in `languages` ([{ code, label }], CONFIG.captions.languages): the entry with the same code, or with the same base when `sameBase`; else the code itself. */
+  function captionLanguageLabel(languages, code, sameBase) {
+    const entry = languages.find(item => (sameBase ? captionBase(item.code) === captionBase(code) : item.code === code));
+    return entry ? entry.label : code;
   }
 
   /** Text made safe to put inside innerHTML. */

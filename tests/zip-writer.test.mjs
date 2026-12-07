@@ -1,9 +1,13 @@
-// Unit tests of the exports' store-only zip writer (zipWriter, numberedPictureName, 17-editor-zip.js): headers, checksums, the file stream and stopping.
+// Unit tests of the one store-only zip writer (zipWriter and zipTextFiles, 03d-zip.js; numberedPictureName, 17-editor-picture-name.js): headers, checksums, the file stream, stopping, and a round trip through Python's zipfile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const ctx = load(['zipWriter', 'numberedPictureName'], { ui: key => key, TextEncoder, Blob, Response, DataView, ArrayBuffer, Uint8Array, setTimeout });
+const ctx = load(['zipWriter', 'zipTextFiles', 'numberedPictureName'], { ui: key => key, TextEncoder, Blob, Response, DataView, ArrayBuffer, Uint8Array, setTimeout });
 const zipWriter = ctx.zipWriter;
 const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
 const u32 = (bytes, at) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(at, true);
@@ -73,4 +77,35 @@ test('numberedPictureName: two digits, three from 100 pictures on, "slide" witho
   assert.equal(ctx.numberedPictureName(6, 12, 'results'), '07-results.png');
   assert.equal(ctx.numberedPictureName(6, 120, 'results'), '007-results.png');
   assert.equal(ctx.numberedPictureName(0, 3, ''), '01-slide.png');
+});
+
+test('addBytes: the same entry as add with a blob of the same bytes', async () => {
+  const fromBlob = zipWriter.start(), fromBytes = Object.assign(zipWriter.start(), { time: fromBlob.time, date: fromBlob.date });
+  await zipWriter.add(fromBlob, 'a.txt', new Blob(['abc']), null);
+  zipWriter.addBytes(fromBytes, 'a.txt', new TextEncoder().encode('abc'));
+  assert.deepEqual(await bytesOf(zipWriter.finish(fromBytes)), await bytesOf(zipWriter.finish(fromBlob)));
+});
+
+test('zipTextFiles: stored entries with UTF-8 names, a central directory and the end record', async () => {
+  const bytes = await bytesOf(ctx.zipTextFiles([{ name: 'a-en.vtt', text: 'WEBVTT\n' }, { name: 'é.srt', text: 'x' }]));
+  assert.equal(u32(bytes, 0), 0x04034B50);
+  assert.equal(u32(bytes, 14), 0xBD693FED);   // (the CRC-32 of the words)
+  const { count, entries } = readZip(bytes);
+  assert.equal(count, 2);
+  assert.deepEqual(entries.map(entry => [entry.name, entry.data]), [['a-en.vtt', 'WEBVTT\n'], ['é.srt', 'x']]);
+});
+
+test('round trip: Python\'s zipfile reads every name and text back and finds no bad checksum', async () => {
+  const files = [{ name: 'a-en.vtt', text: 'WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.000\nHallo\n' }, { name: 'map/één-fr.srt', text: 'Ça va ?' }, { name: 'empty.txt', text: '' }];
+  const folder = mkdtempSync(join(tmpdir(), 'zip-writer-')), file = join(folder, 'test.zip');
+  try {
+    writeFileSync(file, await bytesOf(ctx.zipTextFiles(files)));
+    const script = 'import json, sys, zipfile\nz = zipfile.ZipFile(sys.argv[1])\nprint(json.dumps({"bad": z.testzip(), "files": [[i.filename, z.read(i).decode("utf-8"), i.compress_type] for i in z.infolist()]}))';
+    let out;
+    try { out = execFileSync('python', ['-c', script, file], { encoding: 'utf-8' }); }
+    catch (error) { if (error.code === 'ENOENT') return; throw error; }   // (no Python here: the byte-level tests above still run)
+    const read = JSON.parse(out);
+    assert.equal(read.bad, null);
+    assert.deepEqual(read.files, files.map(entry => [entry.name, entry.text, 0]));
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });

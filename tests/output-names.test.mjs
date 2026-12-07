@@ -1,9 +1,9 @@
-// Unit tests of outputTitle, fileStem and dataUrlBytes (03-helpers.js): the one title and the one file-name stem every export uses, and the size the show pack counts.
+// Unit tests of outputTitle, fileStem, outputStem, dataUrlBytes and captionLanguageLabel (03-helpers.js): the one title and the one file-name rule every output uses, the size the show pack counts, and a speech language's label.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { outputTitle, fileStem, dataUrlBytes } = load(['outputTitle', 'fileStem', 'dataUrlBytes'], { TextEncoder });
+const { outputTitle, fileStem, outputStem, dataUrlBytes, captionLanguageLabel } = load(['outputTitle', 'fileStem', 'outputStem', 'dataUrlBytes', 'captionBase', 'captionLanguageLabel'], { TextEncoder });
 
 test('outputTitle: a page title of its own wins', () => {
   assert.equal(outputTitle('  Quarterly   review ', 'Other', 'Presentation'), 'Quarterly review');
@@ -41,4 +41,19 @@ test('dataUrlBytes: decoded size, base64 padding and plain text', () => {
   assert.equal(dataUrlBytes('data:image/png;base64,AA=='), 1);
   assert.equal(dataUrlBytes('data:text/vtt,WEBVTT%0A%0Aé'), 10);
   assert.equal(dataUrlBytes('not a data url'), 0);
+});
+
+test('outputStem: "presentation" for an empty stem, then the non-empty parts after dashes', () => {
+  assert.equal(outputStem('Q1-talk', 'subtitles'), 'Q1-talk-subtitles');
+  assert.equal(outputStem('', 'notes'), 'presentation-notes');
+  assert.equal(outputStem('Q1-talk', 'comments', ''), 'Q1-talk-comments');
+  assert.equal(outputStem('Q1-talk'), 'Q1-talk');
+});
+
+test('captionLanguageLabel: by the exact code, or by its base when asked; else the code itself', () => {
+  const languages = [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }];
+  assert.equal(captionLanguageLabel(languages, 'nl-BE', false), 'Nederlands');
+  assert.equal(captionLanguageLabel(languages, 'nl', false), 'nl');
+  assert.equal(captionLanguageLabel(languages, 'nl', true), 'Nederlands');
+  assert.equal(captionLanguageLabel(languages, 'fr-BE', true), 'fr-BE');
 });

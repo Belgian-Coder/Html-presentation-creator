@@ -1,5 +1,5 @@
 //@ Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text).
-//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, authorUi, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers)
+//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, authorUi, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles, outputStem (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers, 03d-zip)
 //@ where: shared
   /* ---- Keep a transcript (Settings › Live captions › Keep a transcript; off by default) ----
      While the live captions listen (shown on the slide or hidden: Show captions on the slide), each line heard is kept when it ends (a pause,
@@ -222,7 +222,7 @@
 
     /* ---- Export ---- */
     /** The start of the files' names: the talk's title made safe (fileStem). */
-    stem(item) { return (fileStem(item && item.title ? item.title : shownTitle()) || 'presentation') + '-subtitles'; },
+    stem(item) { return outputStem(fileStem(item && item.title ? item.title : shownTitle()), 'subtitles'); },
     /** The name of a language. */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** The text of one file of a transcript: `format` vtt, srt or txt, in language `code`. */
@@ -276,7 +276,7 @@
       const codes = transcriptLanguages(lines, lang), files = codes.map(code => ({ name: stem + '.' + code + '.vtt', text: subtitleVtt(subtitleCues(lines, code, lang), code) }));
       showToast(authorUi('subs.takeFound', { languages: codes.map(code => code.toUpperCase()).join(', ') }), null, { label: authorUi('subs.takeSave'), run: () => {
         if (files.length === 1) downloadFile(files[0].name, files[0].text, 'text/vtt');
-        else downloadFile(stem + '-subtitles.zip', zipTextFiles(files), 'application/zip');
+        else downloadFile(outputStem(stem, 'subtitles') + '.zip', zipTextFiles(files), 'application/zip');
       } });
     },
 

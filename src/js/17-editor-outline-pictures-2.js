@@ -1,12 +1,12 @@
 //@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
-//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 17-editor-zip, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 03d-zip, 17-editor-picture-name, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
      (the selectors of html and body moved to two wrapper elements) and only the embedded fonts the slide uses, and the browser
      draws that image on a canvas. Pictures are already in the file as data, so nothing is fetched. The result is saved as
-     separate files or as one zip (zipWriter, 17-editor-zip: no library). */
+     separate files or as one zip (zipWriter, 03d-zip: no library). */
   const slidePictures = {
     SIZES: [[1920, 1080], [3840, 2160]],
     cssCache: null,   // the page's CSS as the picture needs it, made once per run

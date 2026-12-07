@@ -1,5 +1,5 @@
 //@ Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint.
-//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts)
+//@ uses: storage, CONFIG, hasOwn, rehearsals, liveCaptions, onDeviceLocale, microphone, releaseMicrophone, captionBase, readingText, scenes, presenter, showToast, announce, authorUi, ui, addNode, captionLanguageLabel (from 03-helpers, 01-config, 10-rehearsals, 16-live-captions, 16-microphone, 16-caption-helpers, 16c-reading-text, 02-state, 03c-interface, 04-texts)
 //@ where: shared
   /* ---- Presenter Coach ----
      With Coach on (Settings › Rehearsals, or Coach in the presenter view's More list; off by default), a rehearsal also listens:
@@ -91,7 +91,7 @@
       showToast(authorUi(on ? 'coach.on' : 'coach.off'));
     },
     /** The language name for messages ("Nederlands"). */
-    languageName(lang) { return (CONFIG.captions.languages.find(entry => captionBase(entry.code) === captionBase(lang)) || { label: lang }).label; },
+    languageName(lang) { return captionLanguageLabel(CONFIG.captions.languages, lang, true); },
 
     /** A rehearsal starts (rehearsals.start): when the coach is on and the language runs on this computer, it listens. */
     async begin() {

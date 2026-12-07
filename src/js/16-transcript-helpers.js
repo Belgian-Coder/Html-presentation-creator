@@ -1,4 +1,4 @@
-//@ Section 16: the kept transcript's pure helpers: times, merging short lines, subtitle cues (42 characters, 2 lines), WebVTT, SRT and plain text, the slide at a time, a take's and a narration's timing, a stored zip.
+//@ Section 16: the kept transcript's pure helpers: times, merging short lines, subtitle cues (42 characters, 2 lines), WebVTT, SRT and plain text, the slide at a time, a take's and a narration's timing.
 //@ where: shared
   /* ---- Keep a transcript: the pure parts (transcriptKeeper, 16-transcript-keeper, uses them) ----
      A transcript line is { start, end (ms from the talk's start), name (the slide), step (its click), text, tr: { code: text } }.
@@ -152,28 +152,4 @@
     const codes = [original];
     (lines || []).forEach(line => Object.keys(line.tr || {}).forEach(code => { if (line.tr[code] && !codes.includes(code)) codes.push(code); }));
     return codes;
-  }
-
-  /** A zip file (stored, not compressed; names in UTF-8) of text files [{ name, text }], as bytes. */
-  function zipTextFiles(files) {
-    const table = Array.from({ length: 256 }, (unused, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-    const crc = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-    const encoder = new TextEncoder(), now = new Date();
-    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-    const parts = [], central = [];
-    let offset = 0;
-    const header = (size, fields) => { const bytes = new Uint8Array(size), view = new DataView(bytes.buffer); fields.forEach(([at, length, value]) => { if (length === 4) view.setUint32(at, value >>> 0, true); else view.setUint16(at, value, true); }); return bytes; };
-    files.forEach(file => {
-      const name = encoder.encode(file.name), data = encoder.encode(file.text), sum = crc(data);
-      const local = header(30, [[0, 4, 0x04034B50], [4, 2, 20], [6, 2, 0x0800], [8, 2, 0], [10, 2, time], [12, 2, date], [14, 4, sum], [18, 4, data.length], [22, 4, data.length], [26, 2, name.length], [28, 2, 0]]);
-      central.push(header(46, [[0, 4, 0x02014B50], [4, 2, 20], [6, 2, 20], [8, 2, 0x0800], [10, 2, 0], [12, 2, time], [14, 2, date], [16, 4, sum], [20, 4, data.length], [24, 4, data.length], [28, 2, name.length], [30, 2, 0], [32, 2, 0], [34, 2, 0], [36, 2, 0], [38, 4, 0], [42, 4, offset]]), name);
-      parts.push(local, name, data);
-      offset += local.length + name.length + data.length;
-    });
-    const size = central.reduce((sum, part) => sum + part.length, 0);
-    const end = header(22, [[0, 4, 0x06054B50], [4, 2, 0], [6, 2, 0], [8, 2, files.length], [10, 2, files.length], [12, 4, size], [16, 4, offset], [20, 2, 0]]);
-    const all = parts.concat(central, [end]), out = new Uint8Array(offset + size + end.length);
-    let at = 0;
-    all.forEach(part => { out.set(part, at); at += part.length; });
-    return out;
   }

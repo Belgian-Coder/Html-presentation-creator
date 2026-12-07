@@ -1,10 +1,10 @@
-// Keep a transcript (src/js/16-transcript-helpers.js): times, merging, subtitle cues, WebVTT / SRT / text writers, slide places, a take's and a narration's timing, the zip.
+// Keep a transcript (src/js/16-transcript-helpers.js): times, merging, subtitle cues, WebVTT / SRT / text writers, slide places, a take's and a narration's timing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
 const names = ['SUBTITLE_RULES', 'subtitleTime', 'transcriptClock', 'subtitleWrap', 'mergeTranscriptLines', 'transcriptTextIn', 'subtitleCues', 'subtitleVtt', 'subtitleSrt',
-  'transcriptPlainText', 'transcriptPlaceAt', 'transcriptVisits', 'transcriptForSlide', 'transcriptForTake', 'transcriptLanguages', 'zipTextFiles'];
+  'transcriptPlainText', 'transcriptPlaceAt', 'transcriptVisits', 'transcriptForSlide', 'transcriptForTake', 'transcriptLanguages'];
 const t = load(names, { TextEncoder });
 
 test('subtitle times: hours, minutes, seconds and ms, with a dot (VTT) or a comma (SRT)', () => {
@@ -169,17 +169,4 @@ test('a take: lines move to their segment\'s place in the joined video; cut-off 
 
 test('languages: the spoken one first, then each translated one', () => {
   assert.deepEqual(plain(t.transcriptLanguages([{ tr: { nl: 'x' } }, { tr: { fr: 'y', nl: 'z', de: '' } }], 'en')), ['en', 'nl', 'fr']);
-});
-
-test('zip: stored entries with UTF-8 names, a central directory and the end record', () => {
-  const bytes = t.zipTextFiles([{ name: 'a-en.vtt', text: 'WEBVTT\n' }, { name: 'é.srt', text: 'x' }]);
-  const view = new DataView(bytes.buffer);
-  assert.equal(view.getUint32(0, true), 0x04034B50);
-  assert.equal(view.getUint32(14, true), 0xBD693FED);   // (the CRC-32 of the words)
-  const end = bytes.length - 22;
-  assert.equal(view.getUint32(end, true), 0x06054B50);
-  assert.equal(view.getUint16(end + 10, true), 2);
-  const central = view.getUint32(end + 16, true);
-  assert.equal(view.getUint32(central, true), 0x02014B50);
-  assert.equal(new TextDecoder().decode(bytes.slice(30, 38)), 'a-en.vtt');
 });

@@ -1,8 +1,6 @@
 //@ Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition).
 //@ where: shared
   /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
-  /** The language part of a code: 'nl-BE' -> 'nl'. */
-  function captionBase(code) { return String(code || '').toLowerCase().split(/[-_]/)[0]; }
   /** The captions' language when none is saved: the entry of `languages` ([{ code }]) with the base of `lang` (the slides' <html lang>), else the first. */
   function captionDefaultLanguage(languages, lang) { return (languages.find(entry => captionBase(entry.code) === captionBase(lang)) || languages[0]).code; }
   /** The locales to try for on-device recognition of `code`: itself first, then the usual ones of its language (one may be downloadable when the other is not). */

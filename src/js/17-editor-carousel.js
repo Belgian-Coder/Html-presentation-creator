@@ -1,5 +1,5 @@
 //@ Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf.
-//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, root, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-zip, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
+//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, root, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-picture-name, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
      Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words

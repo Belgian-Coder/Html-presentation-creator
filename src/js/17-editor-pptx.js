@@ -1,5 +1,5 @@
 //@ Section 17: pptxExport (File › Export › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
-//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 17-editor-zip, 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
+//@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- File › Export › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
