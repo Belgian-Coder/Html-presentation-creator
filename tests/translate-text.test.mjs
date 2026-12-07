@@ -5,8 +5,8 @@ import { load } from './helpers.mjs';
 
 const t = load(['TYPOGRAPHY_KEPT', 'frenchTypographyPiece', 'frenchTypography', 'TRANSLATE_KEEP_WHOLE', 'TRANSLATE_VOID', 'TRANSLATE_PLACEHOLDER', 'TRANSLATE_KEPT_PATTERNS',
   'translateDecode', 'translateEncode', 'translateEscapeRegExp', 'translateCaseLike', 'protectForTranslation', 'restoreTranslation', 'translateFirstLetter', 'translateMatchCase',
-  'frenchTypographyHtml', 'translationHash', 'translationStates', 'translationStateText', 'translationStatus', 'glossaryParse', 'glossaryJson', 'glossaryLines', 'glossaryFromLines',
-  'glossaryRules', 'registerCount', 'registerMismatch']);
+  'frenchTypographyHtml', 'translationHash', 'translationStates', 'translationStatesFilled', 'translationStateText', 'translationStatus', 'glossaryParse', 'glossaryJson', 'glossaryLines', 'glossaryFromLines',
+  'glossaryRules', 'registerCount', 'registerMismatch', 'formattingOnPlain']);
 
 /** A fake translator: each word in `words` swapped, placeholders left as they are. */
 const fake = words => text => text.replace(/[\p{L}]+/gu, word => words[word] || word);
@@ -116,4 +116,46 @@ test('numberedJoin and numberedSplit: short texts of a slide go together and com
   assert.equal(n.shortForBatch(n.protectForTranslation('See it')), true);
   assert.equal(n.shortForBatch(n.protectForTranslation('Press E')), false);   // (a kept key: alone, with its placeholder)
   assert.equal(n.shortForBatch(n.protectForTranslation('A much longer sentence that says quite a lot of things')), false);
+});
+
+test('round 194: the hash counts where links and pictures point, not other attributes', () => {
+  assert.notEqual(t.translationHash('See <a href="https://a.be">the site</a>'), t.translationHash('See <a href="https://b.be">the site</a>'));
+  assert.notEqual(t.translationHash('Logo <img src="a.png">'), t.translationHash('Logo <img src="b.png">'));
+  assert.notEqual(t.translationHash('Logo <img data-asset="img/a.png">'), t.translationHash('Logo <img data-asset="img/b.png">'));
+  assert.equal(t.translationHash('See <a class="x" href="https://a.be">the site</a>'), t.translationHash("See <a href='https://a.be' title=\"y\">the site</a>"));
+  assert.equal(t.translationHash('One <b class="x">file</b>'), t.translationHash('One <b>file</b>'));   // (texts without links keep their hash)
+});
+test('round 194: unmarked translations get a state: checked, made from the original as it is now; marked ones stay', () => {
+  const hash = t.translationHash('Hello');
+  const states = t.translationStatesFilled({ fr: { hash: 'old', machine: true } }, ['nl', 'fr'], hash);
+  assert.deepEqual(JSON.parse(JSON.stringify(states)), { fr: { hash: 'old', machine: true }, nl: { hash, machine: false } });
+  assert.equal(t.translationStatus('Hello', 'Hallo', states.nl), 'done');
+  assert.equal(t.translationStatus('Hello there', 'Hallo', states.nl), 'outdated');   // (an edit after opening shows as changed)
+  assert.equal(t.translationStateText(t.translationStatesFilled({}, ['nl'], hash)), 'nl:' + hash);
+});
+test('round 194: translationStatus takes a cached hash', () => {
+  let asked = 0;
+  const hash = html => { asked++; return t.translationHash(html); };
+  assert.equal(t.translationStatus('Hello', 'Hallo', { hash: t.translationHash('Hello'), machine: true }, hash), 'machine');
+  assert.equal(asked, 1);
+});
+
+test('round 194: formatting goes on the plain translation (Chrome\'s real answers from Dutch): the sentence reads as without marks', () => {
+  const nl = t.protectForTranslation('Dit is geen <i>gewone</i> presentatie: alles zit in één bestand.', {});
+  assert.equal(t.formattingOnPlain('Ce n\'est pas une présentation ordinaire : tout est dans un seul fichier.', 'Ce n\'est pas <g1> ordinaire </g1> Présentation : tout est dans un seul fichier.', nl.slots),
+    'Ce n\'est pas une présentation <i>ordinaire</i> : tout est dans un seul fichier.');
+  assert.equal(t.formattingOnPlain('This is not an ordinary presentation: everything is in one file.', 'This is not <g1> ordinary </g1> presentation: everything is in one file.', nl.slots),
+    'This is not an <i>ordinary</i> presentation: everything is in one file.');
+  const two = t.protectForTranslation('Klik op <b>Opslaan</b> en daarna op <b class="x">Delen</b>.', {});
+  assert.equal(t.formattingOnPlain('Cliquez sur Enregistrer, puis sur Partager.', 'Cliquez sur <G1>Enregistrer</g1> puis sur <G2>Partager</g2>.', two.slots), 'Cliquez sur <b>Enregistrer</b>, puis sur <b class="x">Partager</b>.');
+  const sales = t.protectForTranslation('De <b>omzet</b> steeg.', {});
+  assert.equal(t.formattingOnPlain('Sales increased.', 'The <g1> turnover </g1> increased.', sales.slots), null);   // (other words: the placeholders' answer)
+  assert.equal(t.formattingOnPlain('A very good idea for your team, very.', 'A <g1>very</g1> good idea for your team, very.', t.protectForTranslation('Een <b>heel</b> goed idee', {}).slots), null);   // (found twice)
+  assert.equal(t.formattingOnPlain('Une très bonne idée.', 'Une <g1><g2>très</g2></g1> bonne idée.', t.protectForTranslation('<b><i>heel</i></b>', {}).slots), null);
+});
+
+test('round 194: restoreTranslation moves spaces out of a part and refuses an empty one', () => {
+  const two = t.protectForTranslation('De <b>omzet</b> steeg met 12% dankzij <b>nieuwe klanten</b>.', {});
+  assert.deepEqual(JSON.parse(JSON.stringify(t.restoreTranslation('The <g1> turnover </g1> increased by 12% thanks to <g2> new customers </g2>.', two.slots))), { html: 'The <b>turnover</b> increased by 12% thanks to <b>new customers</b>.', ok: true });
+  assert.equal(t.restoreTranslation('Le chiffre d\'affaires <g1> </g1> a augmenté de 12 % grâce à <g2> de nouveaux clients </g2>.', two.slots).ok, false);
 });

@@ -1,5 +1,5 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, voiceFollow, transcriptKeeper, captionLanguageLabel, speechModelApi, modelAnswerState, modelLanguageTag (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper, 16-model-helpers)
+//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionSegments, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, withoutFillersHeard, voiceFollow, transcriptKeeper, captionLanguageLabel, speechModelApi, modelAnswerState, modelLanguageTag (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper, 16-model-helpers)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
@@ -56,6 +56,7 @@
     on: false,            // the presenter wants captions
     hideTimer: null,
     finalText: '',
+    segments: [],         // the final phrases of the line (finalText is them joined)
     shown: '',            // the line heard so far (the original words; what shows of them is captionView's choice)
     shownAt: 0,           // when the original words on show were heard (they never go back to older words)
     lineAt: 0,            // when the line's first words were heard (the original waits at most CONFIG.captions.pairWaitMs for its translation)
@@ -138,7 +139,7 @@
         if (next.notice) this.notify(next.notice);
         if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
         else if (next.restart) this.listen();
-        else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, CONFIG.captions.awayRestartMs); }   // (stopped while this window was away: again in a moment, or at once when it comes back)
+        else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, captionRetryMs(CONFIG.captions.awayRestartMs, next.awayRetries, CONFIG.captions.awayRestartMaxMs)); }   // (stopped while this window was away: again later, twice as late each time, or at once when it comes back)
         else if (next.mode === 'none') this.quiet();
         clearTimeout(this.retryTimer);
         if (this.machine.mode === 'none' && this.machine.online) this.retryTimer = setTimeout(() => { if (this.on) this.feed({ type: 'retry' }); }, captionRetryMs(CONFIG.captions.retryMs, this.machine.retries));   // (the server failed while the connection seems up: try again later, longer after each failure)
@@ -215,7 +216,11 @@
       this.watching = true;
       window.addEventListener('offline', () => { if (this.on) this.feed({ type: 'offline' }); else { this.machine.online = false; captionControls.render(); } });
       window.addEventListener('online', () => { if (this.on) this.feed({ type: 'online' }); else { this.machine.online = true; captionControls.render(); } captionTranslation.check(); });
-      const back = () => { if (this.laterTimer && this.on && this.listening() && !document.hidden) { clearTimeout(this.laterTimer); this.laterTimer = 0; this.listen(); } };   // (this window is back: listen at once)
+      const back = () => {   // (this window is back: the waits start short again, and a waiting recognition listens at once)
+        if (document.hidden) return;
+        this.machine.awayRetries = 0;
+        if (this.laterTimer && this.on && this.listening()) { clearTimeout(this.laterTimer); this.laterTimer = 0; this.listen(); }
+      };
       window.addEventListener('focus', back);
       document.addEventListener('visibilitychange', back);
     },
@@ -251,8 +256,9 @@
         if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
         this.heardAt = performance.now();
         if (!this.lineAt) this.lineAt = this.heardAt;
-        this.finalText = mergeCaptionWords(this.finalText, added, CONFIG.captions.keepWords);
-        const heard = mergeCaptionWords(this.finalText, interim, CONFIG.captions.keepWords), line = this.hidesFillers() ? withoutFillers(heard) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+        this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
+        this.finalText = this.segments.join(' ');
+        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
         runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
         runSafely('captions', () => this.show(line));
         heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
@@ -263,8 +269,8 @@
       const startedAt = performance.now();
       recognition.onend = () => {   // (it stops by itself after a pause: captionMode starts it again)
         if (recognition !== this.recognition || !this.on) return;
-        const away = document.hidden || !document.hasFocus() || this.lastError === 'aborted';   // (the browser stops the recognition of a window that is hidden or lost the focus to another one, e.g. a click in the audience window)
-        this.feed({ type: 'end', quick: performance.now() - startedAt < CONFIG.captions.quickEndMs, away });
+        const away = document.hidden || !document.hasFocus();   // (the browser stops the recognition of a window that is hidden or lost the focus to another one, e.g. a click in the audience window)
+        this.feed({ type: 'end', quick: this.lastError === 'aborted' || performance.now() - startedAt < CONFIG.captions.quickEndMs, away });   // (aborted while this window has the focus: it keeps failing, counted like a quick stop)
       };
       const track = this.track && this.track.readyState === 'live' ? this.track : null;
       try { if (track) recognition.start(track); else recognition.start(); }
@@ -276,7 +282,7 @@
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { transcriptKeeper.cut(); this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */

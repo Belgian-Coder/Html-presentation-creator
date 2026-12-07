@@ -1,11 +1,11 @@
 //@ Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors).
-//@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationStates, translationStateText, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
+//@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationStates, translationStateText, translationStatesFilled, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, formattingOnPlain, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
 //@ where: editor-only
   /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
      Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
      machine made it. A person who types or checks it takes the :mt away; an original edited later no longer matches the
-     hash, so the translation shows as changed until it is translated or checked again. A file without the mark (older,
-     or a translation typed by hand in the HTML) counts as checked and up to date. */
+     hash, so the translation shows as changed until it is translated or checked again. A translation without the mark (an
+     older file, or typed by hand in the HTML) gets one when the editor opens (markUnmarked): checked, made from the original as it is then. */
   const translationMarks = {
     ATTRIBUTE: 'data-trans-state',
     /** The states on an element: { code: { hash, machine } }. */
@@ -16,19 +16,36 @@
     note(element, code, machine) {
       const states = this.of(element);
       if (deckLanguages.translationOf(element, code) === null) delete states[code];
-      else states[code] = { hash: translationHash(deckLanguages.readUnit(element)), machine: !!machine };
+      else { const html = deckLanguages.readUnit(element); states[code] = { hash: this.hashOf(element, html), machine: !!machine }; }
       this.write(element, states);
     },
     /** True while the translation in `code` is a machine's that nobody checked. */
     isMachine(element, code) { const state = this.of(element)[code]; return !!(state && state.machine); },
     /** 'missing', 'outdated', 'machine' or 'done' for an element's translation in `code`. */
-    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code]); },
+    status(element, code) { return translationStatus(deckLanguages.readUnit(element), deckLanguages.translationOf(element, code), this.of(element)[code], html => this.hashOf(element, html)); },
+    hashes: new WeakMap(),   // element -> [its original, that original's hash] (the Translations window asks for every row at each change)
+    /** The hash of an element's original `html`, worked out again only when its words changed. */
+    hashOf(element, html) {
+      const known = this.hashes.get(element);
+      if (known && known[0] === html) return known[1];
+      const hash = translationHash(html);
+      this.hashes.set(element, [html, hash]);
+      return hash;
+    },
     /** A person checked the translation: no machine mark, and it belongs to the original as it is now. True when that changed something. */
     approve(element, code) {
       const before = element.getAttribute(this.ATTRIBUTE);
       if (deckLanguages.translationOf(element, code) === null) return false;
       this.note(element, code, false);
       return before !== element.getAttribute(this.ATTRIBUTE);
+    },
+    /** Gives every translation under `root` in the deck's languages that has no state one: checked, made from the original as it is now (an edit after it shows as changed). */
+    markUnmarked(root, codes) {
+      if (!codes.length) return;
+      root.querySelectorAll(codes.map(code => '[data-tr-' + code + ']').join(',')).forEach(element => {
+        const states = this.of(element), translated = codes.filter(code => !states[code] && deckLanguages.translationOf(element, code) !== null);
+        if (translated.length) this.write(element, translationStatesFilled(states, translated, this.hashOf(element, deckLanguages.readUnit(element))));
+      });
     },
     /** Remove a language: its states go from every element under `root` (the translations themselves are removed by the caller). */
     dropLanguage(root, code) {
@@ -44,8 +61,13 @@
      text noted and passed (the rest goes on), Stop keeping what is done; the caller stores the results as ONE undo step. */
   const machineTranslation = {
     job: null,   // the run in progress: { controller, code, ... }
+    parsed: null,   // the glossary read last: { json, glossary }
     /** The deck's glossary (data-glossary on #deck). */
-    glossary() { return glossaryParse(editor.model.getElementById('deck').getAttribute('data-glossary')); },
+    glossary() {
+      const json = editor.model.getElementById('deck').getAttribute('data-glossary') || '';
+      if (!this.parsed || this.parsed.json !== json) this.parsed = { json, glossary: glossaryParse(json) };   // (read once per change: every row of the Translations window asks)
+      return this.parsed.glossary;
+    },
     /** Writes the glossary (one undo step); false when nothing changed. */
     writeGlossary(glossary, label) {
       const deckElement = editor.model.getElementById('deck'), json = glossaryJson(glossary);
@@ -64,6 +86,12 @@
       if (!aiDeck.worthTranslating(first.text.replace(TRANSLATE_PLACEHOLDER, ' '))) return { html: first.slots.length ? restoreTranslation(first.text, first.slots).html : html, kept: true };   // (only kept words: a glossary pair still puts its word in)
       const attempt = async protectedText => protectedText.slots.length ? restoreTranslation(await translate(protectedText.text), protectedText.slots) : { html: translateEncode(await translate(protectedText.text)), ok: true };
       let result = await attempt(first), kept = true;
+      if (first.slots.some(slot => slot.kind === 'g')) {   // (formatting: the words translated without it read better; the formatting goes on them when its words are found there)
+        const plain = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));
+        const formatted = plain.ok ? formattingOnPlain(plain.html, await translate(first.text), first.slots) : null;
+        if (formatted !== null) result = { html: formatted, ok: true };
+        else if (!result.ok && plain.ok) { result = plain; kept = false; }
+      }
       if (!result.ok) {   // (a placeholder lost or doubled: again without the formatting, the names still kept; else the plain words)
         kept = false;
         result = await attempt(protectForTranslation(html, Object.assign({}, rules, { dropTags: true })));

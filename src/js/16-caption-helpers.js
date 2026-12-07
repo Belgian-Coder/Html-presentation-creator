@@ -1,4 +1,4 @@
-//@ Section 16: live captions' pure helpers: languages to translate to, caption lines, and captionMode (on-device or server speech recognition).
+//@ Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits.
 //@ where: shared
   /* ---- Live captions: pure helpers (tests/live-captions.test.mjs) ---- */
   /** The captions' language when none is saved: the entry of `languages` ([{ code }]) with the base of `lang` (the slides' <html lang>), else the first. */
@@ -36,6 +36,13 @@
   }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
+  /** The final phrases of a caption line with `added` (one more phrase of the recognition): the oldest whole phrases go while there are more than `keep` words (the last one always stays). */
+  function captionSegments(segments, added, keep) {
+    const next = (segments || []).concat(String(added || '').trim() ? [String(added).trim()] : []);
+    const count = list => list.join(' ').split(/\s+/).filter(Boolean).length;
+    while (next.length > 1 && count(next) > keep) next.shift();
+    return next;
+  }
   /** Adds words to a running caption and keeps its last `keep` words. */
   function mergeCaptionWords(previous, addition, keep) {
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
@@ -83,24 +90,24 @@
 
   /** Where speech is recognised while captions are on (a state machine; liveCaptions feeds it events and acts on the result).
       state: { mode: 'off' | 'on-device' | 'server' | 'none', online, local (on-device availability: available, downloadable,
-      downloading, unavailable, unknown (the browser gave no clear answer: Try to download), unsupported, blocked), serverFailed, quickEnds }. 'none' = wanted but impossible now (offline, not on this computer).
+      downloading, unavailable, unknown (the browser gave no clear answer: Try to download), unsupported, blocked), serverFailed, quickEnds, awayRetries (stops while away in a row: captionRetryMs waits longer each time) }. 'none' = wanted but impossible now (offline, not on this computer).
       event: start { online, local } · stop · online · offline · local { local } · error { code } · end { quick, away } · result · retry (the wait after a failing server is over).
-      The answer may also carry `later` (start the recognition again after a short wait: it was stopped while the window was away).
+      The answer may also carry `later` (start the recognition again after a wait: it was stopped while the window was hidden or not focused).
       `retries` counts the server failures in a row (liveCaptions waits longer each time: captionRetryMs; a result sets it back to 0).
       The answer is the next state with `restart` (start the recognition again, in its new mode) and `notice` (a message to show once).
       Rules: on-device first when available; the server only when on-device cannot and there is a connection; a lost connection or a failing
       server moves to on-device at once; a connection that returns leaves on-device alone (no flapping). */
   function captionMode(state, event, maxQuickEnds = 5) {
-    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, ...state, restart: false, later: false, notice: '' };
+    const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0, ...state, restart: false, later: false, notice: '' };
     const listening = next.mode === 'on-device' || next.mode === 'server';
     const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
     const leaveServer = () => {   // the server cannot be used now: on-device, else wait
       if (next.local === 'available') { next.mode = 'on-device'; next.restart = true; next.notice = 'switched'; }
-      else { next.mode = 'none'; next.notice = offlineNotice(); }
+      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : offlineNotice(); }   // (online, yet the server fails: never "no internet")
     };
     switch (event.type) {
       case 'start':
-        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0 });
+        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
         if (event.local) next.local = event.local;
         if (next.local === 'available') next.mode = 'on-device';
         else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
@@ -124,7 +131,7 @@
         next.local = event.local;
         if ((next.mode === 'server' || next.mode === 'none') && next.local === 'available') { next.mode = 'on-device'; next.restart = true; }   // (just downloaded: private and offline from now on)
         break;
-      case 'result': next.quickEnds = 0; next.retries = 0; break;
+      case 'result': next.quickEnds = 0; next.retries = 0; next.awayRetries = 0; break;
       case 'retry':   // (the server failed a while ago: try it again, or on this computer when it got there meanwhile)
         if (next.mode !== 'none') break;
         if (next.local === 'available') next.mode = 'on-device';
@@ -134,7 +141,7 @@
       case 'error': captionModeError(next, event.code, listening, leaveServer); break;
       case 'end':
         if (!listening) break;
-        if (event.away) { next.later = true; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again in a moment, not counted as a failure)
+        if (event.away) { next.later = true; next.awayRetries++; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
         next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
         next.restart = true;
         if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
@@ -155,7 +162,7 @@
       if (code === 'service-not-allowed') next.serverFailed = true;
       next.retries++;
       leaveServer();
-      if (next.mode === 'none' && code === 'network' && next.online) next.notice = next.local === 'downloadable' ? 'server-blocked-download' : 'server-blocked';   // (online, yet the server cannot be reached: often a company network or proxy)
+      if (next.mode === 'none' && code === 'network' && next.online) next.notice = captionBlockedNotice(next.local);   // (online, yet the server cannot be reached: often a company network or proxy)
       if (next.mode === 'none' && next.retries > 1) next.notice = '';   // (said at the first failure in a row only: the tries after it are quiet)
     } else if (next.mode === 'on-device' && ['language-not-supported', 'service-not-allowed', 'network'].includes(code)) {
       next.local = 'unavailable';
@@ -163,12 +170,14 @@
       else { next.mode = 'none'; next.notice = 'no-offline'; }
     } else if (code === 'language-not-supported') { next.mode = 'off'; next.notice = 'language'; }
   }
+  /** The notice when the speech server fails while this computer is online (a company network or proxy may block it): with Download when the language can come to this computer. */
+  function captionBlockedNotice(local) { return local === 'downloadable' ? 'server-blocked-download' : 'server-blocked'; }
   /** The status line of the captions control for a captionMode state (an interface text key). */
   function captionStatusKey(state) {
     if (state.local === 'blocked') return 'captions.state.blocked';
     if (state.mode === 'on-device') return state.online ? 'captions.state.onDevice' : 'captions.state.offline';
     if (state.mode === 'server') return 'captions.state.server';
-    if (state.mode === 'none') return 'captions.state.waiting';
+    if (state.mode === 'none') return state.online ? 'captions.state.serverRetry' : 'captions.state.waiting';   // (online: the server failed and is tried again later)
     return { available: 'captions.state.ready', downloadable: 'captions.state.downloadable', downloading: 'captions.state.downloading', unknown: 'captions.state.unknown' }[state.local] || 'captions.state.needsInternet';
   }
   /** The Needs internet mark of the captions for a captionMode state: none on this computer, 'first' while a download would make them offline, else 'always'. */
@@ -176,7 +185,7 @@
     if (state.mode === 'on-device' || state.local === 'available') return '';
     return state.local === 'downloadable' || state.local === 'downloading' ? 'first' : 'always';
   }
-  /** How long captionMode waits before trying the speech server again after `retries` failures in a row: base, then twice as long each time, at most `max`. */
+  /** How long to wait before trying again after `retries` failures in a row (the speech server, or a stop while away): base, then twice as long each time, at most `max`. */
   function captionRetryMs(base, retries, max = 300000) { return Math.min(max, base * 2 ** Math.max(0, (retries || 1) - 1)); }
 
   /* ---- An on-device download (a speech language, a translation pair, an AI model): pure helpers (tests/live-captions.test.mjs) ----

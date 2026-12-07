@@ -11,7 +11,8 @@
      without speech. "Show a pace hint" adds a small Slow down / A little faster note by the presenter timer. */
   // Filler words. A hesitation (um, uh, eh, ehm, euh, uhm, hmm, also stretched: "ehhm", "hmmm") always counts, in any language.
   // An ordinary word (so, dus, du coup...) counts only when it stands alone between pauses: a phrase of the recognition, or between signs, of just that word.
-  const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{2,}|e+r+m+)$/;
+  // ("mm" alone is not one: millimetres.)
+  const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{3,}|e+r+m+)$/;
   const COACH_FILLERS = {
     nl: ['dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je', 'nou'],
     fr: ['ben', 'bah', 'bon', 'du coup', 'en fait', 'voila', 'genre', 'quoi'],
@@ -35,13 +36,22 @@
   /** A spoken text without its hesitations (um, euh, ehm: COACH_HESITATION, in any language), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
   function withoutFillers(text) {
     const kept = [];
-    String(text || '').split(/\s+/).filter(Boolean).forEach(token => {
-      const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token);
-      if (!found || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(token); return; }
+    let capital = false;   // (a hesitation that started a sentence: the next word takes its capital, "Euh, bonjour" -> "Bonjour")
+    const tokens = String(text || '').split(/\s+/).filter(Boolean);
+    tokens.forEach((token, at) => {
+      const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token), phrase = found && /^eh$/i.test(found[2]) && !found[3] && /^(bien|oui|non|ben|voil[aà]|quoi)\b/i.test(tokens[at + 1] || '');   // (French "eh bien", "eh oui": words, not a hesitation)
+      if (!found || phrase || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
+      if (/^\p{Lu}/u.test(found[2]) && (!kept.length || /[.!?…]$/.test(kept[kept.length - 1]))) capital = true;
       const end = found[3].replace(/[,;:]/g, '');   // (a full stop, ? or ! after it ends the words before it)
-      if (end && kept.length) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
+      if (end && kept.length && !/[.!?…]$/.test(kept[kept.length - 1])) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
     });
     return kept.join(' ');
+  }
+  /** The caption line heard without hesitations: the final words and the interim ones, but the interim's last word as it is (a word still
+      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. */
+  function withoutFillersHeard(finalText, interim, keep) {
+    const words = String(interim || '').trim().split(/\s+/).filter(Boolean), last = words.pop() || '';
+    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' ')), last, keep);
   }
   /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
   function coachWpm(words, ms, pauseMs) {
