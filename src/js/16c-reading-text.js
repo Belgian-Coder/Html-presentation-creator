@@ -54,7 +54,8 @@
           if (!hidden) {
             // (the written number of an odometer stays hidden on screen behind its rolling digits, but is read once its click has come)
             const own = element.matches('.fx-odometer.is-rolled > .fx-odometer-number') ? null : getComputedStyle(element);
-            hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));
+            const moving = own && element.getAnimations ? element.getAnimations() : [];   // (a part fading or coming into view right now counts as shown: its end state)
+            hidden = !!own && (own.display === 'none' || (own.visibility === 'hidden' && !moving.some(run => run.transitionProperty === 'visibility')) || (own.opacity === '0' && !moving.length));
             if (!hidden && element.parentElement) hidden = notShown(element.parentElement);
           }
           memo.set(element, hidden);

@@ -1,5 +1,5 @@
 //@ Section 23: init() and start-up.
-//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction)
+//@ uses: dataBlocks, deck, CONFIG, sync, showToast, SESSION_KEYS, runSafely, finishSaveAfterReload, offerEarlierDrafts, storage, toggleForcedMotion (from 01b-data-blocks, 02-state, 01-config, 05-sync, 03c-interface, 03-helpers, 17-editor-save-transaction, 09-controls-bar)
 //@ where: shared
   /* ===========================================================================
      23. START-UP
@@ -67,8 +67,16 @@
     performance.mark('deck-ready');
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
+    if (motion.reduced && !sync.isAudience) noteReducedMotion();
     dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+  }
+
+  /** At start, when the system asks for less motion: a keyboard is told the M key; a touch screen hears it once in this browser, short, with a Turn on button. */
+  function noteReducedMotion() {
+    if (!matchMedia('(pointer: coarse)').matches) { showToast(ui('toast.animationsOffAtStart')); return; }
+    if (storage.read(CONFIG.storageKeys.motionNote) === 'yes') return;
+    storage.write(CONFIG.storageKeys.motionNote, 'yes');
+    showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion });
   }
 
   /** A file without slides (all deleted, or made by hand): one calm line in the middle of the stage instead of a blank page, and

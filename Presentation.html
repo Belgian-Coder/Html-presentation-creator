@@ -6099,7 +6099,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    The class "force-motion" on <html> (M key or ?motion=1) turns animations back on.
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+  /* (transitions 0 s, not .01 ms: transition-property is "all" on every element, so .01 ms made every style change a transition, and a
+     script reading the page in that first frame saw the old value: the phone words read a cold-opened slide as still hidden) */
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
   html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
@@ -6384,6 +6386,11 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-slide-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 128px; }
 .deck.is-editing > .stage { content-visibility: hidden; }
 
+/* a large screen (2560 x 1440 and up): the editor's words and its side panels grow with it; the slides keep the presentation's own sizes */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .editor { --fs-xs: .875rem; --fs-sm: .9375rem; --fs-md: 1rem; --fs-base: 1.125rem; --fs-lg: 1.25rem; --fs-xl: 1.7rem; --left-width: 290px; --right-width: 520px; }
+  .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
+}
 /* canvas */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
 .editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: light-dark(#e6e8ec, color-mix(in srgb, #000 25%, var(--color-presenter-background))); }   /* (darker than the chrome in a dark editor, a light cool grey in a light one: the slide stands out) */
@@ -6394,6 +6401,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor .scene { font-size: var(--fs-base); }
 .editor-stage .scene { cursor: default; }
 .editor-stage .scene .on-touch { display: revert; }   /* (a line only a finger's screen shows, css/slides: here to edit it, under its keys twin) */
+@media (pointer: coarse) { .editor-stage .scene .on-keys { display: none; } }   /* (on a finger's screen the canvas shows that screen's line only, as the slide does when presenting; a mouse shows both) */
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
 .editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
@@ -7813,7 +7821,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-welcome .editor-tour-foot { justify-content: space-between; }
 .editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 @media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: var(--fs-xl); } }
-@media (max-height: 500px) { .editor-tour-card.editor-welcome-card { padding: 14px 20px 12px; } .editor-tour-card.is-welcome .editor-tour-art { display: none; } .editor-welcome-card > p { margin-bottom: 10px; } .welcome-tiles { margin-bottom: 10px; } .editor .welcome-tile { padding: 10px; } }   /* a sideways phone: no picture, so the buttons stay on screen */
+@media (max-height: 600px) { .editor-tour-card.editor-welcome-card { padding: 14px 20px 10px; } .editor-tour-card.is-welcome .editor-tour-art { display: none; } .editor-tour-card.is-welcome h2 { font-size: var(--fs-lg); } .editor-welcome-card > p { margin-bottom: 10px; }
+  .welcome-tiles { gap: 8px; margin-bottom: 10px; } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 10px; padding: 8px 10px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; padding: 6px; } .editor .editor-welcome-card .welcome-mine { margin-bottom: 8px; padding: 6px 12px; } .editor-welcome .editor-tour-foot { margin-top: 0; } }   /* a short window (a sideways phone, a laptop at 200 %): no picture, the tiles flat, so every choice and the tour link stay on screen */
+@media (max-height: 430px) { .welcome-tile > small, .welcome-mine > small { display: none; } .editor .welcome-tile { align-items: center; } .welcome-tile > .ic, .editor-welcome-card .welcome-mine > .ic { grid-row: auto; } .editor-welcome-card > p { margin-bottom: 8px; } }
+@media (max-height: 300px) { .editor-welcome-card > p { display: none; } .welcome-tiles { gap: 4px; margin-bottom: 6px; } .editor .welcome-tile, .editor .editor-welcome-card .welcome-mine { padding: 3px 10px; } .welcome-tile > .ic, .welcome-mine > .ic { padding: 4px; } .editor-tour-card.editor-welcome-card { padding: 10px 16px 6px; } }   /* (a laptop at 200 %: 270 px high) */
 .editor-coach-ring { position: absolute; z-index: 91; pointer-events: none; border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px 2px color-mix(in srgb, var(--color-accent) 45%, transparent); animation: tour-fade var(--motion-slow) var(--ease-out), tour-ring 2.2s var(--ease-out) infinite; }
 .editor-coach { position: absolute; z-index: 92; box-sizing: border-box; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-presenter-background) 94%, transparent); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: var(--shadow-pop); --ui-shift: 8px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-coach.is-above { --ui-shift: -8px; }
@@ -8743,6 +8754,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor .film-item.is-selected .film-number { color: var(--color-text); font-weight: 700; }
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
+.editor .film-cell::before { content: attr(data-chapter) "\a0"; display: block; max-width: 148px; padding: 0 6px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); }   /* (the chapter's name over its first slide; the others keep the line empty, so the pictures stay in one row) */
+.editor .film-cell.opens-chapter { padding-left: 10px; border-left: 1px solid var(--color-line); }   /* (where a new chapter starts in the row) */
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
 .editor-stage .fx-waterfall-sum[data-editor-drawing] { display: none; }   /* (a total that differs: the canvas shows the written number, never the computed sum over it; the Element tab says it) */
@@ -12209,6 +12222,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.animationsOn": "Animations on",
   "toast.animationsOff": "Animations off (Windows setting)",
   "toast.animationsOffAtStart": "Animations are off in the Windows settings. Press M to turn them on for this presentation.",
+  "toast.animationsReducedTouch": "Animations are reduced by your device settings.",
+  "toast.animationsTurnOn": "Turn on",
   "toast.printNeedsFile": "Print and PDF work in the downloaded HTML file (Chrome or Edge), not inside a web page.",
   "toast.printNotAllowed": "Printing is not allowed here. Open the downloaded HTML file in Chrome or Edge.",
   "toast.presenterNeedsFile": "Presenter view opens from the presentation file itself (a file or web page in Chrome or Edge). Open that file and press P.",
@@ -18278,6 +18293,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.animationsOn": "Animaties aan",
 "toast.animationsOff": "Animaties uit (instelling van Windows)",
 "toast.animationsOffAtStart": "Animaties staan uit in de instellingen van Windows. Druk op M om ze aan te zetten voor deze presentatie.",
+"toast.animationsReducedTouch": "Animaties zijn beperkt door de instellingen van je toestel.",
+"toast.animationsTurnOn": "Aanzetten",
 "toast.printNeedsFile": "Afdrukken en pdf werken in het gedownloade HTML-bestand (Chrome of Edge), niet binnen een webpagina.",
 "toast.printNotAllowed": "Afdrukken mag hier niet. Open het gedownloade HTML-bestand in Chrome of Edge.",
 "toast.importNotRecognized": "Importeren mislukt: {file} is geen tijdsplanning, bestand met echte tijden, thema of tekstbestand van deze presentatie.",
@@ -20220,6 +20237,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.animationsOn": "Animations activées",
 "toast.animationsOff": "Animations désactivées (réglage de Windows)",
 "toast.animationsOffAtStart": "Les animations sont désactivées dans les réglages de Windows. Appuyez sur M pour les activer pour cette présentation.",
+"toast.animationsReducedTouch": "Les animations sont réduites par les réglages de votre appareil.",
+"toast.animationsTurnOn": "Activer",
 "toast.printNeedsFile": "L’impression et le PDF fonctionnent dans le fichier HTML téléchargé (Chrome ou Edge), pas dans une page web.",
 "toast.printNotAllowed": "L’impression n’est pas autorisée ici. Ouvrez le fichier HTML téléchargé dans Chrome ou Edge.",
 "toast.importNotRecognized": "Échec de l’import : {file} n’est ni un plan de temps, ni un fichier de temps réels, ni un thème, ni un fichier de textes de cette présentation.",
@@ -22250,6 +22269,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
+      motionNote: 'motionNote',                       // 'yes' once a touch screen was told that the device reduces the animations
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
@@ -54690,7 +54710,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (!hidden) {
             // (the written number of an odometer stays hidden on screen behind its rolling digits, but is read once its click has come)
             const own = element.matches('.fx-odometer.is-rolled > .fx-odometer-number') ? null : getComputedStyle(element);
-            hidden = !!own && (own.display === 'none' || own.visibility === 'hidden' || (own.opacity === '0' && !(element.getAnimations && element.getAnimations().length)));
+            const moving = own && element.getAnimations ? element.getAnimations() : [];   // (a part fading or coming into view right now counts as shown: its end state)
+            hidden = !!own && (own.display === 'none' || (own.visibility === 'hidden' && !moving.some(run => run.transitionProperty === 'visibility')) || (own.opacity === '0' && !moving.length));
             if (!hidden && element.parentElement) hidden = notShown(element.parentElement);
           }
           memo.set(element, hidden);
@@ -55898,7 +55919,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     draw() {
       const scene = currentScene();
       if (!this.on || !scene) return;
-      if (root.hasAttribute('data-fonts')) { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
+      if (root.hasAttribute('data-fonts')) { this.fontsWaited = true; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
+      if (this.fontsWaited) { this.fontsWaited = false; requestAnimationFrame(() => requestAnimationFrame(() => this.draw())); return; }   // (the slide just came into view: read it once its styles are in place)
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'phone-text';
@@ -87784,7 +87806,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
     applyLayout() {
-      const element = editor.element;
+      const element = editor.element, had = document.activeElement;
+      const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
@@ -87799,7 +87822,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
         deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
         if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+        if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
+    },
+    /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
+    keepFocus(had) {
+      const now = document.activeElement;
+      if (now && now !== document.body && now !== document.documentElement) return;
+      const usable = item => !!item && item.isConnected && !item.closest('[inert]') && (!item.checkVisibility || item.checkVisibility());
+      const dock = had.closest('.editor-dock'), side = dock && dock.dataset.dock;
+      const button = side ? editor.element.querySelector(side === 'left' ? '[data-action="touch-slides"]' : '[data-action="touch-panel"]') : null;
+      const target = [had, button, editor.element.querySelector('.editor-slide-list > li.is-selected'), editor.element.querySelector('.editor-filmstrip [tabindex="0"]')].find(usable);
+      if (target) target.focus({ preventScroll: true });
     },
     /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {
@@ -91820,7 +91854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        const line = this.filmLine(scene, index);
+        const line = this.filmLine(scene, index, scenes[index - 1]);
         live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
         items.push(line.item);
@@ -91837,10 +91871,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
     },
     /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
-        its number and title and its picture renewed only when they changed, its marks (open, skipped) set. */
-    filmLine(scene, index) {
+        its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
+    filmLine(scene, index, previous) {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene), chapter = titleOf(scene);
+      const opens = !previous || titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(name);
       if (!line) {
         // a list item holds a native button (no role changed): the number and a short title under the picture
@@ -91851,14 +91886,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.className = 'film-item';
         item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
         cell.appendChild(item);
-        line = { markup, index: -1, item, cell, title: null };
+        line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
       }
-      if (line.index !== index || line.title !== title) {
+      if (line.index !== index || line.title !== title || line.opens !== opens) {
         line.index = index;
         line.title = title;
+        line.opens = opens;
+        line.cell.dataset.chapter = opens;
+        line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }
@@ -94762,8 +94800,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     performance.mark('deck-ready');
     // turn on the logo transition only after the first paint
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (motion.reduced && !sync.isAudience) showToast(ui('toast.animationsOffAtStart'));
+    if (motion.reduced && !sync.isAudience) noteReducedMotion();
     dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+  }
+
+  /** At start, when the system asks for less motion: a keyboard is told the M key; a touch screen hears it once in this browser, short, with a Turn on button. */
+  function noteReducedMotion() {
+    if (!matchMedia('(pointer: coarse)').matches) { showToast(ui('toast.animationsOffAtStart')); return; }
+    if (storage.read(CONFIG.storageKeys.motionNote) === 'yes') return;
+    storage.write(CONFIG.storageKeys.motionNote, 'yes');
+    showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion });
   }
 
   /** A file without slides (all deleted, or made by hand): one calm line in the middle of the stage instead of a blank page, and

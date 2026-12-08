@@ -230,6 +230,8 @@
 .editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor .film-item.is-selected .film-number { color: var(--color-text); font-weight: 700; }
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
+.editor .film-cell::before { content: attr(data-chapter) "\a0"; display: block; max-width: 148px; padding: 0 6px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); }   /* (the chapter's name over its first slide; the others keep the line empty, so the pictures stay in one row) */
+.editor .film-cell.opens-chapter { padding-left: 10px; border-left: 1px solid var(--color-line); }   /* (where a new chapter starts in the row) */
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */
 .editor-stage [data-editor-drawing] { pointer-events: none; user-select: none; -webkit-user-select: none; }
 .editor-stage .fx-waterfall-sum[data-editor-drawing] { display: none; }   /* (a total that differs: the canvas shows the written number, never the computed sum over it; the Element tab says it) */
