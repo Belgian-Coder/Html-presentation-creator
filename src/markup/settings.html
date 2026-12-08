@@ -152,6 +152,11 @@
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
+        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
+        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
+        <p class="captions-sample" id="captionsSample" data-ui="settings.captionsSample"></p>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
         <details class="settings-fold captions-detail-fold"><summary data-ui="settings.captionsDetails"></summary><p class="settings-note captions-detail" id="captionsDetail" hidden></p></details>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
@@ -189,17 +194,13 @@
       <section id="modelsSection" data-keywords="settings.kw.models">
         <h3 data-ui="settings.modelsHeading"></h3>
         <p class="settings-note" data-ui="settings.modelsNote"></p>
-        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold" open><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
+        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.showList"></summary><div class="models-list" id="modelsList"></div></details></div>
       </section>
       <details class="settings-more">
         <summary data-ui="settings.moreVoice"></summary>
       <section data-keywords="settings.kw.captionsLook">
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
-          <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
-        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
       </section>
       </details>

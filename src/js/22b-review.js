@@ -13,7 +13,8 @@
      =========================================================================== */
   const reviewMode = {
     comments: [],        // the comments written in this browser: { id, slide, title, x, y, target, text, reviewer, at } (x, y: percent of the slide, or null)
-    reviewer: '',        // the name, asked once
+    reviewer: '',        // the name (optional: a comment without one is Anonymous)
+    naming: false,       // the name field is open (the person pressed Add your name)
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
@@ -96,7 +97,9 @@
       this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
       this.bar.querySelector('.review-badge').textContent = ui('review.badge');
       const download = this.bar.querySelector('.review-download');
-      download.textContent = ui('review.download');
+      download.innerHTML = '<span class="is-long"></span><span class="is-short"></span>';   // (a phone shows the short word, so the bar stays one row)
+      download.querySelector('.is-long').textContent = ui('review.download');
+      download.querySelector('.is-short').textContent = ui('review.downloadShort');
       download.title = ui('review.downloadTooltip');
       download.addEventListener('click', () => this.download());
       this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
@@ -140,7 +143,7 @@
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
-      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = '340px'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
+      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = 'calc(340px * var(--review-zoom, 1))'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
       else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
       else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
@@ -225,7 +228,7 @@
     },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
-      if (!this.isOpen() || !this.reviewer || event.target.closest('.review-pin')) return;
+      if (!this.isOpen() || event.target.closest('.review-pin')) return;
       const box = stage.getBoundingClientRect(), scene = currentScene();
       if (!scene || !box.width || !box.height) return;
       const x = Math.round((event.clientX - box.left) / box.width * 1000) / 10, y = Math.round((event.clientY - box.top) / box.height * 1000) / 10;
@@ -254,16 +257,16 @@
       if (!button) return;
       if (button.classList.contains('review-close')) this.hide();
       else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
-      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
+      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.naming = true; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
       else if (button.classList.contains('review-add')) this.add();
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
-    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name asks again. */
+    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name keeps the comments anonymous. */
     setName(value) {
       const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      if (!name) { showToast(ui('review.noName')); return; }
       this.reviewer = name;
+      this.naming = false;
       storage.write(this.storageKey('name'), name);
       this.refresh();
       const field = this.panel.querySelector('textarea');
@@ -272,7 +275,6 @@
     /** A new comment on this slide (pinned where the slide was clicked, if it was). */
     add() {
       const text = this.cleanText(this.draft), scene = currentScene();
-      if (!this.reviewer) { showToast(ui('review.noName')); return; }
       if (!text || !scene) { showToast(ui('review.empty')); return; }
       const place = this.placing;
       this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, reviewer: this.reviewer, at: new Date().toISOString() });   // (the name goes with each comment: two reviewers on one computer each sign their own)
@@ -347,13 +349,12 @@
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
-      const form = this.reviewer ?
+      const form =
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
         '<div><button type="button" class="review-add"' + (this.touch() ? '' : ' title="' + escapeHtml(ui('review.addKeys')) + '"') + '>' + escapeHtml(ui('review.add')) + (this.touch() ? '' : ' <kbd>Ctrl+Enter</kbd>') + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
-        '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
-        '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
-        '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
+        (this.naming ? '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>' :
+          '<p>' + escapeHtml(this.reviewer ? ui('review.reviewer', { name: this.reviewer }) : ui('review.anonymous')) + ' <button type="button" class="review-name-change">' + escapeHtml(ui(this.reviewer ? 'review.changeName' : 'review.addName')) + '</button></p>');   // (the comment and Add first, the name last and optional: on a short phone screen they stay in view)
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
         '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
         (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + (item.reviewer && item.reviewer !== this.reviewer ? '<small>' + escapeHtml(ui('review.by', { name: item.reviewer })) + '</small>' : '') + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +

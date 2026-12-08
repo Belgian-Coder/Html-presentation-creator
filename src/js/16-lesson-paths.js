@@ -421,11 +421,12 @@
       this.drawChoices();
       this.liftToast();
     },
-    /** The low play note rises above the prompt or the sheet, so the two never overlap. */
+    /** The play note moves to the top (under the progress pill) while the prompt is up, so it never covers an answer or the prompt. */
     liftToast() {
       const toast = deck.querySelector(':scope > .toast.is-low'), box = this.box;
       if (!toast || !box || box.hidden || !box.classList.contains('is-prompt')) return;
-      toast.style.bottom = Math.round(window.innerHeight - box.getBoundingClientRect().top + 10) + 'px';
+      toast.style.bottom = 'auto';
+      toast.style.top = '56px';
     },
     /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
     drawChoices() {

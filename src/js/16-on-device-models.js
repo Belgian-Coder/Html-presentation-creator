@@ -27,6 +27,7 @@
     asking: 0,         // counts the asks (an older one that ends late is dropped)
     askedAt: 0,
     sizes: {},         // row id -> bytes, when a download said its size
+    details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes). */
     languages() {
@@ -90,6 +91,7 @@
         box.dataset.wired = '1';
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
+          if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
           const button = event.target.closest('[data-model-get]');
           if (button) this.download(button.dataset.modelGet);
         });
@@ -125,11 +127,11 @@
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
-        (this.rows.length ? '<table class="models-table"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button></div>';
+        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */

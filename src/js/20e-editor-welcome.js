@@ -33,7 +33,7 @@
     },
     /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
-      const begun = this.started || editor.dirty;
+      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || !!editor.element.querySelector('[role="menu"]:not([hidden])');   // (a window or menu already open counts as started too)
       this.stopExpecting();
       this.started = false;
       let seen = true;
