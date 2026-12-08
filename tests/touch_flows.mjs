@@ -1,0 +1,221 @@
+// touch_flows.mjs: six flows of the real page driven with real touch input (CDP touch emulation, a mobile screen, Input.dispatchTouchEvent).
+//   1. Phone 390x844: cold open shows the phone view (slide and words); swipe left goes on, swipe right back; the counter follows.
+//   2. Phone 844x390 landscape: swipe works; a tap reveals the controls bar; its buttons are at least 44x44 px.
+//   3. Live captions (a stand-in display call): a tap on the caption box shows A- / A+ (44x44); A+ changes the size.
+//   4. Phone presenter view (More > Presenter view): Next / Back taps move the slide; the tools row shows.
+//   5. Editor on a tablet 768x1024: opens the touch way, a tap selects a text, a long press on a slide opens its menu, the bars work.
+//   6. Settings on a phone: opens as a sheet, the tabs scroll by swipe, a tap closes it.
+// Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
+//
+//   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
+import { resolve, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
+const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 6 });
+const problems = [], warnings = new Map();
+const CLOSE = '#btnCloseSettings';
+const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
+  window.SpeechRecognition = window.webkitSpeechRecognition = R;
+  window.__say = text => { const r = window.__recognition; if (!r || !r.started || !r.onresult) return false; const result = [{ transcript: text }]; result.isFinal = true; r.results.push(result); r.onresult({ resultIndex: r.results.length - 1, results: r.results }); return true; }; })();`;
+const check = (ok, text) => { if (!ok) problems.push(text); };
+
+/** A mobile screen of this size with a finger as the pointer, then the deck opened fresh (and a query for the address). */
+async function device(width, height, query = '') {
+  await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenWidth: width, screenHeight: height });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await call('Emulation.setEmitTouchEventsForMouse', { enabled: false });
+  if (!await openDeck({ call, waitFor }, page + query)) return false;
+  await sleep(1500);
+  return true;
+}
+const touch = (type, points) => call('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+/** A tap with a finger. */
+async function tap(x, y) { await touch('touchStart', [[x, y]]); await sleep(40); await touch('touchEnd', []); await sleep(450); }
+/** A swipe from (x1, y1) to (x2, y2) in steps. */
+async function swipe(x1, y1, x2, y2, steps = 8) {
+  await touch('touchStart', [[x1, y1]]);
+  for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps]]); await sleep(16); }
+  await touch('touchEnd', []); await sleep(600);
+}
+/** A finger held `ms` without moving. */
+async function hold(x, y, ms = 800) { await touch('touchStart', [[x, y]]); await sleep(ms); await touch('touchEnd', []); await sleep(500); }
+/** The middle of what the expression `selector` finds, scrolled into view, or null. */
+const middle = selector => evaluate(`(e => { if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return r.width && r.height ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(${selector})`);
+/** A tap on what the CSS `selector` finds; false when nothing visible is there. */
+const tapOn = async css => { const at = await middle(`document.querySelector(${JSON.stringify(css)})`); if (!at) return false; await tap(at[0], at[1]); return true; };
+const index = () => evaluate(`document.querySelector('#stage > section.scene.is-active') ? [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active')) : -1`);
+const where = async () => JSON.stringify([await index(), await evaluate(`window.__step ?? (document.querySelector('#slideCounter')?.textContent || '').trim()`)]);
+const counter = () => evaluate(`(document.querySelector('#slideCounter')?.textContent || '').replace(/\\s+/g, ' ').trim()`);
+/** Measures each visible element of `selector` for a 44x44 hit area (its box or its ::after, whichever is bigger); small ones go in WARN under `label`. */
+async function measure(label, selector) {
+  const small = await evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return { name: (e.id || e.className || e.tagName).toString().slice(0, 40) + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24) + '"', w: Math.round(r.width), h: Math.round(r.height) }; }).filter(s => s.w < 44 || s.h < 44)`);
+  for (const s of small) warnings.set(`${label}: ${s.name} is ${s.w}x${s.h}`, 1);
+}
+/** The elements of `selector` that are visible and smaller than 44x44 (for a hard check). */
+const tooSmall = selector => evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, w: Math.round(r.width), h: Math.round(r.height) }; }).filter(s => s.w < 44 || s.h < 44)`);
+
+const DECK = `document.getElementById('deck')`;
+
+try {
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
+  // ---- 1. Phone portrait
+  if (!await device(390, 844)) { console.log('touch_flows: the presentation did not start'); process.exitCode = 2; }
+  else {
+    check(await evaluate(`matchMedia('(pointer: coarse)').matches`), 'phone: pointer: coarse does not match under touch emulation (the test cannot run)');
+    check(await evaluate(`${DECK}.classList.contains('is-phone-view')`), 'phone: a cold open on a 390x844 touch screen does not show the phone view');
+    const words = await evaluate(`(document.querySelector('.phone-text')?.innerText || '').trim().length`);
+    check(words > 10, 'phone: the phone view shows no words under the slide (' + words + ' characters)');
+    const box = await evaluate(`(r => [r.width, r.height])(document.querySelector('#stage > section.scene.is-active').getBoundingClientRect())`);
+    check(box[0] > 300 && box[1] > 150, 'phone: the slide is not shown at a usable size: ' + box);
+    const state = async () => JSON.stringify([await index(), await counter(), await evaluate(`(document.querySelector('.phone-text')?.innerText || '').length`), await evaluate(`document.querySelectorAll('#stage > section.scene.is-active [data-reveal-step].is-revealed').length`)]);
+    const first = await state();
+    await swipe(300, 150, 80, 150);
+    const second = await state();
+    check(second !== first, 'phone: a swipe left on the slide did not go to the next click or slide');
+    await swipe(80, 150, 300, 150);
+    check(await state() === first, 'phone: a swipe right did not go back to where it was: ' + first + ' vs ' + await state());
+    for (let i = 0; i < 4; i++) await swipe(300, 150, 80, 150);
+    const slideNow = await index();
+    check(slideNow > 0, 'phone: four swipes left did not move on the slide index (' + slideNow + ')');
+    const c = await counter();
+    check(new RegExp('(^|\\D)' + (slideNow + 1) + '(\\D|$)').test(c), `phone: the counter "${c}" does not follow the slide (slide ${slideNow + 1})`);
+    await measure('phone view', '.controls > button, .controls .chapter-bar');
+
+    // ---- 6. Settings on a phone
+    await tapOn('#btnPhoneMore');
+    check(await evaluate(`!document.querySelector('.phone-menu')?.hidden`), 'settings: the ⋯ button did not open the menu');
+    await measure('phone menu', '.phone-menu button');
+    await tapOn('.phone-menu [data-opens="btnSettings"]'); await sleep(900);
+    const open = () => evaluate(`!document.getElementById('settingsPanel').hidden`);
+    check(await open(), 'settings: Settings from the ⋯ menu did not open on a phone');
+    const sheet = await evaluate(`(r => [r.width, r.height, innerWidth, innerHeight])(document.querySelector('.settings-card').getBoundingClientRect())`);
+    check(sheet[0] >= sheet[2] - 40, 'settings: the settings window is not a (nearly) full-width sheet on a phone: ' + sheet);
+    const nav = await evaluate(`(n => { const r = n.getBoundingClientRect(); return { scroll: n.scrollLeft, over: n.scrollWidth > n.clientWidth, y: r.y + r.height / 2 }; })(document.getElementById('settingsNav'))`);
+    check(nav.over, 'settings: the tabs do not overflow their row, so there is nothing to scroll by swipe');
+    await swipe(340, nav.y, 40, nav.y);
+    check(await evaluate(`document.getElementById('settingsNav').scrollLeft`) > nav.scroll, 'settings: a swipe on the tab row did not scroll the tabs');
+    await measure('settings', '#settingsNav button, #btnCloseSettings');
+    // (captions need the settings: switch them on here, for flow 3)
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(800);
+    check(await tapOn(CLOSE), 'settings: no close button on screen');
+    await sleep(600);
+    check(!await open(), 'settings: a tap on the close button did not close the sheet');
+
+    // ---- 3. Captions: a tap shows A- / A+, A+ changes the size
+    const said = await evaluate(`window.__say('Hello and welcome to this talk')`);
+    check(said, 'captions: the stand-in recognizer never started (captions did not switch on)');
+    await sleep(1200);
+    const sizeOf = () => evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--caption-scale').trim()`);
+    if (await evaluate(`!!document.querySelector('.live-captions.is-shown')`)) {
+      await sleep(5000);   // (the intro reveal of the buttons ends)
+      await evaluate(`window.__say('Another line of words'); 1`); await sleep(600);
+      await tapOn('.live-captions'); await sleep(300);
+      const tools = await evaluate(`(t => !!t && getComputedStyle(t).opacity > 0.5 && getComputedStyle(t).visibility !== 'hidden')(document.querySelector('.live-captions .cap-tools'))`);
+      check(tools, 'captions: a tap on the caption box did not show the A- / A+ buttons');
+      const small = await tooSmall('.live-captions .cap-tools button');
+      small.forEach(b => warnings.set(`captions: ${b.id || 'button'} is ${b.w}x${b.h}`, 1));
+      const before = await sizeOf();
+      await tapOn('.live-captions .cap-tools button:last-of-type');
+      check(await sizeOf() !== before, 'captions: tapping A+ did not change the caption size (' + before + ')');
+    } else problems.push('captions: no caption box shown after speech');
+
+    // ---- 4. Phone presenter view
+    await tapOn('#btnPhoneMore');
+    check(await tapOn('.phone-menu [data-opens="btnPresenter"]'), 'presenter: the ⋯ menu has no Presenter view item');
+    await sleep(1500);
+    const pres = await evaluate(`(() => { const p = document.querySelector('.presenter-view'); return !!p && !p.hidden && p.getClientRects().length > 0; })()`);
+    check(pres, 'presenter: the presenter view did not open in the phone');
+    if (pres) {
+      const at = () => evaluate(`(s => s ? s.dataset.name + '|' + s.querySelectorAll('.is-revealed').length : '')(document.querySelector('#stage > section.scene.is-active'))`);
+      const a = await at();
+      check(await tapOn('.presenter-phone-next'), 'presenter: no visible Next button');
+      await sleep(600); const b = await at();
+      check(a !== b, 'presenter: a tap on Next did not move the slide or a click: ' + a);
+      check(await tapOn('.presenter-phone-back'), 'presenter: no visible Back button');
+      check(await at() === a, 'presenter: a tap on Back did not return to ' + a + ' (got ' + await at() + ')');
+      check(await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`), 'presenter: the tools row is not visible');
+      await measure('presenter', '.presenter-controls button, .presenter-phone-next, .presenter-phone-back, .presenter-exit');
+    }
+  }
+
+    // ---- 2. Phone landscape
+    if (!await device(844, 390)) problems.push('landscape: the presentation did not start');
+    else {
+      const phoneOn = await evaluate(`${DECK}.classList.contains('is-phone-view')`);
+      check(!phoneOn, 'landscape: the upright phone view shows on a lying phone');
+      const i0 = await index(), st0 = await evaluate(`document.querySelectorAll('#stage .is-revealed').length`);
+      await swipe(600, 200, 200, 200);
+      check(await index() !== i0 || await evaluate(`document.querySelectorAll('#stage .is-revealed').length`) !== st0, 'landscape: a swipe left did not go on');
+      await swipe(200, 200, 600, 200);
+      check(await index() === i0, 'landscape: a swipe right did not go back');
+      await evaluate(`${DECK}.classList.add('is-idle'); 1`);
+      await tap(422, 195); await sleep(300);   // (the middle shows the controls)
+      const bar = await evaluate(`(c => !document.getElementById('deck').classList.contains('is-idle') && c.getBoundingClientRect().width > 0 && getComputedStyle(c).opacity > 0.5)(document.querySelector('.controls'))`);
+      check(bar, 'landscape: a tap in the middle of the slide did not reveal the controls bar');
+      const small = await tooSmall('.controls > button');
+      small.forEach(b => problems.push(`landscape: control ${b.id} is ${b.w}x${b.h} px, under 44x44`));
+      await measure('landscape', '.controls .chapter-bar, .controls .slide-counter');
+    }
+
+    // ---- 5. Editor on a tablet 768x1024
+    if (!await device(768, 1024)) problems.push('editor: the presentation did not start on the tablet');
+    else {
+      await tapOn('#btnPhoneMore'); 
+      const menu = await tapOn('.phone-menu [data-opens="btnEditor"]');
+      check(menu, 'editor: the ⋯ menu has no Edit item on the tablet');
+      const opened = await waitFor(`!!document.querySelector('.editor-canvas')`, 10000);
+      check(opened, 'editor: Edit from the ⋯ menu did not open the editor on a tablet');
+      if (opened) {
+        await sleep(900);
+        await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
+        const tourUp = await evaluate(`(t => !!t && t.getClientRects().length > 0)(document.querySelector('.editor-tour'))`);
+        if (tourUp) { await tapOn('.editor-tour button'); await sleep(500); }
+        const text = await middle(`document.querySelector('.editor-canvas section.scene :is(h1, h2, p)')`);
+        if (!text) problems.push('editor: no text on the canvas slide to tap');
+        else {
+          await tap(text[0], text[1]); await sleep(600);
+          check(await evaluate(`!!document.querySelector('.editor-canvas :is(h1, h2, p).is-editor-selected, .editor-canvas .template-title.is-editor-selected') || !!document.querySelector('section.scene .is-editor-selected')`), 'editor: a tap on a text did not select it');
+        }
+        const bars = await evaluate(`({ top: [...document.querySelectorAll('.editor-bar')].some(e => e.getClientRects().length), slides: !!document.querySelector('.editor-compact-slides')?.getClientRects().length, panel: !!document.querySelector('.editor-compact-panel')?.getClientRects().length })`);
+        check(bars.top, 'editor: the top bar is not visible on the tablet');
+        check(bars.slides && bars.panel, 'editor: the top bar has no Slides and Properties buttons on the tablet');
+        // (upright tablet: the slides sit in a film strip along the bottom; a long press on one opens its menu; the Slides button opens the drawer list)
+        const film = await middle(`document.querySelectorAll('.film-item')[1] || document.querySelector('.film-item')`);
+        if (!film) problems.push('editor: no slide strip on the tablet (no .film-item on screen)');
+        else {
+          await hold(film[0], film[1], 1000);
+          const menuUp = await evaluate(`[...document.querySelectorAll('.editor-context-menu, .editor [role="menu"]')].some(m => m.getClientRects().length && !m.hidden)`);
+          check(menuUp, 'editor: a long press on a slide in the strip did not open its menu');
+          await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(300);
+        }
+        if (bars.slides) {
+          await tapOn('.editor-compact-slides'); await sleep(600);
+          const item = await middle(`document.querySelectorAll('.editor-slide-list > li')[1]`);
+          check(item && item[0] > 0 && item[0] < 768, 'editor: the Slides button did not bring the slide list on screen');
+          await tapOn('.editor-dock-close'); await sleep(400);
+        }
+        if (bars.panel) {
+          await tapOn('.editor-compact-panel'); await sleep(700);
+          const names = await evaluate(`[...document.querySelectorAll('.editor-panel [data-tab]')].filter(e => e.getClientRects().length).map(e => e.dataset.tab)`);
+          check(names.length > 0, 'editor: Properties button did not bring the property tabs on screen');
+          const other = names.find(n => n !== 'element') || names[1];
+          if (other) {
+            await tapOn(`.editor-panel [data-tab="${other}"]`); await sleep(400);
+            check(await evaluate(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`), `editor: a tap on the ${other} tab did not select it`);
+          }
+        }
+        await measure('editor', '.editor-bar button, .editor-panel [data-tab]');
+      }
+    }
+
+  if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
+} finally {
+  await close();
+}
+console.log(`touch_flows: 6 flows, ${problems.length} problems, ${warnings.size} warnings`);
+problems.forEach(p => console.log('  ' + p));
+[...warnings.keys()].forEach(w => console.log('  WARN ' + w));
+if (problems.length) process.exitCode = 1;
