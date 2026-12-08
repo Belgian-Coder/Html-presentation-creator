@@ -184,8 +184,10 @@
     element.classList.add('is-leaving');
     setTimeout(() => element.remove(), CONFIG.leaveMs);
   }
-  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
+  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on).
+      Without the class yet it only goes on: no styles are worked out then (an element just built, e.g. the editor opening, waits for its frame). */
   function playAgain(element, className) {
+    if (!element.classList.contains(className)) { element.classList.add(className); return; }
     element.classList.remove(className);
     void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles)
     element.classList.add(className);

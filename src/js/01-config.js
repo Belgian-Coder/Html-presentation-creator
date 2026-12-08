@@ -65,7 +65,7 @@
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
       prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
       prepareAfterMs: 0,                              // ... in the first free moment after that
-      listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
+      listPicturesFirst: 4,                           // the slide list builds the pictures of this many lines before and after the open slide at once, the rest as they come into view or in free moments (a new list lays out every line once: few pictures keep the editor's opening short)
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days

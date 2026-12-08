@@ -12,6 +12,7 @@
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
+.editor.editor-font-warm { inset: auto; left: -9999px; top: 0; display: block; visibility: hidden; pointer-events: none; }   /* (js 17 warmEditorFonts: a moment off screen, before E) */
 /* the editor chrome's scale: four radii, two shadows, six text sizes; every editor rule uses these (a slide's own look does not) */
 :root { --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px; --shadow-1: 0 1px 2px rgb(0 0 0 / .25); --shadow-pop: 0 12px 32px rgb(0 0 0 / .35);
   --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
@@ -186,7 +187,7 @@
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
 /* small pictures of slides: a 1600 x 900 slide scaled to the width of its box */
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); border: 1px solid var(--color-line); }
-.editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
+.editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; contain: layout size; }   /* (contain: a cover title fitted in a picture lays out only that picture, never the whole editor at each try) */
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
 @media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
 /* ==== Speed: the editor styles and lays out only what is on screen ====

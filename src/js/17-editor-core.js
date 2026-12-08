@@ -1,5 +1,5 @@
 //@ Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo).
-//@ uses: dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents (from 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title)
+//@ uses: dataBlocks, readPackedJson, CONFIG, editorCanvas, editorDrafts, deck, showToast, draftKey, imageSwaps, editorCode, editorInk, outputStem, translationMarks, editorLanguages, slideComponents, applyEditorTexts, whenIdle (from 01b-data-blocks, 01-config, 18-editor-canvas, 17-editor-storage, 02-state, 03c-interface, 15-images, 20e-editor-code, 17-editor-ink, 03-helpers, 17-editor-translate-run, 17-editor-languages, 07-cover-title, 04-texts)
 //@ where: editor-only
   /** The editor-only JSON blocks build.py packs (gzip in base64): unpacked when the editor opens. */
   const EDITOR_PACKED_BLOCKS = ['deckStarters', 'deckSampleWords', 'deckIconLibrary'];
@@ -23,17 +23,44 @@
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
+  /** fileFingerprint worked out in short tasks (about a megabyte each), so a click meanwhile is not kept waiting: the same value, kept for fileFingerprint. */
+  async function fileFingerprintSoon() {
+    if (fileFingerprint.value) return fileFingerprint.value;
+    const text = originalHtml(false), step = 1 << 20;
+    await pauseTask();
+    let hash = FNV_START;
+    for (let at = 0; at < text.length; at += step) {
+      if (at) await pauseTask();
+      hash = fnvHash(hash, text, at, Math.min(text.length, at + step));
+    }
+    if (!fileFingerprint.value) fileFingerprint.value = text.length + ':' + (hash >>> 0).toString(36);
+    return fileFingerprint.value;
+  }
+  /** Lets the browser do other work (a click, a frame) before going on: a task of its own for what follows. */
+  function pauseTask() { return window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)); }
   /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
       (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
   function prepareEditorSoon() {
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
     setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
   }
+  /** The editor's bars laid out once, off screen, in a free moment before E: the first layout of their words is slow (the system font
+      in each weight, the fallback for ▶ ✓ …, every word shaped), and it made the editor's first frame wait. Called by editor.prepare. */
+  function warmEditorFonts() {
+    const sample = document.createElement('div');
+    sample.className = 'editor editor-font-warm';
+    sample.setAttribute('aria-hidden', 'true');
+    sample.innerHTML = editor.topBarHtml() + editor.docksHtml() + editor.timelineHtml() + editor.bottomHtml();   // (markup only: nothing is wired, no listener)
+    applyEditorTexts(sample);
+    sample.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // (no id twice in the page, not even for a moment)
+    deck.appendChild(sample);
+    void sample.offsetWidth;   // (laid out once: the fonts are found and the words shaped now)
+    sample.remove();
+  }
   /** The editor's copy of the page as it was loaded, read in short tasks so a click meanwhile is not kept waiting: the page
       without the text of its big blocks (fonts, pictures, the main script) is parsed first, then each block gets its text back,
       one per task. The tree is the same as parsing the whole text at once (a script's or style's text is written and read as it is). */
   async function parseOriginalInSteps() {
-    const pause = () => (window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
     const copy = document.implementation.createHTMLDocument('').importNode(originalTree, true), big = [];
     copy.querySelectorAll('script, style').forEach((block, index) => {
       if (block.textContent.length < 65536) return;
@@ -41,25 +68,30 @@
       block.textContent = '';
     });
     const text = copy.outerHTML;
-    await pause();
+    await pauseTask();
     const model = new DOMParser().parseFromString(text, 'text/html');
     const blocks = model.querySelectorAll('script, style');
     for (const [index, name, text] of big) {
       const block = blocks[index];
       if (!block || block.localName + '#' + block.id !== name) return new DOMParser().parseFromString(originalHtml(), 'text/html');   // (never expected: the whole text then)
-      await pause();
+      await pauseTask();
       block.textContent = text;
     }
     return model;
   }
+  const FNV_START = 0x811c9dc5 | 0;
+  /** FNV-1a over the characters of `text` from `from` to `to`, going on from `hash` (a text hashed in parts gives the value of the whole). */
+  function fnvHash(hash, text, from, to) {
+    for (let i = from; i < to; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
+    return hash;
+  }
+
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
     const last = textFingerprint.last;
     if (last && last.text === text) return last.print;
-    let hash = 0x811c9dc5 | 0;
-    for (let i = 0, length = text.length; i < length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
-    const print = text.length + ':' + (hash >>> 0).toString(36);
+    const print = text.length + ':' + (fnvHash(FNV_START, text, 0, text.length) >>> 0).toString(36);
     textFingerprint.last = { text, print };
     return print;
   }
@@ -249,21 +281,40 @@
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
       runSafely('translation marks', () => translationMarks.markUnmarked(this.model, editorLanguages.list().map(entry => entry.code)));   // (translations of an older file: checked as they are, so a later edit of the original shows them as changed)
-      // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
-      if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
-      if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
+      if (!document.hidden) await new Promise(done => requestAnimationFrame(() => setTimeout(done)));   // (the editor's bars are painted first, the slide in the next task: no long task)
+      if (!this.isOpen()) return;   // (closed meanwhile)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
-      this.renderAll();
-      runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
-      editorHelp.onOpen();   // What's new, once after an update (section 20e)
+      this.renderAll(null, 'open');   // the slide and the status
+      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long)
+        () => {   // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
+          if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
+          if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
+        },
+        () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
+        () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
+        () => {
+          runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
+          editorHelp.onOpen();   // What's new, once after an update (section 20e)
+        },
+      ]);
+    },
+    /** Runs the opening's other `steps` one per task, each after a frame was painted, while this opening's editor stays open. */
+    openInSteps(steps) {
+      const ticket = this.openTicket = (this.openTicket || 0) + 1;
+      const next = () => requestAnimationFrame(() => setTimeout(() => {
+        if (ticket !== this.openTicket || !this.isOpen()) return;
+        runSafely('editor: open', steps.shift());
+        if (steps.length) next();
+      }));
+      next();
     },
     /** Close asked for by the author (Esc twice, Close): with changes not in the file yet, a question first: keep editing, save, or close (the draft waits). */
     async askToClose() {
@@ -337,6 +388,7 @@
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
       this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)
       this.preparedModel.then(() => [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id)), () => {});   // (unpacked once, in the background: the editor finds them ready)
+      whenIdle(() => { if (!this.element) runSafely('editor fonts', warmEditorFonts); });   // (the editor's first frame does not wait for its fonts and words)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */

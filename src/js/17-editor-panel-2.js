@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel)
+//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -69,8 +69,10 @@
       if (!tile || !scene) return;
       const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture)
         if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
-        tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
-        scaleThumbnailsNow(tile);
+        const pictureStage = tile.querySelector('.editor-thumb-stage');
+        pictureStage.appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
+        scaleThumbnailsNow(tile, true);
+        whenIdle(() => { if (tile.isConnected && tile.querySelector('.editor-thumb').clientWidth > 0) fitHeroTitles(pictureStage); }, 250);   // (its cover title fitted in a task of its own: each try lays the picture out)
       };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },

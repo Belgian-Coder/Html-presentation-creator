@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
+//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -8,6 +8,12 @@
      as an unsaved change (one undo step: the same snapshot mechanism as Undo, so the file's deck id, the draft and the
      browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
      every failure is swallowed. */
+  const PACK_PART = 1 << 19;   // (characters a part: about 512 kB, some milliseconds to encode and compress)
+  /** Where a part of `text` from `at` of at most `size` characters ends: never between the two halves of a character outside the BMP (an emoji). */
+  function textPartEnd(text, at, size) {
+    const end = Math.min(text.length, at + size), last = text.charCodeAt(end - 1);
+    return end < text.length && last >= 0xD800 && last <= 0xDBFF ? end - 1 : end;
+  }
   const editorVersions = {
     keepSaves: 15,
     /** Opens (or makes) the versions database: a small "meta" store (time, slides, title) and a "data" store (the bytes). */
@@ -16,12 +22,21 @@
       const giveUp = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('no answer')), CONFIG.editor.storageWaitMs); });   // (a database that never answers)
       return Promise.race([openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }), giveUp]).finally(() => clearTimeout(timer));
     },
-    /** The text as bytes: gzip when the browser has CompressionStream, else plain. */
+    /** The text as bytes: gzip when the browser has CompressionStream, else plain. The text goes in by parts of PACK_PART
+        characters, one task each (a big file compressed at once kept the page from answering for a third of a second). */
     async pack(html) {
       if (typeof CompressionStream === 'function') {
         try {
-          const bytes = await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-          return { gzip: true, bytes };
+          const gzip = new CompressionStream('gzip'), writer = gzip.writable.getWriter(), encoder = new TextEncoder();
+          const bytes = new Response(gzip.readable).arrayBuffer();
+          for (let at = 0; at < html.length;) {
+            const end = textPartEnd(html, at, PACK_PART);
+            await writer.write(encoder.encode(html.slice(at, end)));
+            at = end;
+            await pauseTask();
+          }
+          await writer.close();
+          return { gzip: true, bytes: await bytes };
         } catch (error) { /* plain below */ }
       }
       return { gzip: false, bytes: await new Blob([html]).arrayBuffer() };
@@ -126,7 +141,7 @@
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, '1');
       } catch (error) { /* no session storage: kept once per page load */ }
-      whenIdle(() => this.keep(html, 'opened'));   // (after the editor has appeared, in a free moment: packing the file takes a while)
+      whenIdle(() => fileFingerprintSoon().then(() => this.keep(html, 'opened')));   // (after the editor has appeared, in a free moment, in short tasks: fingerprinting and packing the file take a while)
     },
     /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
     timeLabel(at) {
