@@ -76,6 +76,7 @@
             const name = (node.textContent.trim().length > 2 ? node.textContent : node.getAttribute('title') || node.textContent).trim();
             if (!name || node.closest('.editor-field, .editor-check')) return;
             const action = node.getAttribute('data-action'), nth = seen['action=' + action] = (seen['action=' + action] ?? -1) + 1;
+            if (COMMANDS.some(command => command[0] === action)) return;   // (an action of its own already, as Check my slides: not twice)
             rows.push(this.settingRow(tab, name, where, action, { attribute: 'data-action', value: action, nth, press: true }, reasonOf(node)));
             return;
           }

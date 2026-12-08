@@ -96,8 +96,7 @@
     /** Example text: what Insert and the layouts put in until you type over it ("Topic", "How it works", "Point 3").
         The canvas underlines it (dotted) and Check the presentation lists it. A layout's text is an example only while it
         carries data-sample (set when the layout was added, gone once you type in it): the same words typed on purpose are
-        yours. The slide itself carries data-samples from then on, also after its last mark is gone, so it is never matched by
-        words again. A slide without data-samples (the stock deck, older editors) is matched by the layout words instead. Insert's place-holders ("Point 3", "New heading") are examples by their words. */
+        yours. A slide is never matched by layout words (the shipped deck uses some of them on purpose). Insert's place-holders ("Point 3", "New heading") are examples by their words. */
     isSampleElement(element) {
       const text = element ? element.textContent.trim() : '';
       const scene = element.closest('section.scene');
@@ -105,9 +104,8 @@
       if (element.closest('[data-sample]')) return true;
       const marked = Array.from(element.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '');
       if (marked && marked === text.replace(/\s+/g, '')) return true;   // (all its words are examples)
-      // a slide that never had marks (the stock deck, an older editor): matched by words, as before;
-      // a slide that has or had them (data-samples): only its marks (and Insert's place-holders) count
-      return this.isSampleText(text, !!scene && (scene.hasAttribute('data-samples') || !!scene.querySelector('[data-sample]')));
+      // only marks and Insert's place-holders count: layout words typed on a slide without marks (the shipped deck) are real texts
+      return this.isSampleText(text, true);
     },
     /** Whether a text is an example: one of Insert's place-holders, or (`patternsOnly` false) also a layout's words. */
     isSampleText(text, patternsOnly) {

@@ -80,14 +80,14 @@
     },
     /** The one place rule for a new free block of `size` ({width, height}) on a slide of `slide` ({width, height}), away from the
         boxes `blocks` ({left, top, width, height}, slide pixels: the slide's texts, line by line, and pictures): of the spots fully inside
-        the slide, the one that covers the least of them; then one inside the margin, below the first block (the heading), nearest the
+        the slide, the one that covers the least of them; then one inside the margin, below the heading (`headingEnd`, else the first block), nearest the
         middle. A full slide: its emptiest part. Returns {x, y}. */
-    freeSpotFor(size, slide, blocks, margin = 40) {
+    freeSpotFor(size, slide, blocks, margin = 40, headingEnd = null) {
       const width = Math.min(size.width, slide.width), height = Math.min(size.height, slide.height), gap = 16;
       const maxX = slide.width - width, maxY = slide.height - height;
       const covered = (x, y) => blocks.reduce((sum, b) => sum + Math.max(0, Math.min(x + width + gap, b.left + b.width) - Math.max(x - gap, b.left)) * Math.max(0, Math.min(y + height + gap, b.top + b.height) - Math.max(y - gap, b.top)), 0);
       const middle = { x: maxX / 2, y: maxY / 2 };
-      const headingEnd = blocks.length ? blocks[0].top + blocks[0].height : 0;
+      if (headingEnd === null) headingEnd = blocks.length ? blocks[0].top + blocks[0].height : 0;
       const steps = (max) => { const list = []; for (let at = 0; at < max; at += 20) list.push(at); list.push(max); return list; };
       let best = null;
       steps(maxY).forEach(y => steps(maxX).forEach(x => {
@@ -102,8 +102,18 @@
       const slide = this.boxInStage(this.scene), own = this.boxInStage(element);
       const blocks = Array.from(this.scene.querySelectorAll(':scope > .content > *, :scope > .is-free, :scope > .content > .is-free'))
         .filter(block => block !== element && !block.contains(element) && !element.contains(block) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && !block.closest('[data-editor-hidden]'))
-        .flatMap(block => this.inkBoxesOf(block)).filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
-      const spot = this.freeSpotFor({ width: own.width, height: own.height }, { width: slide.width, height: slide.height }, blocks);
+        .flatMap(block => (block.matches('h1, h2') ? [this.boxInStage(block)] : this.inkBoxesOf(block)))   // (the heading's whole row: a box beside a short title looks as if it lies on it)
+        .filter(box => box.width > 1 && box.height > 1).map(box => ({ left: box.left - slide.left, top: box.top - slide.top, width: box.width, height: box.height }));
+      const heading = this.scene.querySelector(':scope > .content h1, :scope > .content h2'), headingBox = heading && heading.getClientRects().length ? this.boxInStage(heading) : null;
+      const headingEnd = headingBox ? headingBox.top + headingBox.height - slide.top : null;   // (beside a short heading is no place for it: below the heading, as the kicker above it is no heading)
+      let size = { width: own.width, height: own.height }, spot = this.freeSpotFor(size, { width: slide.width, height: slide.height }, blocks, 40, headingEnd);
+      const hits = (at, box) => blocks.some(b => at.x < b.left + b.width && at.x + box.width > b.left && at.y < b.top + b.height && at.y + box.height > b.top);
+      if (element.matches('.text-box:not(.note-box)') && this.freeValue(element, '--h') > 0) {   // (a new text box that finds no free place: lower, down to two lines, before it lies over the slide's words)
+        for (let height = size.height - 20; hits(spot, size) && height >= 80; height -= 20) {
+          const lower = { width: size.width, height }, place = this.freeSpotFor(lower, { width: slide.width, height: slide.height }, blocks, 40, headingEnd);
+          if (!hits(place, lower)) { size = lower; spot = place; element.style.setProperty('--h', Math.round(this.freeValue(element, '--h') * height / own.height) + 'px'); }
+        }
+      }
       element.style.setProperty('--x', Math.round(this.freeValue(element, '--x') + spot.x - (own.left - slide.left)) + 'px');   // (--x and --y count from its parent: move by the difference)
       element.style.setProperty('--y', Math.round(this.freeValue(element, '--y') + spot.y - (own.top - slide.top)) + 'px');
     },
@@ -139,8 +149,9 @@
     },
     /** True when the element lies over one of the slide's content blocks. */
     coversText(element) {
-      const box = element.getBoundingClientRect(), content = this.scene && this.scene.querySelector(':scope > .content');
-      return !!content && Array.from(content.children).some(block => { const r = block.getBoundingClientRect(); return block !== element && !block.contains(element) && block.getClientRects().length && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
+      const box = this.boxInStage(element), content = this.scene && this.scene.querySelector(':scope > .content');
+      const meets = r => r.left < box.left + box.width && r.left + r.width > box.left && r.top < box.top + box.height && r.top + r.height > box.top;
+      return !!content && Array.from(content.children).some(block => block !== element && !block.contains(element) && !block.matches('.speaker-notes, style, script, template') && block.getClientRects().length && (block.matches('h1, h2') ? [this.boxInStage(block)] : this.inkBoxesOf(block)).some(meets));   // (what placeFree avoids: a text's lines, a heading's row)
     },
     /** The first block of the slide's content that runs off its bottom edge (null: it fits). */
     contentOverflows() {
@@ -374,6 +385,8 @@
         scene.setAttribute('data-title', text);
         if (this.scene) this.scene.setAttribute('data-title', text);   // (the canvas copy too: the next typing writes it back whole)
         editor.changed(scene);
+        const field = editor.element && editor.element.querySelector('[data-slide-field="title"]');
+        if (field && field !== document.activeElement) field.value = text;   // (the Slide tab shows the new title at once)
       }
     },
     /** Enter in a point of a list: a copy of it below (Duplicate: one undo step takes it away), its text emptied and the

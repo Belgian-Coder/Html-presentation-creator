@@ -375,7 +375,7 @@
     },
 
     /** The menu of a held slide in the tablet's row: duplicate, skip or delete (the slide opens first; the actions work on the open slide). */
-    openSlideMenu(item) {
+    openSlideMenu(item, x, y) {
       const scene = editor.modelScenes()[Number(item.dataset.index)];
       if (!scene) return;
       if (scene !== editor.selected) editor.select(scene);
@@ -383,9 +383,9 @@
       menu.innerHTML = row('duplicate-slide', 'editor.duplicateSlide') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
       editor.element.appendChild(menu);
       menu.hidden = false;
-      const box = item.getBoundingClientRect();
-      menu.style.left = clamp(box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
-      menu.style.top = Math.max(8, box.top - menu.offsetHeight - 6) + 'px';
+      const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)
+      menu.style.left = clamp(atPointer ? x : box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
+      menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : Math.max(8, box.top - menu.offsetHeight - 6)) + 'px';
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     },

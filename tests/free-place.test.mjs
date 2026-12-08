@@ -45,3 +45,9 @@ test('a short title line leaves room beside it; a second block goes beside the f
 test('larger than the slide: at the top left corner', () => {
   assert.deepEqual(plain(freeSpotFor({ width: 2400, height: 1400 }, SLIDE, [])), { x: 0, y: 0 });
 });
+
+test('a kicker above the heading: the heading given counts, not the first block', () => {
+  const kicker = { left: 160, top: 100, width: 200, height: 30 }, heading = { left: 160, top: 150, width: 600, height: 110 }, steps = { left: 160, top: 400, width: 1600, height: 300 };
+  const spot = freeSpotFor({ width: 560, height: 160 }, SLIDE, [kicker, heading, steps], 40, heading.top + heading.height);
+  assert.ok(spot.y >= heading.top + heading.height, 'below the heading, not beside it: ' + JSON.stringify(spot));
+});

@@ -98,12 +98,13 @@
       if (this.typeByKey(event, onSlide, withModifier)) return;
       if (editorTools.onKey(event)) return;
       if (editorLayers.onKey(event)) return;
+      const inList = this.element.querySelector('.editor-slide-list').contains(active) && !active.matches('input, textarea, select, [contenteditable="true"]');
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && (inList || (onSlide && this.picksInHand && !editorCanvas.selected))) { event.preventDefault(); this.deleteSlide(); return; }   // (a slide clicked or picked in the list: it goes, with Undo in the toast)
       if ((event.key === 'Delete' || event.key === 'Backspace') && editorCanvas.selected) {
         event.preventDefault();
         if (editorTools.group.length > 1) editorTools.deleteGroup(); else editor.withCommandLabel('delete', () => editorCanvas.runAction('delete'));
         return;
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.repeat && this.pickedSlides() && (this.element.querySelector('.editor-slide-list').contains(active) || (onSlide && this.picksInHand))) { event.preventDefault(); this.deleteSlide(); return; }   // (slides picked in the list: they go, as with the trash)
       if (this.arrowKey(event, onSlide, withModifier)) return;
       if (event.key === 'PageDown' || event.key === 'PageUp') {
         event.preventDefault();
