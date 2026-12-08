@@ -26,7 +26,7 @@
 .chart-drawing .is-superseded { opacity: 0 !important; }   /* (a running total the next section replaces; a takeaway the next focus replaces) */
 .chart-total { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series .chart-leader { animation: chart-fade .5s var(--ease-out) both; }
-/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at 45% (mixed into the background: never grey, never see-through mud) */
+/* story highlight (js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at 45% (mixed into the background: never grey, never see-through mud) */
 .chart-drawing .chart-series :is(.chart-bar, .chart-hbar, .chart-dot, .chart-line, .chart-area, .chart-value, .chart-seg-label, .chart-delta, .chart-end) { transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), opacity .2s; }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }

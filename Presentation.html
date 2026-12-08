@@ -387,7 +387,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
    children made the browser style the whole page again after every change) */
-/* (round 200: the empty item under the heading is a fixed 16 px, so the body of every slide starts on one line under a
+/* (the empty item under the heading is a fixed 16 px, so the body of every slide starts on one line under a
    one-line heading and nothing jumps when flipping slides; the room that is left goes below) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
@@ -724,7 +724,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-value { fill: var(--color-text); font-family: var(--font-display); font-size: 30px; font-weight: 700; text-anchor: middle; }
 .chart-value.is-highlight { fill: var(--color-accent); }
 .chart-label { fill: var(--color-text-muted); font-family: var(--font-body); font-size: 24px; text-anchor: middle; }
-/* the chart motion (round 183, tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length), shows in the last part and counts up (js chartCounter) */
+/* the chart motion (tokens in base.css): bars grow 40 ms apart with a hair of overshoot; a number with class is-riding rides its bar's end (--ride-x, --ride-y: the bar's length), shows in the last part and counts up (js chartCounter) */
 .scene.is-visible .chart-bar { animation: chart-grow var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-hbar { animation: chart-grow-x var(--chart-grow) var(--ease-chart) both; animation-delay: calc(var(--scene-enter-delay) + .25s + var(--i, 0) * var(--chart-stagger)); }
 .scene.is-visible .chart-value, .scene.is-visible .chart-dot { animation: rise-in .5s var(--ease-out) both; animation-delay: calc(var(--scene-enter-delay) + .98s + var(--i, 0) * var(--reveal-stagger)); }   /* (a number comes when its bar is 85 % grown: .3 s + 85 % of .8 s) */
@@ -1100,7 +1100,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing .is-superseded { opacity: 0 !important; }   /* (a running total the next section replaces; a takeaway the next focus replaces) */
 .chart-total { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series .chart-leader { animation: chart-fade .5s var(--ease-out) both; }
-/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at 45% (mixed into the background: never grey, never see-through mud) */
+/* story highlight (js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at 45% (mixed into the background: never grey, never see-through mud) */
 .chart-drawing .chart-series :is(.chart-bar, .chart-hbar, .chart-dot, .chart-line, .chart-area, .chart-value, .chart-seg-label, .chart-delta, .chart-end) { transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), opacity .2s; }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }
