@@ -246,6 +246,7 @@
       }
       note.textContent = ui('settings.storageBlocked');
     },
+    /** Draws the panel's texts, page labels and every card's state again (after a language, theme or content change). */
     render() {
       applyInterfaceTexts(this.element);
       this.renderStorageNote();
