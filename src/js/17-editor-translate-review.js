@@ -162,9 +162,9 @@
     /** Keys in a row: Alt+Down and Alt+Up go to the next or previous row shown, Ctrl+Enter keeps the text, checks it and goes on. */
     onKey(event) {
       const field = event.target;
-      if (!field.matches || !field.matches('.trans-row textarea')) return;
+      if (!field.matches || !field.matches('.trans-row .trans-field')) return;
       const go = step => {
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + step];
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + step];
         if (next) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
       };
       if (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); go(event.key === 'ArrowDown' ? 1 : -1); return; }
@@ -172,7 +172,7 @@
         event.preventDefault();
         const line = field.closest('.trans-row'), row = editorLanguages.rowList[Number(line.dataset.row)];
         if (!row) return;
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + 1];
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + 1];
         editorLanguages.commit(row, field.value, false);
         if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve([row], line);
         if (next && next.isConnected) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
@@ -185,7 +185,7 @@
       editor.nextLabel = ui('editor.historyTranslationCheck');
       try { editor.edit(() => todo.forEach(row => { if (translationMarks.approve(row.element, code)) editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
       this.tell(ui('editor.transApproved', { count: todo.length }));
-      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('textarea'); if (field) field.blur(); }
+      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('.trans-field'); if (field) field.blur(); }
     },
 
     /* ---- Translate with the browser ---- */

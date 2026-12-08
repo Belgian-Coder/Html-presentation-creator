@@ -120,7 +120,7 @@
     if (!document.fullscreenEnabled) byId('btnFullscreen').hidden = true;   // (an iPhone has no full screen for a page: no button that does nothing)
     onClick('btnPresenter', openPresenterView);
     onClick('btnPen', () => ink.toggle('pen'));
-    onClick('btnNarrated', () => narratedPlay.togglePause());
+    onClick('btnNarrated', () => narratedPlay.pressButton());
     onClick('btnCaptions', () => mediaCaptions.toggle());
     onClick('btnSettings', () => settingsPanel.open());
     onClick('btnEditor', () => { if (hasEditor()) editor.open(); });

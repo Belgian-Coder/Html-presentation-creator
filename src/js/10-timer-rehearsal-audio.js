@@ -45,12 +45,12 @@
       if (!this.wanted()) return;
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
-      if (!canRecordSound()) { this.pending = null; showToast(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!canRecordSound()) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
       const stream = await microphone.openLive();   /* (the chosen microphone; it can change under the recorder: 16-microphone) */
-      if (!stream) { if (ticket === this.asking) { this.pending = null; showToast(authorUi('rehearse.voiceNoMic')); } return; }
+      if (!stream) { if (ticket === this.asking) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoMic')); } return; }
       if (ticket !== this.asking || !rehearsals.run) { microphone.close(stream); return; }   // (the rehearsal ended while the microphone was asked for)
       const recorder = makeRecorder(stream);
-      if (!recorder) { this.pending = null; showToast(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!recorder) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
@@ -61,7 +61,7 @@
       if (this.pending) this.mark(this.pending.name, this.pending.step);
       this.pending = null;
       rehearsals.renderButton();
-      showToast(authorUi('rehearse.voiceRecording'));
+      rehearsals.note(authorUi('rehearse.voiceRecording'));
     },
     /** The slide or click changed during a rehearsal: a cue [slide name, click, ms into the sound]. */
     mark(name, click) {

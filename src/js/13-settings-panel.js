@@ -400,7 +400,8 @@
       this.showPage(target.closest('.settings-page').dataset.page);
       if (target.closest('#rehearseSection')) this.drawRehearsals();   // (the place to go to is drawn first)
       for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
-      lit.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const tall = lit.offsetHeight > byId('settingsSections').clientHeight / 2;
+      (tall ? card : lit).scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'instant' });   // (a tall part, the rehearsal report: its card from the top)
       lit.classList.remove('is-flash');
       void lit.offsetWidth;   // (the light-up plays again on a second jump)
       lit.classList.add('is-flash');

@@ -113,6 +113,50 @@
     return { html: html.replace(/[ \t\r\n]+/g, ' ').replace(/(<\/[a-z][\w-]*>) (?=[.,;!?)])/gi, '$1').trim(), ok };
   }
 
+  /* ---- The Translations window's field with chips: a translation with formatting shows its tags as chips that cannot be typed into ---- */
+  /** HTML cut at its tags and comments: [{ raw, tag }] (tag true for a tag); joined again it is the same HTML, byte for byte. */
+  function splitFormatting(html) {
+    const source = String(html), parts = [], pattern = /<!--[\s\S]*?-->|<\/?[a-zA-Z][\w-]*\b[^>]*>/g;
+    let at = 0, found;
+    while ((found = pattern.exec(source))) {
+      if (found.index > at) parts.push({ raw: source.slice(at, found.index), tag: false });
+      parts.push({ raw: found[0], tag: true });
+      at = pattern.lastIndex;
+    }
+    if (at < source.length) parts.push({ raw: source.slice(at), tag: false });
+    return parts;
+  }
+  /** The short name on a chip: "b" and "/b" for <b> and </b>, a span's first class ("highlight"), "↵" for a line break, "…" for a comment. */
+  function formattingChipLabel(raw) {
+    const found = /^<(\/?)([a-zA-Z][\w-]*)/.exec(String(raw)), kind = /\bclass\s*=\s*["']?\s*([\w-]+)/i.exec(String(raw));
+    if (!found) return '…';
+    if (/^br$/i.test(found[2])) return '↵';
+    return /^span$/i.test(found[2]) && kind ? kind[1] : found[1] + found[2].toLowerCase();
+  }
+  /** The chips' names of `parts` (splitFormatting's; '' for words): a closing tag is named after its opening one ("highlight" … "/highlight"). */
+  function formattingChipLabels(parts) {
+    const open = [];
+    return parts.map(part => {
+      if (!part.tag) return '';
+      const label = formattingChipLabel(part.raw);
+      if (/^<\//.test(part.raw)) { const opener = open.pop(); return '/' + (opener || label.slice(1)); }
+      if (!/^<!--|\/>$/.test(part.raw) && !TRANSLATE_VOID.test(label === '↵' ? 'br' : label)) open.push(label);
+      return label;
+    });
+  }
+  /** The HTML of a chip field from what it holds now: `tokens` ([{ text } or { part }] in order, a chip naming its part of `parts`, splitFormatting's).
+      A chip gives its tag as it was; a text that still reads as the text part after the chip before it (`decode`: that part's HTML as text) keeps
+      that part's own HTML, so a field nobody changed gives the same HTML back; other text is written as HTML (&, < and > encoded). */
+  function joinFormatting(parts, tokens, decode) {
+    let html = '', after = -1;
+    tokens.forEach(token => {
+      if (token.part !== undefined) { html += parts[token.part] ? parts[token.part].raw : ''; after = token.part; return; }
+      const own = parts[after + 1];
+      html += own && !own.tag && decode(own.raw) === token.text ? own.raw : translateEncode(token.text);
+    });
+    return html;
+  }
+
   /** The formatting of a translation made with placeholders (`taggedText`, the translator's answer) put on the translation of the same
       words without them (`plainHtml`): the translator words a sentence best without marks, above all from Dutch ("geen <g1>gewone</g1>
       presentatie" came back as "pas <g1>ordinaire</g1> Présentation"). Each formatted part must be found exactly once, as whole words; else null. */

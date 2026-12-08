@@ -1,5 +1,5 @@
 //@ Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress).
-//@ uses: scenes, narratedPlay, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf, CONFIG, djb2 (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 01-config)
+//@ uses: scenes, narratedPlay, state, currentScene, deck, narratedTranscript, hasOwn, stepsOf, CONFIG, djb2, holdBehind, releaseBehind, burstConfettiNow, markInterface (from 02-state, 16-booth-captions, 03-helpers, 16-transcript-captions, 01-config, 06-behaviours, 03c-interface)
 //@ where: shared
      with data-rejoin ends it (data-rejoin="slide-name": the lesson goes on there; empty: after the quiz), and the slides between
      are backup or Skip slides, so the normal run never meets them. A slide with no data-rejoin is a piece of extra help by itself
@@ -87,6 +87,8 @@
     info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
+    summary: null,         // the end-of-lesson card while it shows
+    summaryHeld: null,
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
     setUp() {
@@ -372,6 +374,7 @@
       const own = (quiz.cards[answer.choice].getAttribute('data-feedback') || '').trim();
       const text = own || (answer.right ? ui('lesson.rightGeneric') : '');
       this.box.className = 'lesson-feedback ' + (answer.right ? 'is-right' : 'is-wrong');
+      this.drawChoices();   // (the big answers of a phone go: the choice is made)
       this.box.querySelector('b').textContent = ui(answer.right ? 'lesson.right' : 'lesson.wrong');
       const [first, more] = this.box.querySelectorAll('p');
       first.textContent = text;
@@ -405,15 +408,86 @@
       first.hidden = false;
       more.textContent = '';
       this.box.hidden = false;
+      this.drawChoices();
+    },
+    /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
+    drawChoices() {
+      const old = this.box && this.box.querySelector('.lesson-choices');
+      if (old) old.remove();
+      const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
+      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) return;
+      const list = document.createElement('div');
+      list.className = 'lesson-choices';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('lesson.answers'));
+      quiz.cards.forEach((card, at) => {
+        if (cueAccess.hidden(card)) return;   // (an answer still to come by its click)
+        const button = document.createElement('button'), letter = card.querySelector('b');
+        button.type = 'button';
+        button.innerHTML = '<b></b><span></span>';
+        button.firstChild.textContent = letter ? letter.textContent.trim() : String(at + 1);
+        button.lastChild.textContent = this.answerText(card);
+        button.addEventListener('click', () => this.choose(at));
+        list.appendChild(button);
+      });
+      this.box.appendChild(list);
     },
     /** Hides the feedback box. */
-    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); } },
+    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },
     /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
     proceed() {
       this.hideBox();
       if (narratedPlay.on) narratedPlay.advance(); else goNext();
     },
 
+    /** The end of the lesson: a card with the answers right, the slides seen, the wrong answers to look at again and Start over; a burst of
+        confetti when there is something to celebrate (none with reduced motion). Esc or Close closes it. Run-time only, never saved. */
+    showSummary() {
+      this.closeSummary();
+      const quizzes = scenes.filter(scene => this.mainNames.has(scene.dataset.name) && this.quizOf(scene));
+      const right = quizzes.filter(scene => (this.answerFor(scene) || {}).right).length;
+      const wrong = quizzes.filter(scene => { const answer = this.answerFor(scene); return answer && !answer.right; });
+      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length;
+      const box = this.summary = document.createElement('div');
+      box.className = 'narrated-start lesson-summary';
+      markInterface(box);
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', ui('lesson.doneTitle'));
+      box.innerHTML = '<h2></h2><p class="lesson-summary-score"></p><p></p><div class="lesson-summary-buttons"></div>';
+      box.querySelector('h2').textContent = ui('lesson.doneTitle');
+      const [score, line] = box.querySelectorAll('p');
+      score.textContent = quizzes.length ? ui('lesson.doneScore', { right, total: quizzes.length }) : '';
+      score.hidden = !quizzes.length;
+      line.textContent = ui('lesson.progress', { seen: Math.min(seen, this.total), total: this.total });
+      const buttons = box.querySelector('.lesson-summary-buttons'), add = (key, run, secondary) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        if (secondary) button.className = 'is-secondary';
+        button.textContent = ui(key, { count: wrong.length });
+        button.addEventListener('click', run);
+        buttons.appendChild(button);
+        return button;
+      };
+      if (wrong.length) add(wrong.length === 1 ? 'lesson.reviewWrongOne' : 'lesson.reviewWrong', () => { this.closeSummary(); goToSlide(scenes.indexOf(wrong[0])); });
+      add('lesson.startOver', () => { this.closeSummary(); this.startOver(true); }, !!wrong.length);
+      add('lesson.close', () => this.closeSummary(), true);
+      box.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeSummary(); } });
+      deck.appendChild(box);
+      this.summaryHeld = holdBehind(box);
+      buttons.querySelector('button').focus();
+      const scene = currentScene(), heading = scene && scene.querySelector('h1, h2');
+      if (right && heading) burstConfettiNow(heading);   // (motion.reduced: none)
+    },
+    /** Closes the end-of-lesson card. */
+    closeSummary() {
+      if (!this.summary) return;
+      this.summary.remove();
+      this.summary = null;
+      releaseBehind(this.summaryHeld);
+      this.summaryHeld = null;
+      deck.focus({ preventScroll: true });
+    },
     /** Builds the box that shows the feedback of a chosen answer. */
     buildBox() {
       const box = this.box = document.createElement('div');
@@ -426,7 +500,7 @@
       box.querySelector('button').textContent = ui('lesson.continue');
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
-      window.addEventListener('resize', () => this.placeBox());
+      window.addEventListener('resize', () => { this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
     },
     /** Builds the lesson's progress bar. */
     buildBar() {
@@ -489,6 +563,7 @@
     },
     /** The key handler asks first: Enter or Space on a focused answer, the keys 1-9, and Enter or Space on this box's own buttons. */
     onKey(event) {
+      if (this.summary) return event.key !== 'Tab';   // (the end-of-lesson card: its own buttons and Esc; nothing moves behind it)
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey) return false;
       const active = document.activeElement;
       if (active && active.matches('input, textarea, select, [contenteditable]')) return false;

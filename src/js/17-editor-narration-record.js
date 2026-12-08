@@ -247,7 +247,7 @@
         const aside = scene.querySelector('aside.speaker-notes');
         ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
           if (code && (!aside || deckLanguages.translationOf(aside, code) === null)) return;
-          const lines = this.notesOf(scene, code).map(item => {
+          const lines = this.transcriptNotes(scene, code).map(item => {
             const text = item.text.replace(/\s+/g, ' ').trim();
             return text && item.step ? '@' + item.step + ' ' + text : text;
           }).filter(Boolean);
@@ -255,6 +255,8 @@
         });
       });
     },
+    /** The notes of `scene` (language `code`) that may go in a narrated copy as its transcript: presenter-only key hints ("Press → to start, or P…") left out. */
+    transcriptNotes(scene, code) { return this.notesOf(scene, code).filter(item => !isPresenterHint(item.text)); },
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
     hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
@@ -264,20 +266,23 @@
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = exportStem() + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
+      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
       let notesTranscript = false;
-      if (noteSlides) {
+      if (noteSlides.length) {
         notesTranscript = await this.askNotes(noteSlides);
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
       await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }), true);
     },
-    /** The question in a window with two named buttons: true (notes in the copy), false (notes out) or null (window closed). */
-    askNotes(count) {
+    /** The question in a window with two named buttons, over a preview of the notes of the slides `list` that would go in: true (notes in the copy), false (notes out) or null (window closed). */
+    askNotes(list) {
       return new Promise(resolve => {
         const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
-        const grid = dialog.querySelector('.editor-template-grid');
-        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
+        const grid = dialog.querySelector('.editor-template-grid'), scenes = editor.modelScenes();
+        const preview = list.map(scene => '<li><b>' + escapeHtml(ui('editor.narrationNotesSlide', { number: scenes.indexOf(scene) + 1, title: titleOf(scene) })) + '</b>' +
+          this.transcriptNotes(scene, '').map(item => item.text.replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => '<span>' + escapeHtml(text) + '</span>').join('') + '</li>').join('');
+        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui(list.length === 1 ? 'editor.narrationNotesAskOne' : 'editor.narrationNotesAsk', { count: list.length })) + '</p>' +
+          '<ul class="narr-notes-preview" aria-label="' + escapeHtml(ui('editor.narrationNotesPreview')) + '">' + preview + '</ul><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
         const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
         const watcher = new MutationObserver(() => { if (dialog.hidden) answer(null); });
         watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -296,6 +301,12 @@
   /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
+  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"). */
+  function isPresenterHint(text) {
+    const line = String(text || '').trim();
+    return /^(press|hit|druk( nu)? op|appuyez sur)\s/i.test(line) && /(→|←|↑|↓|\b(Space|Spatie|Espace|Enter|Entrée|Esc|Échap|[A-Z])\b)/.test(line);
+  }
+
   const editorLesson = {
     /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
     branchOptionsHtml(answer) {

@@ -1,5 +1,5 @@
 //@ Section 16: boothMode and narratedPlay (play a narrated copy).
-//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages, KEYS, isBlank, setBlank, ink, pointerTools, liveCamera, talkEnd, viewerKeys, audienceNotebook, slideJump (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages, 09-controls-input, 09-controls-bar, 07-fx-live-camera, 08-talk-end, 21b-viewer-keys, 16c-notebook, 09-controls-modal)
+//@ uses: narratedLesson, CONFIG, state, deck, showToast, sync, clicksLeft, goNext, speech, speechScript, readAloud, deckLanguages, KEYS, isBlank, setBlank, ink, pointerTools, liveCamera, talkEnd, viewerKeys, audienceNotebook, slideJump, interfaceLanguage, languageInText, uiIcon, byId, markInterface (from 16-lesson-paths, 01-config, 02-state, 03c-interface, 05-sync, 10-timer, 08-navigation, 16c-read-aloud, 04b-languages, 09-controls-input, 09-controls-bar, 07-fx-live-camera, 08-talk-end, 21b-viewer-keys, 16c-notebook, 09-controls-modal, 13-settings-panel, 03b-icons)
 //@ where: shared
   /* ===========================================================================
      16. BOOTH MODE AND LIVE CAPTIONS
@@ -45,6 +45,22 @@
     watch.time = time;
     return watch.still < stuckTicks && watch.ticks <= maxTicks;
   }
+  /** A screen over the page (`box`, a child of #deck): everything else in #deck goes inert (aria-modal: Tab never reaches what is behind it). Gives what it made inert, for releaseBehind. */
+  function holdBehind(box) {
+    const held = Array.from(deck.children).filter(child => child !== box && !child.inert);
+    held.forEach(child => { child.inert = true; });
+    return held;
+  }
+  /** What holdBehind made inert works again. */
+  function releaseBehind(held) { (held || []).forEach(child => { child.inert = false; }); }
+  /** The name of language `code` inside a sentence of the interface, in the interface's language ("Engels" in Dutch, "anglais" in French, "English"); the deck's own name when the browser does not know it. */
+  function languageNameInInterface(code) {
+    const lang = interfaceLanguage(), base = String(code || '').split('-')[0].toLowerCase();
+    let name = '';
+    try { name = base ? new Intl.DisplayNames([lang], { type: 'language' }).of(base) : ''; } catch (error) { name = ''; }   // (an unknown code: the deck's name)
+    if (!name || name.toLowerCase() === base) name = deckLanguages.nameOf(code);
+    return languageInText(name, code, lang);   // (French writes it in lower case)
+  }
   /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
   function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
 
@@ -71,6 +87,7 @@
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
+      this.renderKiosk();
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
@@ -81,6 +98,35 @@
       clearTimeout(this.timer);
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
+      this.renderKiosk();
+    },
+    restartAt: 0,         // a paused kiosk: when it starts again by itself (Date.now()); 0: not planned
+    restartTimer: 0,
+    /** A paused kiosk starts again from the first slide in CONFIG.booth.idleRestartSeconds (planned again at every input). */
+    planRestart() {
+      clearTimeout(this.restartTimer);
+      this.restartAt = Date.now() + CONFIG.booth.idleRestartSeconds * 1000;
+      this.restartTimer = setTimeout(() => { this.restartAt = 0; this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000);
+      this.renderKiosk();
+    },
+    /** The kiosk's Play / Pause button in the controls bar (made once): Play shows "Resumes in 60 s" while paused, and counts down. */
+    renderKiosk() {
+      if (!this.kiosk) return;
+      let button = byId('btnBooth');
+      if (!button) {
+        button = document.createElement('button');
+        button.id = 'btnBooth';
+        button.type = 'button';
+        button.innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play') + '<span class="kiosk-resume"></span>';
+        button.addEventListener('click', () => { if (this.on) { this.stop(false); this.planRestart(); } else { clearTimeout(this.restartTimer); this.restartAt = 0; this.start(); } });
+        byId('btnNarrated').after(button);
+        this.countdown = setInterval(() => { if (!this.on && this.restartAt) this.renderKiosk(); }, 1000);
+      }
+      const label = ui(this.on ? 'booth.pause' : 'booth.play'), seconds = this.on || !this.restartAt ? 0 : Math.max(1, Math.ceil((this.restartAt - Date.now()) / 1000));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.classList.toggle('is-paused', !this.on);
+      button.lastElementChild.textContent = seconds ? ui('booth.resumesIn', { seconds }) : '';
     },
     /** The next click comes after the slide's data-advance when it has one, else after the booth time (a slide at least its narration's length); clicks inside a slide (steps) come faster. */
     planNext(waiting) {
@@ -139,13 +185,13 @@
         stops it only pauses, and only the slides' own keys work (kioskKeyAllowed: no editor, presenter view, settings, saving, black screen,
         pen, zoom, spotlight, camera or notebook for visitors). After a while without input it starts again from the first slide, reset. */
     setUp() {
-      let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = event => {
+        if (event.target && event.target.closest && event.target.closest('#btnBooth')) return;   // (the kiosk's own Play / Pause)
         const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
         if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (!this.kiosk) return;
         if (event.type === 'keydown' && (pauses || !kioskKeyAllowed(event, KEYS))) { event.preventDefault(); event.stopImmediatePropagation(); }
-        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
+        if (!this.on) this.planRestart();
       };
       document.addEventListener('keydown', stopOnInput, true);
       ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
@@ -154,7 +200,7 @@
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
         this.kiosk = true;
-        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone)
+        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone; a Play / Pause button comes)
         this.start();
       }
     },
@@ -196,6 +242,8 @@
     lastStep: 0,
     startBox: null,       // the Start screen
     statusBox: null,
+    SPEEDS: [1, 1.25, 1.5],
+    speed: 1,             // the viewer's speed (the mini player's 1× button; this page only)
     box: null,            // the caption box
     shown: '',
     ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
@@ -211,6 +259,10 @@
     /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
     hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
+    /** The controls bar's play / pause: pauses or goes on while it plays; in a narrated copy that was stopped (Esc), plays again from this slide. */
+    pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
+    /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
+    stoppedKey() { return deck.hasAttribute('data-narrated') ? (matchMedia('(pointer: coarse)').matches ? 'narrated.stoppedCopyTouch' : 'narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
     start() {
@@ -224,7 +276,7 @@
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // (Space pauses; it must not press a button)
       this.on = true;
       this.paused = false;
-      this.captionsHidden = false;
+      if (!deck.hasAttribute('data-narrated')) this.captionsHidden = false;   // (a narrated copy keeps the viewer's CC choice)
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
@@ -265,7 +317,7 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -275,6 +327,7 @@
         audio.addEventListener('error', () => { if (this.audio === audio) { this.audio = null; this.silentMs = 0; } });   // (a sound that cannot play: the slide waits like a silent one)
         audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); });   // (the decoded length counts, not the one written down)
         audio.src = String(assetUrl(name));
+        audio.playbackRate = this.speed;
         const started = audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
       } else if (scene.getAttribute('data-narration-tts') && speech.supported()) {
@@ -295,6 +348,7 @@
       this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
         lang: deckLanguages.narrationCode(scene),
         voice: scene.getAttribute('data-narration-voice') || '',
+        rate: speech.rate() * this.speed,
         onSentence: at => {
           if (this.scene !== scene || !this.tts) return;
           this.ttsAt = from + at;
@@ -313,6 +367,7 @@
     },
     /** A click step was shown or taken back (showCurrentStep): Back inside a slide starts its narration again. */
     afterStep() {
+      if (narratedLesson.on && narratedLesson.box && !narratedLesson.box.hidden) narratedLesson.drawChoices();   // (an answer that came by its click joins a phone's big answers)
       if (!this.on || this.scene !== currentScene()) return;
       if (state.step < this.lastStep) this.restartSlide();
       this.lastStep = state.step;
@@ -359,7 +414,7 @@
         return;
       }
       if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
-      if (!this.audio) this.silentMs += passed;
+      if (!this.audio) this.silentMs += passed * this.speed;
       const position = this.position();
       while (this.due < this.plan.steps.length && position >= this.plan.steps[this.due]) {
         if (this.due >= this.pressed) this.pressStep();
@@ -418,7 +473,9 @@
       const before = state.currentIndex;
       if (deck.classList.contains('is-video-export')) { const next = nextPlayedIndex(before); if (next >= 0) goToSlide(next); }   // (a video leaves break slides out)
       else goNext();
-      if (state.currentIndex === before) this.stop('narrated.done');
+      if (state.currentIndex !== before) return;
+      this.stop(narratedLesson.on ? '' : 'narrated.done');
+      if (narratedLesson.on) narratedLesson.showSummary();   // (the end of a lesson: how it went)
     },
     /** The browser refused to play the sound (no click before it): back to the Start screen. */
     blocked() {
@@ -486,7 +543,7 @@
       const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
-        box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
+        box.querySelector('p').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
         label.textContent = ui('lesson.resume');
         const again = document.createElement('button');
         again.type = 'button';
@@ -496,28 +553,74 @@
         button.after(again);
       }
       deck.appendChild(box);
+      this.behindStart = holdBehind(box);   // (aria-modal: Tab never reaches the slides or the controls behind it)
       button.focus();
     },
+    behindStart: [],      // what the Start screen made inert
     /** Removes the Start screen of a narrated copy. */
     closeStart() {
       if (this.startBox) { this.startBox.remove(); this.startBox = null; }
+      releaseBehind(this.behindStart);
+      this.behindStart = [];
     },
     /** The key handler asks first: true when the key was used here (the Start screen has its button, Space pauses, Esc stops, C the captions). */
     onKey(event) {
       if (this.startBox) {
-        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); }
+        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); showToast(ui(this.stoppedKey())); }
         return true;
       }
       if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers)
-      if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
+      if (event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
+      if (!this.on) {   // (a narrated copy stopped with Esc: Space plays again from here)
+        if (event.key === ' ' && deck.hasAttribute('data-narrated') && !sync.isAudience && !(document.activeElement && document.activeElement.closest('button, a, [role=button]'))) { event.preventDefault(); if (!event.repeat) this.start(); return true; }
+        return false;
+      }
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
-      if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
-      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || ''); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); this.stop(this.stoppedKey()); return true; }
+      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.toggleCaptions(); return true; }
       return false;
+    },
+    /** Shows or hides the narration's captions (C, or the mini player's CC). */
+    toggleCaptions() {
+      this.captionsHidden = !this.captionsHidden;
+      if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || '');
+      else if (this.captionsHidden) this.display('');
+      this.renderPlayer();
+    },
+    /** The next speed (1×, 1.25×, 1.5×, then 1× again): the voice, the clock of a silent slide and a spoken narration follow. */
+    nextSpeed() {
+      this.speed = this.SPEEDS[(this.SPEEDS.indexOf(this.speed) + 1) % this.SPEEDS.length];
+      if (this.audio) this.audio.playbackRate = this.speed;
+      if (this.on && !this.paused && this.tts && !this.ttsDone) this.speakFrom(this.ttsAt);   // (a voice takes a new rate from its next sentence: this one again)
+      this.renderPlayer();
+    },
+    /** The mini player of a narrated copy: the controls bar (it shows on a mouse move or a tap) gets CC and a speed button beside ▶. */
+    buildPlayer() {
+      const make = (id, label, run) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = id;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.addEventListener('click', event => { if (event.detail) button.blur(); run(); });
+        return button;
+      };
+      const captions = make('btnNarratedCaptions', ui('narrated.captionsButton'), () => this.toggleCaptions());
+      captions.textContent = 'CC';
+      const speed = make('btnNarratedSpeed', ui('narrated.speedButton'), () => this.nextSpeed());
+      byId('btnNarrated').after(captions, speed);
+      this.renderPlayer();
+    },
+    /** The mini player's buttons say their state: captions on, the speed. */
+    renderPlayer() {
+      const captions = byId('btnNarratedCaptions'), speed = byId('btnNarratedSpeed');
+      if (captions) captions.setAttribute('aria-pressed', String(!this.captionsHidden));
+      if (speed) speed.textContent = this.speed.toLocaleString(document.documentElement.lang || undefined) + '×';
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
+      if (deck.hasAttribute('data-narrated') && !sync.isAudience) this.buildPlayer();
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
     },
   };

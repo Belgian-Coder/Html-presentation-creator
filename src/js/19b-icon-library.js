@@ -243,7 +243,7 @@
       const run = async () => {
         const query = input.value.trim();
         if (!this.onlineAllowed) { this.onlineAllowed = true; go.textContent = ui('editor.iconOnlineSearch'); intro.hidden = true; }
-        if (!query) { say(ui('editor.iconSearch')); return; }
+        if (!query) { say(ui('editor.typeWordFirst')); input.focus(); return; }
         say(ui('editor.iconOnlineSearching'));
         results.innerHTML = '';
         const found = await this.searchOnline(query);
@@ -252,12 +252,28 @@
         if (!found.list) { say(ui('editor.iconOnlineOffline')); return; }
         this.onlineResults = found.list;
         say(found.list.length ? ui('editor.iconCount', { count: found.list.length }) : ui('editor.iconOnlineNone'));
-        results.innerHTML = found.list.map((item, index) => '<button class="icon-cell is-online" data-online-index="' + index + '" title="' + escapeHtml(item.id + ' · ' + this.licenceLine(item.collection)) + '">' +
+        results.innerHTML = found.list.map((item, index) => '<button class="icon-cell is-online" data-online-index="' + index + '" tabindex="' + (index ? -1 : 0) + '" title="' + escapeHtml(item.id + ' · ' + this.licenceLine(item.collection)) + '">' +
           item.svg + '<small>' + escapeHtml(item.name) + '</small>' +
           (this.isCcBy(item.collection) ? '<i class="icon-credit-mark" aria-hidden="true">©</i>' : '') + '</button>').join('');
       };
-      go.addEventListener('click', run);
-      input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); if (this.onlineAllowed) run(); else go.focus(); } });   // (the first search needs the button: it says what is sent)
+      go.addEventListener('click', () => { input.focus(); run(); });   // (the keyboard stays in the field: type again, or ↓ into the icons)
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); if (this.onlineAllowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
+        if (event.key === 'ArrowDown' && results.firstElementChild) { event.preventDefault(); results.firstElementChild.focus(); }
+      });
+      results.addEventListener('keydown', event => {   // (the arrow keys move in the grid; ↑ from the first row goes back to the field)
+        const cell = event.target.closest('[data-online-index]');
+        if (!cell) return;
+        const cells = Array.from(results.querySelectorAll('[data-online-index]')), at = cells.indexOf(cell);
+        const wide = Math.max(1, cells.filter(other => other.offsetTop === cells[0].offsetTop).length);
+        const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -Infinity, End: Infinity };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        if (event.key === 'ArrowUp' && at < wide) { input.focus(); return; }
+        const next = cells[clamp(at + moves[event.key], 0, cells.length - 1)];
+        cells.forEach(other => { other.tabIndex = other === next ? 0 : -1; });
+        next.focus();
+      });
       const show = event => {
         const cell = event.target.closest('[data-online-index]');
         if (cell) { const item = this.onlineResults[Number(cell.dataset.onlineIndex)]; info.textContent = item.id + ' · ' + this.licenceLine(item.collection) + (this.isCcBy(item.collection) ? ' · ' + ui('editor.iconCreditNeeded') : ''); }

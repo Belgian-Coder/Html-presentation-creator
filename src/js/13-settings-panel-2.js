@@ -282,8 +282,10 @@
     renderRehearsals() {
       if (this.rehearsalsDue) return;
       this.rehearsalsDue = true;
+      const drawn = this.rehearsalsDrawn;
       requestAnimationFrame(() => setTimeout(() => {
         this.rehearsalsDue = false;
+        if (this.rehearsalsDrawn !== drawn) return;   // (drawn meanwhile, e.g. by See report: a second draw would take the keyboard off its button)
         if (this.element.hidden || (this.page !== 'talk' && !byId('settingsSections').classList.contains('is-searching'))) { this.rehearsalsStale = true; return; }
         this.drawRehearsals();
       }));
@@ -291,6 +293,7 @@
     /** Draws Settings › Rehearsals now. */
     drawRehearsals() {
       this.rehearsalsStale = false;
+      this.rehearsalsDrawn = (this.rehearsalsDrawn || 0) + 1;
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */

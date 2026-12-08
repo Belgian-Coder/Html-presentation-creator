@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, rehearsalCoach (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -18,6 +18,7 @@
     rehearsing: false,    // Rehearse is on (presenter view)
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
+    startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
@@ -42,8 +43,16 @@
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
+      this.startNote = null;
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen during the run)
+    },
+    /** A message of the rehearsal's start (the voice's, the coach's): said within a few seconds of the other, they show as ONE message, keeping the coach's Download button. */
+    note(text, action) {
+      const last = this.startNote, now = Date.now();
+      const joined = last && now - last.at < CONFIG.toastActionMs ? { text: last.text + ' ' + text, action: action || last.action } : { text, action };
+      this.startNote = { ...joined, at: now };
+      showToast(joined.text, null, joined.action || null);
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -144,14 +153,15 @@
         const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
+        if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
-        if (presenterTimer.waitingForFirstAdvance) presenterTimer.togglePause();   // (a rehearsal times the first slide too)
+        if (presenterTimer.paused) presenterTimer.togglePause();   // (a rehearsal times the first slide too, and a clock stopped with the last rehearsal runs again)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
-          showToast(authorUi('rehearse.started'));
+          this.note(authorUi('rehearse.started'));
           if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
         }
       }
@@ -281,8 +291,15 @@
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
+      const rehearsed = new Set(runs.flatMap(run => Object.keys(run.slides))), later = slides.filter(slide => !rehearsed.has(slide.name));
       const grid = addNode(box, 'div', 'rehearsal-slides');
-      slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
+      slides.filter(slide => rehearsed.has(slide.name)).forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
+      if (later.length) {   // (the slides no run reached yet: folded, so the report shows what was rehearsed)
+        const fold = addNode(box, 'details', 'rehearsal-later');
+        addNode(fold, 'summary', '', ui(later.length === 1 ? 'rehearse.notReachedOne' : 'rehearse.notReached', { count: later.length }));
+        const rest = addNode(fold, 'div', 'rehearsal-slides');
+        later.forEach(slide => this.renderSlideRow(rest, slide, runs, { averages, measured, longest }));
+      }
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
       if (inEditor) {   // (Settings has it in the Time card: Plan from)
@@ -409,7 +426,8 @@
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
       if (mine.status) {
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
-        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
+        const time = formatMinutesSeconds(Math.abs(mine.diff) / 1000), part = mine.reached.length < slides.length ? ' ' + ui('rehearse.reachedOf', { reached: mine.reached.length, total: slides.length }) : '';
+        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.shorterThanPlan', ontime: 'rehearse.statusOnTime', behind: 'rehearse.longerThanPlan' }[mine.status], { time }) + part);   // ("1:00 shorter than planned (2 of 26 slides)")
       }
       return mine;
     },
