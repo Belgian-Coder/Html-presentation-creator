@@ -163,7 +163,7 @@
         if (item.note.trim()) { const text = document.createElement('p'); text.className = 'notebook-item-note'; text.textContent = item.note; row.appendChild(text); }
         const buttons = document.createElement('div');
         buttons.className = 'notebook-actions';
-        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', ui(key) + ': ' + this.label(item)); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
+        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
         make('notebook.go', () => this.jump(item), !scenes.some(scene => scene.dataset.name === item.name));
         make('notebook.edit', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
         make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) clearTimeout(this.saveTimer); this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });
