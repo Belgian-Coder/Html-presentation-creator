@@ -21,8 +21,8 @@
     runActionNamed(action, button) {
       const actions = {
         undo: () => this.undo(), redo: () => this.redo(), play: () => this.playFromHere(), 'export-pdf': () => this.exportPdf(), 'print-handout': () => this.exportPdf(true), 'print-lines': () => this.exportPdf('lines'),
-        settings: () => settingsPanel.open(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => { this.closeDialog(); this.newPresentation(button.dataset.starter); },
-        close: () => this.close(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
+        settings: () => settingsPanel.open(), 'theme-settings': () => this.openLook(), save: () => this.save(), 'save-as': () => this.saveAs(), new: () => this.openNewDialog(), 'new-start': () => { this.closeDialog(); this.newPresentation(button.dataset.starter); },
+        close: () => this.askToClose(), 'add-slide': () => this.openTemplateDialog(), 'duplicate-slide': () => this.duplicateSlide(), 'duplicate-glide': () => this.duplicateSlide(true),
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
         'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
@@ -221,8 +221,9 @@
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
       // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
-      const assetsBlock = this.model.getElementById('deckAssets'), assetsText = assetsBlock ? assetsBlock.textContent : '';
-      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; }
+      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
+      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
       if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
         list.hasFitWatch = true;
         list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
@@ -286,8 +287,17 @@
       if (picture.copy && stage.firstChild === picture.copy) return null;
       if (!picture.copy) picture.copy = editorCanvas.stillCopyOf(picture.node, assets || this.modelAssets());
       stage.appendChild(picture.copy);
+      if (this.listLogo && !picture.node.hasAttribute('data-hide-logo')) stage.appendChild(this.listLogo.cloneNode(true));   // (the deck's logo in its corner, as on the slide)
       if (!fresh) scaleSlideList(picture.item.parentElement, [stage]);
       return stage;
+    },
+    /** The deck's logo for the slide-list pictures (null: none set, hidden, or only the "Your logo" example). */
+    listLogoOf(logo, assets) {
+      if (!logo || logo.hasAttribute('hidden') || !logo.querySelector('img[data-asset]') || logo.querySelector('img[data-asset="img/logo-placeholder.svg"]')) return null;
+      const copy = document.importNode(logo, true);
+      copy.setAttribute('aria-hidden', 'true');
+      resolveAssets(copy, assets);
+      return copy;
     },
     /** Builds the slide-list pictures still waiting, a few at a time in free moments. */
     fillListPictures(list) {

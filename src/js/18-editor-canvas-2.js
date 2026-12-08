@@ -155,8 +155,9 @@
       scene.querySelectorAll('*').forEach(element => {
         if (element.children.length || element.closest('.speaker-notes, svg, script, style, .editor-overlay')) return;
         if (!editorTools.isSampleElement(element)) return;
-        element.classList.add('is-sample-text');
-        element.setAttribute('data-editor-sample', ui('editor.sampleTextTooltip'));
+        const host = element.closest('[contenteditable="true"]'), mark = host && host !== element && host.matches('h1, h2, h3, h4, h5, h6') ? host : element;   // (a heading of formatted words is one text: the heading carries the mark, so a click selects it whole)
+        mark.classList.add('is-sample-text');
+        mark.setAttribute('data-editor-sample', ui('editor.sampleTextTooltip'));
       });
     },
     /** Makes every text of the drawn slide editable in place (not charts, effects drawn at run time or code). */
@@ -174,7 +175,9 @@
         if (emptied) element.setAttribute('data-editor-empty', ui('editor.typeHere'));
         // all of its text in one formatting tag (bold, underlined, …): the text itself is typed in, so its handles and Plain stay
         const formattedWhole = !textNodes.length && !INLINE_TAGS.has(element.tagName) && element.children.length === 1 && element.children[0].matches('b, strong, i, em, u, s, sup, sub, mark') && !element.children[0].hasAttribute('class') && element.textContent.trim() !== '';
-        if ((textNodes.length && onlyInline) || emptied || (formattedWhole && onlyInline)) {
+        // a heading made of formatted words only ("<span>Thank</span> <span class=highlight>you</span>"): one text, so typing over it replaces it all
+        const wordsWhole = !textNodes.length && onlyInline && element.children.length > 1 && element.matches('h1, h2, h3, h4, h5, h6') && element.textContent.trim() !== '' && !element.querySelector('[contenteditable], [data-tr-orig], img, svg, i:empty');
+        if ((textNodes.length && onlyInline) || emptied || (formattedWhole && onlyInline) || wordsWhole) {
           editable(element);
           element.querySelectorAll('.count-up').forEach(number => number.setAttribute('contenteditable', 'false'));   // (a counted number deeper in, e.g. in <b>: its value is set under Number)
           return;
@@ -206,6 +209,7 @@
       copy.querySelectorAll('[data-editor-empty]').forEach(element => element.removeAttribute('data-editor-empty'));   // (canvas-only: "Type here")
       copy.querySelectorAll('.is-sample-text, [data-editor-sample]').forEach(element => { element.classList.remove('is-sample-text'); element.removeAttribute('data-editor-sample'); if (!element.getAttribute('class')) element.removeAttribute('class'); });   // (canvas-only marks)
       copy.querySelectorAll('br').forEach(lineBreak => { if (!lineBreak.parentElement.textContent.trim()) lineBreak.remove(); });   // left by an emptied text
+      copy.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(span, b, strong, em, mark):is(:not([class]), .highlight):empty').forEach(word => word.remove());   // a word of a heading typed over (its highlight box would stay)
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
       copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now'));   // also a running ▶ Preview, Dim the rest
       copy.classList.remove('has-focus');
@@ -239,8 +243,19 @@
       copy.querySelectorAll('h1[aria-label], h2[aria-label]').forEach(title => {
         if (!title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
       });
+      copy.querySelectorAll('.drop-in-words').forEach(title => this.wordsAsSpans(title));
       editorLanguages.restoreFromCanvas(copy);   // another language shown: what was typed is its translation, the words as written come back
       return copy;
+    },
+    /** A title whose words drop in one by one (.drop-in-words): words typed in as plain text get a span each again, every word its --order. */
+    wordsAsSpans(title) {
+      const loose = Array.from(title.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim());
+      if (!loose.length) return;   // (as it was: the file's own spans stay byte for byte)
+      loose.forEach(node => {
+        const parts = node.nodeValue.split(/(\s+)/).filter(Boolean).map(part => /^\s+$/.test(part) ? document.createTextNode(part) : Object.assign(document.createElement('span'), { textContent: part }));
+        node.replaceWith(...parts);
+      });
+      Array.from(title.children).filter(child => child.tagName === 'SPAN').forEach((word, order) => word.style.setProperty('--order', order));
     },
     /** Writes what was typed on the canvas back into the model's slide. */
     writeBack() {
@@ -298,6 +313,8 @@
     /** Typing on the canvas: French typography in a French text, counted numbers follow, and the text is written back a moment later. */
     onInput(event) {
       if (!event.target.isContentEditable) return;
+      const title = event.target.closest('h1[aria-label], h2[aria-label]');
+      if (title && !title.hasAttribute('data-edit-attr') && title.textContent.trim()) title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());   // (the name a screen reader hears follows the words)
       typographyWhileTyping(event);   // (a French text: the apostrophe and the no-break spaces as you type)
       this.followTypedNumbers(event.target);
       this.noteTyping(event.target);

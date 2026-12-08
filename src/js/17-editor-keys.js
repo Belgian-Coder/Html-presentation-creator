@@ -4,11 +4,12 @@
 //@ where: editor-only
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
     /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
-        a text field typed in and not yet applied, or a slide text being typed in. Anything else (a field whose change went
-        in, a list, a tick box, a slide text not typed in yet) undoes the editor's last change. */
+        a text field typed in and not yet applied. Anything else (a field whose change went in, a list, a tick box, a slide text)
+        undoes the editor's last change: a slide text's typing is ended first and kept whole, so Ctrl+Z and Ctrl+Y only go
+        between texts that were really there (the browser's own undo mixed old and new words after the editor's writes). */
     fieldUndoesItself(active, typing) {
       if (!typing || !active) return false;
-      if (active.isContentEditable) return !active.closest('.editor-stage') || !!editorCanvas.typingRecorded;
+      if (active.isContentEditable) return !active.closest('.editor-stage');
       if (!active.matches('textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="url"], input[type="email"]')) return false;
       return this.fieldsTyped.has(active) || !this.element || !this.element.contains(active);
     },
@@ -78,7 +79,7 @@
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-      else if (escapeArmed) this.close();
+      else if (escapeArmed) this.askToClose();
       else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */

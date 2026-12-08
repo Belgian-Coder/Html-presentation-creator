@@ -180,9 +180,10 @@
     return String(html).split(/(<[^>]*>)/).map(piece => (piece.startsWith('<') ? piece : frenchTypography(piece))).join('');
   }
 
-  /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count). */
-  function translationHash(html) {
-    const target = rest => (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
+  /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count).
+      `withTargets` false: the older fingerprint without where links and pictures point (files saved before round 194 carry it). */
+  function translationHash(html, withTargets = true) {
+    const target = rest => !withTargets ? '' : (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
     const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g, (all, slash, name, rest) => '<' + slash + name.toLowerCase() + target(rest) + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
     let hash = 0x811c9dc5;
     for (let at = 0; at < text.length; at++) { hash ^= text.charCodeAt(at); hash = Math.imul(hash, 0x01000193); }
@@ -202,10 +203,12 @@
   }
   /** data-trans-state written from { code: { hash, machine } } ('' when there is none). */
   function translationStateText(states) { return Object.keys(states).sort().map(code => code + ':' + states[code].hash + (states[code].machine ? ':mt' : '')).join(' '); }
+  /** True when `stored` is the older fingerprint (without link and picture targets) of `originalHtml` as it is now: the original did not change. */
+  function translationHashIsOld(originalHtml, stored) { return stored !== translationHash(originalHtml) && stored === translationHash(originalHtml, false); }
   /** The state of one translation: 'missing', 'outdated' (the original changed since), 'machine' (not checked yet) or 'done'. `hash`: a cached translationHash. */
   function translationStatus(originalHtml, translation, state, hash = translationHash) {
     if (translation === null || translation === undefined || translation === '') return 'missing';
-    if (state && state.hash !== hash(originalHtml)) return 'outdated';
+    if (state && state.hash !== hash(originalHtml) && !translationHashIsOld(originalHtml, state.hash)) return 'outdated';
     return state && state.machine ? 'machine' : 'done';
   }
 

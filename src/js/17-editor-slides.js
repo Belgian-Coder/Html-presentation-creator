@@ -6,6 +6,7 @@
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
+      if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
@@ -14,6 +15,25 @@
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
       }
+    },
+    /** Leaving a slide: example points of a layout ("Takes days") left in a list whose other points were typed go, as one undo step with Undo in a message. Returns how many went. */
+    dropLeftoverSamples(scene) {
+      const isExample = point => point.matches('[data-sample]') || (!!point.textContent.trim() && Array.from(point.querySelectorAll('[data-sample]')).map(node => node.textContent).join('').replace(/\s+/g, '') === point.textContent.replace(/\s+/g, ''));
+      const going = [];
+      scene.querySelectorAll('ul, ol').forEach(list => {
+        if (list.closest('[class*="fx-"], [data-fx], .chart, table, nav, .agenda, .speaker-notes')) return;   // (an effect's or a chart's list keeps its rows)
+        const points = Array.from(list.children).filter(point => point.tagName === 'LI');
+        if (points.some(point => !isExample(point) && point.textContent.trim())) going.push(...points.filter(isExample));   // (a list of examples only stays: nothing typed there yet)
+      });
+      if (!going.length) return 0;
+      this.nextLabel = ui('editor.historyExamplesGone', { count: going.length });
+      try { this.record(); } finally { this.nextLabel = null; }
+      this.stepAt(scene);
+      going.forEach(point => point.remove());
+      editorTools.closeClickGaps(scene);
+      this.changed(scene);
+      this.undoToast(ui(going.length === 1 ? 'editor.examplesGoneOne' : 'editor.examplesGone', { count: going.length }));
+      return going.length;
     },
     /** The place of the open slide in the list. */
     selectedIndex() { return this.modelScenes().indexOf(this.selected); },
@@ -31,6 +51,7 @@
       // (a layout's notes are only an example of what to say: a new slide starts with none)
       if (/^template-/.test(source.getAttribute('data-name') || '')) scene.querySelectorAll(':scope > .speaker-notes').forEach(notes => { notes.innerHTML = ''; });
       if (/^template-/.test(source.getAttribute('data-name') || '')) this.translateSamples(scene, editorLanguages.originalCode());   // (a French or Dutch deck: the layout's example words in its language)
+      if (/^template-/.test(source.getAttribute('data-name') || '')) runSafely('words from the talk', () => this.fillFromTalk(scene));   // (its kicker and contact line from the talk itself)
       const name = freeSlideName(source.getAttribute('data-name'), this.model);
       scene.setAttribute('data-name', name);
       const title = (scene.getAttribute('data-title') || '').replace(/^Template: /, '');
@@ -57,6 +78,25 @@
       if (/^template-/.test(source.getAttribute('data-name') || '')) editorTools.markLayoutSamples(scene);   // (its example texts: until typed over)
       if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
+    },
+    /** A slide from a layout knows the talk: its example kicker ("Annual kickoff · Spring edition") becomes the first slide's own kicker once that
+        was typed, its example address (hello@yourteam.com) an address written in the talk. Words put in are no examples. */
+    fillFromTalk(scene) {
+      const lang = editorLanguages.originalCode(), first = this.modelScenes()[0];
+      const isExample = (node, english) => [english, this.sampleWord(english, lang)].includes(node.textContent.replace(/\s+/g, ' ').trim());
+      const kicker = first && first !== scene ? first.querySelector('.eyebrow') : null;
+      const ownKicker = kicker && kicker.textContent.trim() && !kicker.closest('[data-sample]') && !kicker.querySelector('[data-sample]') && !this.isSampleHeading(kicker) ? kicker.textContent.replace(/\s+/g, ' ').trim() : '';
+      if (ownKicker) scene.querySelectorAll('.eyebrow').forEach(node => { if (isExample(node, 'Annual kickoff · Spring edition')) node.textContent = ownKicker; });
+      const mail = this.talkAddress();
+      if (mail) scene.querySelectorAll('.contact-mail').forEach(node => { if (isExample(node, 'hello@yourteam.com')) node.textContent = mail; });
+    },
+    /** The first e-mail address written on a slide of the talk (not the layouts' example one), or ''. */
+    talkAddress() {
+      for (const scene of this.modelScenes()) {
+        const found = (scene.textContent.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).find(address => !/@yourteam\./i.test(address));
+        if (found) return found;
+      }
+      return '';
     },
     /** The END OF THE SLIDES comment: new slides go above it. */
     endOfSlidesMarker() {
@@ -250,7 +290,7 @@
       this.stepAt(added);
       this.slidePicks = null;
       this.select(added);
-      showToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy', { label: ui('editor.undo'), run: () => editor.undo() });   // (the copy is the slide you see now)
+      this.undoToast(glide ? ui('editor.duplicateGlideDone', { count: named }) : ui(sources.length > 1 ? 'editor.slidesDuplicated' : 'editor.slideDuplicated', { count: sources.length }), 'copy');   // (the copy is the slide you see now)
     },
     /** Deletes the open slide, or the picked slides (one undo step); one slide always stays. */
     deleteSlide() {
@@ -264,7 +304,7 @@
       this.slidePicks = null;
       this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false });   // (their names leave the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);
-      showToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }), null, { label: ui('editor.undo'), run: () => this.undo() });   // (no question first, as an element's Delete: the message says what went, with Undo)
+      this.undoToast(going.length > 1 ? ui('editor.slidesDeleted', { count: going.length }) : ui('editor.slideDeleted', { title }));   // (no question first, as an element's Delete: the message says what went, with Undo)
     },
     /** Takes a slide out of the stage with its banner and the blank lines before them; returns the banner. */
     detachSlide(scene) {

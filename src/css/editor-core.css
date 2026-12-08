@@ -28,6 +28,18 @@
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
 .deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
+.settings-editor-stale { padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
+.settings-editor-stale[hidden], .deck:not(.is-editing) .settings-editor-stale { display: none; }
+/* Format › Theme and colours…: Settings as a sheet at the right side (js editor.openLook), the slide stays in sight while the theme changes; the pages are one row of tabs */
+@media (min-width: 900px) {
+  .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
+  .deck.is-editing .is-side-sheet .settings-card { width: min(480px, 42vw); height: auto; margin: 8px; padding: 14px 16px 12px; gap: 10px; --ui-shift: 0px; }
+  .deck.is-editing .is-side-sheet .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .deck.is-editing .is-side-sheet .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .deck.is-editing .is-side-sheet .settings-nav button { flex: none; padding: 4px 10px; }
+  .deck.is-editing .is-side-sheet .settings-nav .ic { display: none; }
+  .deck.is-editing .is-side-sheet .settings-side { gap: 8px; }
+}
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
 .editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
@@ -49,7 +61,7 @@
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: var(--r-sm); }
 .editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.editor .editor-menubar-menu { width: max-content; min-width: 260px; max-width: min(460px, calc(100vw - 16px)); }   /* as wide as its longest row with its key */
+.editor .editor-menubar-menu { width: min(340px, calc(100vw - 16px)); }   /* one width: a submenu that opens inside it never makes it jump wider (a long row wraps) */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 /* a menu icon sits in a small tile; a switch that is on lights its tile; a row's icon warms up under the pointer */

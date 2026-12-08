@@ -93,6 +93,12 @@
       const step = this.history[this.history.length - 1], index = scene ? this.modelScenes().indexOf(scene) : -1;
       if (step && index >= 0) step.where = ui('editor.historySlide', { number: index + 1 });
     },
+    /** A message about the change just made, with an Undo that takes back that one step (never a later one); the next change closes it. */
+    undoToast(message, icon) {
+      const step = this.history[this.history.length - 1];
+      showToast(message, icon || null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
+      this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
+    },
     /** A new undo step: the oldest goes past the limit, the redo list is cleared, an open History list (its numbers old now) closes. */
     pushStep(step) {
       if (editorLayers.historyList && editorLayers.historyList.classList.contains('editor-history')) editorLayers.closeHistory();   // (other lists stay)

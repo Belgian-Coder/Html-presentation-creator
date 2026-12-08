@@ -29,6 +29,7 @@
       if (editorMotion.drawing && element !== this.selected) editorMotion.setDrawing(false);   // Draw a path was for the element before
       if (!editorTools.group.includes(element)) { editorTools.group = []; editorTools.drawGroup(); }   // a plain click ends a group
       if (this.selected) this.selected.classList.remove('is-editor-selected');
+      if (element !== this.selected) this.dropStaleCaret(element);
       if (element && element !== this.selected && editor.byKeyboard) announce(editorTools.labelOf(element), true);   // (a screen reader hears what is chosen)
       this.selected = element || null;
       if (element) editor.picksInHand = false;   // (working on the slide now: Delete is for elements, not the picked slides)
@@ -38,6 +39,14 @@
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
         if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.redrawSoon(['panel']); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
+    },
+    /** Removes a text cursor left in a text of the slide outside `element` (after Esc): typed words never land in the text chosen before. */
+    dropStaleCaret(element) {
+      const selection = window.getSelection(), anchor = selection.rangeCount ? selection.anchorNode : null;
+      if (!anchor || !this.scene || !this.scene.contains(anchor) || (element && element.contains(anchor))) return;
+      const active = document.activeElement;
+      if (active && active.isContentEditable && active.contains(anchor)) return;   // (still typing there: the press itself moves the cursor)
+      selection.removeAllRanges();
     },
     /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {
@@ -91,6 +100,8 @@
       const area = event.target.matches('.editor-canvas-scroll') ? event.target : null;
       if (area && (event.offsetX >= area.clientWidth || event.offsetY >= area.clientHeight)) return;   // its scroll bar (zoomed in)
       if (event.target.closest('.editor-stage-box') || event.target.matches('.editor-canvas, .editor-canvas-scroll')) {
+        const active = document.activeElement;
+        if (active && active.isContentEditable && this.scene.contains(active)) { this.finishTyping(); active.blur(); }   // the press ends typing (a number typed in place is kept)
         if (!event.shiftKey) this.selectElement(null);
         if (event.button === 0) { event.preventDefault(); this.armMarquee(event); }   // drawn from around the slide: a box that selects what is in it
       }
@@ -149,6 +160,7 @@
         block = item;
         event.preventDefault();
         this.blurTypingIn(this.scene);
+        this.typeHintFor = item;   // (drawSelection says "Click again to type" under it)
       }
       return { block, part, holder, typingHere };
     },
@@ -182,7 +194,7 @@
       if (grid) { grid.click(); return; }   // (a chart or an effect with a list: its numbers in the grid, not the raw rows)
       if (field) { editor.unfoldAround(field); field.scrollIntoView({ block: 'center' }); field.focus(); if (field.select) field.select(); }
     },
-    /** A counted number typed in on the slide (a double-click on it): Enter, Tab or a click elsewhere sets its end value, Esc leaves it as it was.
+    /** A counted number typed in on the slide (a double-click on it): Enter, Tab, Esc or a click elsewhere sets its end value (as Esc keeps typed words).
         Only the number itself is editable, so the words beside it (a "%", a unit) are never typed in by accident. */
     editNumberInPlace(number) {
       const block = number.closest('.stat') || number;
@@ -209,7 +221,7 @@
         if (!['Enter', 'Tab', 'Escape'].includes(event.key)) return;
         event.preventDefault();
         event.stopPropagation();
-        finish(event.key !== 'Escape');
+        finish(true);
       };
       const onBlur = () => finish(true);
       const onInput = event => event.stopPropagation();   // (not the canvas's typing: one change when it is done)

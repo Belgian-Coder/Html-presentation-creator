@@ -1,5 +1,5 @@
 //@ Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors).
-//@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationStates, translationStateText, translationStatesFilled, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, formattingOnPlain, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
+//@ uses: editor, editorLanguages, deckLanguages, aiDeck, onDeviceAI, aiBaseLanguage, translationHash, translationHashIsOld, translationStates, translationStateText, translationStatesFilled, translationStatus, protectForTranslation, restoreTranslation, translateEncode, translateDecode, translateMatchCase, frenchTypographyHtml, formattingOnPlain, glossaryParse, glossaryJson, glossaryRules, numberedJoin, numberedSplit, shortForBatch, TRANSLATE_PLACEHOLDER (from 17-editor-core, 17-editor-languages, 04b-languages, 17-editor-ai-deck, 17-editor-ai, 17-editor-translate-text)
 //@ where: editor-only
   /* ---- The state of a translation (data-trans-state, editor-only: COPY_POLICY drops it from copies without the editor) ----
      Every translation stored through editorLanguages.store notes the hash of the original it was made from, and :mt when a
@@ -43,8 +43,10 @@
     markUnmarked(root, codes) {
       if (!codes.length) return;
       root.querySelectorAll(codes.map(code => '[data-tr-' + code + ']').join(',')).forEach(element => {
-        const states = this.of(element), translated = codes.filter(code => !states[code] && deckLanguages.translationOf(element, code) !== null);
-        if (translated.length) this.write(element, translationStatesFilled(states, translated, this.hashOf(element, deckLanguages.readUnit(element))));
+        const states = this.of(element), original = deckLanguages.readUnit(element), translated = codes.filter(code => !states[code] && deckLanguages.translationOf(element, code) !== null);
+        const old = Object.keys(states).filter(code => translationHashIsOld(original, states[code].hash));   // (a mark of the older fingerprint, without link targets: made new, the state kept)
+        old.forEach(code => { states[code] = { hash: this.hashOf(element, original), machine: states[code].machine }; });
+        if (translated.length || old.length) this.write(element, translationStatesFilled(states, translated, this.hashOf(element, original)));
       });
     },
     /** Remove a language: its states go from every element under `root` (the translations themselves are removed by the caller). */

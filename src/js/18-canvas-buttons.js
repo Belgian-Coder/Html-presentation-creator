@@ -106,7 +106,7 @@
       this.change(() => { element.remove(); this.selected = null; }, { rerender: true });
       this.selectElement(null);
       leave();
-      showToast(ui('editor.deletedUndo'));   // (how to get it back)
+      editor.undoToast(ui('editor.deletedUndo'));   // (how to get it back)
     },
     /** Bold: the selected words, or the whole element when no words are selected (again: not bold). */
     boldSelected(element) {

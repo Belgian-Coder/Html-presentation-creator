@@ -20,7 +20,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="brand-kit"><p class="editor-note is-tip"></p><button type="button" class="brand-drop">' + uiIcon('upload') + '<b></b><small></small></button>' +
         (mine ? '<label class="editor-field brand-name-field"><span></span><input class="brand-name" autocomplete="name" maxlength="80"></label>' : '') +
-        '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-variants" role="radiogroup" hidden></div>' +
+        '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-chips" role="group" hidden></div><div class="brand-variants" role="radiogroup" hidden>' + '<span class="brand-variant-slot"></span>'.repeat(BRAND_KINDS.length) + '</div>' +
         '<div class="editor-buttons"><button type="button" class="is-primary brand-apply" disabled></button></div></div>';
       const box = this.box = grid.querySelector('.brand-kit'), drop = box.querySelector('.brand-drop');
       box.querySelector('.is-tip').textContent = ui(mine ? 'brand.mineIntro' : 'brand.intro');
@@ -46,6 +46,8 @@
         if (dropped) this.read(dropped);
       });
       box.querySelector('.brand-variants').addEventListener('click', event => { const tile = event.target.closest('.brand-variant'); if (tile) this.pick(tile.dataset.kind); });
+      box.querySelector('.brand-chips').setAttribute('aria-label', ui('brand.mainColour'));
+      box.querySelector('.brand-chips').addEventListener('click', event => { const chip = event.target.closest('.brand-chip'); if (chip) this.useAccent(chip.dataset.hex); });
       box.querySelector('.brand-variants').addEventListener('keydown', event => {   // ← → choose the next theme (a radio group)
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
         if (!step || !this.found) return;
@@ -92,8 +94,8 @@
             context.drawImage(picture, 0, 0, canvas.width, canvas.height);
             const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data, colours = brandColours(pixels, 4);
             if (!colours.length) { this.say(ui('brand.noColours', { file: file.name })); resolve(null); return; }
-            const themes = brandThemes(brandOfColours(colours));
-            resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
+            const brand = brandOfColours(colours), themes = brandThemes(brand);
+            resolve({ name: brandNameOf(editorCanvas.logoNameOf(file.name)) || ui('brand.defaultName'), themes, brand, picked: brandLookOf(pixels, colours), logo: { dataUrl: reader.result, fileName: file.name }, notes: [], colours,
               summary: countText(colours.length, 'brand.foundColoursOne', 'brand.foundColours', { file: file.name }) });
           };
           picture.onerror = () => { this.say(ui('editor.pictureCannotShow')); resolve(null); };
@@ -161,9 +163,29 @@
         if (logo) logo.src = this.found.logo.dataUrl;
       });
       scaleThumbnails(row);
+      this.drawChips();
       this.pick(this.found.picked);
       const apply = this.box.querySelector('.brand-apply');
       apply.disabled = false;
+    },
+    /** The colours found in a logo as chips: the main one (the themes' accent) marked; a press on another makes it the main colour. */
+    drawChips() {
+      const row = this.box.querySelector('.brand-chips'), brand = this.found.brand, colours = (this.found.colours || []).filter(colour => isHexColor(colour.hex));
+      row.hidden = !brand || colours.length < 2;
+      if (row.hidden) { row.replaceChildren(); return; }
+      row.innerHTML = '<span class="brand-chips-label"></span>' + colours.map(colour => '<button type="button" class="brand-chip" data-hex="' + escapeHtml(colour.hex) + '" aria-pressed="' + (colour.hex.toLowerCase() === String(brand.accent).toLowerCase()) +
+        '" title="' + escapeHtml(colour.hex) + '" aria-label="' + escapeHtml(colour.hex) + '"><span style="background:' + escapeHtml(colour.hex) + '"></span></button>').join('');
+      row.firstChild.textContent = ui('brand.mainColour');
+    },
+    /** A colour of the logo chosen as the main one: the three themes are made again around it (the old main colour becomes one of the others). */
+    useAccent(hex) {
+      if (!this.found || !this.found.brand || !isHexColor(hex)) return;
+      const brand = this.found.brand, others = [brand.accent, ...(brand.others || [])].filter(other => isHexColor(other) && other.toLowerCase() !== hex.toLowerCase());
+      this.found.brand = Object.assign({}, brand, { accent: hex, others });
+      this.found.themes = brandThemes(this.found.brand);
+      this.drawVariants();
+      const chip = this.box.querySelector('.brand-chip[data-hex="' + CSS.escape(hex) + '"]');
+      if (chip) chip.focus({ preventScroll: true });
     },
     /** Marks theme `kind` as the chosen one. */
     pick(kind) {
@@ -185,7 +207,7 @@
       }).then(() => {
         editor.changed();
         editor.renderPanel();
-        showToast(ui('brand.themeUsed', { name }) + (this.found.notes.length ? ' ' + this.found.notes.join(' ') : ''));
+        editor.undoToast(ui('brand.themeUsed', { name }) + (this.found.notes.length ? ' ' + this.found.notes.join(' ') : ''));
       });
     },
     /** Make it mine: the logo's theme, the logo in the corner of every slide and your name with today's date on the title slide, all one undo step; then the reveal. */
@@ -252,6 +274,6 @@
         canvas.classList.add('is-brand-reveal');
         canvas.addEventListener('animationend', () => canvas.classList.remove('is-brand-reveal'), { once: true });
       }
-      showToast(ui(person ? 'brand.mineDone' : 'brand.mineDoneNoName', { name, person }), 'star');
+      editor.undoToast(ui(person ? 'brand.mineDone' : 'brand.mineDoneNoName', { name, person }), 'star');
     },
   };

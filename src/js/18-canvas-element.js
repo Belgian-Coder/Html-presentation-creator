@@ -161,7 +161,7 @@
       const own = editorLayers.cleanName(node.getAttribute('data-editor-name'));
       if (own) return own;
       const kinds = [['h1', 'editor.partTitle'], ['h2, h3, h4, h5', 'editor.partHeading'], ['img, .image-frame, .image-placeholder', 'editor.blockImage'], ['.sound-badge', 'editor.sectionSound'], ['video, .video-frame', 'editor.sectionVideo'],
-        ['.icon-art', 'editor.iconArtName'], ['.formula', 'editor.formulaName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.quiz-answers', 'editor.partAnswers'], ['.cards', 'editor.partCards'],
+        ['.icon-art', 'editor.iconArtName'], ['.formula', 'editor.formulaName'], ['.shape', 'editor.blockShape'], ['.count-up, .stat', 'editor.partNumber'], ['.stats', 'editor.partNumbers'], ['.card', 'editor.partCard'], ['.compare-column, .two-columns > *, .columns > *', 'editor.partColumn'], ['.process-steps > *, .roadmap > *', 'editor.partStep'], ['.quiz-answers', 'editor.partAnswers'], ['.cards', 'editor.partCards'],
         ['.progress-ring', 'editor.blockRing'], ['.progress', 'editor.blockProgress'], ['.agenda', 'editor.blockAgenda'], ['.quote', 'editor.blockQuote'], ['.break-timer', 'editor.blockBreak'], ['.qr-block, .qr-code', 'editor.blockQr'], ['.fx-webcam', 'editor.blockCamera'],
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
@@ -222,8 +222,8 @@
     /** Where the element sits, in plain words (Slide › Cards › Card › Heading) with each part a button, and its own action icons. */
     elementPathHtml(element) {
       // where it sits, in plain words (Slide › Cards › Card › Heading); a click on a part selects that one, its code shows on hover
-      const path = [];
-      for (let node = element, depth = 0; node && node !== this.scene; node = node.parentElement, depth++) path.unshift({ node, depth });
+      const path = [], box = ui('editor.partBox');
+      for (let node = element, depth = 0; node && node !== this.scene; node = node.parentElement, depth++) if (!depth || this.partNameOf(node) !== box) path.unshift({ node, depth });   // (boxes without a name or a role are left out: Slide › Column › List › Point)
       return '<p class="editor-path"><span>' + escapeHtml(ui('editor.partSlide')) + '</span>' + path.map(({ node, depth }) => ' › ' + (depth
         ? '<button type="button" data-action="select-part" data-depth="' + depth + '" title="' + escapeHtml(ui('editor.pathTooltip', { name: this.partNameOf(node).toLowerCase() })) + '">' + escapeHtml(this.partNameOf(node)) + '</button>'
         : '<b>' + escapeHtml(this.partNameOf(node)) + '</b>')).join('') + '</p>' +

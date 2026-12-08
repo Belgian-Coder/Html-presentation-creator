@@ -129,12 +129,24 @@
       if (view && (box.bottom < view.top || box.top > view.bottom || box.right < view.left || box.left > view.right)) { this.setTextBarHidden(bar, true); return; }   // the words scrolled out of sight
       this.setTextBarHidden(bar, false);
       bar.style.maxWidth = view ? Math.max(200, view.width - 16) + 'px' : '';   // (a narrow slide area: two rows, never over the slide list)
-      const top = box.top - bar.offsetHeight - 10 >= 8 ? box.top - bar.offsetHeight - 10 : box.bottom + 10;   // above the words (no room: under them)
       // within the slide's area (not over the slide list or the panel), unless that area is narrower than the bar
       const low = view && view.width > bar.offsetWidth + 16 ? view.left + 8 : 8, high = view && view.width > bar.offsetWidth + 16 ? view.right - bar.offsetWidth - 8 : window.innerWidth - bar.offsetWidth - 8;
-      bar.style.left = clamp(box.left + box.width / 2 - bar.offsetWidth / 2, low, high) + 'px';
-      bar.style.top = top + 'px';
+      const left = clamp(box.left + box.width / 2 - bar.offsetWidth / 2, low, high);
+      bar.style.left = left + 'px';
+      bar.style.top = this.textBarTop(bar, range, box, left, view) + 'px';
       editorTouch.updateCues(bar);   // (a row that scrolls sideways on a phone: a fade where more is hidden)
+    },
+    /** Where the text bar goes (screen pixels): above the words, else under them, moved past any other text, picture or number in the way
+        (the kicker over a title, a card's big number), a few steps at most; no clear room: above the words (no room there: under them). */
+    textBarTop(bar, range, box, left, view) {
+      const height = bar.offsetHeight, width = bar.offsetWidth;
+      const node = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+      const host = node.closest('[contenteditable="true"]');
+      const others = runSafely('text bar room', () => this.barObstacles([host])) || [];
+      const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
+      const inSight = top => top >= Math.max(8, view ? view.top + 4 : 8) && top + height <= (view ? view.bottom - 4 : window.innerHeight - 8);
+      const clear = (top, up) => { for (let tries = 0; tries < 4 && inSight(top); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
+      return clear(box.top - height - 10, true) ?? clear(box.bottom + 10, false) ?? (box.top - height - 10 >= 8 ? box.top - height - 10 : box.bottom + 10);
     },
     /** The canvas scrolled or zoomed: the bar goes with its words (or hides while they are out of sight). */
     placeTextBar() {

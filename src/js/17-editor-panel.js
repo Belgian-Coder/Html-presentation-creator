@@ -274,6 +274,8 @@
         buttons.forEach(button => { button.hidden = category !== 'all' && !layoutFinder.inTab(button, category); });
         layoutFinder.filter(grid, buttons, category);   // Recent in its order; the search box's matches; the tabs' counts
         placeSegmentMark(segments);   // (after the counts: a tab's width follows its number)
+        const current = segments.querySelector('[data-tab][aria-selected="true"]');
+        if (current && segments.scrollWidth > segments.clientWidth) segments.scrollLeft = Math.max(0, current.offsetLeft - (segments.clientWidth - current.offsetWidth) / 2);   // (the tab row scrolls sideways: the chosen tab in sight)
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();

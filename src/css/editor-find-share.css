@@ -169,6 +169,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
 /* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */
 .new-how { grid-column: 1 / -1; display: grid; gap: 18px; min-width: 0; }
+.editor .new-how-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-bottom: -6px; }   /* Back to step 1 (js newPresentationBack) */
+.new-how-back > .ic { width: 16px; height: 16px; }
 .new-how-pick { display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
 .new-how-pick .editor-thumb-stage { color: var(--deck-text); }
 .new-how-name { display: grid; gap: 2px; min-width: 0; }

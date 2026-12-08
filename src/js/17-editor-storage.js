@@ -1,5 +1,5 @@
 //@ Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions.
-//@ uses: editor, CONFIG, fileFingerprint, deck, openIdb, idbRun, DECK_ID, modalWindow (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal)
+//@ uses: editor, CONFIG, fileFingerprint, deck, openIdb, idbRun, DECK_ID, modalWindow, ui (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal, 04-texts)
 //@ where: editor-only
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */
   /* ===========================================================================
@@ -123,27 +123,34 @@
   }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
   function askAboutDraft(time, older) {
+    const text = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+    return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
+  }
+  /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).
+      Resolves the chosen value; Esc resolves `onEscape`. */
+  function askChoice(text, choices, onEscape) {
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'draft-ask';
-      modalWindow.wire(box, () => { box.remove(); resolve('later'); });   // (Escape keeps the drafts for later; no shortcut of the slides fires)
+      modalWindow.wire(box, () => { box.remove(); resolve(onEscape); });   // (no shortcut of the slides fires)
       const card = document.createElement('div');
       card.className = 'draft-ask-card';
-      const text = document.createElement('p');
-      text.textContent = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+      const words = document.createElement('p');
+      words.id = 'draftAskText';
+      words.textContent = text;
+      box.setAttribute('aria-describedby', words.id);
       const buttons = document.createElement('div');
       buttons.className = 'draft-ask-buttons';
-      const choices = [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']];
-      const made = choices.map(([choice, key]) => {
+      const made = choices.map(([choice, key], index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = ui(key);
-        if (choice === 'restore') button.className = 'is-primary';
+        if (!index) button.className = 'is-primary';
         button.addEventListener('click', () => { box.remove(); resolve(choice); });
         buttons.appendChild(button);
         return button;
       });
-      card.append(text, buttons);
+      card.append(words, buttons);
       box.appendChild(card);
       deck.appendChild(box);
       made[0].focus();

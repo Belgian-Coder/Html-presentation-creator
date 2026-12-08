@@ -204,7 +204,7 @@
       this.copyToOpen = false;
       this.copyToTicked = new Set();
       editor.renderPanel();
-      showToast(ui('editor.copyToDone', { count: scenes.length }));
+      editor.undoToast(ui('editor.copyToDone', { count: scenes.length }));
     },
     /** Fit the text to its box: a text placed freely with a height of its own gets the largest size (in %) at which
         all of it fits inside its box (bigger when there is room, smaller when it runs out). */
