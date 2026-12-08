@@ -1,0 +1,161 @@
+/*@ Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion. */
+/*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
+/*@ where: presenter-only */
+/* ==== Talk versions (js 10 talkRoutes): the route picker of the presenter view; a slide the chosen route leaves out is
+   faint in its lists (the chapter bar and the slide list: css/08) ==== */
+.presenter-route { display: flex; gap: 8px; align-items: center; font-size: var(--fs-md); color: var(--color-text-muted); }
+.presenter-route[hidden] { display: none; }
+.presenter-route select { flex: 1; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 5px 8px; }
+:is(.presenter-chapters button, .slide-card).is-off-route { opacity: .55; }
+
+/* chapter list: title, then the estimate (or for past slides the time it really took) */
+.presenter-chapters { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
+.presenter-chapters button { all: unset; position: relative; display: flex; align-items: baseline; cursor: pointer; padding: 6px 10px; border-radius: var(--r-sm); font-size: 1.05rem; color: var(--color-text-muted); }
+.presenter-chapters button:hover { background: var(--color-surface); color: var(--color-text); }
+.presenter-chapters button.is-past { color: color-mix(in srgb, var(--color-text-muted) 70%, transparent); }
+.presenter-chapters button.is-current { background: var(--color-surface); color: var(--color-text); box-shadow: inset 3px 0 0 var(--color-accent); }
+.presenter-chapters .chapter-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-chapters .chapter-time { margin-left: 10px; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); white-space: nowrap; }
+.presenter-chapters .chapter-time.is-on-time { color: var(--color-teal); }
+.presenter-chapters .chapter-time.is-over-time { color: var(--color-rose); }
+.presenter-chapters-heading { margin: 10px 10px 2px; }
+.presenter-chapter-head { display: flex; align-items: baseline; gap: 10px; margin: 10px 10px 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* a chapter's heading over its slides: its name, its time used against the plan (js updatePace) */
+.presenter-chapter-head:first-child { margin-top: 2px; }
+.presenter-chapter-head .chapter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: var(--label-tracking); }
+.presenter-chapter-head .chapter-sum { font-family: var(--font-mono); font-weight: 400; white-space: nowrap; }
+.presenter-chapter-head .chapter-sum.is-over-time { color: var(--color-rose); }
+.presenter-chapter-head.is-current .chapter-name { color: var(--color-text); }
+.presenter-chapters button:not(.is-backup) { padding-left: 18px; }
+.presenter-chapters button.is-backup b { color: var(--color-text-muted); }
+/* current slide: a thin bar fills up with the time spent on it compared to its estimate */
+.presenter-chapters button.is-current::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--pace-color, var(--color-teal)) calc(var(--slide-progress, 0) * 100%), transparent 0); }
+
+/* drawers at the edges of the window: Chapters (right) and Texts (left) show a small icon tab, a drawer slides in while the mouse
+   is over its tab or the open drawer, or while a field in it has the keyboard; Slides (left) and Keys (right) open from the top bar.
+   A key (C, T, G, K) or a button keeps one open. A closed drawer lies just outside the window: only its tab shows. */
+.presenter-drawer { position: absolute; top: var(--pv-pad-y); right: 0; bottom: var(--pv-pad-y); z-index: 8; width: calc(var(--presenter-side-width) + 40px); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 20px; font-family: var(--font-body);
+  background: var(--color-presenter-background); border: 1px solid var(--color-line); border-right: 0; border-radius: var(--r-lg) 0 0 var(--r-lg);
+  transform: translateX(100%); transition: transform var(--duration-fast) var(--ease-out); pointer-events: none; }
+.presenter-drawer-tab { pointer-events: auto; }
+.presenter-drawer:not(.is-hover-off):hover, .presenter-drawer.is-focused, .presenter-drawer.is-open { transform: none; pointer-events: auto; z-index: 51; }   /* (over a message: a toast never hides what the drawer shows) */
+.presenter-drawer:is(:not(.is-hover-off):hover, .is-focused, .is-open) { box-shadow: -14px 0 30px rgba(0, 0, 0, .35); }   /* (a closed drawer casts no shadow into the window) */
+/* the tab is a button: a keyboard opens its drawer with Enter (a closed drawer's contents are inert: drawerAccess) */
+.presenter-drawer-tab { appearance: none; margin: 0; position: absolute; top: calc(50% - 30px); right: 100%; width: 28px; height: 60px; padding: 0; display: grid; place-items: center; cursor: default;
+  border: 1px solid var(--color-line); border-right: 0; border-radius: var(--r-md) 0 0 var(--r-md); background: var(--color-surface); color: var(--color-teal); }
+.presenter-drawer-tab .ic { width: 16px; height: 16px; }
+.presenter-drawer-tab:hover, .presenter-drawer-tab[aria-expanded="true"] { color: var(--color-text); }
+.presenter-drawer-tab:focus-visible { outline: var(--focus-ring); outline-offset: -4px; }
+:is(.slides-drawer, .keys-drawer) .presenter-drawer-tab { display: none; }   /* (they open from the top bar) */
+/* the left edge: the same drawers, mirrored */
+.presenter-drawer.is-left { right: auto; left: 0; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; transform: translateX(-100%); }
+.presenter-drawer.is-left:not(.is-hover-off):hover, .presenter-drawer.is-left.is-focused, .presenter-drawer.is-left.is-open { transform: none; box-shadow: 14px 0 30px rgba(0, 0, 0, .35); }
+.presenter-drawer.is-left .presenter-drawer-tab { right: auto; left: 100%; border-right: 1px solid var(--color-line); border-left: 0; border-radius: 0 var(--r-md) var(--r-md) 0; }
+/* a finger: 44 px targets, the tabs a little wider */
+@media (pointer: coarse) {
+  .deck.is-presenter { --pv-pad-x: 48px; }
+  .presenter-drawer-tab { width: 40px; height: 64px; top: calc(50% - 32px); }
+  .presenter-nav button, .presenter-head > button { min-width: 44px; min-height: 44px; }
+  .presenter-route select { min-height: 44px; }
+  .presenter-time-main .presenter-pause, .presenter-state-stop, .presenter-setup-done { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
+}
+.slides-drawer { width: min(1180px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }   /* (they end at the slide's right edge: the time card stays in view) */
+.texts-drawer { width: min(600px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }
+.keys-drawer { bottom: calc(var(--pv-pad-y) + 64px); }   /* (it ends above the control row: the tools stay in reach) */
+
+/* Slides drawer (G): every slide as a small picture in its end state */
+.slide-grid { display: grid; grid-template-columns: repeat(var(--slide-grid-columns, 4), minmax(0, 1fr)); gap: 14px; overflow: auto; min-height: 0; align-content: start; padding: 2px; }
+.slide-grid-heading { grid-column: 1 / -1; margin-top: 6px; }
+.slide-card { all: unset; cursor: pointer; display: grid; gap: 6px; min-width: 0; }
+.slide-card-picture { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-card-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--card-scale, .16)); pointer-events: none; }   /* (--card-scale: js slidesDrawer.rescale) */
+.slide-card-caption { font-size: var(--fs-base); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide-card-caption b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
+.slide-card:hover .slide-card-picture, .slide-card:focus-visible .slide-card-picture { border-color: var(--color-text); }
+.slide-card.is-current .slide-card-picture { border-color: var(--color-accent); }
+.slide-card.is-current .slide-card-caption { color: var(--color-text); }
+
+/* Texts drawer (T): every text of the slides and the interface, editable */
+.texts-editor { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.texts-tabs { display: flex; gap: 6px; }
+.texts-tabs button, .texts-actions button { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.texts-tabs button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.texts-tabs button:hover, .texts-actions button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.texts-tabs button:focus-visible, .texts-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.texts-actions button[hidden] { display: none; }
+.texts-search { font: inherit; font-size: var(--fs-base); padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.texts-list { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding-right: 4px; }
+.texts-slide-heading { margin: 8px 0 0; font-family: var(--font-body); font-size: var(--fs-base); font-weight: 600; color: var(--color-text); }
+.texts-slide-heading b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
+.text-row { display: grid; gap: 3px; padding-left: 8px; border-left: 3px solid transparent; }
+.text-row.is-changed { border-left-color: var(--color-accent); }
+.text-row.is-invalid { border-left-color: var(--color-rose); }
+.text-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.text-row-where { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--color-text-muted); }
+.text-row-reset { all: unset; cursor: pointer; visibility: hidden; padding: 0 6px; border-radius: var(--r-sm); color: var(--color-text-muted); }
+.text-row.is-changed .text-row-reset { visibility: visible; }
+.text-row-reset:hover, .text-row-reset:focus-visible { color: var(--color-accent-text, var(--color-accent)); outline: 1px solid var(--color-accent-text, var(--color-accent)); }
+.text-row textarea { font: inherit; font-size: var(--fs-base); line-height: 1.35; resize: vertical; min-height: 1.6em; overflow: hidden; box-sizing: border-box; width: 100%;
+  padding: 5px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
+.text-row textarea:focus { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.texts-note, .texts-empty { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
+.texts-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the place of the text being edited, on the large slide (this window only) */
+.deck.is-presenter .is-text-target { outline: 3px dashed var(--color-accent); outline-offset: 6px; }
+/* the key list: one row per action, keys as large caps */
+.presenter-keys { flex: 1 1 auto; display: grid; align-content: start; gap: 10px; overflow: auto; overflow-x: hidden; min-height: 0; padding-bottom: 12px; }   /* (the last row scrolls clear of the Last key line) */
+/* what it does, then its keys at the right (a narrow window: the keys wrap under each other, never sideways) */
+.presenter-keys div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; font-size: var(--fs-lg); }
+.presenter-keys .keys-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 10em; }
+.presenter-keys kbd { font-family: var(--font-mono); font-size: var(--fs-base); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); border-bottom-width: 3px; background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); white-space: nowrap; }
+.presenter-last-key { margin-top: auto; font-size: var(--fs-base); color: var(--color-text-muted); }
+.presenter-last-key kbd { font-family: var(--font-mono); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); color: var(--color-text); }
+.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; font-size: max(12px, .75rem); font-weight: 400; }
+.presenter-drawer.is-open .presenter-label small { display: none; }   /* (kept open: the hint how to keep it open has done its work) */
+@media (hover: none) { .presenter-drawer .presenter-label small { display: none; } }   /* ("hover here, or C": no hover and no keys on a phone) */
+
+/* bottom chapter bar in the presenter view: each segment is as wide as its estimated time.
+   Past segments turn teal (on time) or rose (took longer); the white marker shows where the
+   time plan says we should be now. */
+.deck.is-presenter .chapter-bar { position: relative; }
+.deck.is-presenter .chapter-bar button { flex: var(--estimate-weight, 1) 1 0; }
+.deck.is-presenter .chapter-bar button.is-on-time::before { background: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
+.deck.is-presenter .chapter-bar button.is-over-time::before { background: color-mix(in srgb, var(--color-rose) 70%, var(--color-line)); }
+.deck.is-presenter .chapter-bar button.is-current::before { background: var(--pace-color, var(--color-accent)); }
+.deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
+
+/* next-slide preview: a still copy of the next slide, shown in its end state */
+.presenter-preview-box { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }   /* (the room the column leaves: the picture fits both sides of it) */
+.presenter-preview { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: var(--color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent), var(--shadow-pop); }   /* (scaleNextSlidePreview follows its width) */
+.presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
+.presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
+.presenter-preview-end span { font-size: var(--fs-md); }   /* (the pace line under it, muted) */
+/* what the audience sees (js 10b audienceView): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
+.presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
+.presenter-audience-inset[hidden] { display: none; }
+.presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
+  display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+.presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
+.presenter-audience[data-shows="white"] { background: #fff; color: #555; }
+.presenter-audience[data-shows="held"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); }
+.presenter-audience-zoom { position: absolute; inset: 0; }
+/* short laptop windows: a tighter column */
+@media (max-height: 780px) {
+  .presenter-countdown { font-size: 2.2rem; }
+  .presenter-cue { font-size: var(--fs-base); }
+  .presenter-side { gap: 7px; }
+  .presenter-top { padding: 8px 12px 12px; }
+  .presenter-chapters button { padding: 3px 10px; }
+  .presenter-keys { gap: 4px; }
+  .presenter-keys div { font-size: var(--fs-base); }
+  .presenter-keys kbd { font-size: var(--fs-md); padding: 1px 6px; }
+  .presenter-checks { font-size: var(--fs-sm); }
+  .text-row textarea { font-size: var(--fs-base); }
+}
+/* a large window: larger notes and time */
+@media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); }
+  .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
+/* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
