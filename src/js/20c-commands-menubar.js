@@ -4,14 +4,13 @@
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
-    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it; null: not known yet, its place is kept unseen); drawn again only when that changes. */
+    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it; null: not known yet, so hidden); drawn again only when that changes. */
     drawMenubar() {
       const bar = editor.element.querySelector('.editor-menubar');
-      const shown = MENUS.map(menu => [menu, menu[3] ? menu[3]() : true]).filter(([, show]) => show || show === null), key = shown.map(([menu, show]) => menu[0] + (show ? '' : '?')).join();
+      const shown = MENUS.map(menu => [menu, menu[3] ? menu[3]() : true]).filter(([, show]) => show), key = shown.map(([menu]) => menu[0]).join();
       if (bar.dataset.menus === key) return;
       bar.dataset.menus = key;
-      bar.innerHTML = shown.map(([[id, label], show]) => (show ? '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>'
-        : '<span class="editor-menubar-slot" aria-hidden="true">' + escapeHtml(ui(label)) + '</span>')).join('');
+      bar.innerHTML = shown.map(([[id, label]]) => ('<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>')).join('');
       bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
@@ -78,7 +77,8 @@
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
       box.setAttribute('aria-labelledby', button.id);   // (the menu is named after its button: File, Edit, …)
-      box.innerHTML = menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const back = editor.element.classList.contains('hides-menubar') ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
+      box.innerHTML = back + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -90,6 +90,7 @@
       button.setAttribute('aria-expanded', 'true');
       button.classList.add('is-open');
       box.addEventListener('click', event => {
+        if (event.target.closest('.menu-sheet-back')) { this.closeMenu(); editorTouch.openMore(); return; }
         const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
         if (head) this.toggleSubmenu(head); else if (item) this.runFromMenu(item);
       });

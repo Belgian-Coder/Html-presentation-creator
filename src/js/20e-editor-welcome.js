@@ -17,11 +17,28 @@
     layer: null,   // the start screen on screen, or null
     coach: null,   // the coach mark on screen: { ring, bubble, onResize }, or null
 
-    /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself). */
+    /** The editor is opening: from now until the start screen would show, an Esc, a click or a change counts as "started already" (the screen then stays away). */
+    expect() {
+      this.stopExpecting();
+      const started = () => { this.started = true; this.stopExpecting(); };
+      this.started = false;
+      this.expecting = { started, keys: ['keydown', 'pointerdown'] };
+      this.expecting.keys.forEach(type => window.addEventListener(type, started, true));
+    },
+    /** Stops listening for the first key or click. */
+    stopExpecting() {
+      if (!this.expecting) return;
+      this.expecting.keys.forEach(type => window.removeEventListener(type, this.expecting.started, true));
+      this.expecting = null;
+    },
+    /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
+      const begun = this.started || editor.dirty;
+      this.stopExpecting();
+      this.started = false;
       let seen = true;
       try { seen = !!localStorage.getItem(TOUR_KEY); if (!seen) localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* no storage */ }
-      if (!seen) this.open();
+      if (!seen && !begun) this.open();
     },
     /** The start screen (also Help › Welcome). */
     open() {
@@ -31,7 +48,7 @@
       const title = editor.model && editor.model.title || '', sample = !!editor.model && editor.model.getElementById('deck').hasAttribute('data-sample-deck');
       const own = editor.dirty ? 'draft' : sample ? 'example' : 'continue';   // (the third tile: unsaved changes, the example as it came (data-sample-deck, which every written file drops), or your own file)
       layer.innerHTML = '<div class="editor-tour-hole is-none"></div><section class="editor-tour-card is-welcome editor-welcome-card" aria-labelledby="welcomeTitle">' + TOUR_ART +
-        '<h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
+        '<button type="button" class="welcome-close" data-welcome-close aria-label="' + escapeHtml(ui('dialog.close')) + '" title="' + escapeHtml(ui('dialog.close')) + '">' + uiIcon('close') + '</button><h2 id="welcomeTitle">' + escapeHtml(ui('welcome.title')) + '</h2><p>' + escapeHtml(ui('welcome.intro')) + '</p><div class="welcome-tiles">' +
         WELCOME_TILES.map(([id, icon, key], n) => '<button type="button" class="welcome-tile" data-welcome="' + id + '" style="--n:' + n + '">' + uiIcon(icon) + '<b>' + escapeHtml(ui(id === 'continue' ? 'welcome.' + own + 'Title' : key)) + '</b><small>' +
           escapeHtml(ui('welcome.' + (id === 'continue' ? own : id) + 'Hint', { title })) + '</small></button>').join('') + '</div>' +
         // Make it mine: a logo dropped here (or picked) gives the theme, the corner logo and your name on the title slide (brandKit, js 20h)
@@ -45,7 +62,8 @@
         else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
       };
-      layer.addEventListener('click', event => { const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
+      layer.addEventListener('click', event => { if (event.target.closest('[data-welcome-close]')) { this.end(); return; }
+        const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       // a picture dropped anywhere on the start screen: Make it mine with it
       const mine = layer.querySelector('.welcome-mine'), carriesFile = event => Array.from((event.dataTransfer || {}).types || []).includes('Files');
@@ -146,6 +164,7 @@
     },
     /** The editor closes: nothing of the first minute stays. */
     onClose() {
+      this.stopExpecting();
       if (this.layer) this.layer.remove();
       this.layer = null;
       this.endCoach();

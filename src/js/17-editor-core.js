@@ -302,6 +302,7 @@
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll(null, 'open');   // the slide and the status
+      editorWelcome.expect();   // (an Esc or a click before the start screen would show: it stays away)
       this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long); what you see first: the list and the panel
         () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
         () => { if (this.redrawParts.has('panel')) this.renderPanel(); },

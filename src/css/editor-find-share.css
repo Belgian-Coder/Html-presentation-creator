@@ -162,6 +162,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .starter-themes { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 2px 4px 6px; }
 .starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
 .starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
+@media (max-width: 900px) { .starter-themes { flex-wrap: wrap; } .starter-themes-label { flex: 1 0 100%; margin: 0; } .starter-theme-list { flex: 1 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* (a tablet or phone: the label above its control, the ten themes in an even 5 x 2 grid, the language chips wrap) */
 .editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
 .starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
 .starter-swatch .gallery-demo.gallery-theme > b { font-size: var(--fs-base); }
@@ -198,8 +199,6 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 .editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Share and export: who each copy is for, js MENU_HINT_LINES) */
-.editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
-.editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
 
 .editor-dialog-back { flex: none; font: inherit; font-size: var(--fs-md); min-height: 32px; padding: 2px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }   /* (js editorShare.addBack) */
 .editor-dialog-back:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }

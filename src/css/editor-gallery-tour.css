@@ -163,8 +163,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .welcome-tile > b { font-size: var(--fs-base); white-space: normal; text-wrap: balance; }   /* (a long title wraps inside its tile; the button around it keeps one line) */
 .welcome-tile > small { color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; white-space: normal; }
-.editor-welcome .editor-tour-foot { justify-content: space-between; }
-.editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-text-muted); }
+.editor-welcome .editor-tour-foot { justify-content: center; }
+.editor-welcome .welcome-tour { background: transparent; border-color: transparent; color: var(--color-accent-text, var(--color-accent)); text-decoration: underline; text-underline-offset: 3px; }   /* (a link, not a button: the quiet way on) */
+.editor-welcome .welcome-tour::after { content: "\00a0\2192"; text-decoration: none; display: inline-block; }
+.editor .welcome-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 32px; min-width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); border-color: transparent; background: transparent; color: var(--color-text-muted); }
+.editor .welcome-close:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
+.editor .welcome-close .ic { width: 16px; height: 16px; }
 @media (max-width: 560px) { .welcome-tiles { grid-template-columns: minmax(0, 1fr); } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; } .editor-welcome-card .editor-tour-art { width: 90px; height: 68px; } .editor-welcome-card h2 { font-size: var(--fs-xl); } }
 @media (max-height: 600px) { .editor-tour-card.editor-welcome-card { padding: 14px 20px 10px; } .editor-tour-card.is-welcome .editor-tour-art { display: none; } .editor-tour-card.is-welcome h2 { font-size: var(--fs-lg); } .editor-welcome-card > p { margin-bottom: 10px; }
   .welcome-tiles { gap: 8px; margin-bottom: 10px; } .editor .welcome-tile { grid-template-columns: auto 1fr; column-gap: 10px; padding: 8px 10px; } .welcome-tile > .ic { grid-row: span 2; margin: 0; align-self: center; padding: 6px; } .editor .editor-welcome-card .welcome-mine { margin-bottom: 8px; padding: 6px 12px; } .editor-welcome .editor-tour-foot { margin-top: 0; } }   /* a short window (a sideways phone, a laptop at 200 %): no picture, the tiles flat, so every choice and the tour link stay on screen */
