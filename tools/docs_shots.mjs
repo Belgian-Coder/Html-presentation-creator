@@ -70,7 +70,7 @@ async function editor(hash = '#numbers', options = {}) {
   await press('e');
   await b.waitFor(`!!document.querySelector('.editor:not([hidden]) .editor-stage .scene')`, 20000);
   await sleep(1500);
-  await click('.welcome-tile[data-welcome="continue"], button', '^(Keep working on this|Look around the example)');
+  await click('.welcome-tile[data-welcome="continue"], button', '^(Keep working on this|Look around the example|See the example)');
   await sleep(600);
   await js(`document.querySelectorAll('.editor-welcome, .help-new, .editor-coach').forEach(x => x.remove()); return 1;`);
   await sleep(1200);

@@ -51,7 +51,7 @@
   .phone-end .phone-end-back { flex: 1 1 auto; justify-content: center; border-color: transparent; background: var(--color-accent); color: var(--on-accent, var(--color-background)); font-weight: 600; font-size: var(--fs-base); }
   .phone-end-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .phone-end-list button { width: 100%; }
-  .phone-end-list b { flex: none; min-width: 1.6em; font: 600 var(--fs-sm) var(--font-mono); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .phone-end-list b { flex: none; min-width: 1.6em; font-weight: 600; font-size: var(--fs-sm); font-family: var(--font-mono); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .phone-end-list span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .phone-end-list .is-current { border-color: var(--color-accent); }
   /* the slim bar: back, the dots, next */

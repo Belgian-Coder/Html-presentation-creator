@@ -140,7 +140,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     // ---- 2. The grid window and Esc
     await press('e');
     await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
-    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around/.test(b.textContent))?.click(); 1`); await sleep(300);
+    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(300);
     const goSlide = async name => { await evaluate(`document.querySelectorAll('.editor-slide-list > li')[${await slideIndex(name)}].click(); 1`); await sleep(700); };
     await goSlide('race');
     await click(`document.querySelector('.editor-canvas section.scene figure.chart')`);
