@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi']);
+const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi', 'modelIsGemini', 'modelSharedDownload', 'modelQueueAdd', 'modelQueueNext']);
 const error = (name, message) => Object.assign(new Error(message), { name });
 
 test('modelLanguageTag: the usual form of a code, region in capitals, script in title case', () => {
@@ -188,4 +188,35 @@ test('speechModelApi: available()/install() with processLocally (139+), the olde
   class Server {}
   assert.equal(m.speechModelApi(Server), null, 'Edge and Firefox: server only');
   assert.equal(m.speechModelApi(undefined), null);
+});
+
+test('modelStateView: waiting for the other download, and no model for a language', () => {
+  const view = item => plain(m.modelStateView(item));
+  assert.deepEqual(view({ state: 'downloadable', waiting: true }), { key: 'models.waiting', button: '', tone: 'busy' });
+  assert.equal(view({ state: 'downloadable', waiting: true, share: 0.2 }).key, 'models.downloadingShare', 'a running download wins');
+  assert.equal(view({ state: 'unavailable', language: true }).key, 'models.unavailableLanguage');
+  assert.equal(view({ state: 'unavailable', language: true, speech: true }).key, 'models.unavailableSpeech');
+  assert.equal(view({ state: 'unavailable' }).key, 'models.unavailable');
+});
+
+test('modelSharedDownload: Gemini Nano rows show the progress of a sibling in the same language', () => {
+  const rows = [{ id: 'prompt en', api: 'prompt', subject: 'en' }, { id: 'summarizer en', api: 'summarizer', subject: 'en' }, { id: 'summarizer nl', api: 'summarizer', subject: 'nl' }, { id: 'translator en', api: 'translator', subject: 'en' }];
+  const progress = map => id => map[id];
+  assert.equal(m.modelSharedDownload(rows, rows[1], progress({ 'prompt en': 0.2 })), 0.2);
+  assert.equal(m.modelSharedDownload(rows, rows[1], progress({ 'prompt en': null })), null, 'downloading, no share yet');
+  assert.equal(m.modelSharedDownload(rows, rows[1], progress({})), undefined);
+  assert.equal(m.modelSharedDownload(rows, rows[2], progress({ 'prompt en': 0.2 })), undefined, 'another language');
+  assert.equal(m.modelSharedDownload(rows, rows[3], progress({ 'prompt en': 0.2 })), undefined, 'not a Gemini row');
+  assert.equal(m.modelIsGemini('writer'), true);
+  assert.equal(m.modelIsGemini('speech'), false);
+});
+
+test('modelQueueAdd and modelQueueNext: one download at a time, the rest wait in order', () => {
+  assert.deepEqual(plain(m.modelQueueAdd([], 'a', false)), { start: true, queue: [] });
+  assert.deepEqual(plain(m.modelQueueAdd([], 'a', true)), { start: false, queue: ['a'] });
+  assert.deepEqual(plain(m.modelQueueAdd(['a'], 'b', true)), { start: false, queue: ['a', 'b'] });
+  assert.deepEqual(plain(m.modelQueueAdd(['a'], 'a', true)), { start: false, queue: ['a'] }, 'no repeats');
+  assert.deepEqual(plain(m.modelQueueNext(['a', 'b', 'c'], id => id !== 'a')), { id: 'b', queue: ['c'] }, 'skips one that is gone or ready');
+  assert.deepEqual(plain(m.modelQueueNext(['a'], () => false)), { id: '', queue: [] });
+  assert.deepEqual(plain(m.modelQueueNext([], () => true)), { id: '', queue: [] });
 });
