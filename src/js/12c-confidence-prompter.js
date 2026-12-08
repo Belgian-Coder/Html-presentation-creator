@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
+//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
   /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
@@ -39,7 +39,7 @@
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
-        '<div class="conf-main"><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
+        '<div class="conf-main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
         '<div class="conf-next">' +
           '<div class="conf-next-text"><div class="conf-label"><span data-ui="presenter.nextLabel"></span><span class="conf-clicks" hidden></span></div><div class="conf-cue"></div></div>' +
           '<div class="conf-next-thumb still-slide"></div>' +
@@ -98,7 +98,8 @@
       this.put('colours', JSON.stringify(colours), () => Object.keys(colours).forEach(name => box.style.setProperty(name, colours[name])));
       // the slide
       this.put('count', ui('conf.slideOf', { number: slideNumberText(index), total: mainSlideCount }), text => { box.querySelector('.conf-count').textContent = text; });
-      const title = titleOf(scene);
+      const title = slideHeadingOf(scene), chapter = titleOf(scene);   // (the slide's own heading large, its chapter small above it: Next shows the heading too)
+      this.put('chapter', chapter !== title ? chapter : '', words => { const part = box.querySelector('.conf-chapter'); part.hidden = !words; part.textContent = words; });
       if (this.put('title', title + '|' + box.clientWidth + 'x' + box.clientHeight, () => { box.querySelector('.conf-title').textContent = title; })) this.fitTitle();
       const speaker = this.data ? this.data.speaker : '';
       this.put('speaker', speaker, name => {

@@ -61,6 +61,7 @@
         drawer.addEventListener('focusout', () => setTimeout(() => this.sync(drawer)));
         drawer.querySelector('.presenter-drawer-tab').addEventListener('click', () => this.toggle(drawer));   // (a click or a key keeps it open at once; a mouse resting on the tab opens it after a short wait: css presenter-glance)
       });
+      panel.addEventListener('pointerdown', event => { if (!event.target.closest('.presenter-drawer, [data-drawer]')) closeOpenDrawer(); });   // (a drawer kept open closes at a press outside it, as Esc does)
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
     },
