@@ -194,27 +194,7 @@
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      const addRow = (meta, origin) => {
-        const row = document.createElement('div');
-        row.className = 'editor-version';
-        row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
-          '<button data-version="restore"></button><button data-version="download"></button>';
-        row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
-        const change = changes.get(meta);
-        row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
-        row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
-        row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
-        row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
-        row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
-        if (origin) {   // a kept version of another copy: where it comes from
-          const from = document.createElement('span');
-          from.className = 'editor-version-note';
-          from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
-          row.querySelector('.editor-version-text').appendChild(from);
-        }
-        this.dressPin(row, meta);
-        list.appendChild(row);
-      };
+      const addRow = (meta, origin) => list.appendChild(this.versionRow(meta, changes.get(meta), meta === oldest, origin));
       entries.forEach(meta => addRow(meta, false));
       if (others.length) {
         const heading = document.createElement('h4');
@@ -227,6 +207,27 @@
         others.forEach(meta => addRow(meta, true));
       }
       this.fillThumbnails(list, entries.concat(others));
+    },
+    /** One row of the versions window: picture box, time, slides, what changed, Restore and Download (and, for a kept version of another copy, where it comes from). */
+    versionRow(meta, change, isOldest, origin) {
+      const row = document.createElement('div');
+      row.className = 'editor-version';
+      row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
+        '<button data-version="restore"></button><button data-version="download"></button>';
+      row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
+      row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (isOldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
+      row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
+      row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
+      row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
+      row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+      if (origin) {   // a kept version of another copy: where it comes from
+        const from = document.createElement('span');
+        from.className = 'editor-version-note';
+        from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
+        row.querySelector('.editor-version-text').appendChild(from);
+      }
+      this.dressPin(row, meta);
+      return row;
     },
     /* ---- Keep this version: a version pinned with a short name and a note (meta.pin = { name, note, at }) stays for good:
        the rotation of the last 15 saves leaves it alone (dropOldest), it shows on top, and Rename or Unpin change it ---- */

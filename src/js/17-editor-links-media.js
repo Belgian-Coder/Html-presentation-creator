@@ -253,38 +253,10 @@
       const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
-      const rowHtml = ({ name, size }) => {
-        const { kind, format } = this.kindOf(assets[name]);
-        const use = uses.get(name);
-        const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
-        const slides = this.slideButtons(use, scenesNow);
-        const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
-        return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
-          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
-          '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
-          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
-          (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
-          (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
-          (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
-      };
-      // a file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink…
-      const missingHtml = name => {
-        const use = uses.get(name);
-        const where = [this.slideButtons(use, scenesNow, true), use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
-        return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
-          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
-          '<span class="media-flag is-missing">' + escapeHtml(ui('media.missingFlag')) + '</span>' +
-          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') + '</div>' +
-          '<button type="button" class="media-relink" title="' + escapeHtml(ui('media.relinkTooltip')) + '">' + escapeHtml(ui('media.relink')) + '</button></li>';
-      };
       const fontsRow = fontsText.length ? { name: '', size: fontsText.length, fonts: true } : null;
-      const list = missing.map(missingHtml).join('') + rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
+      const list = missing.map(name => this.missingRowHtml(name, uses, scenesNow)).join('') + rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
         '<li class="media-row is-fonts"><span class="media-thumb" aria-hidden="true"><span class="media-icon">Aa</span></span><div class="media-text"><b class="media-name">' + escapeHtml(ui('media.fonts')) + '</b>' +
-        '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : rowHtml(row)).join('');
+        '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : this.fileRowHtml(row, assets, uses, sameAs, scenesNow)).join('');
       this.grid.innerHTML = '<div class="media-box">' +
         '<p class="media-summary"><b class="media-total">' + escapeHtml(ui('media.total', { size: '…' })) + '</b><span>' + escapeHtml(ui('media.parts', { size: this.megabytes(mediaSize), count: rows.length, fonts: this.megabytes(fontsText.length) })) + '</span></p>' +
         '<div class="editor-buttons media-actions">' +
@@ -296,6 +268,37 @@
         '<ul class="media-list">' + list + '</ul>' + this.creditsHtml(scenesNow) + '</div>';
       const box = this.grid.querySelector('.media-box');
       this.wireList(box, assets);
+    },
+    /** The "used on" parts of a file row: its slide buttons, the logo, layouts, blocks and other places. */
+    placesHtml(use, scenesNow, missing) {
+      const place = key => '<span class="media-place">' + escapeHtml(ui(key)) + '</span>';
+      return [this.slideButtons(use, scenesNow, missing), use.logo ? place('media.logo') : '', use.templates ? place('media.layouts') : '', use.blocks ? place('media.blocks') : '', use.elsewhere ? place('media.elsewhere') : ''].filter(Boolean).join('');
+    },
+    /** One row of the file list: thumbnail place, name, kind and size, where it is used, flags and Replace. */
+    fileRowHtml({ name, size }, assets, uses, sameAs, scenesNow) {
+      const { kind, format } = this.kindOf(assets[name]);
+      const use = uses.get(name);
+      const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
+      const where = this.placesHtml(use, scenesNow);
+      return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
+        '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
+        '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+        '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
+        (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
+        (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
+        (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
+        (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
+    },
+    /** A file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink… */
+    missingRowHtml(name, uses, scenesNow) {
+      const use = uses.get(name);
+      const where = this.placesHtml(use, scenesNow, true);
+      return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
+        '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
+        '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+        '<span class="media-flag is-missing">' + escapeHtml(ui('media.missingFlag')) + '</span>' +
+        (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') + '</div>' +
+        '<button type="button" class="media-relink" title="' + escapeHtml(ui('media.relinkTooltip')) + '">' + escapeHtml(ui('media.relink')) + '</button></li>';
     },
     /** The Credits entry: the credit of every picture and icon that has one, with the numbers of its slides; '' when there are none. */
     creditsHtml(scenesNow) {
