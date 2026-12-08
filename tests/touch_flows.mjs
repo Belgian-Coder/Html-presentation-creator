@@ -365,13 +365,35 @@ try {
       check(more.top >= -1 && more.bottom <= 391, 'landscape presenter: the More sheet leaves the screen (' + Math.round(more.top) + ' to ' + Math.round(more.bottom) + ' of 390)');
       check(more.scrolls && more.firstIn && more.lastIn, 'landscape presenter: the first or the last More row cannot be reached by scrolling the sheet');
     }
+    const shown = await evaluate(`[...document.querySelectorAll('.presenter-more-group button[hidden]')].filter(b => getComputedStyle(b).display !== 'none').length`);   // (round 209)
+    check(shown === 0, 'landscape presenter: ' + shown + ' hidden More buttons show');
+    const clear = await evaluate(`(p => p ? p.getBoundingClientRect().right <= innerWidth - 40 : null)(document.getElementById('presenterMorePanel'))`);
+    check(clear !== false, 'landscape presenter: the More sheet sits under the right edge tab');
+  }
+
+  // ---- 10. Phone 390x844 opened at #name: Back goes to the slide before (round 209); a tap at the left edge counts
+  let hashed = await device(390, 844);
+  if (hashed) {   // (a load with the hash: a fresh page at the address #numbers)
+    await call('Page.navigate', { url: 'about:blank' }); await sleep(300);
+    const url = await evaluate(`1`).then(() => 'file:///' + page.replace(/\\/g, '/').replace(/^\//, '') + '#numbers');
+    await call('Page.navigate', { url });
+    hashed = await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 15000); await sleep(1500);
+  }
+  if (!hashed) problems.push('phone hash: the presentation did not start');
+  else {
+    const before = await evaluate(`history.length`), at = await index();
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`); await sleep(1200);
+    const moved = await index();
+    check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
+    await tap(10, 100);
+    check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back');
   }
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 9 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 10 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

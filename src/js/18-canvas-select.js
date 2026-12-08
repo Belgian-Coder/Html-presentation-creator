@@ -62,7 +62,7 @@
         this.startDrag(event, handle.classList.contains('editor-handle') ? 'resize' : handle.classList.contains('editor-rotate') ? 'rotate' : 'move', handle.dataset.dir);
         return;
       }
-      if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
+      if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event) && !this.typingInPress(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
         const node = this.selected;
         if (!editorLayers.isLocked(node) && !editorLayers.refuses([node])) {
           if (this.isFree(node) || this.canMoveAsGroup()) { event.preventDefault(); this.armBodyDrag(event, node); return; }
@@ -76,6 +76,7 @@
         .find(node => node && this.scene.contains(node) && parseInt(getComputedStyle(node).zIndex, 10) < 0);
       if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) { this.pressEmptySpot(event); return; }
       const { block, part, holder, typingHere } = this.pressedBlock(event, behindAt);
+      this.typingNode = typingHere && block && block === this.selected ? document.activeElement : null;   // (a second press in the selected text: you are typing in it)
       const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
       if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
       if (holder && holder === this.selected && block === part) {
@@ -91,6 +92,11 @@
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
+    typingInPress(event) {
+      const active = document.activeElement;
+      return !!(active && active === this.typingNode && active.contains(event.target));
     },
     /** True when the press lies on the frame of the selected element: within 6 screen pixels of its border, inside or out (a box too small for a middle has only frame). */
     onSelectionEdge(event) {

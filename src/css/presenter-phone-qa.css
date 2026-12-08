@@ -122,8 +122,11 @@
   .deck.is-presenter .presenter-preview-box { display: none; }
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
-  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 8px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
+
+/* the drawings' items stay out until you drew, at every size */
+.deck.is-presenter .presenter-more-group button[hidden] { display: none; }
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */
 .image-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-left: 8px; border-left: 3px solid transparent; }

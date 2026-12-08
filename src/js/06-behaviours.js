@@ -33,6 +33,7 @@
       else if (element) {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
+          if (walker.currentNode.parentElement.closest('[data-verdict], [data-fx-runtime]')) continue;   // (words only for a screen reader)
           const piece = walker.currentNode.textContent.replace(/\s+/g, ' ').trim(), own = walker.currentNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, figcaption, blockquote, div') || element;
           if (piece) { text += text ? (own === block || !element.contains(own) ? ' ' : ' — ') + piece : piece; block = own; }
         }

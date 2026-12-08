@@ -405,7 +405,17 @@
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       const row = panel.querySelector('.presenter-captions-row');
-      row.querySelector('.presenter-prompter-label').addEventListener('click', () => row.classList.toggle('show-mic'));   // (a phone: the microphone list is behind the label)
+      const label = row.querySelector('.presenter-prompter-label'), phoneLayout = matchMedia('(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)');
+      const toggle = () => { row.classList.toggle('show-mic'); label.setAttribute('aria-expanded', String(row.classList.contains('show-mic'))); };
+      const mark = () => {   // (a phone layout: the label is a button that opens the microphone list; wide: plain words)
+        ['role', 'tabindex', 'aria-expanded'].forEach(name => label.removeAttribute(name));
+        if (!phoneLayout.matches) return;
+        label.setAttribute('role', 'button'); label.tabIndex = 0; label.setAttribute('aria-expanded', String(row.classList.contains('show-mic')));
+      };
+      label.addEventListener('click', toggle);   // (a phone: the microphone list is behind the label)
+      label.addEventListener('keydown', event => { if (phoneLayout.matches && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(); } });
+      phoneLayout.addEventListener('change', mark);
+      mark();
       this.renderPresenter();
     },
     /** A translation language in the presenter view's row: "EN" when it works, else what it waits for ("FR downloading 40%", "FR needs a click"). */

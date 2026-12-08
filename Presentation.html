@@ -4861,8 +4861,11 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-preview-box { display: none; }
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
-  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 8px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
+
+/* the drawings' items stay out until you drew, at every size */
+.deck.is-presenter .presenter-more-group button[hidden] { display: none; }
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */
 .image-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-left: 8px; border-left: 3px solid transparent; }
@@ -25054,6 +25057,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (element) {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
+          if (walker.currentNode.parentElement.closest('[data-verdict], [data-fx-runtime]')) continue;   // (words only for a screen reader)
           const piece = walker.currentNode.textContent.replace(/\s+/g, ' ').trim(), own = walker.currentNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, figcaption, blockquote, div') || element;
           if (piece) { text += text ? (own === block || !element.contains(own) ? ' ' : ' — ') + piece : piece; block = own; }
         }
@@ -28440,12 +28444,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.addEventListener('keydown', event => {
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        const field = event.target;
+        if (field === input && field.selectionStart !== undefined && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
         event.preventDefault(); event.stopPropagation();
         stops[(at + move + stops.length) % stops.length].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: a tap on the row adds one, once its bars stand)
-        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || !event.target.closest('.poll-votes') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },
@@ -36772,7 +36778,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The URL shows the slide name (#numbers), so a reload stays on the same slide. */
   function updateUrlHash(scene) {
     const hash = '#' + scene.dataset.name;
-    if (location.hash === hash || hashName() === scene.dataset.name) return;
+    if (location.hash === hash || hashName() === scene.dataset.name) { urlHashSet = true; return; }   // (a load with the hash: the next change pushes)
     const push = urlHashSet && deck.classList.contains('is-phone-view');   // (a phone's Back goes to the slide before: each slide is a history entry; a hashchange then shows that slide)
     urlHashSet = true;
     try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
@@ -38678,7 +38684,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lastTap: 0,
     maxZoom: 4,
     own: 'input, select, textarea, video[controls], audio[controls], canvas, iframe, [contenteditable="true"], .ba-divider, .narrated-transcript, [aria-modal="true"], .review-panel',   // (things a finger drags or scrolls: they keep it)
-    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href], .fx-poll.is-grown',   // (things a tap presses: a swipe may start on them, a tap is theirs)
+    press: 'a, button, summary, label, [role="button"], [data-goto], [data-href]',   // (things a tap presses: a swipe may start on them, a tap is theirs)
 
     /** True while a window, the editor or the pen has the finger; an extra window only follows the presenter. */
     busy() { return sync.kind.follows || settingsPanel.isOpen() || editorIsOpen() || ink.mode; },
@@ -38693,7 +38699,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(true); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
       if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
       if (this.busy()) { this.gesture = null; return; }
-      if (touches.length === 1 && touches[0].clientX < 24) { this.gesture = null; return; }   // (the browser's own Back swipe starts at the screen's edge: none of ours does)
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
       else if (touches.length === 2 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (two fingers on the presenter's preview: the spotlight circle grows and shrinks)
@@ -38706,7 +38711,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
       }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
-        this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
+        this.gesture = { kind: 'tap', edge: touches[0].clientX < 24, onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press) || (!deck.classList.contains('is-phone-view') && !!event.target.closest('.fx-poll.is-grown .poll-votes')), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       }
       else this.gesture = null;
     },
@@ -38745,7 +38750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
+        if (event.type === 'touchend' && !g.edge && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
@@ -40548,7 +40553,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
-      this.use(this.find(name));
+      let route = this.find(name);
+      if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
+      this.use(route);
       if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {
@@ -54210,7 +54217,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       const row = panel.querySelector('.presenter-captions-row');
-      row.querySelector('.presenter-prompter-label').addEventListener('click', () => row.classList.toggle('show-mic'));   // (a phone: the microphone list is behind the label)
+      const label = row.querySelector('.presenter-prompter-label'), phoneLayout = matchMedia('(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)');
+      const toggle = () => { row.classList.toggle('show-mic'); label.setAttribute('aria-expanded', String(row.classList.contains('show-mic'))); };
+      const mark = () => {   // (a phone layout: the label is a button that opens the microphone list; wide: plain words)
+        ['role', 'tabindex', 'aria-expanded'].forEach(name => label.removeAttribute(name));
+        if (!phoneLayout.matches) return;
+        label.setAttribute('role', 'button'); label.tabIndex = 0; label.setAttribute('aria-expanded', String(row.classList.contains('show-mic')));
+      };
+      label.addEventListener('click', toggle);   // (a phone: the microphone list is behind the label)
+      label.addEventListener('keydown', event => { if (phoneLayout.matches && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(); } });
+      phoneLayout.addEventListener('change', mark);
+      mark();
       this.renderPresenter();
     },
     /** A translation language in the presenter view's row: "EN" when it works, else what it waits for ("FR downloading 40%", "FR needs a click"). */
@@ -55495,7 +55512,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'FIGURE') return this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]');   // (a list of crossed-out myths and their facts: said as such)
+        const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]') && Array.from(element.children).every(item => item.matches('li[data-reveal-effect="strike"], li[data-reveal-effect="pop"]'));   // (a list of crossed-out myths and their facts: said as such)
         const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
         const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: verdict(item) + (this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
@@ -56593,7 +56610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
-      if (!on) return;
+      if (!on) { if (state.currentIndex >= 0) slideCounter.textContent = slideCounterText(state.currentIndex); return; }   // (the click-step suffix goes)
       this.drawnKey = '';
       this.update();
     },
@@ -72359,7 +72376,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.startDrag(event, handle.classList.contains('editor-handle') ? 'resize' : handle.classList.contains('editor-rotate') ? 'rotate' : 'move', handle.dataset.dir);
         return;
       }
-      if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
+      if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event) && !this.typingInPress(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
         const node = this.selected;
         if (!editorLayers.isLocked(node) && !editorLayers.refuses([node])) {
           if (this.isFree(node) || this.canMoveAsGroup()) { event.preventDefault(); this.armBodyDrag(event, node); return; }
@@ -72373,6 +72390,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         .find(node => node && this.scene.contains(node) && parseInt(getComputedStyle(node).zIndex, 10) < 0);
       if (event.button === 0 && this.isEmptySpot(event.target) && !behindAt()) { this.pressEmptySpot(event); return; }
       const { block, part, holder, typingHere } = this.pressedBlock(event, behindAt);
+      this.typingNode = typingHere && block && block === this.selected ? document.activeElement : null;   // (a second press in the selected text: you are typing in it)
       const canDrag = node => event.button === 0 && !editorLayers.isLocked(node) && !editorLayers.refuses([node]);
       if (event.shiftKey && block && !typingHere) { event.preventDefault(); editorTools.toggleGroup(block); return; }   // several elements (in the text you type: Shift+click selects words)
       if (holder && holder === this.selected && block === part) {
@@ -72388,6 +72406,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
+    typingInPress(event) {
+      const active = document.activeElement;
+      return !!(active && active === this.typingNode && active.contains(event.target));
     },
     /** True when the press lies on the frame of the selected element: within 6 screen pixels of its border, inside or out (a box too small for a middle has only frame). */
     onSelectionEdge(event) {

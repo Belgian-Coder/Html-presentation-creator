@@ -267,6 +267,14 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(JSON.stringify(first) === JSON.stringify(later), 'top bar: the bar moved after the on-device AI answered: ' + JSON.stringify([first, later]));
       await click(`document.querySelector('.editor-canvas section.scene h1')`); await click(`document.querySelector('.editor-canvas section.scene h1')`); await press('End'); await call('Input.insertText', { text: 'x' }); await sleep(600); await press('Escape');
       check(JSON.stringify(first) === JSON.stringify(await places()), 'top bar: the bar moved after an edit: ' + JSON.stringify([first, await places()]));
+      // (round 209) typing in a text: a drag that starts 3 px inside its border selects words, it does not move the box
+      await click(`document.querySelector('.editor-canvas section.scene h1')`); await click(`document.querySelector('.editor-canvas section.scene h1')`); await sleep(300);
+      const box = await evaluate(`(r => [r.left, r.top, r.right, r.bottom])(document.querySelector('.editor-canvas section.scene h1').getBoundingClientRect())`);
+      const midY = (box[1] + box[3]) / 2;
+      await mouse('mouseMoved', box[0] + 3, midY, { button: 'none' }); await mouse('mousePressed', box[0] + 3, midY); await mouse('mouseMoved', box[2] - 20, midY, { button: 'left' }); await mouse('mouseReleased', box[2] - 20, midY); await sleep(300);
+      const after = await evaluate(`[(r => [r.left, r.top])(document.querySelector('.editor-canvas section.scene h1').getBoundingClientRect()), String(getSelection()).length]`);
+      check(after[1] > 0 && Math.abs(after[0][0] - box[0]) < 2 && Math.abs(after[0][1] - box[1]) < 2, 'typing: a drag from 3 px inside the text\'s edge moved the box or selected nothing: ' + JSON.stringify(after));
+      await press('Escape');
       await click(`document.querySelector('#editorMenu-ai')`);
       check(await evaluate(`!!document.querySelector('.editor-menubar-menu [data-command="ai-status"]')`), 'top bar: the AI menu does not open with its On-device AI row');
       await press('Escape');
