@@ -63,7 +63,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a chart shows each chapter's planned and real time; **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
-**Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
+**Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. With a mouse the bar is a small pill in the middle, and the chapter bar is a thin line just above it. It hides when the mouse is still and comes back when you move the mouse. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 
 **Spotlight and zoom.** **L** darkens everything except a circle around the mouse. **Z** magnifies around the mouse. The mouse wheel or **+** and **−** change the size. **Esc** ends them. Tip: *Settings › Spotlight* sets circle size and darkness. It can also show the spotlight by itself while the mouse moves, which suits a remote that moves the mouse.
 
