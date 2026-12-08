@@ -307,7 +307,7 @@
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
-      button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
+      button.setAttribute('data-ui', options && options.done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel');   // the overview and the keys change nothing to cancel; a window of choices that each act at once (Share and export) closes
       button.textContent = ui(button.getAttribute('data-ui'));
       button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
       grid.classList.toggle('is-overview', !!(options && options.overview));

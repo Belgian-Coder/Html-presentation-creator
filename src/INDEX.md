@@ -49,7 +49,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/controls.css, 234 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 13 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view
-- css/review-narrated.css, 191 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
+- css/review-narrated.css, 210 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 347 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-phone-qa.css [presenter], 131 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-glance.css [presenter], 96 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
@@ -63,7 +63,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
-- css/print.css, 90 lines: Sections 11-12: reduced motion, accessibility baseline, print
+- css/print.css, 91 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 206 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
 - css/editor-canvas.css [editor], 102 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 218 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
@@ -97,10 +97,10 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - data/starters.html [editor], 1164 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
-- markup/settings.html [mixed], 363 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
+- markup/settings.html [mixed], 364 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6041 lines, 368 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3860 lines, 244 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 6052 lines, 368 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3880 lines, 245 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -131,7 +131,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-media-trim.js, 50 lines: Section 7: mediaTrim, the part of a video or sound that plays (data-trim-start, data-trim-end: Start at, End at), kept in every window; trimTimeText and trimTimeParse
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 344 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
-- js/07-effects-registry.js, 302 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-effects-registry.js, 312 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 636 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 568 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
@@ -158,7 +158,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/08-talk-end.js, 290 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
 - js/09-controls-bar.js, 652 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 257 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
-- js/09-controls-input.js, 461 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
+- js/09-controls-input.js, 462 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
 - js/09-controls-touch.js, 153 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 66 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
 - js/10-timer.js, 261 lines: Section 10: presenter timer, time plan, pace tracker, addNode
@@ -200,13 +200,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 506 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 318 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
-- js/16-booth-captions.js, 630 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
-- js/16-lesson-paths.js, 582 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
-- js/16-transcript-captions.js, 287 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
+- js/16-booth-captions.js, 647 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
+- js/16-lesson-paths.js, 596 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
+- js/16-transcript-captions.js, 289 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
 - js/16-caption-helpers.js, 297 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
 - js/16-model-helpers.js, 156 lines: Section 16: on-device models' pure helpers: the browser's model APIs under their old and new names (modelApiOf, speechModelApi), language codes, an answer read as a state, and that state in plain words with its button (modelStateView)
 - js/16-microphone.js, 250 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
-- js/16-live-captions.js, 436 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
+- js/16-live-captions.js, 441 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
 - js/16-caption-translation.js, 432 lines: Section 16: downloadWatch (an on-device download's progress, stall and failure, for captions and the editor's AI), captionTranslation (live captions translated on this computer by the browser's Translator) and captionControls (the captions state in Settings and the presenter view)
 - js/16-on-device-models.js, 163 lines: Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText
 - js/16-transcript-helpers.js, 155 lines: Section 16: the kept transcript's pure helpers: times, merging short lines, subtitle cues (42 characters, 2 lines), WebVTT, SRT and plain text, the slide at a time, a take's and a narration's timing
@@ -347,6 +347,6 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 165 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 116 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
-- js/22b-review.js, 366 lines: Section 22b: reviewMode, the comment bar of a review copy
+- js/22b-review.js, 368 lines: Section 22b: reviewMode, the comment bar of a review copy
 - js/23-startup.js, 159 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

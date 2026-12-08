@@ -122,9 +122,10 @@
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
       if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
-      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (an upright phone: under the slide, over the controls bar while it is open)
+      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
       else sheet = true;
       this.panel.classList.toggle('is-sheet', sheet);
+      deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);
       set('--review-panel-top', top + 'px');
       set('--review-panel-max', max);
       set('--review-panel-right', side);
@@ -156,6 +157,7 @@
       this.stopPicking();
       this.panel.hidden = true;
       this.makeRoom(false);
+      deck.classList.remove('has-review-sheet');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');
       open.setAttribute('aria-expanded', 'false');
@@ -339,7 +341,7 @@
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
       const form = this.reviewer ?
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
+        '<div><button type="button" class="review-add"' + (this.touch() ? '' : ' title="' + escapeHtml(ui('review.addKeys')) + '"') + '>' + escapeHtml(ui('review.add')) + (this.touch() ? '' : ' <kbd>Ctrl+Enter</kbd>') + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
@@ -355,7 +357,7 @@
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
-      const fileName = outputStem(fileStem(shownTitle()), 'comments', fileStem(this.reviewer, 30)) + '.json';
+      const fileName = outputStem(fileStem(shownTitle()), 'review', fileStem(this.reviewer, 30)) + '.json';   // (a tag that reads the same in every language)
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
       this.comments.forEach(item => this.sent.add(item.id));
       storage.write(this.storageKey('sent'), Array.from(this.sent));

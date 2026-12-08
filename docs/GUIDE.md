@@ -850,15 +850,15 @@ Tips for single layouts:
 **Play narrated.** *File › Play narrated* (opens a new tab), the **Play narrated** button in the presenter view, or *Settings › Talk › Narrated and booth play › Narrated presenting › Play narrated*. It plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. Clips go quiet while the voice speaks.
 - **Keys.** **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
 
-**Narrated copy.** *File › Save a copy › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk.
+**Narrated copy.** *File › Save a copy › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk. The Start screen says how long it takes, how many slides and quizzes it has.
 - **Player.** A mouse move or a tap shows the controls bar: play / pause, the slide bar with its chapters, **CC** for the captions and the speed (**1×**, **1.25×**, **1.5×**).
 - **Stopped.** **Esc** stops the narration; **Space** or **▶** plays it again from the slide on screen.
 
 ![The Start screen of a narrated copy](narrated-start.png)
 
 **Lessons.** A quiz slide in a narrated copy waits for the viewer. Next does not work and the narration does not go on until an answer is chosen. Choose with a click, a tap, Enter or Space on a focused answer, or the key 1 to 9. Then the right answer shows, with feedback and a **Continue** button.
-- **Feedback.** Write it in the editor: select an answer, then *Element › Quiz in a narrated copy › Feedback when this answer is chosen*.
-- **Progress.** The copy keeps the slides seen and answers in the viewer's browser. The next visit offers **Continue where you left off** or **Start over**. A bar shows the progress.
+- **Feedback.** Write it in the editor: select an answer, then *Element › Quiz in a narrated copy › Feedback when this answer is chosen*. In another language add `data-feedback-nl="…"` (the language's code) on the answer; a wrong choice is marked **Your answer**.
+- **Progress.** The copy keeps the slides seen and answers in the viewer's browser. The next visit offers **Continue where you left off** (with a small picture of that slide) or **Start over**. A bar shows the progress.
 - **Skip.** A viewer without a mouse can press Next twice within 4 seconds to skip a question. After the first press, the note under the slide says how. Skipped questions are written down.
 - **Feedback place.** The feedback sits just under the answers when it fits, so the answers stay in view. On a phone the bar shows a short count (3/26) and a ↺ button to start over.
 - Confetti and other celebrations play only after the right answer.

@@ -37,10 +37,10 @@
   function selectedText(id) { const option = byId(id) && byId(id).selectedOptions[0]; return option ? option.text : ''; }
   /** On or Off, as the switch `id` stands. */
   function switchState(id) { return ui(byId(id).checked ? 'settings.stateOn' : 'settings.stateOff'); }
-  /** The live captions' state: Off, On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
+  /** The live captions' state: Off (Microphone blocked when it stopped for that: attention), On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
   function captionsState() {
     if (!liveCaptions.isSupported()) return [ui('settings.stateUnavailable')];
-    if (!liveCaptions.on) return [ui('settings.stateOff')];
+    if (!liveCaptions.on) return liveCaptions.micBlocked ? [ui('settings.stateMicBlocked'), true] : [ui('settings.stateOff')];
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
   }

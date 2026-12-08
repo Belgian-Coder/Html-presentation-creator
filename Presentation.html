@@ -4027,9 +4027,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: var(--fs-md)/1.4 var(--font-body); box-shadow: var(--shadow-pop); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
 .deck.has-review-room > .stage { left: calc(50% - var(--review-room, 0px) / 2); }   /* (a wide screen: the slide moves left, the comment window sits beside it; js 22b makeRoom) */
-.review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: min(42%, 380px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
+.review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: var(--review-panel-max, min(42%, 380px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
 .review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
-.review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-panel .review-add { background: var(--color-accent); color: var(--on-accent); font-weight: 700; }   /* (the main action: not like Pick an element) */
+.review-panel .review-add:hover { background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text)); }
+.review-add kbd { margin-left: 6px; font: 600 var(--fs-xs)/1 var(--font-body); opacity: .75; }
+.review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 1; margin: -14px -16px 0; padding: 10px 16px 6px; background: var(--color-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; }   /* (the title and × stay in view while the window scrolls) */
+.deck.has-review-sheet > .controls { visibility: hidden; }   /* (a narrow screen: the comment sheet takes the room under the slide; js placePanel) */
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
 .review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
 .review-panel p { margin: 0; }
@@ -4043,9 +4047,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .deck[data-review] > .toast { top: var(--review-bar-bottom, 56px); }   /* (messages start under the bar: never over the count or Download, however many rows the bar has) */
 .review-list li small { grid-column: 2; color: var(--color-text-muted); }
 .review-pins { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
-.review-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 var(--fs-sm)/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
+.review-pin { --pin: max(28px, calc(24px / var(--stage-scale, 1))); position: absolute; width: var(--pin); height: var(--pin); margin: calc(var(--pin) / -2) 0 0 calc(var(--pin) / -2); padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--color-accent); background: var(--color-text); color: var(--color-background); font: 700 calc(var(--pin) * .5)/1 var(--font-body); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgb(0 0 0 / .45); transition: var(--state-transition); }
 .review-pin:hover { scale: 1.15; }
-.review-pin.is-corner { width: 22px; height: 22px; margin: -18px 0 0 -4px; font-size: .7rem; }   /* (just after an element's last word, or a picture's top right corner: beside the words, not over them) */
+.review-pin.is-corner { --pin: max(22px, calc(22px / var(--stage-scale, 1))); margin: calc(var(--pin) * -.8) 0 0 calc(var(--pin) * -.2); }   /* (just after an element's last word, or a picture's top right corner: beside the words, not over them) */
 /* the marker stays small, its hit area is at least 48 screen pixels (the slide is scaled down on a phone); the keyboard picker outlines the element in focus */
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
@@ -4114,6 +4118,10 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--color-background) 50%, transparent), color-mix(in srgb, var(--color-background) 90%, transparent)); backdrop-filter: blur(14px) saturate(1.2); }   /* (the first slide shows through, blurred: the poster of a video) */
 .narrated-start h2 { margin: 0; max-width: 18em; font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.1; letter-spacing: var(--title-tracking, 0); text-wrap: balance; }
 .narrated-start p { margin: 0; max-width: 34em; color: var(--color-text-muted); font-size: var(--fs-lg); }
+.narrated-start .narrated-start-facts { font-size: var(--fs-md); letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.narrated-start-thumb { position: relative; width: 240px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent); background: var(--color-background); box-shadow: var(--shadow-pop); }
+@media (max-height: 520px) { .narrated-start-thumb { display: none; } }   /* (a phone turned sideways: no room for the picture) */
+.narrated-start-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.15); transform-origin: 0 0; pointer-events: none; }
 .narrated-start button { display: inline-flex; align-items: center; gap: 12px; font: inherit; font-size: 1.2rem; font-weight: 700; padding: 14px 36px 14px 28px; margin-top: 8px; border-radius: var(--r-pill); border: 0; background: var(--color-accent); color: var(--on-accent); cursor: pointer; box-shadow: 0 12px 40px color-mix(in srgb, var(--color-accent) 40%, transparent); transition: var(--state-transition); }
 .narrated-start button .ic { width: 1.4em; height: 1.4em; fill: currentColor; }
 .narrated-start button:hover { scale: 1.04; }
@@ -4143,6 +4151,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
 .lesson-progress-fill { height: 100%; width: 0; border-radius: var(--r-pill); background: var(--color-accent); box-shadow: 0 0 8px var(--color-accent); transition: width var(--duration-medium, .3s) var(--ease-out); }
 .deck.is-lesson .toast { top: 56px; }   /* (the first message starts under the progress pill and Transcript) */
+.deck > .toast.is-low { top: auto; bottom: 96px; }   /* (Playing with narration: low, above the controls bar, never over the slide's eyebrow; js narratedPlay.start) */
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
 .lesson-progress-short, .lesson-restart-icon { display: none; }
 .lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
@@ -4156,12 +4165,22 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .deck.is-lesson .scene.is-active .quiz-answers > [data-lesson-card]:not(.is-lesson-locked):hover { border-color: var(--color-accent); }
 .quiz-answers > [data-lesson-card]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
-.scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); }
+.scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); position: relative; }
+.scene .quiz-answers > [data-lesson-yours]::after { content: attr(data-lesson-yours); position: absolute; top: -.8em; right: .8em; padding: .1em .7em; border-radius: var(--r-pill); background: var(--color-rose); color: var(--color-background); font: 700 max(var(--fs-sm), calc(13px / var(--stage-scale, 1)))/1.4 var(--font-body); white-space: nowrap; pointer-events: none; }   /* (the wrong choice says it is yours, not only by colour) */
+.scene .quiz-answers > .is-lesson-pop { animation: lesson-pop .45s var(--ease-out); }
+.scene .quiz-answers > .is-lesson-shake { animation: lesson-shake .36s var(--ease-in-out); }
+@keyframes lesson-pop { 0% { scale: 1; } 40% { scale: 1.05; } 70% { scale: .99; } 100% { scale: 1; } }
+@keyframes lesson-shake { 0%, 100% { translate: 0; } 25% { translate: -6px 0; } 60% { translate: 5px 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { animation: none; } }
+html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { animation: none; }
 .lesson-feedback { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(680px, calc(100vw - 24px)); padding: 16px 20px; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent); background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); box-shadow: var(--shadow-pop); animation: ui-in var(--motion-base) var(--ease-out); display: grid; gap: 8px; justify-items: start; }
 .lesson-feedback[hidden] { display: none; }
 .lesson-feedback.is-prompt { left: calc((100vw - var(--transcript-room, 0px)) / 2); top: auto; bottom: 84px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 6px 16px; border-radius: var(--r-lg); border-width: 1px; box-shadow: none; text-align: center; }   /* (low, in the room of the controls bar: never over the slide's eyebrow or question; one note, a held Next makes it longer) */
-.lesson-feedback:not(.is-prompt) { bottom: 84px; }
+.lesson-feedback:not(.is-prompt) { bottom: 96px; }   /* (12 px clear of the controls bar) */
 /* a phone held upright: the quiz's answers again as big buttons under the small slide (js narratedLesson.drawChoices) */
+/* a narrow screen: the big answers and the feedback are a sheet at the bottom, the controls bar steps aside meanwhile (js narratedLesson.markSheet) */
+.deck.has-lesson-sheet > .controls { visibility: hidden; }
+.deck.has-lesson-sheet > .lesson-feedback { top: auto !important; bottom: 0; left: 0; transform: none; width: 100%; max-width: none; max-height: 70vh; overflow: auto; padding: 16px 16px max(16px, env(safe-area-inset-bottom, 0px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; }
 .lesson-choices { display: grid; gap: 8px; margin-top: 10px; text-align: start; }
 .lesson-choices button { display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: inherit; font-size: 1rem; text-align: start; cursor: pointer; }
 .lesson-choices button b { color: var(--color-accent-text, var(--color-accent)); }
@@ -5991,6 +6010,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
+.print-pages .glow-amber::after { display: none; }   /* (the grain is an SVG noise: printed, it becomes a picture on every page and makes the PDF ten times bigger) */
 /* only while printing (class "is-printing" on <html>: the print buttons, and Ctrl+P through the beforeprint handler of js/10) */
 @media print {
   html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
@@ -11544,6 +11564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
         <!-- PRESENTER-ONLY-START -->
         <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b><small data-ui="settings.printWhiteHandoutHint"></small></span></label>
+        <h4 data-ui="settings.cueSheetHeading"></h4>
         <div class="settings-actions cue-settings">
           <button id="btnPrintCues" data-ui="settings.printCues"></button>
           <span class="theme-choice" role="group" aria-labelledby="cueStartLabel"><span id="cueStartLabel" data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></span>
@@ -12196,6 +12217,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.stateOwnKeys": "Your own keys",
   "settings.stateStandardKeys": "Standard keys",
   "settings.stateNeedsDownload": "Needs a download",
+  "settings.stateMicBlocked": "Microphone blocked",
   "settings.stateUnavailable": "Not in this browser",
   "settings.stateSeconds": "{seconds} s a slide",
   "settings.stateOnWhite": "On white",
@@ -12880,6 +12902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "lesson.wrong": "Not quite.",
   "lesson.rightGeneric": "That is the right answer.",
   "lesson.rightAnswerIs": "The right answer: {answer}",
+  "lesson.yourAnswer": "Your answer",
   "lesson.continue": "Continue",
   "lesson.progress": "{seen} of {total} slides seen",
   "lesson.progressLabel": "Lesson progress",
@@ -12900,11 +12923,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "transcript.searchPlaceholder": "Search",
   "transcript.close": "Close the transcript",
   "transcript.hint": "Click a line to jump to it.",
+  "transcript.hintTouch": "Tap a line to jump to it.",
   "transcript.matches": "{count} matching lines",
   "transcript.noMatches": "No line matches.",
   "transcript.empty": "This presentation has no transcript.",
   "transcript.slide": "Slide {number}: {title}",
-  "transcript.otherLanguage": "(original narration: {language})",
+  "transcript.otherLanguage": "Slides marked {code} keep the original narration ({language}).",
   "editor.sectionLesson": "Quiz answer",
   "editor.sectionNarrated": "Narrated lesson",
   "editor.lessonFeedback": "Feedback when this answer is chosen",
@@ -13267,9 +13291,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "narrated.note": "Plays the narration of each slide, shows its click steps at the recorded times and goes on when the narration ends. Space or ⏸ pauses; Esc or this switch stops it.",
   "narrated.start": "Start",
   "narrated.startNote": "This presentation plays by itself with narration. Turn your sound on, then press Start.",
+  "narrated.factMinutes": "About {minutes} min",
+  "narrated.factSlide": "1 slide",
+  "narrated.factSlides": "{count} slides",
+  "narrated.factQuiz": "1 quiz",
+  "narrated.factQuizzes": "{count} quizzes",
   "narrated.startNoteResume": "This presentation plays by itself with narration. Turn your sound on.",
-  "narrated.playing": "Playing narrated. Space pauses, Esc stops.",
-  "narrated.playingTouch": "Playing narrated. Tap ⏸ to pause; Settings › Talk › Play narrated stops it.",
+  "narrated.playing": "Playing with narration. Space pauses, Esc stops.",
+  "narrated.playingTouch": "Playing with narration. Tap ⏸ to pause; Settings › Talk › Play narrated stops it.",
   "narrated.paused": "Paused. Press Space to go on.",
   "narrated.pausedTouch": "Paused. Tap ▶ to go on.",
   "narrated.done": "End of the narrated presentation.",
@@ -13280,7 +13309,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "narrated.speedButton": "Speed of the narration",
   "narrated.blocked": "The browser blocked the sound. Press Start to try again.",
   "narrated.none": "No slide has a narration.",
-  "narrated.otherLanguage": "No narration in this language on this slide: you hear the original ({language}).",
+  "narrated.otherLanguage": "Some slides have no narration in this language: there you hear the original ({language}).",
   "media.shrink": "Make smaller… ({count})",
   "media.shrinkTooltip": "Save large PNG, JPEG and WebP pictures at a smaller size",
   "menu.ai": "AI",
@@ -13490,6 +13519,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.pinHintTouch": "Tap the slide to pin the comment to a spot. Without a tap it is for the whole slide.",
   "review.pinSetTouch": "Pinned to the spot you tapped. Tap again to move it.",
   "review.add": "Add comment",
+  "review.addKeys": "Ctrl+Enter in the field adds it too",
   "review.close": "Close",
   "review.delete": "Delete",
   "review.thisSlide": "On this slide",
@@ -14148,6 +14178,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.hint.wheel": "Each click spins once; the result is the same in both windows.",
   "fx.hint.poll": "While presenting, hover a row to type its votes live.",
   "editor.cancel": "Cancel",
+  "editor.closeButton": "Close",
   "editor.blankSlide": "Empty slide",
   "editor.blankTitle": "New slide",
   "editor.blankEyebrow": "Small label above the title",
@@ -16823,6 +16854,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "linkmap.historyFix": "Changed a link to “{name}”",
   "linkmap.fixed": "The link now goes to “{name}”.",
   "cmd.printCues": "Print a cue sheet…",
+  "settings.cueSheetHeading": "Cue sheet",
   "settings.printCues": "Print a cue sheet…",
   "settings.cueStart": "Start time",
   "settings.cueThumbs": "With small pictures",
@@ -18083,6 +18115,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateOwnKeys": "Je eigen toetsen",
 "settings.stateStandardKeys": "Standaardtoetsen",
 "settings.stateNeedsDownload": "Download nodig",
+"settings.stateMicBlocked": "Microfoon geblokkeerd",
 "settings.stateUnavailable": "Niet in deze browser",
 "settings.stateSeconds": "{seconds} s per dia",
 "settings.stateOnWhite": "Op wit",
@@ -18091,7 +18124,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateNone": "Niets gewijzigd",
 "settings.searchCount": "{count} gevonden. Kies met de pijltjes, Enter gebruikt het.",
 "settings.resetTalkHint": "Zet de tijd per dia terug zoals in het bestand.",
-"settings.resetDevicesHint": "Vergeet de klikkertoetsen die je hebt aangeleerd.",
+"settings.resetDevicesHint": "Vergeet de clickertoetsen die je hebt aangeleerd.",
 "settings.resetLookHint": "Zet thema, kleuren, spotlight en rustige beweging terug zoals in het bestand.",
 "settings.resetVoice": "Spraak en ondertitels terugzetten",
 "settings.resetVoiceHint": "Zet taal, pauze, plaats, grootte, regels en vertalingen van de ondertitels terug zoals ze starten.",
@@ -18420,6 +18453,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.wrong": "Niet helemaal.",
 "lesson.rightGeneric": "Dat is het juiste antwoord.",
 "lesson.rightAnswerIs": "Het juiste antwoord: {answer}",
+"lesson.yourAnswer": "Jouw antwoord",
 "lesson.continue": "Verder",
 "lesson.progress": "Dia’s gezien: {seen} van {total}",
 "lesson.progressLabel": "Voortgang van de les",
@@ -18440,11 +18474,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.searchPlaceholder": "Zoeken",
 "transcript.close": "Het transcript sluiten",
 "transcript.hint": "Klik op een regel om erheen te springen.",
+"transcript.hintTouch": "Tik op een regel om erheen te springen.",
 "transcript.matches": "Gevonden regels: {count}",
 "transcript.noMatches": "Geen enkele regel past.",
 "transcript.empty": "Deze presentatie heeft geen transcript.",
 "transcript.slide": "Dia {number}: {title}",
-"transcript.otherLanguage": "(originele uitleg: {language})",
+"transcript.otherLanguage": "Dia’s met {code} houden de originele uitleg ({language}).",
 "review.pick": "Kies een onderdeel",
 "review.pickHint": "Tab of de pijltoetsen gaan naar de delen van de dia. Enter hangt de opmerking aan het deel met de focus. Esc stopt.",
 "review.pickHintTouch": "Tik op het deel van de dia waar de opmerking over gaat.",
@@ -18464,6 +18499,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.note": "Speelt de ingesproken uitleg van elke dia, toont de klikstappen op de opgenomen momenten en gaat verder als de uitleg stopt. Spatie of ⏸ pauzeert; Esc of deze schakelaar stopt.",
 "narrated.start": "Start",
 "narrated.startNote": "Deze presentatie speelt vanzelf, met ingesproken uitleg. Zet je geluid aan en druk dan op Start.",
+"narrated.factMinutes": "Ongeveer {minutes} min",
+"narrated.factSlide": "1 dia",
+"narrated.factSlides": "{count} dia’s",
+"narrated.factQuiz": "1 quiz",
+"narrated.factQuizzes": "{count} quizzen",
 "narrated.startNoteResume": "Deze presentatie speelt vanzelf, met ingesproken uitleg. Zet je geluid aan.",
 "narrated.playing": "Speelt met stem. Spatie pauzeert, Esc stopt.",
 "narrated.playingTouch": "Speelt met stem. Tik op ⏸ om te pauzeren; Instellingen › Presentatie › Afspelen met stem stopt.",
@@ -18477,7 +18517,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.speedButton": "Snelheid van de uitleg",
 "narrated.blocked": "De browser hield het geluid tegen. Druk op Start om het opnieuw te proberen.",
 "narrated.none": "Geen enkele dia heeft ingesproken uitleg.",
-"narrated.otherLanguage": "Geen uitleg in deze taal op deze dia: je hoort het origineel ({language}).",
+"narrated.otherLanguage": "Sommige dia’s hebben geen uitleg in deze taal: daar hoor je het origineel ({language}).",
 "review.badge": "Kopie om na te lezen",
 "review.open": "Opmerkingen ({count})",
 "review.openTooltip": "Zet een opmerking bij deze dia, of bekijk de opmerkingen die je schreef",
@@ -18496,6 +18536,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.pinHintTouch": "Tik op de dia om de opmerking aan een plek te hangen. Zonder tik is ze voor de hele dia.",
 "review.pinSetTouch": "Vastgezet op de plek waar je tikte. Tik opnieuw om ze te verplaatsen.",
 "review.add": "Opmerking toevoegen",
+"review.addKeys": "Ctrl+Enter in het veld voegt ze ook toe",
 "review.close": "Sluiten",
 "review.delete": "Verwijderen",
 "review.thisSlide": "Op deze dia",
@@ -18623,8 +18664,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.hold": "Wachtscherm voor het publiek; nog eens: terug naar de dia",
 "chart.negativeNotShown": "negatief: niet getoond",
 "route.heading": "Versie van de presentatie",
-"route.openEditor": "Talk versions openen in de editor",
-"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor: All slides › Talk versions). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
+"route.openEditor": "Versies openen in de editor",
+"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor, Engelstalig menu ‘All slides › Talk versions’). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
 "route.label": "Versie",
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
@@ -18663,6 +18704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.mediaCaptions": "Ondertitels van een video of geluid (op een dia die ze heeft; daar opent C de hoofdstukken niet: gebruik Shift+C)",
 "keys.chaptersShift": "Hoofdstukken, ook op een dia waar C de ondertitels is",
 "reading.transcript": "Transcript",
+"settings.cueSheetHeading": "Draaiboek",
 "settings.printCues": "Een draaiboek afdrukken…",
 "settings.cueStart": "Begintijd",
 "settings.cueThumbs": "Met kleine afbeeldingen",
@@ -19778,7 +19820,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "projector.edgeMany": "{count} textes près du bord",
 "projector.scoreHint": "La note compte la taille et le contraste du texte (avec le projecteur délavé s’il est activé). Le flou et les bords changent l’aperçu et le nombre de bords, pas la note.",
 "take.camera": "Caméra",
-"take.cardNote": "Appuyez sur Démarrer l’enregistrement, puis choisissez Cet onglet. Présentez comme d’habitude : Suivant, Précédent, votre télécommande, votre voix. Arrêter ou Échap termine la prise ; rien n’est perdu.",
+"take.cardNote": "Appuyez sur Démarrer l’enregistrement, puis choisissez Cet onglet. Présentez comme d’habitude : Suivante, Précédente, votre télécommande, votre voix. Arrêter ou Échap termine la prise ; rien n’est perdu.",
 "take.start": "Démarrer l’enregistrement",
 "take.closeTab": "Fermer cet onglet",
 "take.problemTitle": "Rien n’est enregistré",
@@ -19860,7 +19902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.previous": "Précédente",
 "controls.next": "Suivante",
 "controls.chapterBar": "Aller à la diapositive",
-"controls.presenter": "Mode présentateur (P)",
+"controls.presenter": "Vue présentateur (P)",
 "controls.settings": "Réglages (S)",
 "controls.fullscreen": "Plein écran",
 "counter.backup": "Réserve {number} / {total}",
@@ -19898,8 +19940,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.title": "Touches",
 "keys.hint": "K, ? ou le bouton clavier le garde ouvert",
 "keys.lastKey": "Dernière touche :",
-"keys.next": "Suivante (aussi le bouton Suivant d’un présentateur sans fil)",
-"keys.back": "Retour (aussi le bouton Retour d’un présentateur sans fil)",
+"keys.next": "Suivante (aussi le bouton Suivante d’une télécommande)",
+"keys.back": "Précédente (aussi le bouton Précédente d’une télécommande)",
 "keys.blank": "Écran noir",
 "keys.white": "Écran blanc",
 "keys.laser": "Pointeur laser : maintenez Ctrl et bougez la souris, ou Ctrl+L pour le garder",
@@ -19926,7 +19968,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.slideGrid": "Toutes les diapositives en images",
 "keys.texts": "Modifier les textes",
 "keys.settings": "Réglages, impression et PDF",
-"keys.presenter": "Mode présentateur (à nouveau : rouvrir la fenêtre du public)",
+"keys.presenter": "Vue présentateur (à nouveau : rouvrir la fenêtre du public)",
 "keys.startShow": "Plein écran",
 "keys.fullscreen": "Plein écran activé / désactivé",
 "keys.first": "Première diapositive",
@@ -19942,10 +19984,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "audience.fullscreenHint": "Cliquez ici ou appuyez sur F pour le plein écran",
 "print.noNotes": "Pas de notes.",
 "print.credits": "Crédits des images",
-"toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Retour fonctionnent toujours.",
+"toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Précédente fonctionnent toujours.",
 "toast.noSlideNamed": "Aucune diapositive ne s’appelle « {name} ».",
 "toast.noEditor": "Cette copie sert uniquement à regarder : elle n’a pas d’éditeur.",
-"toast.noPresenter": "Cette copie sert uniquement à regarder : elle n’a pas de mode présentateur.",
+"toast.noPresenter": "Cette copie sert uniquement à regarder : elle n’a pas de vue présentateur.",
 "toast.animationsOn": "Animations activées",
 "toast.animationsOff": "Animations désactivées (réglage de Windows)",
 "toast.animationsOffAtStart": "Les animations sont désactivées dans les réglages de Windows. Appuyez sur M pour les activer pour cette présentation.",
@@ -19982,8 +20024,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.nowCaptions": "Sous-titres",
 "settings.nowTheme": "Thème",
 "settings.nowKept": "Ce navigateur",
-"settings.stateOn": "Oui",
-"settings.stateOff": "Non",
+"settings.stateOn": "Activé",
+"settings.stateOff": "Désactivé",
 "models.askingRow": "Question en cours…",
 "settings.stateOnSlide": "Sur la diapo",
 "settings.stateKeeping": "Conservée",
@@ -20007,6 +20049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateOwnKeys": "Vos propres touches",
 "settings.stateStandardKeys": "Touches standard",
 "settings.stateNeedsDownload": "Téléchargement requis",
+"settings.stateMicBlocked": "Micro bloqué",
 "settings.stateUnavailable": "Pas dans ce navigateur",
 "settings.stateSeconds": "{seconds} s par diapositive",
 "settings.stateOnWhite": "Sur blanc",
@@ -20103,7 +20146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.realizedNow": "maintenant {time}",
 "settings.realizedTook": "a pris {time}",
 "settings.realizedSoFar": "Réel jusqu’ici : {actual} sur {slides} diapositives (prévu pour celles-ci : {planned}). La diapositive à l’écran compte encore.",
-"settings.realizedExplained": "Le chronomètre du mode présentateur mesure les temps réels : appuyez sur P et présentez, puis exportez-les ici. Exportez avant de fermer la fenêtre : ils ne sont pas enregistrés.",
+"settings.realizedExplained": "Le chronomètre de la vue présentateur mesure les temps réels : appuyez sur P et présentez, puis exportez-les ici. Exportez avant de fermer la fenêtre : ils ne sont pas enregistrés.",
 "settings.exportHeading": "Importer un fichier de réglages",
 "settings.exportPlan": "Exporter le plan de temps",
 "settings.exportReportCsv": "Exporter les temps réels (Excel CSV)",
@@ -20116,7 +20159,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightSize": "Taille du cercle",
 "settings.spotlightSizeHint": "La taille du cercle quand il apparaît.",
 "settings.spotlightDimHint": "À quel point le reste de la diapositive s’assombrit.",
-"settings.spotlightFollowHint": "Montre le cercle quand la souris bouge, le cache quand elle s’arrête. Pratique avec un présentateur sans fil qui déplace la souris.",
+"settings.spotlightFollowHint": "Montre le cercle quand la souris bouge, le cache quand elle s’arrête. Pratique avec une télécommande qui déplace la souris.",
 "settings.spotlightDim": "Obscurité hors du cercle",
 "settings.spotlightFollow": "Suivre la souris",
 "settings.printHeading": "Impression, document et PDF",
@@ -20344,6 +20387,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.wrong": "Pas tout à fait.",
 "lesson.rightGeneric": "C’est la bonne réponse.",
 "lesson.rightAnswerIs": "La bonne réponse : {answer}",
+"lesson.yourAnswer": "Votre réponse",
 "lesson.continue": "Continuer",
 "lesson.progress": "Diapositives vues : {seen} sur {total}",
 "lesson.progressLabel": "Progression de la leçon",
@@ -20364,11 +20408,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.searchPlaceholder": "Chercher",
 "transcript.close": "Fermer la transcription",
 "transcript.hint": "Cliquez sur une ligne pour y aller.",
+"transcript.hintTouch": "Touchez une ligne pour y aller.",
 "transcript.matches": "Lignes trouvées : {count}",
 "transcript.noMatches": "Aucune ligne ne correspond.",
 "transcript.empty": "Cette présentation n’a pas de transcription.",
 "transcript.slide": "Diapositive {number} : {title}",
-"transcript.otherLanguage": "(narration originale : {language})",
+"transcript.otherLanguage": "Les diapositives marquées {code} gardent la narration originale ({language}).",
 "review.pick": "Choisir un élément",
 "review.pickHint": "Tab ou les flèches passent d’une partie de la diapositive à l’autre. Entrée attache le commentaire à la partie active. Échap arrête.",
 "review.pickHintTouch": "Touchez la partie de la diapositive concernée par le commentaire.",
@@ -20388,9 +20433,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.note": "Lit la narration de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin de la narration. Espace ou ⏸ met en pause ; Échap ou cet interrupteur l’arrête.",
 "narrated.start": "Démarrer",
 "narrated.startNote": "Cette présentation se déroule toute seule, avec une narration. Activez le son, puis appuyez sur Démarrer.",
+"narrated.factMinutes": "Environ {minutes} min",
+"narrated.factSlide": "1 diapositive",
+"narrated.factSlides": "{count} diapositives",
+"narrated.factQuiz": "1 quiz",
+"narrated.factQuizzes": "{count} quiz",
 "narrated.startNoteResume": "Cette présentation se déroule toute seule, avec une narration. Activez le son.",
-"narrated.playing": "Lecture narrée. Espace met en pause, Échap arrête.",
-"narrated.playingTouch": "Lecture narrée. Touchez ⏸ pour mettre en pause ; Réglages › Présentation › Lecture narrée l’arrête.",
+"narrated.playing": "Lecture avec narration. Espace met en pause, Échap arrête.",
+"narrated.playingTouch": "Lecture avec narration. Touchez ⏸ pour mettre en pause ; Réglages › Présentation › Lecture narrée l’arrête.",
 "narrated.paused": "En pause. Appuyez sur Espace pour continuer.",
 "narrated.pausedTouch": "En pause. Touchez ▶ pour continuer.",
 "narrated.done": "Fin de la présentation narrée.",
@@ -20401,7 +20451,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.speedButton": "Vitesse de la narration",
 "narrated.blocked": "Le navigateur a bloqué le son. Appuyez sur Démarrer pour réessayer.",
 "narrated.none": "Aucune diapositive n’a de narration.",
-"narrated.otherLanguage": "Pas de narration dans cette langue sur cette diapositive : vous entendez l’original ({language}).",
+"narrated.otherLanguage": "Certaines diapositives n’ont pas de narration dans cette langue : vous y entendez l’original ({language}).",
 "review.badge": "Copie à relire",
 "review.open": "Commentaires ({count})",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
@@ -20420,6 +20470,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.pinHintTouch": "Touchez la diapositive pour attacher le commentaire à un endroit. Sans toucher, il vaut pour toute la diapositive.",
 "review.pinSetTouch": "Attaché à l’endroit touché. Touchez à nouveau pour le déplacer.",
 "review.add": "Ajouter le commentaire",
+"review.addKeys": "Ctrl+Entrée dans le champ l’ajoute aussi",
 "review.close": "Fermer",
 "review.delete": "Supprimer",
 "review.thisSlide": "Sur cette diapositive",
@@ -20540,15 +20591,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.kind.line": "Lignes",
 "fx.kind.bar": "Barres",
 "lang.heading": "Langue des diapositives",
-"lang.note": "Affiche les textes, titres et notes de l’orateur dans cette langue. Le mode présentateur et la fenêtre du public suivent. Un texte sans traduction reste dans la langue d’origine.",
+"lang.note": "Affiche les textes, titres et notes de l’orateur dans cette langue. La vue présentateur et la fenêtre du public suivent. Un texte sans traduction reste dans la langue d’origine.",
 "lang.choose": "Langue",
 "lang.original": "{name} (original)",
 "lang.unknown": "Cette présentation n’a pas de langue « {code} » : l’original est affiché.",
 "keys.hold": "Écran d’attente pour le public ; à nouveau : retour à la diapositive",
 "chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
-"route.openEditor": "Ouvrir Talk versions dans l’éditeur",
-"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur : All slides › Talk versions). Suivante et Retour, le compteur, les temps, le mode présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
+"route.openEditor": "Ouvrir les versions dans l’éditeur",
+"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur, menu anglais « All slides › Talk versions »). Suivante et Précédente, le compteur, les temps, la vue présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
 "route.label": "Version",
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
@@ -20557,7 +20608,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.edit": "Modifier",
-"phone.presenter": "Mode présentateur",
+"phone.presenter": "Vue présentateur",
 "audience.waiting": "En attente de la fenêtre du présentateur… (B affiche les diapositives ici)",
 "keys.search": "Chercher une diapositive sans que le public la voie (aussi Ctrl+F)",
 "settings.projectorHeading": "Test du projecteur",
@@ -20587,28 +20638,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une diapositive qui en a ; là, C n’ouvre pas les chapitres : utilisez Maj+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
 "reading.transcript": "Transcription",
+"settings.cueSheetHeading": "Conduite",
 "settings.printCues": "Imprimer une conduite…",
 "settings.cueStart": "Heure de début",
 "settings.cueThumbs": "Avec petites images",
 "settings.cueThumbsHint": "Ajoute une petite image de chaque diapositive à la conduite imprimée.",
-"settings.clickerHeading": "Présentateur sans fil",
-"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre présentateur sans fil, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
-"settings.clickerSetup": "Configurer un présentateur sans fil",
+"settings.clickerHeading": "Télécommande",
+"settings.clickerNote": "Appuyez une fois sur chaque bouton de votre télécommande, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
+"settings.clickerSetup": "Configurer une télécommande",
 "settings.clickerTest": "Tester les boutons",
 "clicker.skip": "Passer ce bouton",
 "clicker.cancel": "Arrêter",
 "clicker.stopTest": "Arrêter le test",
 "clicker.name.next": "Suivante",
-"clicker.name.back": "Retour",
+"clicker.name.back": "Précédente",
 "clicker.name.blank": "Écran noir",
-"clicker.press": "Appuyez sur le bouton {action} de votre présentateur sans fil ({number} sur {count}).",
+"clicker.press": "Appuyez sur le bouton {action} de votre télécommande ({number} sur {count}).",
 "clicker.got": "{action} est {key}.",
 "clicker.done": "Terminé. Utilisez Tester les boutons pour les vérifier.",
 "clicker.testing": "Appuyez sur un bouton : vous voyez quelle commande il déclenche. Rien d’autre ne se passe entre-temps.",
 "clicker.testResult": "{key} : {action}",
 "clicker.testNothing": "{key} : aucune commande",
 "clicker.taken": "{key} fait déjà « {action} ». Appuyez sur un autre bouton.",
-"clicker.noModifiers": "Les présentateurs sans fil n’utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
+"clicker.noModifiers": "Les télécommandes n’utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
 "clicker.resetDone": "Retour aux touches standard.",
 "clicker.fromSetup": "selon la configuration (les touches standard marchent aussi)",
 "clicker.default": "touches standard",
@@ -20719,7 +20771,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "color.teal": "Deuxième couleur",
 "color.rose": "Couleur d’alerte",
 "color.violet": "Troisième couleur",
-"color.presenterBackground": "Arrière-plan du mode présentateur",
+"color.presenterBackground": "Arrière-plan de la vue présentateur",
 "source.thisBrowser": "Ce navigateur garde ses propres réglages pour cette présentation : {what}. Ils priment sur les valeurs du fichier.",
 "source.editor": "Fait partie de votre travail : Enregistrer l’écrit dans le fichier, Ctrl+Z l’annule.",
 "source.file": "Le thème, les temps et les textes du fichier sont utilisés.",
@@ -20893,7 +20945,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.buttonOn": "Reprendre",
 "hold.messageLabel": "Message affiché sur l’écran d’attente du public",
 "hold.messageButton": "Message d’attente…",
-"hold.needsPresenter": "Ouvrez d’abord le mode présentateur (P).",
+"hold.needsPresenter": "Ouvrez d’abord la vue présentateur (P).",
 "hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
 "hold.noAudience": "Aucune fenêtre du public n’est ouverte. L’écran d’attente s’affichera dès qu’elle s’ouvrira.",
 "hold.note": "Le public voit l’écran d’attente. Maj+H lui montre la diapositive actuelle.",
@@ -20923,7 +20975,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.kind.hold": "Attente",
 "log.kind.slide": "Diapositive",
 "log.kind.timer": "Minuteur",
-"log.kind.view": "Mode présentateur",
+"log.kind.view": "Vue présentateur",
 "log.off": "Désactivé",
 "log.on": "Activé",
 "log.timerPause": "En pause",
@@ -20957,7 +21009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "operator.lost": "Connexion perdue",
 "operator.next": "À suivre",
 "operator.noCues": "Cette présentation n’a pas de tops de régie. Ajoutez-les dans l’éditeur : onglet « Slide », champ « Production cues ».",
-"operator.noPresenter": "Ouvrez cette fenêtre depuis le mode présentateur : Plus, Fenêtre régie.",
+"operator.noPresenter": "Ouvrez cette fenêtre depuis la vue présentateur : Plus, Fenêtre régie.",
 "operator.nothingNext": "Plus de tops.",
 "operator.nothingNow": "Rien à faire pour l’instant.",
 "operator.now": "Maintenant",
@@ -21112,7 +21164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.suggest": "Passez {what} pour regagner {time}.",
 "recover.suggestPartial": "Passez {what} pour regagner {time}. On ne peut rien omettre de plus ; vous restez à {short} de retard.",
 "recover.toast": "{count} omis pour ce passage (gain : {time}). Ensuite : {cue}",
-"rehearse.always": "Enregistrer chaque passage dans le mode présentateur",
+"rehearse.always": "Enregistrer chaque passage dans la vue présentateur",
 "rehearse.askNo": "Pas maintenant",
 "rehearse.askText": "Enregistrer vos passages pour les comparer à votre planning ? Ils restent sur cet appareil.",
 "rehearse.askYes": "Oui, enregistrer",
@@ -21140,9 +21192,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.measuredOne": "mesuré {average} (1 passage)",
 "rehearse.noProposal": "pas de proposition : chaque passage a duré moins de {seconds} s",
 "rehearse.noTimes": "Aucune diapositive n’a encore de temps de répétition.",
-"rehearse.none": "Faites la présentation une fois dans le mode présentateur et elle apparaît ici, diapositive par diapositive.",
+"rehearse.none": "Faites la présentation une fois dans la vue présentateur et elle apparaît ici, diapositive par diapositive.",
 "rehearse.noneTitle": "Pas encore de répétitions",
-"rehearse.note": "Vos 5 derniers passages, diapositive par diapositive, comparés à votre plan. Appuyez sur Répéter dans le mode présentateur pour en ajouter un.",
+"rehearse.note": "Vos 5 derniers passages, diapositive par diapositive, comparés à votre plan. Appuyez sur Répéter dans la vue présentateur pour en ajouter un.",
 "rehearse.planChange": "{slide} : {from} → {to}",
 "rehearse.planLabel": "Plan",
 "rehearse.planPreview": "Le plan que proposent vos répétitions (passages de moins de {seconds} s exclus). Rien ne change tant que vous n’appuyez pas sur le bouton.",
@@ -21208,8 +21260,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "coach.on": "Le coach écoutera lors de la prochaine répétition.",
 "coach.off": "Le coach est désactivé.",
 "coach.option": "Me coacher pendant la répétition (rythme, mots parasites, lecture à voix haute)",
-"coach.hintOption": "Afficher un conseil de rythme dans le mode présentateur",
-"coach.note": "Le navigateur reconnaît votre parole sur cet ordinateur (Chrome ou Edge). Rien ne quitte l’ordinateur. Seuls les comptes sont gardés avec la répétition.",
+"coach.hintOption": "Afficher un conseil de rythme dans la vue présentateur",
+"coach.note": "Le navigateur reconnaît votre parole sur cet ordinateur (Chrome ou Edge). Rien ne quitte l’ordinateur. Seuls les décomptes sont gardés avec la répétition.",
 "coach.noteUnsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur : utilisez Chrome ou Edge (version 139 ou ultérieure).",
 "coach.unsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur (Chrome ou Edge 139+). La répétition continue sans lui.",
 "coach.unavailable": "{language} ne peut pas être reconnu sur cet ordinateur. La répétition continue sans le coach.",
@@ -21269,7 +21321,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTexts": "Exporter les textes",
 "settings.resetTexts": "Annuler toutes les modifications de texte",
 "settings.textsHeading": "Textes",
-"settings.textsNote": "Modifiez les textes des diapositives et de l’interface dans le mode présentateur (P), dans le tiroir Textes au bord gauche (T). Exporter les textes enregistre chaque texte dans un fichier ; Importer un fichier… sous Partage et impression le relit.",
+"settings.textsNote": "Modifiez les textes des diapositives et de l’interface dans la vue présentateur (P), dans le tiroir Textes au bord gauche (T). Exporter les textes enregistre chaque texte dans un fichier ; Importer un fichier… sous Partage et impression le relit.",
 "speaker.handoffIn": "Passage de relais à {name} dans {count} diapositives",
 "speaker.handoffNext": "Passage de relais à {name} à la diapositive suivante",
 "speaker.handoffPlan": "{time} au programme",
@@ -21293,10 +21345,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.captionsNo": "Pas bon",
 "tech.captionsPass": "Les sous-titres sont {where}.",
 "tech.captionsYes": "C’est bon",
-"tech.clickerAsk": "Appuyez maintenant sur Suivant (ou Retour) de votre présentateur sans fil.",
-"tech.clickerNone": "Aucune touche reçue en {seconds} s. Le récepteur du présentateur sans fil est-il branché et le présentateur allumé ?",
+"tech.clickerAsk": "Appuyez maintenant sur Suivante (ou Précédente) de votre télécommande.",
+"tech.clickerNone": "Aucune touche reçue en {seconds} s. Le récepteur de la télécommande est-il branché et la télécommande allumée ?",
 "tech.clickerNothing": "rien",
-"tech.clickerOther": "{key} est arrivée, mais elle ne fait pas avancer les diapositives (elle fait : {actions}). Réglages › Écrans et appareils › Présentateur sans fil › Configurer un présentateur sans fil apprend les touches.",
+"tech.clickerOther": "{key} est arrivée, mais elle ne fait pas avancer les diapositives (elle fait : {actions}). Réglages › Écrans et appareils › Télécommande › Configurer une télécommande apprend les touches.",
 "tech.clickerPass": "{key} est arrivée et fait : {action}.",
 "tech.clickerSkipped": "Passé.",
 "tech.cueFail": "Le signal n’a pas eu de réponse en {seconds} s. La fenêtre du public est-elle en attente (Attente) ou figée ?",
@@ -21313,7 +21365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.projectorPass": "La fenêtre du public fait {size} px (écran {screen}), {full}.",
 "tech.projectorRatio": "La fenêtre du public fait {size} px (rapport {ratio}, pas 16:9) : la diapositive aura des bandes. Placez-la sur le projecteur et appuyez sur F.",
 "tech.projectorSmall": "La fenêtre du public fait {size} px : trop petite (au moins {min} px de large). Agrandissez-la ou appuyez sur F dedans.",
-"tech.settingsNote": "Un court test avant la présentation : votre présentateur sans fil, la fenêtre du public, un signal aller-retour, le son, l’emplacement des sous-titres et la fenêtre du projecteur. Vous voyez ce qui a réussi et où cela a échoué.",
+"tech.settingsNote": "Un court test avant la présentation : votre télécommande, la fenêtre du public, un signal aller-retour, le son, l’emplacement des sous-titres et la fenêtre du projecteur. Vous voyez ce qui a réussi et où cela a échoué.",
 "tech.skip": "Passer",
 "tech.soundAgain": "Rejouer",
 "tech.soundAsk": "Un bip court est joué. L’avez-vous entendu ?",
@@ -21331,13 +21383,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.status.wait": "en attente",
 "tech.step.audience": "Fenêtre du public",
 "tech.step.captions": "Place des sous-titres",
-"tech.step.clicker": "Présentateur sans fil",
+"tech.step.clicker": "Télécommande",
 "tech.step.cue": "Signal vers le public",
 "tech.step.projector": "Taille du projecteur",
 "tech.step.sound": "Son",
 "tech.summary": "{passed} sur {total} réussies.",
 "tech.title": "Vérification technique",
-"tech.tooltip": "Testez le présentateur sans fil, la fenêtre du public, le son, le micro, les sous-titres, les appareils et la taille du projecteur",
+"tech.tooltip": "Testez la télécommande, la fenêtre du public, le son, le micro, les sous-titres, les appareils et la taille du projecteur",
 "tech.where.below": "sous l’image",
 "tech.where.bottom": "en bas",
 "tech.where.top": "en haut",
@@ -21425,9 +21477,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
 "toast.popupBlocked": "Le navigateur a bloqué la fenêtre du public. Appuyez sur Ouvrir la fenêtre du public, ou autorisez les fenêtres pop-up pour ce fichier.",
-"toast.presenterInPreview": "Ceci est un onglet d’aperçu. Le mode présentateur s’ouvre dans l’onglet propre à la présentation.",
-"toast.presenterInPreviewButton": "Présenter avec le mode présentateur",
-"toast.presenterNeedsFile": "Le mode présentateur s’ouvre depuis le fichier de la présentation lui-même (un fichier ou une page web dans Chrome ou Edge). Ouvrez ce fichier et appuyez sur P.",
+"toast.presenterInPreview": "Ceci est un onglet d’aperçu. La vue présentateur s’ouvre dans l’onglet propre à la présentation.",
+"toast.presenterInPreviewButton": "Présenter avec la vue présentateur",
+"toast.presenterNeedsFile": "La vue présentateur s’ouvre depuis le fichier de la présentation lui-même (un fichier ou une page web dans Chrome ou Edge). Ouvrez ce fichier et appuyez sur P.",
 "toast.sentToProjector": "Envoyée sur l’autre écran. Vérifiez le projecteur, puis cliquez dans la fenêtre du public et appuyez sur F.",
 "toast.dataBlockBroken": "Une partie de ce fichier est illisible : {names}. La présentation fonctionne sans elle, et Enregistrer garde cette partie telle quelle. Cherchez un guillemet manquant ou une virgule en trop.",
 "toast.themesBlockBroken": "Le bloc THEMES du HTML n’est pas valide : les thèmes intégrés manquent. Cherchez un guillemet manquant ou une virgule en trop.",
@@ -21516,7 +21568,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.isOn": "Ouvert",
 "connect.show": "Afficher",
 "connect.moreWindows": "Autres fenêtres",
-"connect.clickerNote": "Apprenez à la page les boutons de votre présentateur sans fil",
+"connect.clickerNote": "Apprenez à la page les boutons de votre télécommande",
 "connect.captionsLabel": "Sous-titres en direct",
 "connect.captionsNote": "Vos paroles en texte sur les diapositives, captées par ce micro",
 "connect.more.second": "Dans une autre langue, ou deux côte à côte",
@@ -23009,7 +23061,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
-    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - 2 * gap))) + 'px';
+    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.top - page.top + gap))) + 'px';   // (no room outside: over the window's title, never over its last card's switches)
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
@@ -27767,6 +27819,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!scene) return;
       const pair = effectsIn(scene).filter(([effect]) => effect.adjust)[payload.index];
       if (pair) this.set(pair[0], pair[1], payload.value, false);
+    },
+    /** A digit typed while the pointer is on an adjustable number of the live slide: it starts that number's field (the notes say
+        "point at a row and type"), never the slide number. True when it took the digit. */
+    typeInto(digit) {
+      const element = Array.from(document.querySelectorAll('section.scene.is-active [data-fx-adjustable]')).find(item => item.matches(':hover'));
+      const input = element && element.querySelector(':scope > .fx-adjust input');
+      if (!input) return false;
+      input.value = digit;
+      input.focus({ preventScroll: true });
+      return true;
     },
     /** Every number changed in this window ({ slideName, index, value }), for a new audience window (the snapshot). */
     changedList() {
@@ -37591,6 +37653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const digit = typedDigit(event);
       if (digit) {
         event.preventDefault();
+        if (!this.digits && adjustableValues.typeInto(digit)) return true;   // (the pointer on a poll row or another adjustable number: the digit is its value)
         if (this.digits.length < 4) this.digits += digit;
         this.show();
         return true;
@@ -47863,10 +47926,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function selectedText(id) { const option = byId(id) && byId(id).selectedOptions[0]; return option ? option.text : ''; }
   /** On or Off, as the switch `id` stands. */
   function switchState(id) { return ui(byId(id).checked ? 'settings.stateOn' : 'settings.stateOff'); }
-  /** The live captions' state: Off, On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
+  /** The live captions' state: Off (Microphone blocked when it stopped for that: attention), On with the language, Needs a download (on, but the language is not on this computer: attention) or Not in this browser. */
   function captionsState() {
     if (!liveCaptions.isSupported()) return [ui('settings.stateUnavailable')];
-    if (!liveCaptions.on) return [ui('settings.stateOff')];
+    if (!liveCaptions.on) return liveCaptions.micBlocked ? [ui('settings.stateMicBlocked'), true] : [ui('settings.stateOff')];
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
   }
@@ -50264,7 +50327,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing'));
+      const fallback = scenes.find(scene => deckLanguages.narrationFallback(scene));   // (slides without narration in the language shown: said once, with the start)
+      this.fallbackSaid = !!fallback;
+      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing') + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
+      const toast = deck.querySelector(':scope > .toast:last-of-type');
+      if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -50301,7 +50368,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
+      if (deckLanguages.narrationFallback(scene) && !this.fallbackSaid) { this.fallbackSaid = true; showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) })); }   // (no narration in the language shown: the original's plays; said once a run)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -50519,15 +50586,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
-      box.innerHTML = '<h2></h2><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
+      box.innerHTML = '<h2></h2><p class="narrated-start-facts"></p><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
       box.querySelector('h2').textContent = shownTitle();
-      box.querySelector('p').textContent = ui('narrated.startNote');
+      box.querySelector('.narrated-start-facts').textContent = this.facts();
+      box.querySelector('p:not(.narrated-start-facts)').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');
       const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
-        box.querySelector('p').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
+        box.querySelector('p:not(.narrated-start-facts)').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
+        const thumb = document.createElement('div'), still = document.createElement('div');   // (the slide where the viewer left off, small, above Resume; at its start: a quiz's answer is not given away)
+        thumb.className = 'narrated-start-thumb still-slide';
+        still.className = 'narrated-start-thumb-stage';
+        runSafely('resume picture', () => { still.appendChild(makeStillCopy(saved.index, 0)); thumb.appendChild(still); button.before(thumb); });
         label.textContent = ui('lesson.resume');
         const again = document.createElement('button');
         again.type = 'button';
@@ -50539,6 +50611,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.appendChild(box);
       this.behindStart = holdBehind(box);   // (aria-modal: Tab never reaches the slides or the controls behind it)
       button.focus();
+    },
+    /** The Start screen's facts line: about how long, how many slides, how many quizzes ("About 3 min · 26 slides · 1 quiz"). */
+    facts() {
+      const shown = scenes.filter((scene, index) => !isBackupSlide(index) && !isSkipped(scene));
+      const seconds = shown.reduce((sum, scene) => sum + (parseFloat(scene.getAttribute('data-narration-length')) || parseFloat(scene.getAttribute('data-estimate')) || 0), 0);
+      const quizzes = shown.filter(scene => narratedLesson.quizOf(scene)).length;
+      return [seconds ? ui('narrated.factMinutes', { minutes: Math.max(1, Math.round(seconds / 60)) }) : '', ui(shown.length === 1 ? 'narrated.factSlide' : 'narrated.factSlides', { count: shown.length }),
+        quizzes ? ui(quizzes === 1 ? 'narrated.factQuiz' : 'narrated.factQuizzes', { count: quizzes }) : ''].filter(Boolean).join(' \u00b7 ');
     },
     behindStart: [],      // what the Start screen made inert
     /** Removes the Start screen of a narrated copy. */
@@ -50932,6 +51012,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       delete this.progress.skipped[scene.dataset.name];
       this.save();
       this.markCards(quiz, answer);
+      const chosen = quiz.cards[index], motion = answer.right ? 'is-lesson-pop' : 'is-lesson-shake';   // (a short spring on a right answer, a gentle shake on a wrong one; none with calm motion: CSS)
+      chosen.classList.remove('is-lesson-pop', 'is-lesson-shake');
+      chosen.classList.add(motion);
+      chosen.addEventListener('animationend', () => chosen.classList.remove(motion), { once: true });
       if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
         if (narratedPlay.audio) narratedPlay.audio.pause();
         narratedPlay.audioDone = true;
@@ -50959,6 +51043,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         card.classList.add('is-lesson-locked');
         card.classList.toggle('is-lesson-chosen', at === answer.choice);
         card.classList.toggle('is-lesson-wrong', at === answer.choice && !answer.right);
+        if (at === answer.choice && !answer.right) card.setAttribute('data-lesson-yours', '\u2717 ' + ui('lesson.yourAnswer')); else card.removeAttribute('data-lesson-yours');   // (the chip on the wrong choice: run time only)
         card.setAttribute('aria-pressed', at === answer.choice ? 'true' : 'false');
         card.setAttribute('aria-disabled', 'true');
       });
@@ -50966,7 +51051,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The marks of an answered quiz go (start over, or a quiz not answered yet). */
     clearCards(quiz) {
       quiz.cards.forEach(card => {
-        card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong');
+        card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong', 'is-lesson-pop', 'is-lesson-shake');
+        card.removeAttribute('data-lesson-yours');
         card.removeAttribute('aria-pressed');
         card.removeAttribute('aria-disabled');
       });
@@ -50980,9 +51066,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return copy.textContent.replace(/\s+/g, ' ').trim();
     },
 
-    /** The feedback of the chosen answer (the author's data-feedback, else a standard text) and Continue; `focus`: the keyboard goes to Continue. */
+    /** The feedback of the chosen answer (the author's data-feedback, in the language shown when it has data-feedback-<code>, else a standard text) and Continue; `focus`: the keyboard goes to Continue. */
     showFeedback(quiz, answer, focus) {
-      const own = (quiz.cards[answer.choice].getAttribute('data-feedback') || '').trim();
+      const card = quiz.cards[answer.choice], translated = deckLanguages.code ? card.getAttribute('data-feedback-' + deckLanguages.code) : null;   // (data-feedback-nl: the feedback in the language shown, like data-transcript-nl)
+      const own = (translated || card.getAttribute('data-feedback') || '').trim();
       const text = own || (answer.right ? ui('lesson.rightGeneric') : '');
       this.box.className = 'lesson-feedback ' + (answer.right ? 'is-right' : 'is-wrong');
       this.drawChoices();   // (the big answers of a phone go: the choice is made)
@@ -50993,6 +51080,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       more.textContent = answer.right ? '' : ui('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });
       more.hidden = answer.right;
       this.box.hidden = false;
+      this.markSheet();
       this.placeBox();
       clearTimeout(this.placeTimer);
       this.placeTimer = setTimeout(() => this.placeBox(), 900);   // (a slide that came in moving: again when its answers have settled)
@@ -51005,7 +51093,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.style.removeProperty('top');
       box.style.removeProperty('bottom');
       const list = quiz && quiz.cards[0].closest('.quiz-answers');
-      if (!list) return;
+      if (!list || deck.classList.contains('has-lesson-sheet')) return;   // (a narrow screen: the sheet at the bottom)
       const under = Math.round(list.getBoundingClientRect().bottom + 14), height = box.offsetHeight;
       if (under > 0 && under + height <= window.innerHeight - 8) { box.style.top = under + 'px'; box.style.bottom = 'auto'; }
     },
@@ -51026,7 +51114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const old = this.box && this.box.querySelector('.lesson-choices');
       if (old) old.remove();
       const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
-      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) return;
+      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) { this.markSheet(); return; }
       const list = document.createElement('div');
       list.className = 'lesson-choices';
       list.setAttribute('role', 'group');
@@ -51042,6 +51130,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(button);
       });
       this.box.appendChild(list);
+      this.markSheet();
+    },
+    /** A narrow screen: the big answers or the feedback are a full-width sheet at the bottom, and the controls bar steps aside while it shows (has-lesson-sheet on #deck). */
+    markSheet() {
+      const box = this.box, sheet = !!box && !box.hidden && innerWidth < 600 && (!box.classList.contains('is-prompt') || !!box.querySelector('.lesson-choices'));
+      deck.classList.toggle('has-lesson-sheet', sheet);
     },
     /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },
@@ -51111,7 +51205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('button').textContent = ui('lesson.continue');
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
-      window.addEventListener('resize', () => { this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
+      window.addEventListener('resize', () => { this.markSheet(); this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
     },
     /** Builds the lesson's progress bar. */
     buildBar() {
@@ -51279,7 +51373,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const query = this.query.toLowerCase();
       this.body.textContent = '';
       this.shown = [];
-      let count = 0;
+      let count = 0, fallback = '';
       const list = document.createElement('ol');
       this.entries.forEach(entry => {
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
@@ -51290,7 +51384,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
+        if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -51317,7 +51411,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(item);
       });
       this.body.appendChild(list);
-      this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? ui('transcript.hint') : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
+      const hint = ui(matchMedia('(pointer: coarse)').matches ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
+      this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? hint : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
       const keep = this.currentLine;
       this.currentLine = null;
       this.setCurrent(keep);
@@ -51438,7 +51533,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.layout();
       this.render();
       this.onSlide();
-      this.input.focus();
+      if (matchMedia('(pointer: coarse)').matches) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
+      else this.input.focus();
     },
     /** Closes the transcript panel; the focus goes back where it was. */
     close() {
@@ -52263,6 +52359,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     answers: [],          // what the browser said for each locale of the language ([{ locale, raw, state }]: the detail line under the state)
     checkedFor: '',       // the language whose on-device availability is known
     noticed: {},          // messages already shown (once per language)
+    micBlocked: false,    // stopped because the microphone was refused (Settings says so until the next start)
     watching: false,
     retryTimer: 0,
     laterTimer: 0,        // a restart after the browser stopped the recognition while this window was away
@@ -52338,7 +52435,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if ((!this.on || this.starting) && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }   // (while starting, e.g. waiting for the microphone, a check that comes in only updates the state: it never turns the captions off)
       else {
         if (next.notice) this.notify(next.notice);
-        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
+        if (next.mode === 'off') {   // (stopped by itself: no microphone, a language it cannot hear, or it keeps failing)
+          this.on = false; this.micBlocked = next.notice === 'no-microphone'; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false);
+          if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (the switch, the card's state and the top chip say it at once)
+        }
         else if (next.restart) this.listen();
         else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, captionRetryMs(CONFIG.captions.awayRestartMs, next.awayRetries, CONFIG.captions.awayRestartMaxMs)); }   // (stopped while this window was away: again later, twice as late each time, or at once when it comes back)
         else if (next.mode === 'none') this.quiet();
@@ -52371,6 +52471,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
       const token = ++this.startToken;
+      this.micBlocked = false;
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
@@ -52978,7 +53079,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const watched = downloadWatch.note('tr-' + code);
         notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));
-        const retry = downloadWatch.needsRetry('tr-' + code), canGet = !item.translator && !item.pending && (retry || ['downloadable', 'downloading', 'unknown'].includes(state));   // (every pair that can be downloaded has its button, chosen or not)
+        const retry = downloadWatch.needsRetry('tr-' + code), canGet = !item.translator && !item.pending && retry;   // (the switch downloads: a button only after a failure, Try again, or for a chosen one that waits for a click)
         const get = (on && toGet.includes(code)) || (canGet && !full) ? '<button type="button" data-get="' + escapeHtml(code) + '">' + escapeHtml(ui(retry ? 'download.retry' : state === 'unknown' ? 'models.tryDownload' : 'download.now')) + '</button>' : '';
         return '<div class="captions-target-row"><label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '>' +
           '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small></small></span></label>' + get + '</div>';
@@ -59683,7 +59784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
-      button.setAttribute('data-ui', options && options.done ? 'editor.done' : 'editor.cancel');   // the overview and the keys change nothing to cancel
+      button.setAttribute('data-ui', options && options.done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel');   // the overview and the keys change nothing to cancel; a window of choices that each act at once (Share and export) closes
       button.textContent = ui(button.getAttribute('data-ui'));
       button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
       grid.classList.toggle('is-overview', !!(options && options.overview));
@@ -90022,7 +90123,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'), { icon: 'send' });
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
@@ -93841,9 +93942,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
       if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
-      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - 8 - below) + 'px'; }   // (an upright phone: under the slide, over the controls bar while it is open)
+      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
       else sheet = true;
       this.panel.classList.toggle('is-sheet', sheet);
+      deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);
       set('--review-panel-top', top + 'px');
       set('--review-panel-max', max);
       set('--review-panel-right', side);
@@ -93875,6 +93977,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPicking();
       this.panel.hidden = true;
       this.makeRoom(false);
+      deck.classList.remove('has-review-sheet');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');
       open.setAttribute('aria-expanded', 'false');
@@ -94058,7 +94161,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
       const form = this.reviewer ?
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
+        '<div><button type="button" class="review-add"' + (this.touch() ? '' : ' title="' + escapeHtml(ui('review.addKeys')) + '"') + '>' + escapeHtml(ui('review.add')) + (this.touch() ? '' : ' <kbd>Ctrl+Enter</kbd>') + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
@@ -94074,7 +94177,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     download() {
       if (!this.comments.length) { showToast(ui('review.nothing')); return; }
       const data = { type: 'deck-review-comments', version: 1, deck: deck.getAttribute('data-review-of') || '', title: DEFAULT_TITLE, copy: DECK_ID, reviewer: this.reviewer, saved: new Date().toISOString(), comments: this.comments };
-      const fileName = outputStem(fileStem(shownTitle()), 'comments', fileStem(this.reviewer, 30)) + '.json';
+      const fileName = outputStem(fileStem(shownTitle()), 'review', fileStem(this.reviewer, 30)) + '.json';   // (a tag that reads the same in every language)
       downloadFile(fileName, JSON.stringify(data, null, 2), 'application/json');
       this.comments.forEach(item => this.sent.add(item.id));
       storage.write(this.storageKey('sent'), Array.from(this.sent));

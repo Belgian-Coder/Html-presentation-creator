@@ -375,7 +375,7 @@
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const watched = downloadWatch.note('tr-' + code);
         notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));
-        const retry = downloadWatch.needsRetry('tr-' + code), canGet = !item.translator && !item.pending && (retry || ['downloadable', 'downloading', 'unknown'].includes(state));   // (every pair that can be downloaded has its button, chosen or not)
+        const retry = downloadWatch.needsRetry('tr-' + code), canGet = !item.translator && !item.pending && retry;   // (the switch downloads: a button only after a failure, Try again, or for a chosen one that waits for a click)
         const get = (on && toGet.includes(code)) || (canGet && !full) ? '<button type="button" data-get="' + escapeHtml(code) + '">' + escapeHtml(ui(retry ? 'download.retry' : state === 'unknown' ? 'models.tryDownload' : 'download.now')) + '</button>' : '';
         return '<div class="captions-target-row"><label class="check-field captions-target"><input type="checkbox" data-target="' + escapeHtml(code) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '>' +
           '<span><b>' + escapeHtml(captionTranslation.nameOf(code)) + (state === 'available' ? '' : internetBadge('first')) + '</b><small></small></span></label>' + get + '</div>';

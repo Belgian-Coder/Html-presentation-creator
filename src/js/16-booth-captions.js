@@ -280,7 +280,11 @@
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
-      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing'));
+      const fallback = scenes.find(scene => deckLanguages.narrationFallback(scene));   // (slides without narration in the language shown: said once, with the start)
+      this.fallbackSaid = !!fallback;
+      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing') + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
+      const toast = deck.querySelector(':scope > .toast:last-of-type');
+      if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -317,7 +321,7 @@
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
+      if (deckLanguages.narrationFallback(scene) && !this.fallbackSaid) { this.fallbackSaid = true; showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) })); }   // (no narration in the language shown: the original's plays; said once a run)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -535,15 +539,20 @@
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', ui('narrated.button'));
-      box.innerHTML = '<h2></h2><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
+      box.innerHTML = '<h2></h2><p class="narrated-start-facts"></p><p></p><button type="button">' + uiIcon('play') + '<span></span></button>';
       box.querySelector('h2').textContent = shownTitle();
-      box.querySelector('p').textContent = ui('narrated.startNote');
+      box.querySelector('.narrated-start-facts').textContent = this.facts();
+      box.querySelector('p:not(.narrated-start-facts)').textContent = ui('narrated.startNote');
       const button = box.querySelector('button'), label = button.querySelector('span');
       label.textContent = ui('narrated.start');
       const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
-        box.querySelector('p').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
+        box.querySelector('p:not(.narrated-start-facts)').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
+        const thumb = document.createElement('div'), still = document.createElement('div');   // (the slide where the viewer left off, small, above Resume; at its start: a quiz's answer is not given away)
+        thumb.className = 'narrated-start-thumb still-slide';
+        still.className = 'narrated-start-thumb-stage';
+        runSafely('resume picture', () => { still.appendChild(makeStillCopy(saved.index, 0)); thumb.appendChild(still); button.before(thumb); });
         label.textContent = ui('lesson.resume');
         const again = document.createElement('button');
         again.type = 'button';
@@ -555,6 +564,14 @@
       deck.appendChild(box);
       this.behindStart = holdBehind(box);   // (aria-modal: Tab never reaches the slides or the controls behind it)
       button.focus();
+    },
+    /** The Start screen's facts line: about how long, how many slides, how many quizzes ("About 3 min · 26 slides · 1 quiz"). */
+    facts() {
+      const shown = scenes.filter((scene, index) => !isBackupSlide(index) && !isSkipped(scene));
+      const seconds = shown.reduce((sum, scene) => sum + (parseFloat(scene.getAttribute('data-narration-length')) || parseFloat(scene.getAttribute('data-estimate')) || 0), 0);
+      const quizzes = shown.filter(scene => narratedLesson.quizOf(scene)).length;
+      return [seconds ? ui('narrated.factMinutes', { minutes: Math.max(1, Math.round(seconds / 60)) }) : '', ui(shown.length === 1 ? 'narrated.factSlide' : 'narrated.factSlides', { count: shown.length }),
+        quizzes ? ui(quizzes === 1 ? 'narrated.factQuiz' : 'narrated.factQuizzes', { count: quizzes }) : ''].filter(Boolean).join(' \u00b7 ');
     },
     behindStart: [],      // what the Start screen made inert
     /** Removes the Start screen of a narrated copy. */

@@ -291,6 +291,16 @@
       const pair = effectsIn(scene).filter(([effect]) => effect.adjust)[payload.index];
       if (pair) this.set(pair[0], pair[1], payload.value, false);
     },
+    /** A digit typed while the pointer is on an adjustable number of the live slide: it starts that number's field (the notes say
+        "point at a row and type"), never the slide number. True when it took the digit. */
+    typeInto(digit) {
+      const element = Array.from(document.querySelectorAll('section.scene.is-active [data-fx-adjustable]')).find(item => item.matches(':hover'));
+      const input = element && element.querySelector(':scope > .fx-adjust input');
+      if (!input) return false;
+      input.value = digit;
+      input.focus({ preventScroll: true });
+      return true;
+    },
     /** Every number changed in this window ({ slideName, index, value }), for a new audience window (the snapshot). */
     changedList() {
       return Array.from(this.changed, ([key, value]) => {

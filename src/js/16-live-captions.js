@@ -93,6 +93,7 @@
     answers: [],          // what the browser said for each locale of the language ([{ locale, raw, state }]: the detail line under the state)
     checkedFor: '',       // the language whose on-device availability is known
     noticed: {},          // messages already shown (once per language)
+    micBlocked: false,    // stopped because the microphone was refused (Settings says so until the next start)
     watching: false,
     retryTimer: 0,
     laterTimer: 0,        // a restart after the browser stopped the recognition while this window was away
@@ -168,7 +169,10 @@
       if ((!this.on || this.starting) && event.type !== 'start') { this.machine.mode = 'off'; this.machine.restart = false; }   // (while starting, e.g. waiting for the microphone, a check that comes in only updates the state: it never turns the captions off)
       else {
         if (next.notice) this.notify(next.notice);
-        if (next.mode === 'off') { this.on = false; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false); }
+        if (next.mode === 'off') {   // (stopped by itself: no microphone, a language it cannot hear, or it keeps failing)
+          this.on = false; this.micBlocked = next.notice === 'no-microphone'; this.quiet(); this.show(''); rehearsalCoach.captionsChanged(); transcriptKeeper.listening(false);
+          if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (the switch, the card's state and the top chip say it at once)
+        }
         else if (next.restart) this.listen();
         else if (next.later) { clearTimeout(this.laterTimer); this.laterTimer = setTimeout(() => { this.laterTimer = 0; if (this.on && this.listening()) this.listen(); }, captionRetryMs(CONFIG.captions.awayRestartMs, next.awayRetries, CONFIG.captions.awayRestartMaxMs)); }   // (stopped while this window was away: again later, twice as late each time, or at once when it comes back)
         else if (next.mode === 'none') this.quiet();
@@ -201,6 +205,7 @@
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
       const token = ++this.startToken;
+      this.micBlocked = false;
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;

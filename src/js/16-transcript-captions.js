@@ -89,7 +89,7 @@
       const query = this.query.toLowerCase();
       this.body.textContent = '';
       this.shown = [];
-      let count = 0;
+      let count = 0, fallback = '';
       const list = document.createElement('ol');
       this.entries.forEach(entry => {
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
@@ -100,7 +100,7 @@
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
+        if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -127,7 +127,8 @@
         list.appendChild(item);
       });
       this.body.appendChild(list);
-      this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? ui('transcript.hint') : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
+      const hint = ui(matchMedia('(pointer: coarse)').matches ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
+      this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? hint : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
       const keep = this.currentLine;
       this.currentLine = null;
       this.setCurrent(keep);
@@ -248,7 +249,8 @@
       this.layout();
       this.render();
       this.onSlide();
-      this.input.focus();
+      if (matchMedia('(pointer: coarse)').matches) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
+      else this.input.focus();
     },
     /** Closes the transcript panel; the focus goes back where it was. */
     close() {
