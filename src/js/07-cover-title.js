@@ -66,7 +66,17 @@
     const look = getComputedStyle(deck);
     root.dataset.fonts = 'loading';
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
-    Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
+    const waited = new Promise(done => setTimeout(() => {
+      fontWait.over = true;
+      if (document.fonts.status === 'loading') slideComponents.measureAgain();   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
+      done();
+    }, CONFIG.fontWaitMs));
+    Promise.race([Promise.all(loads), waited]).then(() => root.removeAttribute('data-fonts'));
+  }
+  const fontWait = { over: false };   // the start-up's wait for the fonts is over (CONFIG.fontWaitMs)
+  /** True while the fonts of the start-up are still loading (at most CONFIG.fontWaitMs): a measure now is thrown away when they come, so it waits (start-up stays short). */
+  function fontsStillComing() {
+    return !fontWait.over && !!document.fonts && document.fonts.status === 'loading';
   }
   /* ---- A box's heading (a card, an agenda chapter, a step, a roadmap point): its longest word fits ----
      A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
@@ -112,22 +122,28 @@
   }
 
   const slideComponents = {
-    /** At start-up: draws the QR codes (the charts are drawn when their slide is first measured: settle), and listens for agenda clicks. */
+    /** At start-up: the animations, footers and click-making effects; QR codes, texts by word and charts wait for their slide (build, settle); listens for agenda clicks. */
     init() {
       runSafely('animations', () => customAnimations.apply());
       runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
       runSafely('progress line', () => progressLine.init());
-      stage.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
-      stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      stage.querySelectorAll('[data-split], .qr-code').forEach(element => { if (!element.closest('.scene')) this.buildPart(element); });   // (a slide's own: in build, when it first comes or in a free moment)
       effectsIn(stage).forEach(([effect, element]) => { if (effect.buildMakesClicks) buildEffect(effect, element); });   // (the others in build: as each slide comes on, is copied, or in a free moment; a deck of 300 slides starts 0.7 s sooner)
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
+      this.whenFontsCome();   // (the fonts came: other widths, so the charts measure their texts again)
       window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
     fontsPending: null,   // the slides still to measure again for the fonts or theme that came in (settle)
+    fontsHook: false,   // a measure again waits for the fonts (whenFontsCome)
+    /** Measures again once the fonts loading now have come (one wait at a time). */
+    whenFontsCome() {
+      if (this.fontsHook || !document.fonts || !document.fonts.ready) return;
+      this.fontsHook = true;
+      document.fonts.ready.then(() => { this.fontsHook = false; this.measureAgain(); });
+    },
     /** Other fonts or a theme came in: the slide on screen fits its cover title and draws its charts again at once, the
         others in free moments, or when they come on or are copied first (start-up and a theme change stay short). */
     measureAgain() {
@@ -143,7 +159,7 @@
       this.draining = true;
       const next = () => {
         const scene = this.fontsPending.values().next().value;
-        if (!scene || deck.classList.contains('is-editing')) { this.draining = false; return; }
+        if (!scene || deck.classList.contains('is-editing') || fontsStillComing()) { this.draining = false; return; }   // (fonts on their way: they start it again)
         this.settle(scene);
         whenIdle(next);
       };
@@ -155,25 +171,34 @@
     build(scene) {
       if (!scene || this.built.has(scene)) return;
       this.built.add(scene);
+      scene.querySelectorAll('[data-split], .qr-code').forEach(element => this.buildPart(element));
       listColumns(scene);
       effectsIn(scene).forEach(([effect, element]) => { if (!effect.buildMakesClicks) buildEffect(effect, element); });
       if (!scene.classList.contains('is-active')) quietHiddenSlide(scene, true);   // (its endless loops wait for its visit)
     },
-    /** A slide measured again for the fonts (its cover title and charts), once; its effects built first. */
+    /** Splits a text by word or letter (data-split) or draws a QR code, once. */
+    buildPart(element) {
+      if (element.matches('.qr-code')) runSafely('QR code', () => drawQrCode(element));
+      else runSafely('text by word', () => splitText(element));
+    },
+    /** A slide measured again for the fonts (its cover title and charts), once; its effects built first. While the slides wait unseen
+        for the fonts it waits too (whenFontsCome). True when it measured. */
     settle(scene) {
       this.build(scene);
-      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return;
+      if (scene && this.fontsPending && this.fontsPending.has(scene) && fontsStillComing()) { this.whenFontsCome(); return false; }
+      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return false;
       fitHeroTitles(scene);
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+      return true;
     },
     /** A slide comes on: measures it for the fonts, sets its progress line and starts its effects, drawings, break timers and agenda marks. */
     enter(scene, showEndState) {
-      this.settle(scene);   // (the fonts' new widths, before it shows)
+      const measured = this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
       scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
-      fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
+      if (!measured && !fontsStillComing()) fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile; not twice, and not for fonts still coming)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
       runSafely('picture pop-out', () => picturePopout.prepare(scene));   // (its pictures that open full screen take a click and Enter, section 8)

@@ -289,8 +289,10 @@
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
 .editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
-.editor .editor-menubar-menu .menu-sheet-back { position: sticky; top: 0; z-index: 1; grid-template-columns: 22px minmax(0, 1fr); width: 100%; min-height: 44px; font-weight: 700; text-align: left; border-bottom: 1px solid var(--color-line); border-radius: 0; background: var(--color-surface); color: var(--color-text); }   /* (the Menu sheet's sub-menu: "‹ File" goes back to the list of menus) */
-.editor.is-compact .editor-menubar-menu .menu-sheet-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; border-bottom: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }   /* (a menu of the bar, shown as a sheet: its name, like the back row of the Menu sheet) */
+.editor .editor-menubar-menu .menu-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 44px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }   /* (a menu shown as a sheet: "‹ File" back to the list of menus on the phone's Menu sheet, else the menu's name; a close at the end) */
+.editor .editor-menubar-menu .menu-sheet-back { flex: 1; min-width: 0; grid-template-columns: 22px minmax(0, 1fr); min-height: 44px; font-weight: 700; text-align: left; border-radius: 0; background: none; color: var(--color-text); }
+.editor .editor-menubar-menu .menu-sheet-title { flex: 1; min-width: 0; padding: 0 12px; font-weight: 700; color: var(--color-text); }
+.editor .editor-menubar-menu .menu-sheet-close { display: inline-grid !important; grid-template-columns: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: var(--r-sm); }
 .editor .editor-menubar-menu .menu-sheet-back > span { font-size: var(--fs-xl); line-height: 1; text-align: center; }
 /* the drawer's slide actions on a finger: New slide and a labelled More (the slide's menu) in place of seven bare icons */
 .editor .editor-slide-more { display: none; }

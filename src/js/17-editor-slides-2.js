@@ -389,6 +389,7 @@
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
         2 the panel, 3 the menu bar, 4 the What's new card (when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
+      this.keyTravel = true;   // (the slide area may show its frame: focusRegion)
       const active = document.activeElement;
       const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : 0;
       for (let step = 1; step <= 5; step++) {
@@ -408,7 +409,11 @@
       const sliding = !!dock && !editorCommands.layout[dock.dataset.dock] && !dock.classList.contains('is-open');
       if (sliding) editorCommands.openDock(dock.dataset.dock);   // a dock that only shows on hover: shown now
       // the slide area takes the keyboard only for F6 (always focusable, a click on the slide would take it: other code expects the page to keep it)
-      if (region === 0) { target.tabIndex = -1; target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true }); }
+      if (region === 0) {
+        target.tabIndex = -1;
+        target.classList.toggle('is-key-arrival', !!this.keyTravel);   // (the frame round the slide area: only when Tab or F6 brought the keyboard here since the last click, never after a click and Esc, Enter or Ctrl+Z)
+        target.addEventListener('blur', () => { target.removeAttribute('tabindex'); target.classList.remove('is-key-arrival'); }, { once: true });
+      }
       target.focus({ preventScroll: region !== 1 });
       if (document.activeElement !== target) {
         if (!sliding) return false;

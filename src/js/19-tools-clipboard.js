@@ -364,6 +364,7 @@
         const inside = index >= 0 && !list.includes(element) && element;   // (a card's text: on past the card's parts before it, e.g. its icon)
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : !event.shiftKey && inside ? list.find(item => !item.contains(inside) && inside.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING) : list[index + (event.shiftKey ? -1 : 1)];
         event.preventDefault();
+        editor.keyTravel = true;   // (Tab: the slide area may show its frame, focusRegion)
         if (canvasText) active.blur();
         if (next) editorCanvas.selectElement(next);
         if (next && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the keyboard stays on the slide, so a screen reader is not left on the page; the choice is said: selectElement)

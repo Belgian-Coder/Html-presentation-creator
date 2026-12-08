@@ -205,6 +205,33 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(500);
       }
     } else problems.push('edge drag: no title on the first slide');
+    // a line only a touch screen shows ("Swipe left to start") stays hidden on the canvas with a mouse, until its keys twin is selected (round 207)
+    const touchLine = () => evaluate(`(e => e ? getComputedStyle(e).display : 'none')(document.querySelector('.editor-canvas section.scene .on-touch'))`);
+    if (await evaluate(`!!document.querySelector('.editor-canvas section.scene .on-touch')`)) {
+      await click(`document.querySelector('.editor-canvas section.scene h1')`);
+      check(await touchLine() === 'none', 'touch line: "Swipe left to start" shows on the canvas with a mouse while another element is selected');
+      await click(`document.querySelector('.editor-canvas section.scene .on-keys')`);
+      check(await touchLine() !== 'none', 'touch line: selecting "Press → to start" does not show its touch twin to edit');
+    }
+    // no frame round the whole canvas after a click and a key (round 207: right-click a text, Esc, Ctrl+Z; a click on the canvas background, Enter); F6 still shows it
+    const frame = () => evaluate(`getComputedStyle(document.querySelector('.editor-canvas')).outlineStyle`);
+    const ctrlZ = async () => { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(500); };
+    const titleAt = await middle(`document.querySelector('.editor-canvas section.scene h1')`);
+    if (titleAt) {
+      await mouse('mouseMoved', titleAt[0], titleAt[1], { button: 'none' }); await mouse('mousePressed', titleAt[0], titleAt[1], { button: 'right' }); await mouse('mouseReleased', titleAt[0], titleAt[1], { button: 'right' }); await sleep(400);
+      await press('Escape'); await ctrlZ();
+      check(await frame() === 'none', 'focus: a frame stays round the whole canvas after a right-click on a text, Esc and Ctrl+Z');
+    }
+    await evaluate(`document.querySelector('.editor-slide-list > li.is-selected')?.focus(); 1`);
+    const backAt = await evaluate(`(c => [(c.left + c.right) / 2, c.bottom - 12])(document.querySelector('.editor-canvas').getBoundingClientRect())`);
+    await mouse('mouseMoved', backAt[0], backAt[1], { button: 'none' }); await mouse('mousePressed', backAt[0], backAt[1]); await mouse('mouseReleased', backAt[0], backAt[1]); await sleep(400);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(400);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(300);
+    await ctrlZ();
+    check(await frame() === 'none', 'focus: a frame is drawn round the whole canvas after a click on its background, Enter, an arrow and Ctrl+Z');
+    let ringed = false;
+    for (let i = 0; i < 5 && !ringed; i++) { await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'F6', code: 'F6', windowsVirtualKeyCode: 117 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'F6', code: 'F6', windowsVirtualKeyCode: 117 }); await sleep(350); ringed = await evaluate(`document.activeElement === document.querySelector('.editor-canvas')`); }
+    check(ringed && await frame() !== 'none', 'focus: F6 to the slide area shows no frame round it (the keyboard user loses the place)');
     await evaluate(`document.querySelector('.editor-canvas')?.focus(); 1`);
     await click(`document.querySelector('.editor-menubar button')`);
     check(await evaluate(`getComputedStyle(document.querySelector('.editor-canvas')).outlineStyle === 'none'`), 'focus: a frame is drawn round the whole canvas while a menu is open');

@@ -77,9 +77,11 @@
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
       box.setAttribute('aria-labelledby', button.id);   // (the menu is named after its button: File, Edit, …)
-      const back = editor.element.classList.contains('hides-menubar') ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
-      const title = !back && editor.element.classList.contains('is-compact') ? '<div class="menu-sheet-title" role="presentation">' + escapeHtml(ui(entry[1])) + '</div>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
-      box.innerHTML = back + title + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const sheet = this.menuSheetKind();
+      const back = sheet === 'back' ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
+      const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
+      const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
+      box.innerHTML = head + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -93,14 +95,20 @@
       editor.element.classList.add('has-menu-open');
       box.addEventListener('click', event => {
         if (event.target.closest('.menu-sheet-back')) { this.closeMenu(); editorTouch.openMore(); return; }
+        if (event.target.closest('.menu-sheet-close')) { this.closeMenu(); return; }
         const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
         if (head) this.toggleSubmenu(head); else if (item) this.runFromMenu(item);
       });
       box.addEventListener('keydown', event => this.onMenuKey(event));
       this.menuOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-menubar')) this.closeMenu(); };
       document.addEventListener('pointerdown', this.menuOutside, true);
-      this.menu = { id, box, button };
+      this.menu = { id, box, button, sheet };
       return box;
+    },
+    /** How a menu of the bar shows now: 'back' (a sheet opened from the Menu sheet: "‹ File" goes back), 'title' (a sheet under the bar's own button), '' (a dropdown). */
+    menuSheetKind() {
+      const classes = editor.element.classList;
+      return classes.contains('hides-menubar') ? 'back' : classes.contains('is-compact') ? 'title' : '';
     },
     /** Closes the open menu (with a fade); `focusButton`: the keyboard goes back to its button. False when none was open. */
     closeMenu(focusButton) {
@@ -320,6 +328,7 @@
       const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
+      if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
       element.querySelectorAll('.editor-pin').forEach(pin => {
