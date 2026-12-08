@@ -158,7 +158,7 @@
       const content = this.scene && this.scene.querySelector(':scope > .content');
       if (!content) return false;
       const blocks = Array.from(content.children).filter(child => child.getClientRects().length && !child.matches('.speaker-notes'));
-      return blocks.find(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom + 2) || null;   // (2 px of rounding allowed)
+      return blocks.find(child => child.getBoundingClientRect().bottom > this.scene.getBoundingClientRect().bottom + 1) || null;   // (1 px of rounding allowed)
     },
     /** Example text on the canvas (a layout's "Topic", Insert's "Point 3"): a dotted line under it and a tooltip, until
         you type over it (cleanCopy takes both away again: they never reach the file). */

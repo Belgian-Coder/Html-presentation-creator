@@ -183,7 +183,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     for (const name of ['numbers', 'cockpit', 'process', 'title']) {
       await goSlide(name);
       for (const kind of ['image', 'camera']) {
-        await evaluate(`document.querySelector('.editor-canvas section.scene .content > *:last-child')?.click(); 1`); await sleep(300);
+        await evaluate(`[...document.querySelectorAll('.editor-canvas section.scene .content > *')].filter(e => e.getClientRects().length).pop()?.click(); 1`);   // (the last block on show: a touch-only line is hidden here) await sleep(300);
         const count = `document.querySelectorAll('.editor-canvas section.scene :is(.image-frame, .fx-webcam)').length`;
         const was = await evaluate(count);
         await evaluate(`(b => { b.dataset.action = 'insert-kind'; b.dataset.kind = '${kind}'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); return 1; })(document.createElement('button'))`); await sleep(900);
