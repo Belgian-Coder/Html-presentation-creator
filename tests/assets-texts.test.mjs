@@ -1,5 +1,5 @@
 // Small helpers of sections 14 to 16c: addAsset (15-images.js), parseCountUpValue (14-texts.js), audienceNotebook.mdText
-// (16c-notebook.js) and narratedPlay.planOf (16-booth-captions.js, with stepsOf as a stub).
+// (16c-notebook.js) and narratedPlay.planOf (16-narrated-play.js, with stepsOf as a stub).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const { addAsset, parseCountUpValue, splitCountUpTyped, mdText } = load(['docume
 
 /** narratedPlay.planOf, read from its own part (talkRoutes has a planOf too, so the name alone does not find it). */
 function narratedPlanOf() {
-  const lines = readFileSync(new URL('../src/js/16-booth-captions.js', import.meta.url), 'utf8').split('\n');
+  const lines = readFileSync(new URL('../src/js/16-narrated-play.js', import.meta.url), 'utf8').split('\n');
   const at = lines.findIndex(line => /^    planOf\(scene, length\) \{$/.test(line));
   const end = lines.findIndex((line, k) => k > at && line === '    },');
   const context = vm.createContext({ stepsOf: scene => scene.steps });

@@ -38,3 +38,24 @@ test('boothKeepsWaiting: a clip whose time stands still, or that takes too long,
   for (let tick = 0; tick < 41; tick++) last = b.boothKeepsWaiting(long, tick, 10, 40);
   assert.equal(last, false);
 });
+
+test('holdBehind and releaseBehind: only the slides\' siblings that work are held, and the same ones are released', () => {
+  const box = { inert: false }, a = { inert: false }, already = { inert: true };
+  const h = load(['holdBehind', 'releaseBehind'], { deck: { children: [a, box, already] } });
+  const held = h.holdBehind(box);
+  assert.deepEqual([held.length, held[0] === a], [1, true]);
+  assert.equal(a.inert, true);
+  assert.equal(box.inert, false);
+  h.releaseBehind(held);
+  assert.equal(a.inert, false);
+  assert.equal(already.inert, true);   // (it was not ours to release)
+  h.releaseBehind(null);
+});
+
+test('languageNameInInterface: the name in the interface language, the deck\'s name for an unknown code', () => {
+  const stubs = { interfaceLanguage: () => 'nl', deckLanguages: { nameOf: code => 'deck-' + code }, languageInText: name => name };
+  const l = load(['languageNameInInterface'], { ...stubs, Intl });
+  assert.equal(l.languageNameInInterface('en-GB'), 'Engels');
+  assert.equal(l.languageNameInInterface('qqq'), 'deck-qqq');
+  assert.equal(l.languageNameInInterface(''), 'deck-');
+});

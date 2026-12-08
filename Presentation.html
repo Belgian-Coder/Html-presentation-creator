@@ -50748,7 +50748,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The controls bar's play / pause: pauses or goes on while it plays; in a narrated copy that was stopped (Esc), plays again from this slide. */
     pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
     /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
-    stoppedKey() { return deck.hasAttribute('data-narrated') ? (matchMedia('(pointer: coarse)').matches ? 'narrated.stoppedCopyTouch' : 'narrated.stoppedCopy') : 'narrated.stopped'; },
+    /** The interface key for a text that has a Touch wording (key + 'Touch') for screens without a keyboard. */
+    keyForDevice(key) { return matchMedia('(pointer: coarse)').matches ? key + 'Touch' : key; },
+    stoppedKey() { return deck.hasAttribute('data-narrated') ? this.keyForDevice('narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
     start() {
@@ -50768,7 +50770,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
       const fallback = scenes.find(scene => deckLanguages.narrationFallback(scene));   // (slides without narration in the language shown: said once, with the start)
       this.fallbackSaid = !!fallback;
-      showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing') + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
+      showToast(ui(this.keyForDevice('narrated.playing')) + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
       const toast = deck.querySelector(':scope > .toast:last-of-type');
       if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
       if (typeof narratedLesson !== 'undefined' && narratedLesson.liftToast) narratedLesson.liftToast();   // (and above a quiz prompt)
@@ -50985,7 +50987,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
-      this.showStatus(this.paused ? ui(matchMedia('(pointer: coarse)').matches ? 'narrated.pausedTouch' : 'narrated.paused') : '');
+      this.showStatus(this.paused ? ui(this.keyForDevice('narrated.paused')) : '');
     },
 
     /** The words of the captions at this second, in a box at the bottom of the slide (the look of the captions of a video). */

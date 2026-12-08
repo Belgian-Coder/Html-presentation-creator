@@ -200,7 +200,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
 - js/14-texts.js, 506 lines: Section 14: the Texts drawer, change wording without touching the HTML
 - js/15-images.js, 318 lines: Section 15: swap an image without code; assetRefsOf, the one walk over file references
-- js/16-booth-captions.js, 648 lines: Section 16: boothMode and narratedPlay (play a narrated copy)
+- js/16-booth-captions.js, 208 lines: Section 16: boothMode (the presentation plays by itself, kiosk) and small helpers shared with narratedPlay
+- js/16-narrated-play.js, 445 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
 - js/16-lesson-paths.js, 603 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 289 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
 - js/16-caption-helpers.js, 297 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
