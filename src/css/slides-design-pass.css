@@ -129,21 +129,25 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
    (:where keeps the weight of ".scene > *": a colour slide's own chart colours still win) */
 :where(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) .scene > * {
   --chart-2: color-mix(in srgb, var(--color-violet) 55%, var(--color-background)); --chart-4: color-mix(in srgb, var(--color-accent) 60%, var(--color-background)); }
+/* the race's sixth colour is the accent and the teal mixed: a dark olive next to the teal on these themes; here it is a lighter mix of the violet and the accent, 15+ points of lightness from its neighbours */
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) .fx-bar-race .fx-br-c6 { --seg: color-mix(in srgb, var(--color-violet) 40%, var(--color-background)); }
 /* hero split (the layout of that name): the right half is a soft mesh of the theme's own colours (accent, teal, violet, rose on the
    surface), drifting very slowly; a veil of the page colour runs into it from the left, so the big title reads in every theme */
 .scene.hero-split { isolation: isolate; overflow: hidden; }
-.scene.hero-split > .content > * { max-width: 880px; }
-.scene.hero-split::before { content: ""; position: absolute; inset: -8% -8% -8% 44%; z-index: -2; pointer-events: none;
+.scene.hero-split > .content > * { max-width: 800px; }   /* (ends where the mesh begins, at 52% of the slide: a long title wraps to more lines, never over the colour) */
+.scene.hero-split .highlight { text-shadow: 0 0 .3em var(--color-background), 0 0 .12em var(--color-background); }   /* (the accent word stays solid where the amber blob drifts by) */
+.scene.hero-split::before { content: ""; position: absolute; inset: -8% -8% -8% 52%; z-index: -2; pointer-events: none;
   background: radial-gradient(45% 50% at 28% 30%, color-mix(in srgb, var(--color-accent) 80%, transparent), transparent 72%),
     radial-gradient(50% 55% at 78% 72%, color-mix(in srgb, var(--color-violet) 75%, transparent), transparent 72%),
     radial-gradient(40% 45% at 80% 18%, color-mix(in srgb, var(--color-teal) 75%, transparent), transparent 72%),
     radial-gradient(55% 50% at 22% 88%, color-mix(in srgb, var(--color-rose) 65%, transparent), transparent 72%), var(--color-surface);
   filter: blur(24px); animation: hero-mesh 24s ease-in-out infinite alternate; }
 .scene.hero-split::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, var(--color-background) 40%, color-mix(in srgb, var(--color-background) 72%, transparent) 50%, color-mix(in srgb, var(--color-background) 10%, transparent) 70%, transparent); }
+  background: linear-gradient(90deg, var(--color-background) 50%, color-mix(in srgb, var(--color-background) 60%, transparent) 56%, color-mix(in srgb, var(--color-background) 10%, transparent) 72%, transparent); }
+:is(:root[data-theme="Boardroom"], :root[data-theme="Forest"]) .scene.hero-split::before { filter: blur(24px) saturate(1.7) brightness(1.12); }   /* (the dark themes' mesh was muddy grey-brown: more colour in the blobs) */
 @keyframes hero-mesh { to { transform: translate(-3%, 2%) scale(1.06) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.hero-split::before { animation: none; } }
-@media print { .scene.hero-split::before { animation: none; filter: none; } }
+@media print { .scene.hero-split::before { animation: none; filter: none !important; } }
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
-:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.2); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1) sepia(.45) hue-rotate(-8deg); }

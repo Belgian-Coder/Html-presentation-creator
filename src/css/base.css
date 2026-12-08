@@ -148,6 +148,7 @@ body { background: var(--color-background); color: var(--color-text); font-famil
 .stage :is(input, textarea, [contenteditable="true"]) { -webkit-touch-callout: default; }
 img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zoom (js 02: a cut-out copy where object-view-box is missing) */
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }   /* said by screen readers, never seen (the live region of announce()) */
+.scene [data-split][aria-label]::before { content: attr(aria-label); position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (text by word or letter: its parts are hidden from readers, so a screen reader finds the whole text here; it is never seen) */
 /* the Needs internet mark (internetBadge, js 03c): a small muted pill; an 'always' mark turns to the warning colour while offline */
 .net-badge { display: inline-flex; align-items: center; gap: .3em; margin-left: .5em; padding: .05em .55em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 99px; font-size: .75em; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: .1em; opacity: .75; }
 .net-badge .ic { width: 1.1em; height: 1.1em; }

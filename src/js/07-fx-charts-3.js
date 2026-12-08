@@ -186,7 +186,7 @@
       const all = [].concat(...good.map(row => row.values.slice(0, 2))), low = Math.min(...all), high = Math.max(...all);
       const left = 440, right = 840, top = 84, base = CHART3_HEIGHT - 28, span = high > low ? high - low : 1;
       const at = value => base - (value - low) / span * (base - top);
-      const spreadLeft = chartSpread(good.map(row => at(row.values[0])), 32, top - 8, base + 8), spreadRight = chartSpread(good.map(row => at(row.values[1])), 32, top - 8, base + 8);
+      const spreadLeft = chartSpread(good.map(row => at(row.values[0])), 44, top - 8, base + 8), spreadRight = chartSpread(good.map(row => at(row.values[1])), 44, top - 8, base + 8);
       const svg = chartPlot(el, 1280, CHART3_HEIGHT, 'fx-slope-plot', ui('chart.captionSlope', { from: el.getAttribute('data-from') || '', to: el.getAttribute('data-to') || '', items: good.map(row => row.label).join(', ') }));
       [[left, el.getAttribute('data-from')], [right, el.getAttribute('data-to')]].forEach(([x, text]) => {
         chartAdd(svg, 'line', { class: 'axis', x1: x, y1: top - 30, x2: x, y2: base + 14 });
