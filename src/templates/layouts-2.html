@@ -1,25 +1,6 @@
 <!--@ Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts). -->
 <!--@ used by: js/17-editor-panel.js and js/17-editor-layouts.js (+ Slide) -->
 <!--@ where: editor-only -->
-    <!-- TEMPLATE · bar chart race: edit the table (first row = the periods, one row per item); each click moves to the next period -->
-    <section class="scene" data-name="template-bar-race" data-category="numbers" data-keywords="race bars ranking trend over time classement évolution wedloop ranglijst evolutie" data-title="Template: Bar chart race" data-estimate="50">
-      <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Over time</div>
-        <h2 class="reveal" style="--order:1">Who leads, year by year</h2>
-        <div class="fx-bar-race reveal" style="--order:2">
-          <table>
-            <tr><th>Item</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th></tr>
-            <tr><th>Alpha</th><td>40</td><td>52</td><td>55</td><td>58</td></tr>
-            <tr><th>Beta</th><td>30</td><td>46</td><td>62</td><td>81</td></tr>
-            <tr><th>Gamma</th><td>55</td><td>50</td><td>44</td><td>39</td></tr>
-            <tr><th>Delta</th><td>18</td><td>25</td><td>48</td><td>70</td></tr>
-            <tr><th>Epsilon</th><td>22</td><td>24</td><td>26</td><td>28</td></tr>
-          </table>
-        </div>
-      </div>
-      <aside class="speaker-notes"><p>Each click moves to the next period: the bars grow or shrink and swap places. The last period is the end state.</p><p>To change it: edit the table. The first row holds the period names, the first column the item names; clicks follow the number of periods.</p></aside>
-    </section>
-
     <!-- TEMPLATE · waffle chart: change the number in front of "of 100" (0 to 100) and the label; the squares fill on click 1 -->
     <section class="scene" data-name="template-waffle" data-category="numbers" data-keywords="waffle percent share parts pourcentage part proportion procent aandeel deel" data-title="Template: Waffle chart" data-estimate="40">
       <div class="content">
@@ -49,7 +30,7 @@
     </section>
 
     <!-- TEMPLATE · line chart that draws itself: change each label and number; add data-callout="Words" to a point for a bubble -->
-    <section class="scene" data-name="template-line-draw" data-category="numbers" data-keywords="line chart trend growth timeline roadmap courbe ligne tendance croissance lijn grafiek groei" data-title="Template: line that draws itself" data-estimate="40">
+    <section class="scene" data-name="template-line-draw" data-category="numbers" data-keywords="line chart trend growth story steps zoom focus timeline roadmap courbe ligne tendance croissance lijn grafiek groei" data-title="Template: line that draws itself" data-estimate="40">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Growth</div>
         <h2 class="reveal" style="--order:1">Users, <span class="highlight">month by month</span></h2>
@@ -69,33 +50,6 @@
       <aside class="speaker-notes">
         <p>Let the line draw itself, then talk about each bubble as it pops.</p>
         <p>To change it: edit the label and number of each point, or add data-callout="Words" to a list item.</p>
-      </aside>
-    </section>
-
-    <!-- TEMPLATE · line chart story: each click zooms to a range of months (an empty click item with data-chart-focus="Mar-May", one month "Jun" or "all"); the number with data-focus-number counts to the value in focus -->
-    <section class="scene" data-name="template-line-story" data-category="numbers" data-keywords="line chart story zoom focus trend months steps courbe tendance histoire lijn grafiek verhaal" data-title="Template: line chart story" data-estimate="60">
-      <div class="content">
-        <div class="eyebrow reveal" style="--order:0">Growth story</div>
-        <h2 class="reveal" style="--order:1"><span class="highlight"><span class="count-up" data-to="94" data-focus-number>94</span>k</span> users this year</h2>
-        <div class="fx-line-draw reveal" style="--order:2">
-          <ul>
-            <li><span>Jan</span><b>12</b></li>
-            <li><span>Feb</span><b>18</b></li>
-            <li data-callout="Launch"><span>Mar</span><b>31</b></li>
-            <li><span>Apr</span><b>29</b></li>
-            <li><span>May</span><b>46</b></li>
-            <li><span>Jun</span><b>58</b></li>
-            <li><span>Jul</span><b>71</b></li>
-            <li data-callout="Record"><span>Aug</span><b>94</b></li>
-          </ul>
-          <span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-May"></span>
-          <span class="fx-line-focus" data-reveal-step="2" data-chart-focus="Jun-Aug"></span>
-          <span class="fx-line-focus" data-reveal-step="3" data-chart-focus="all"></span>
-        </div>
-      </div>
-      <aside class="speaker-notes">
-        <p>Click 1: the launch months. Click 2: the summer climb. Click 3: the whole year again.</p>
-        <p>To change it: Element tab, Effect, Story steps (one click each: From and To, or one point).</p>
       </aside>
     </section>
 

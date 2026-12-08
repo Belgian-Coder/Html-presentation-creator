@@ -28,7 +28,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/head.html, 16 lines: Start of the page: doctype, head and the opening comment
 - css/base.css, 203 lines: Sections 2-3: design tokens (colours, fonts, motion) and the base and stage styles
 - css/transitions.css, 201 lines: Section 4: slide transitions
-- css/components.css, 243 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
+- css/components.css, 244 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/picture-popout.css, 14 lines: Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open
 - css/components-2.css, 277 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
@@ -45,7 +45,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/effects-audience-analysis-2.css, 156 lines: Section 5b: second part of effects-audience-analysis: zoom detail, fireworks, waterfall, multiples; sankey to interval and the END mark are in effects-sankey-whatif.css
 - css/effects-sankey-whatif.css, 178 lines: Section 5b: sankey, decision tree, what-if slider, interval. Ends the EFFECTS CSS block (the END mark is at the end of this file)
 - css/slides.css, 210 lines: Sections 6-7: shared animations, per-slide styles
-- css/slides-design-pass.css, 125 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
+- css/slides-design-pass.css, 146 lines: Section 7z: design pass: the shared fine-tuning of type, depth and rhythm
 - css/controls.css, 234 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 13 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view
@@ -88,13 +88,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
 - slides/ (26 files, one slide each, order in slides/order.txt): title, three-in-one, agenda, chapter-1, numbers, every-word, what-if, race, every-screen, process, local-ai, quiz, chapter-2, cockpit, coach, captions, languages, poll, in-the-room, versions, chapter-3, share, compare, myth-fact, next, thanks
 - shell/stage-end.html, 6 lines: End of the slides: the "new slides go above" marker and the closing of #stage
-- templates/layouts.html [editor], 206 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords), part 1: the basics (title, bullets, cards, numbers, quote, quiz, steps, agenda, click effects). Opens the EDITOR-ONLY block
+- templates/layouts.html [editor], 216 lines: Hidden slide layouts for + Slide (<template>, data-category, data-keywords), part 1: the basics (title, bullets, cards, numbers, quote, quiz, steps, agenda, click effects). Opens the EDITOR-ONLY block
 - templates/layouts-1b.html [editor], 315 lines: Hidden slide layouts for + Slide, part 1b (charts and tables, morph, video, QR code, break timer, backup, odometer, donut, big number, roadmap, thank you)
-- templates/layouts-2.html [editor], 444 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
+- templates/layouts-2.html [editor], 398 lines: Hidden slide layouts for + Slide, part 2 (from the compare and chart layouts)
 - templates/layouts-3.html [editor], 322 lines: Hidden slide layouts for + Slide, part 3 (word effects, compare layouts, phone and browser mockups)
 - templates/layouts-3b.html [editor], 150 lines: Hidden slide layouts for + Slide, part 3b (chart effects: waterfall, radar, slope, dumbbell, bubble, small multiples)
 - templates/layouts-4.html [editor], 503 lines: Hidden slide layouts for + Slide, part 4 (the last layouts; closes the template list)
-- data/starters.html [editor], 1164 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
+- data/starters.html [editor], 1167 lines: STARTER PRESENTATIONS for File > New presentation (JSON, one list per starter) and SAMPLE WORDS (the starters' and layouts' English texts in French and Dutch)
 - data/icon-library.html [editor], 582 KB, 55 lines: DATA, do not read. ICON LIBRARY JSON (the Lucide set), editor only. Closes the EDITOR-ONLY block
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 363 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY

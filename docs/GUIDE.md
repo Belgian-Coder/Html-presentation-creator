@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 98 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 97 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -510,7 +510,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ## 8. Layouts and effects
 
-**+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 97 templates (98 layouts with the empty slide).
+**+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 96 templates (97 layouts with the empty slide).
 - **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
 - **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press **▶ Preview**: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
@@ -547,13 +547,13 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected poll](editor-effect-settings.png)
 
-### The 98 layouts
+### The 97 layouts
 
-**Basics** (9, plus Empty slide). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
+**Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (30). Numbers. One big number. Formula. Chart. Table. Odometer. Donut chart. Bar chart race. Race over the years. Waffle chart. Gauge. Line that draws itself. Line chart story. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Numbers and charts** (28). Numbers. One big number. Formula. Chart. Table. Odometer. Donut chart. Race over the years. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
@@ -713,7 +713,7 @@ Tips for single layouts:
 - **On that click** the chart zooms to that range, dims the rest and shows the value at its end, with the change over the range ("94 (+62%)"). *Whole chart* zooms back out.
 - **Focus number.** A number on the slide with `data-focus-number` (a count-up) counts to the value in focus.
 - **In the file** each step is an empty click item: `<span class="fx-line-focus" data-reveal-step="1" data-chart-focus="Mar-Jun"></span>` (`data-focus-text` gives your own words).
-- Back, thumbnails and less motion show each step at once. Layout: *Line chart story*.
+- Back, thumbnails and less motion show each step at once. Layout: *Line that draws itself*, then add the steps.
 
 **Numbers that count up.** *Insert › Blocks › Insert numbers that count up* adds cards with rolling numbers. Select one to set the number it counts to, where it starts, the counting time, the **Thousands separator** and the way it counts. A big number shrinks to fit its card.
 - **Type on the slide.** Double-click the number to type a new one right there. Enter (or a click elsewhere) keeps it, Esc leaves it as it was. The "%" or unit beside it is never typed over. The prices of the *Plans* layout work the same way: the currency is the number's unit, so "490 €" typed over a price never removes *per month*.

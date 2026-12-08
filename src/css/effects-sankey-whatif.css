@@ -10,7 +10,7 @@
 .content > .fx-sankey { display: flex; flex-direction: column; min-height: 0; }   /* (in a slide's column: under a long title the drawing gets smaller, on its left edge, instead of running off the slide) */
 .content > .fx-sankey > svg { width: 100%; height: auto; flex: 0 1 auto; min-height: 0; }
 .fx-sankey .c0 { --c: var(--color-accent); } .fx-sankey .c1 { --c: var(--color-teal); } .fx-sankey .c2 { --c: var(--color-rose); }
-.fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
+.fx-sankey .c3 { --c: var(--color-violet); } .fx-sankey .c4 { --c: color-mix(in srgb, var(--color-accent) 55%, var(--color-text)); }   /* (a lighter step of the accent, not amber in teal) */
 .fx-sankey .band { fill: color-mix(in srgb, var(--c) 42%, var(--color-background)); opacity: .85; transition: fill .5s var(--ease-out), opacity .5s var(--ease-out); }   /* (each band in its own colour, mixed with the page, not seen through: crossings stay clean instead of muddy) */
 .fx-sankey .nd { fill: var(--c); transition: opacity .5s var(--ease-out); }
 .fx-sankey .trace { fill: var(--c); opacity: 0; }

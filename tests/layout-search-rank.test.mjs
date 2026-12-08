@@ -13,16 +13,16 @@ const finder = vm.runInNewContext('({ STOP_WORDS: ' + stops + ', FOREIGN_WORDS: 
 const points = (name, keywords, category, query) => finder.scoreWords(finder.wordsOf(name), finder.wordsOf(keywords), finder.wordsOf(category), finder.wordsOf(query).filter(word => !finder.STOP_WORDS.has(word)));
 
 const CHART = ['Chart chart', 'chart bars graph data trend growth excel spreadsheet csv table kpi', 'Numbers numbers'];
-const RACE = ['Bar chart race bar-race', 'race bars ranking trend over time', 'Numbers numbers'];
+const RACE = ['Race over the years race-years', 'bar chart race story steps over time ranking change race years', 'Numbers numbers'];
 
-test('layout rank: "bar chart" puts Chart before Bar chart race', () => {
+test('layout rank: "bar chart" puts Chart before Race over the years', () => {
   const chart = points(...CHART, 'bar chart'), race = points(...RACE, 'bar chart');
   assert.equal(chart.matched, 2);
   assert.equal(race.matched, 2);
   assert.ok(chart.points > race.points, chart.points + ' > ' + race.points);
 });
 
-test('layout rank: "bar chart race" still puts Bar chart race first', () => {
+test('layout rank: "bar chart race" still puts Race over the years first', () => {
   const chart = points(...CHART, 'bar chart race'), race = points(...RACE, 'bar chart race');
   assert.ok(race.matched > chart.matched);
 });

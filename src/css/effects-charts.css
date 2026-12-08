@@ -273,11 +273,11 @@
   border-radius: calc(16px * var(--radius-scale)); background: var(--color-accent); color: var(--color-background); box-shadow: 0 12px 26px rgb(0 0 0 / .25); }
 .fx-funnel li b { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; }
 .fx-funnel li span { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; }
-.fx-funnel li:nth-child(1) { width: 100%; background: color-mix(in srgb, var(--color-accent) 100%, var(--color-teal)); }
-.fx-funnel li:nth-child(2) { width: 84%; background: color-mix(in srgb, var(--color-accent) 75%, var(--color-teal)); }
-.fx-funnel li:nth-child(3) { width: 68%; background: color-mix(in srgb, var(--color-accent) 50%, var(--color-teal)); }
-.fx-funnel li:nth-child(4) { width: 52%; background: color-mix(in srgb, var(--color-accent) 25%, var(--color-teal)); }
-.fx-funnel li:nth-child(n+5) { width: 38%; background: var(--color-teal); }
+.fx-funnel li:nth-child(1) { width: 100%; background: var(--color-accent); }   /* (one hue, stepping in lightness towards the text colour: never amber mixed with teal into khaki) */
+.fx-funnel li:nth-child(2) { width: 84%; background: color-mix(in srgb, var(--color-accent) 82%, var(--color-text)); }
+.fx-funnel li:nth-child(3) { width: 68%; background: color-mix(in srgb, var(--color-accent) 64%, var(--color-text)); }
+.fx-funnel li:nth-child(4) { width: 52%; background: color-mix(in srgb, var(--color-accent) 48%, var(--color-text)); }
+.fx-funnel li:nth-child(n+5) { width: 38%; background: color-mix(in srgb, var(--color-accent) 34%, var(--color-text)); }
 .fx-funnel .badge { position: absolute; left: 50%; top: calc(var(--i) * (var(--fx-funnel-row) + var(--fx-funnel-gap)) + var(--fx-funnel-row) + var(--fx-funnel-gap) / 2);
   translate: -50% -50%; padding: 4px 16px; border-radius: 999px; background: var(--color-surface); border: 2px solid var(--color-line); color: var(--color-text);
   font-family: var(--font-mono); font-weight: 700; font-size: 1.3rem; white-space: nowrap; }

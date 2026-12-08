@@ -5,7 +5,8 @@
    5. SHARED TEXT AND COMPONENTS
    Used on several slides.
    =========================================================================== */
-.eyebrow { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .16em; text-transform: uppercase; color: var(--color-teal); margin-bottom: .5em; }
+.eyebrow { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; letter-spacing: .06em; color: var(--color-teal); margin-bottom: .5em; }   /* (sentence case in the body font: a line that leads in, not a code label) */
+.eyebrow.is-path { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 400; }   /* (a menu path, "Settings › Talk": the mono letters of the interface) */
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
 h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
