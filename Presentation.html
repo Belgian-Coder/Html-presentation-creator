@@ -1132,6 +1132,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
 [data-fx-adjustable]:hover > .fx-adjust, .fx-adjust:focus-within { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .deck:not(.is-audience, .is-extra) .fx-adjust { opacity: 1; pointer-events: auto; } .fx-adjust button { width: 52px; height: 52px; } }   /* (a finger cannot hover: the presenting window always shows them, a finger wide) */
+@media (pointer: coarse) {   /* (a finger hit area of 44 screen px around each small button, whatever the slide is scaled to; the - grows to the left, the + to the right, so the two never overlap) */
+  .fx-adjust button { position: relative; }
+  .fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translateY(-50%); left: 0; }
+  .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
+}
 .fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .fx-adjust button:hover { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .fx-adjust input { width: 4.2em; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; -moz-appearance: textfield; }
@@ -2744,6 +2749,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-wheel.fx-live:hover .wheel-result.is-won .wheel-reset, .fx-wheel.fx-live .wheel-result.is-won .wheel-reset:focus-visible { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .fx-wheel.fx-live .wheel-result.is-won .wheel-reset { opacity: 1; pointer-events: auto; } }   /* (a finger cannot hover: the button shows after a win) */
 .fx-wheel .wheel-reset:hover { border-color: var(--color-accent); }
+@media (pointer: coarse) { .fx-wheel .wheel-reset { position: relative; } .fx-wheel .wheel-reset::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); } }   /* (a finger hit area of 44 screen px) */
 .still-slide .fx-wheel .wheel-reset, .editor-stage .fx-wheel .wheel-reset { display: none; }
 @media print { .fx-wheel .wheel-reset { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
@@ -2784,6 +2790,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-track, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-track { height: 40px; }
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-percent, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-percent { font-size: 2.2rem; }
 .fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (the raw count: smaller than the percentage and in brackets, so the two never read as one number) */
+.fx-poll { position: relative; }
+.fx-poll .poll-plus { position: absolute; right: 0; top: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--color-accent); pointer-events: none; }
 .fx-poll .poll-votes::before { content: "("; }
 .fx-poll .poll-votes::after { content: ")"; }
 .fx-poll .poll-track { align-self: center; grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
@@ -3116,6 +3124,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-webcam.is-on { border: 5px solid var(--color-surface); background: #000; box-shadow: 0 10px 32px rgba(0, 0, 0, .35); }
 .fx-webcam.is-on > svg { visibility: hidden; }
 .fx-webcam .fx-webcam-ask { position: absolute; left: 50%; bottom: 12%; translate: -50% 0; padding: .5em 1.2em; border: 1px solid var(--color-accent); border-radius: var(--r-pill, 999px); background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); color: var(--color-text); font: 700 1.5rem var(--font-body); white-space: nowrap; cursor: pointer; }
+@media (pointer: coarse) { .fx-webcam .fx-webcam-ask::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); } }   /* (a finger hit area of 44 screen px) */
 .fx-webcam.is-ready > .fx-webcam-ask { display: block; }
 .fx-webcam.is-on > .fx-webcam-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .fx-webcam.is-mirrored > .fx-webcam-video { transform: scaleX(-1); }
@@ -3150,6 +3159,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene .fx-applause .applause-stamp[data-reveal-step].is-revealed { transform: rotate(-4deg); }
 .fx-applause.is-silent .applause-stamp { visibility: hidden; }   /* (nothing was heard: no stamp of 0, the message says why) */
 .fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -10px 0 0; font-size: 2.4rem; font-weight: 600; text-align: center; color: var(--color-text-muted); }   /* (the empty state, e.g. Allow the microphone to start: big enough to read from the back) */
+.fx-applause .applause-retry { margin-left: .4em; min-height: 44px; padding: 6px 18px; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .6em; font-weight: 600; cursor: pointer; }
+.fx-applause .applause-retry:hover { border-color: var(--color-accent); }
 html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
 html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -4081,6 +4092,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: var(--fs-md); --ui-shift: 8px; }
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
+@media (max-width: 700px) and (pointer: fine) { .fullscreen-hint.is-keys { display: none; } }   /* (a small window, e.g. a page zoomed to 200%: the key hint would sit on the slide's words) */
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
@@ -5489,6 +5501,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text figure { margin: .8em 0; }
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
+  .phone-text .phone-rotate { align-self: flex-start; margin: .6em 0; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
@@ -9449,7 +9462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Probeer het nu" data-tr-fr="Essayez maintenant">Try it now</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Wijs, teken, <span class='highlight'>zoom in</span>" data-tr-fr="Pointez, dessinez, <span class='highlight'>zoomez</span>">Point, draw, <span class="highlight">zoom in</span></h2>
       <div class="cards cols-4 draw-icons">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2"/></svg></div><b data-tr-nl="Telefoon als afstandsbediening" data-tr-fr="Téléphone télécommande">Phone as remote</b><span data-tr-nl="Koppelen met een QR-code" data-tr-fr="Couplé par un code QR">Paired with a QR code</span></div>
+        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2"/></svg></div><b data-tr-nl="Telefoon als remote" data-tr-fr="Téléphone télécommande">Phone as remote</b><span data-tr-nl="Koppelen met een QR-code" data-tr-fr="Couplé par un code QR">Paired with a QR code</span></div>
         <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
         <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
         <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
@@ -14112,6 +14125,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.camera.turnOn": "Turn on camera",
   "fx.applause.asking": "Asking for the microphone…",
   "fx.applause.noMic": "Allow the microphone to start",
+  "fx.applause.retry": "Try again",
   "fx.ls.stateHere": "Shown in this window",
   "fx.ls.stateDirect": "Also live in the audience window",
   "fx.ls.stateRelay": "Sent to the audience window as pictures (about 10 a second)",
@@ -15509,6 +15523,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "touch.zoomHint": "Double-tap to fit the slide again",
   "phone.words": "The words of this slide",
   "phone.moreComes": "Tap or swipe for more.",
+  "phone.rotateToPlay": "Rotate your phone to play",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
@@ -17466,6 +17481,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "reading.gap_effect": "an animated effect that has no words",
   "reading.backgroundOf": "Background picture: {description}",
   "reading.backgroundNone": "Background picture (no description)",
+  "reading.myth": "myth, crossed out",
+  "reading.fact": "fact",
   "reading.drawing": "Drawing: {description}",
   "reading.drawingWords": "Words in the drawing: {words}",
   "reading.winner": "most votes",
@@ -19038,6 +19055,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
 "phone.words": "De woorden van deze dia",
 "phone.moreComes": "Tik of veeg voor meer.",
+"phone.rotateToPlay": "Draai je telefoon om te spelen",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
@@ -19108,6 +19126,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.gap_effect": "een geanimeerd effect zonder woorden",
 "reading.backgroundOf": "Achtergrondafbeelding: {description}",
 "reading.backgroundNone": "Achtergrondafbeelding (geen beschrijving)",
+"reading.myth": "fabel, doorgestreept",
+"reading.fact": "feit",
 "reading.drawing": "Tekening: {description}",
 "reading.drawingWords": "Woorden in de tekening: {words}",
 "reading.winner": "meeste stemmen",
@@ -20151,6 +20171,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.camera.turnOn": "Camera aanzetten",
 "fx.applause.asking": "De microfoon wordt gevraagd…",
 "fx.applause.noMic": "Sta de microfoon toe om te starten",
+"fx.applause.retry": "Probeer opnieuw",
 "fx.ls.stateHere": "Getoond in dit venster",
 "fx.ls.stateDirect": "Ook live in het publieksvenster",
 "fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)",
@@ -20997,6 +21018,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
 "phone.words": "Les mots de cette diapositive",
 "phone.moreComes": "Touchez ou balayez pour la suite.",
+"phone.rotateToPlay": "Tournez votre téléphone pour jouer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
@@ -21067,6 +21089,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.gap_effect": "un effet animé sans mots",
 "reading.backgroundOf": "Image de fond : {description}",
 "reading.backgroundNone": "Image de fond (sans description)",
+"reading.myth": "mythe, barré",
+"reading.fact": "réalité",
 "reading.drawing": "Dessin : {description}",
 "reading.drawingWords": "Mots du dessin : {words}",
 "reading.winner": "le plus de votes",
@@ -22110,6 +22134,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.camera.turnOn": "Activer la caméra",
 "fx.applause.asking": "Demande du micro…",
 "fx.applause.noMic": "Autorisez le micro pour commencer",
+"fx.applause.retry": "Réessayer",
 "fx.ls.stateHere": "Affiché dans cette fenêtre",
 "fx.ls.stateDirect": "Aussi en direct dans la fenêtre du public",
 "fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)",
@@ -31231,6 +31256,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       fx.timers.push(setTimeout(() => {
         fx.spinning = false;
         this.showWinner(el, result.winner, result.name);
+        burstConfettiNow(el.querySelector('.wheel-result') || el);   // (a short burst for the winner; none with less motion)
       }, WHEEL_SPIN_MS + 100));
     },
     leave(el) { this.clear(el); },
@@ -31420,12 +31446,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       read(el) { const node = el.querySelector('.poll-votes'); return pollVotes(node && node.textContent); },
       /** Writes a new vote count; the other rows of the poll are refreshed (percent, bar length, winner). */
       write(el, value) {
-        const node = el.querySelector('.poll-votes');
+        const node = el.querySelector('.poll-votes'), before = pollVotes(node && node.textContent);
         if (node && node.firstChild) node.firstChild.nodeValue = String(Math.max(0, Math.round(value)));
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
+        if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
       min: 0, max: 9999, step: 1, label: 'fx.adjustVotes',
+    },
+    /** A vote added on the live slide: a "+1" rises from the row's count and its percent pops (not with less motion, not in a still copy). */
+    bump(el, added) {
+      if (!el.classList.contains('fx-live') || !el.classList.contains('is-grown') || motion.reduced || !el.animate) return;
+      const votes = el.querySelector('.poll-votes'), percent = el.querySelector(':scope > .poll-percent');
+      if (percent) percent.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+      if (!votes) return;
+      const plus = chartPart('span', 'poll-plus');
+      plus.textContent = '+' + added;
+      el.appendChild(plus);
+      const run = plus.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-34px)' }], { duration: 750, easing: 'ease-out' });
+      run.onfinish = () => plus.remove();
     },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },
@@ -34116,11 +34155,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stream = await microphone.open();
       ap.asking = false;
       if (token !== ap.token || el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
-      if (!stream) { this.say(el, ui('fx.applause.noMic')); return; }
+      if (!stream) { this.say(el, ui('fx.applause.noMic')); this.retryButton(el); return; }
       ap.mic = stream;
       el.classList.add('is-listening');
       this.say(el, '');
       ap.stop = listenToLevel(stream, level => this.hear(el, level));
+    },
+    /** After a refused microphone: a Try again button in the status line asks once more (the next say() removes it). */
+    retryButton(el) {
+      const status = el.querySelector('.applause-msg');
+      if (!status) return;
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'applause-retry';
+      again.setAttribute('data-fx-runtime', '');
+      again.textContent = ui('fx.applause.retry');
+      again.addEventListener('click', () => this.listen(el));
+      status.append(' ', again);
     },
     /** Stops following the microphone and lets it go. */
     stopListening(el) {
@@ -34333,7 +34384,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const text = String(written || '').trim(), parsed = parseWrittenNumber(text);
     const split = /^([^\d\-‐-–−.,]*)([\s\S]*?\d)([^\d]*)$/.exec(text);
     const prefix = split ? split[1] : '', suffix = split ? split[3] : '';
-    const mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
+    let mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
+    // (a number written the English way in a language with a decimal comma: shown as that language writes it, like the delta beside it)
+    if (parsed.ok && mark === '.' && documentDecimalMark() === ',') { mark = ','; group = group ? numberGroupMark() : ''; }
     return {
       ok: parsed.ok, decimals: parsed.ok ? parsed.decimals : 0, value: parsed.value,
       format(value, decimals, plus) {
@@ -54969,7 +55022,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
@@ -55090,7 +55143,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (tag === 'FIGURE') return this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
+        const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]');   // (a list of crossed-out myths and their facts: said as such)
+        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: verdict(item) + (this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
         const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
         items.forEach(item => { const last = lines[lines.length - 1]; if (item.sub && last) last.subs.push(item.html); else lines.push({ html: item.html, subs: [] }); });
@@ -56163,6 +56218,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
+  const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const phoneView = {
     box: null,        // the words under the slide (div.phone-text), made the first time
     on: false,
@@ -56271,6 +56327,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       this.tidy(scene);
+      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: scenes[next].dataset.title || scenes[next].dataset.name })) + '</p>');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;

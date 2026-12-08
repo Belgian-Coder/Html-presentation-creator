@@ -227,6 +227,7 @@
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: var(--fs-md); --ui-shift: 8px; }
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
+@media (max-width: 700px) and (pointer: fine) { .fullscreen-hint.is-keys { display: none; } }   /* (a small window, e.g. a page zoomed to 200%: the key hint would sit on the slide's words) */
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }

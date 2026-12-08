@@ -83,11 +83,23 @@
       const stream = await microphone.open();
       ap.asking = false;
       if (token !== ap.token || el.closest('section.scene') !== currentScene() || ap.final !== null) { if (stream) microphone.close(stream); this.say(el, ''); return; }   // (the slide or the click went while the browser asked)
-      if (!stream) { this.say(el, ui('fx.applause.noMic')); return; }
+      if (!stream) { this.say(el, ui('fx.applause.noMic')); this.retryButton(el); return; }
       ap.mic = stream;
       el.classList.add('is-listening');
       this.say(el, '');
       ap.stop = listenToLevel(stream, level => this.hear(el, level));
+    },
+    /** After a refused microphone: a Try again button in the status line asks once more (the next say() removes it). */
+    retryButton(el) {
+      const status = el.querySelector('.applause-msg');
+      if (!status) return;
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'applause-retry';
+      again.setAttribute('data-fx-runtime', '');
+      again.textContent = ui('fx.applause.retry');
+      again.addEventListener('click', () => this.listen(el));
+      status.append(' ', again);
     },
     /** Stops following the microphone and lets it go. */
     stopListening(el) {

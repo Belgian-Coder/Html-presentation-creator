@@ -1,5 +1,5 @@
 //@ Effects: scratch card, poll, emoji rain, checklist (audience interaction; timer and wheel are in 07-fx-audience.js).
-//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength (from 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
+//@ uses: chartPart, clamp, ui, percentText, pollVotes, pollFigures, effects, effectSend, fxRuntimeVars, longestWordLength, motion (from 05-sync, 03-helpers, 04-texts, 05b-numbers, 07-chart-helpers, 07-effects-registry)
 //@ where: shared
   /* ---- fx-scratch: silver foil over the answer; click 1 scratches it away along a path, the mouse can scratch too ---- */
   effects.push({
@@ -185,12 +185,25 @@
       read(el) { const node = el.querySelector('.poll-votes'); return pollVotes(node && node.textContent); },
       /** Writes a new vote count; the other rows of the poll are refreshed (percent, bar length, winner). */
       write(el, value) {
-        const node = el.querySelector('.poll-votes');
+        const node = el.querySelector('.poll-votes'), before = pollVotes(node && node.textContent);
         if (node && node.firstChild) node.firstChild.nodeValue = String(Math.max(0, Math.round(value)));
         const effect = effects.find(item => item.name === 'poll');
         if (effect) effect.refreshRows(el);
+        if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
       min: 0, max: 9999, step: 1, label: 'fx.adjustVotes',
+    },
+    /** A vote added on the live slide: a "+1" rises from the row's count and its percent pops (not with less motion, not in a still copy). */
+    bump(el, added) {
+      if (!el.classList.contains('fx-live') || !el.classList.contains('is-grown') || motion.reduced || !el.animate) return;
+      const votes = el.querySelector('.poll-votes'), percent = el.querySelector(':scope > .poll-percent');
+      if (percent) percent.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+      if (!votes) return;
+      const plus = chartPart('span', 'poll-plus');
+      plus.textContent = '+' + added;
+      el.appendChild(plus);
+      const run = plus.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-34px)' }], { duration: 750, easing: 'ease-out' });
+      run.onfinish = () => plus.remove();
     },
     /** The vote count of a row. */
     votes(row) { return this.adjust.read(row); },

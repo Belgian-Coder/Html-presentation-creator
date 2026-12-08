@@ -1,5 +1,5 @@
 //@ Effects: exercise timer and prize wheel (audience interaction; scratch, poll, emoji rain and checklist are in 07-fx-audience-poll.js).
-//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom (from 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers)
+//@ uses: chartPart, stage, state, clamp, ui, effects, effectSend, runSeed, seededRandom, burstConfettiNow (from 06-behaviours, 02-state, 03-helpers, 04-texts, 07-effects-registry, 07-chart-helpers)
 //@ where: shared
   /* ---- fx-timer: exercise countdown ring; real time from timestamps, rose in the last 10 s, pulse and burst at zero ---- */
   effects.push({
@@ -350,6 +350,7 @@
       fx.timers.push(setTimeout(() => {
         fx.spinning = false;
         this.showWinner(el, result.winner, result.name);
+        burstConfettiNow(el.querySelector('.wheel-result') || el);   // (a short burst for the winner; none with less motion)
       }, WHEEL_SPIN_MS + 100));
     },
     leave(el) { this.clear(el); },

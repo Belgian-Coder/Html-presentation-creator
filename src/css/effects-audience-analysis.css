@@ -81,6 +81,7 @@
 .fx-wheel.fx-live:hover .wheel-result.is-won .wheel-reset, .fx-wheel.fx-live .wheel-result.is-won .wheel-reset:focus-visible { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .fx-wheel.fx-live .wheel-result.is-won .wheel-reset { opacity: 1; pointer-events: auto; } }   /* (a finger cannot hover: the button shows after a win) */
 .fx-wheel .wheel-reset:hover { border-color: var(--color-accent); }
+@media (pointer: coarse) { .fx-wheel .wheel-reset { position: relative; } .fx-wheel .wheel-reset::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); } }   /* (a finger hit area of 44 screen px) */
 .still-slide .fx-wheel .wheel-reset, .editor-stage .fx-wheel .wheel-reset { display: none; }
 @media print { .fx-wheel .wheel-reset { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
@@ -121,6 +122,8 @@
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-track, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-track { height: 40px; }
 .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) .poll-percent, .fx-poll-list > .fx-poll:first-of-type:nth-last-of-type(n+6) ~ .fx-poll .poll-percent { font-size: 2.2rem; }
 .fx-poll .poll-votes { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }   /* (the raw count: smaller than the percentage and in brackets, so the two never read as one number) */
+.fx-poll { position: relative; }
+.fx-poll .poll-plus { position: absolute; right: 0; top: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--color-accent); pointer-events: none; }
 .fx-poll .poll-votes::before { content: "("; }
 .fx-poll .poll-votes::after { content: ")"; }
 .fx-poll .poll-track { align-self: center; grid-column: 2; grid-row: 1; height: 56px; border-radius: calc(14px * var(--radius-scale)); background: var(--color-surface); border: 1px solid var(--color-line); overflow: hidden; }
