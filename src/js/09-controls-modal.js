@@ -205,7 +205,7 @@
         button.classList.toggle('is-grouped', grouped);
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
-        button.querySelector('span').textContent = titleOf(scene);
+        button.querySelector('span').textContent = slideHeadingOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
         if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)

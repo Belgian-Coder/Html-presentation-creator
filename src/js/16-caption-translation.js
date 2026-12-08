@@ -116,22 +116,22 @@
     },
     /** Makes the translator of every chosen language that has none: at once when the browser says it is on this computer, else at the
         next click or key press (the browser says "downloadable" for every pair this page has not used yet, also a downloaded one, and
-        makes it only after a click: a chosen language is never left out). Within a click every pair is tried at once: a downloaded one
-        needs no download, and the browser starts ONE real download per click (the one it refuses waits for the next click). */
+        makes it only after a click: a chosen language is never left out). The browser makes ONE such pair per click (also a downloaded
+        one), so a click makes one and the others wait for the next clicks. */
     warm() {
-      const clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions)
+      let clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions)
       this.targets().forEach(code => {
         const item = this.item(code);
         if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
         else if (['downloadable', 'downloading', 'unknown'].includes(item.state)) {
-          if (clicked) this.prepare(code);
+          if (clicked) { clicked = false; this.prepare(code); }   // (this click's one pair)
           else { item.waiting = true; this.armClick(); }
         }
       });
     },
-    /** Waits for the next click or key press anywhere, then makes every translator that waits for one (the browser starts one download
-        per click: a language it refuses waits for the next click, and the captions card and presenter view say so with its Download button). */
+    /** Waits for the next click or key press anywhere, then makes ONE translator that waits for one (the browser makes one new pair per
+        click); the next waits for the next click, and the captions card and presenter view say so with its Download button. */
     armClick() {
       if (this.armed) return;
       this.armed = true;
@@ -139,11 +139,20 @@
         if (event.type === 'keydown' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape)$/.test(event.key)) return;   // (these keys let the browser start nothing)
         this.armed = false;
         ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
-        this.targets().filter(code => this.item(code).waiting).forEach(code => this.prepare(code));
+        const next = this.targets().find(code => this.item(code).waiting);
+        if (next) this.prepare(next);
         if (this.targets().some(code => this.item(code).waiting)) this.armClick();
         captionControls.render();
       };
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, run, true));
+    },
+    /** Start-up: with caption languages chosen in this browser, asks the browser about them now and waits for the first clicks or key
+        presses (e.g. → on the title slide), so the translators are made before the captions start; never in an audience or extra window. */
+    armAtStart() {
+      if (sync.isAudience || sync.view || !this.supported() || !liveCaptions.isSupported()) return;
+      const saved = liveCaptions.saved().targets;
+      if (!Array.isArray(saved) || !saved.length) return;
+      setTimeout(() => this.check().catch(() => {}), 0);   // (after the first slide is up: the answers come in the background)
     },
     /** Makes the translator of a language (a download needs a click first: call it from one, create() is called before anything is awaited); shows
         the progress, a stall and a failure (downloadWatch). `again`: Try again, a stuck try is dropped. Resolves when done. */

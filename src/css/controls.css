@@ -17,12 +17,14 @@
 .controls button:active:not(:disabled) { scale: var(--press-scale); }
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
-/* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter at the start of the right group;
+/* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter between ‹ and › (no empty gap), the other buttons after them;
    the chapter bar is a thin glass line just above it (its segments still open their cards). A finger and a phone keep the full bar (44 px targets) */
 @media (min-width: 601px) and (pointer: fine) {
-  .controls { left: 0; right: 0; width: max-content; min-width: min(480px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
+  .controls { left: 0; right: 0; width: max-content; min-width: min(320px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
   .controls > button { border-radius: var(--r-pill); background: transparent; }
-  .controls .slide-counter { margin-left: auto; }
+  .controls #btnPrevious { order: -3; }
+  .controls .slide-counter { order: -2; min-width: 7ch; justify-content: center; text-align: center; }   /* (wide enough for "99 / 99": the pill keeps its width from slide to slide) */
+  .controls #btnNext { order: -1; margin-right: auto; }
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
   .controls .chapter-bar button::before { height: 3px; }

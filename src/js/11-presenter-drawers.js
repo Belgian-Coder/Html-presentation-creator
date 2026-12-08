@@ -193,7 +193,7 @@
         picture.appendChild(pictureStage);
         const caption = document.createElement('span');
         caption.className = 'slide-card-caption';
-        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene));
+        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(slideHeadingOf(scene));
         card.append(picture, caption);
         card.addEventListener('click', () => {
           card.blur();

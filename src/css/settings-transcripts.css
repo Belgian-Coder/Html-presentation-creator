@@ -24,7 +24,6 @@
 .transcripts-dialog .tx-time { padding-top: 5px; font-variant-numeric: tabular-nums; font-size: var(--fs-md); opacity: .75; }
 .transcripts-dialog textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; resize: vertical; line-height: 1.4; }
 .transcripts-dialog textarea:hover, .transcripts-dialog textarea:focus { border-color: var(--color-line); }
-.transcript-row { flex-wrap: wrap; }
 /* the presenter view: a red dot while the microphone listens (also when the captions are hidden) */
 .presenter-transcript-row .transcript-mic { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: 0; font-size: var(--fs-md); }
 .presenter-transcript-row .transcript-mic i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line); flex: none; }

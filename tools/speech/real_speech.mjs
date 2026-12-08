@@ -1,7 +1,8 @@
 // real_speech.mjs: tests the live captions and their translations on real speech. A Windows voice speaks a test talk (make_voices.ps1),
 // a headless Chrome hears it as its microphone, the presentation shows captions, and this script compares what was said with what showed.
 //   node D:\Projects\Html-presentation-creator\tools\speech\real_speech.mjs [--deck Presentation.html] [--voices .work\speech\voices]
-//        [--profile .work\\speech\\chrome-profile] [--lang en,nl,fr] [--voice Zira] [--fillers off|on|both] [--translate] [--out .work\speech\report.md]
+//        [--profile .work\\speech\\chrome-profile] [--lang en,nl,fr] [--voice Zira] [--fillers off|on|both] [--translate] [--early] [--out .work\speech\report.md]
+// --early: presses → once per translation language BEFORE the captions start (as a presenter on the title slide), and no click after.
 // First run make_voices.ps1 (it writes the WAV files). Uses the internet: Chrome's speech service and its translation models.
 // Per voice: the words heard against the talk (word error rate, fillers left), and with --translate each translated line against a
 // translation of the whole talk sentence by sentence (how far the live translation drifts), and when the first caption and translation showed.
@@ -20,7 +21,7 @@ const voiceFolder = resolve(option('voices', join(ROOT, '.work', 'speech', 'voic
 const voiceList = readdirSync(voiceFolder).map(name => /^([a-z]{2})-([a-z]{2}-[A-Z]{2})-(.+)\.wav$/.exec(name)).filter(Boolean)
   .map(([name, lang, locale, voice]) => ({ file: join(voiceFolder, name), lang, locale, voice, talk: join(ROOT, 'tools', 'speech', 'talks', lang + '.txt') }));
 const langs = option('lang', 'en,nl,fr').split(','), voiceFilter = option('voice', ''), fillerModes = { off: [false], on: [true], both: [false, true] }[option('fillers', 'off')];
-const translate = args.includes('--translate'), outFile = resolve(option('out', join(ROOT, '.work', 'speech', 'report.md')));
+const translate = args.includes('--translate'), early = args.includes('--early'), outFile = resolve(option('out', join(ROOT, '.work', 'speech', 'report.md')));
 const profileFolder = resolve(option('profile', join(ROOT, '.work', 'speech', 'chrome-profile')));   // (kept: the translation models download once, as for a real user)
 const LOCALE = { en: 'en-US', nl: 'nl-BE', fr: 'fr-BE' };   // the caption languages of CONFIG.captions.languages
 const FILLER = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+m+|e+r+m+)$/;
@@ -74,7 +75,7 @@ async function runVoice(voice, noFillers) {
   const lang = voice.lang, targets = translate ? langs.filter(l => l !== lang).concat(['en', 'nl', 'fr'].filter(l => l !== lang && !langs.includes(l))).slice(0, 2).map(l => LOCALE[l]) : [];
   const seconds = wavSeconds(voice.file);
   const browser = await launch({ width: 1366, height: 768, minutes: 9, profile: profileFolder, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--use-file-for-fake-audio-capture=${voice.file}`] });
-  const { call, evaluate, waitFor, errors, close } = browser;
+  const { call, evaluate, waitFor, key, errors, close } = browser;
   try {
     if (!await openDeck({ call, waitFor }, deckFile)) return { error: 'the presentation did not start' };
     const settings = { language: LOCALE[lang], noFillers, targets, translatedOnly: false };
@@ -109,6 +110,7 @@ async function runVoice(voice, noFillers) {
       if (made !== 'made') return { error: `the ${lang} to ${target} translation model did not download (${made})` };
     }
     await openDeck({ call, waitFor }, deckFile);   // (again: the settings are read at start-up)
+    if (early) { await sleep(1500); for (let i = 0; i < targets.length; i++) { await key('ArrowRight', 'ArrowRight', 39); await sleep(1500); } }   // (the page made its translators at these presses)
     const started = await evaluate(`(() => {
       window.__caps = []; const t0 = performance.now();
       const snap = () => { const bar = document.querySelector('.live-captions'); if (!bar) return;
@@ -122,7 +124,7 @@ async function runVoice(voice, noFillers) {
     if (started !== 'ok') return { error: 'captions did not start: ' + started };
     // the page asks for a click before it makes each translator (the browser hides which models are here until a page used them):
     // one click per language, as a person would after ticking them
-    for (let i = 0; i < targets.length; i++) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: 3, y: 3, button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 3, y: 3, button: 'left', clickCount: 1 }); await sleep(1500); }
+    for (let i = 0; i < (early ? 0 : targets.length); i++) { await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: 3, y: 3, button: 'left', clickCount: 1 }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 3, y: 3, button: 'left', clickCount: 1 }); await sleep(1500); }
     await sleep((seconds * 2 + 4) * 1000);   // (two passes of the looping talk: one is whole whatever the start)
     const caps = JSON.parse(await evaluate(`JSON.stringify(window.__caps)`));
     let events = await evaluate(`'focus ' + document.hasFocus() + ', hidden ' + document.hidden + ': ' + (window.__ev || []).slice(0, 40).join(' | ')`);

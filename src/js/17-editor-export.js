@@ -48,7 +48,7 @@
         box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
         list.classList.toggle('has-pictures', !!opts.pictures);
         list.innerHTML = now.scenes.map((scene, index) => '<li>' + (opts.pictures ? '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="scope-name"><b>' + (index + 1) + '</b> ' : '') +
-          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+          escapeHtml(slideHeadingOf(scene)) +
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
           (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
         if (opts.pictures) this.fillPictures(list, now.scenes, pictures);

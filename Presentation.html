@@ -3782,12 +3782,14 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .controls button:active:not(:disabled) { scale: var(--press-scale); }
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
-/* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter at the start of the right group;
+/* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter between ‹ and › (no empty gap), the other buttons after them;
    the chapter bar is a thin glass line just above it (its segments still open their cards). A finger and a phone keep the full bar (44 px targets) */
 @media (min-width: 601px) and (pointer: fine) {
-  .controls { left: 0; right: 0; width: max-content; min-width: min(480px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
+  .controls { left: 0; right: 0; width: max-content; min-width: min(320px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
   .controls > button { border-radius: var(--r-pill); background: transparent; }
-  .controls .slide-counter { margin-left: auto; }
+  .controls #btnPrevious { order: -3; }
+  .controls .slide-counter { order: -2; min-width: 7ch; justify-content: center; text-align: center; }   /* (wide enough for "99 / 99": the pill keeps its width from slide to slide) */
+  .controls #btnNext { order: -1; margin-right: auto; }
   .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
   .controls .chapter-bar button::before { height: 3px; }
@@ -5758,7 +5760,6 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .transcripts-dialog .tx-time { padding-top: 5px; font-variant-numeric: tabular-nums; font-size: var(--fs-md); opacity: .75; }
 .transcripts-dialog textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; resize: vertical; line-height: 1.4; }
 .transcripts-dialog textarea:hover, .transcripts-dialog textarea:focus { border-color: var(--color-line); }
-.transcript-row { flex-wrap: wrap; }
 /* the presenter view: a red dot while the microphone listens (also when the captions are hidden) */
 .presenter-transcript-row .transcript-mic { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: 0; font-size: var(--fs-md); }
 .presenter-transcript-row .transcript-mic i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line); flex: none; }
@@ -22281,6 +22282,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
+  /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ. */
+  function slideHeadingOf(scene) {
+    const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
+    const text = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+    return text || titleOf(scene);
+  }
   /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
   function timerSecondsOf(scene) {
     const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]'), countdown = scene.querySelector('.fx-timer .timer-minutes');
@@ -37145,7 +37152,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.classList.toggle('is-grouped', grouped);
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
-        button.querySelector('span').textContent = titleOf(scene);
+        button.querySelector('span').textContent = slideHeadingOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
         if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
@@ -40254,12 +40261,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** The talk's total time `ms` against `plan` (ms; the whole plan unless an ended talk passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
   function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
+    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
@@ -41669,9 +41676,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       row.innerHTML = list.map((index, at) => {
         const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '" aria-label="' +
-          escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + titleOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
+          escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + slideHeadingOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
-          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(titleOf(scenes[index])) + '</span></span></button>';
+          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></span></button>';
       }).join('');
       row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {
         const picture = this.cache.get(Number(tile.dataset.index));
@@ -42009,7 +42016,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         picture.appendChild(pictureStage);
         const caption = document.createElement('span');
         caption.className = 'slide-card-caption';
-        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene));
+        caption.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(slideHeadingOf(scene));
         card.append(picture, caption);
         card.addEventListener('click', () => {
           card.blur();
@@ -52536,22 +52543,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Makes the translator of every chosen language that has none: at once when the browser says it is on this computer, else at the
         next click or key press (the browser says "downloadable" for every pair this page has not used yet, also a downloaded one, and
-        makes it only after a click: a chosen language is never left out). Within a click every pair is tried at once: a downloaded one
-        needs no download, and the browser starts ONE real download per click (the one it refuses waits for the next click). */
+        makes it only after a click: a chosen language is never left out). The browser makes ONE such pair per click (also a downloaded
+        one), so a click makes one and the others wait for the next clicks. */
     warm() {
-      const clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions)
+      let clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions)
       this.targets().forEach(code => {
         const item = this.item(code);
         if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
         else if (['downloadable', 'downloading', 'unknown'].includes(item.state)) {
-          if (clicked) this.prepare(code);
+          if (clicked) { clicked = false; this.prepare(code); }   // (this click's one pair)
           else { item.waiting = true; this.armClick(); }
         }
       });
     },
-    /** Waits for the next click or key press anywhere, then makes every translator that waits for one (the browser starts one download
-        per click: a language it refuses waits for the next click, and the captions card and presenter view say so with its Download button). */
+    /** Waits for the next click or key press anywhere, then makes ONE translator that waits for one (the browser makes one new pair per
+        click); the next waits for the next click, and the captions card and presenter view say so with its Download button. */
     armClick() {
       if (this.armed) return;
       this.armed = true;
@@ -52559,11 +52566,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.type === 'keydown' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape)$/.test(event.key)) return;   // (these keys let the browser start nothing)
         this.armed = false;
         ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
-        this.targets().filter(code => this.item(code).waiting).forEach(code => this.prepare(code));
+        const next = this.targets().find(code => this.item(code).waiting);
+        if (next) this.prepare(next);
         if (this.targets().some(code => this.item(code).waiting)) this.armClick();
         captionControls.render();
       };
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, run, true));
+    },
+    /** Start-up: with caption languages chosen in this browser, asks the browser about them now and waits for the first clicks or key
+        presses (e.g. → on the title slide), so the translators are made before the captions start; never in an audience or extra window. */
+    armAtStart() {
+      if (sync.isAudience || sync.view || !this.supported() || !liveCaptions.isSupported()) return;
+      const saved = liveCaptions.saved().targets;
+      if (!Array.isArray(saved) || !saved.length) return;
+      setTimeout(() => this.check().catch(() => {}), 0);   // (after the first slide is up: the answers come in the background)
     },
     /** Makes the translator of a language (a download needs a click first: call it from one, create() is called before anything is awaited); shows
         the progress, a stall and a failure (downloadWatch). `again`: Try again, a stuck try is dropped. Resolves when done. */
@@ -63552,7 +63568,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
         list.classList.toggle('has-pictures', !!opts.pictures);
         list.innerHTML = now.scenes.map((scene, index) => '<li>' + (opts.pictures ? '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="scope-name"><b>' + (index + 1) + '</b> ' : '') +
-          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+          escapeHtml(slideHeadingOf(scene)) +
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
           (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
         if (opts.pictures) this.fillPictures(list, now.scenes, pictures);
@@ -93870,6 +93886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     reviewMode.start();            // a review copy: the comment bar
     if (hasPresenterView()) hidDevices.start();   // Stream Deck and Logitech Spotlight over WebHID (section 12e; nothing without a device)
     readAloud.init();              // Settings › Read aloud: voice and rate
+    captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
     reopenEditorAfterSave();

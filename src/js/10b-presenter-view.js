@@ -208,12 +208,12 @@
     },
   };
 
-  /** The talk's total time `ms` against `plan` (ms; the whole plan unless an ended talk passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
   function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
+    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */

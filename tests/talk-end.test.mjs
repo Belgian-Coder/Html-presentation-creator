@@ -43,13 +43,13 @@ test('endGridPlace: row by row, a last row that is not full centred', () => {
   assert.equal(endGridPlace(layout, 9, 10, 24).top, layout.top + 2 * (layout.tileHeight + 24));
 });
 
-test('talkTimeText: the talk time against the plan, ahead or behind', () => {
+test('talkTimeText: the ended talk time against the plan, over or under (the words of the summary)', () => {
   const ui = (key, values = {}) => key + ' ' + Object.values(values).join(' ');
   const status = off => (off > 30000 ? 'behind' : off < -30000 ? 'ahead' : 'on-time');
   const text = plan => ms => Array.from(load(['formatMinutesSeconds', 'talkTimeText'], { ui, paceTracker: { plannedTotalMs: () => plan, status } }).talkTimeText(ms));   // (an array of the test's own realm)
-  assert.deepEqual(text(1200000)(1122000), ['presenter.talkTimeOfPlan 18:42 20:00', 'pace.ahead 1:18']);
-  assert.deepEqual(text(1200000)(1300000), ['presenter.talkTimeOfPlan 21:40 20:00', 'pace.behind 1:40']);
-  assert.deepEqual(text(1200000)(1210000), ['presenter.talkTimeOfPlan 20:10 20:00', 'pace.onSchedule ']);
+  assert.deepEqual(text(1200000)(1122000), ['presenter.talkTimeOfPlan 18:42 20:00', 'timebar.under 1:18']);
+  assert.deepEqual(text(1200000)(1300000), ['presenter.talkTimeOfPlan 21:40 20:00', 'timebar.over 1:40']);
+  assert.deepEqual(text(1200000)(1210000), ['presenter.talkTimeOfPlan 20:10 20:00', 'summary.onTime ']);
   assert.deepEqual(text(0)(1122000), ['presenter.talkTime 18:42']);
   assert.deepEqual(text(0)(1122900), ['presenter.talkTime 18:42']);   // (whole seconds, as the stopped clock: never a second ahead)
 });
@@ -72,6 +72,6 @@ test('talkTimeText and shownPlanOf: an ended talk is held against the chapters i
   assert.equal(shownPlanOf(chapters, 1860000), 900000);   // (the third never shown, the fourth passed in under a second)
   assert.equal(shownPlanOf(chapters.map(chapter => ({ ...chapter, usedMs: 0 })), 1860000), 1860000);   // (nothing shown yet: the whole plan)
   assert.equal(shownPlanOf(chapters, 1860000, 1), 960000);   // (slides: one passed through in 0.4 s was shown, so its plan counts)
-  assert.deepEqual(Array.from(talkTimeText(930000, shownPlanOf(chapters, 1860000))), ['presenter.talkTimeOfPlan 15:30 15:00', 'pace.onSchedule ']);
-  assert.deepEqual(Array.from(talkTimeText(930000)), ['presenter.talkTimeOfPlan 15:30 30:00', 'pace.ahead 14:30']);   // (the whole plan: what the report said before)
+  assert.deepEqual(Array.from(talkTimeText(930000, shownPlanOf(chapters, 1860000))), ['presenter.talkTimeOfPlan 15:30 15:00', 'summary.onTime ']);
+  assert.deepEqual(Array.from(talkTimeText(930000)), ['presenter.talkTimeOfPlan 15:30 30:00', 'timebar.under 14:30']);   // (the whole plan: what the report said before)
 });
