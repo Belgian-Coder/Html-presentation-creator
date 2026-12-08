@@ -59774,17 +59774,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
-      // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
-      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
-      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
-      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
-      if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
-        list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
-          const item = event.target;
-          if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
-        }, true);
-      }
+      this.keepListPictures(assets);
+      this.watchListFit(list);
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
@@ -59806,22 +59797,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
-        const item = document.createElement('li');
-        item.dataset.index = index;
-        item.draggable = true;
-        item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(selected));
-        item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
-        item.classList.toggle('is-selected', selected);
-        item.classList.toggle('is-picked', picked);
-        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        item.classList.toggle('is-in-chapter', chapters[index].size > 1);
-        const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
-          (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-        item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
-          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
-        item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+        const item = this.slideLine(scene, index, chapters[index], selected, picked);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         item.listPicture = picture;
         if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
@@ -59835,6 +59811,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
       if (waiting) this.fillListPictures(list);
+    },
+    /** Keeps the slide-list pictures while the files and logo stay the same; a new logo or file makes every picture again. */
+    keepListPictures(assets) {
+      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
+      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
+    },
+    /** Once per list: builds the cover title of a line when it comes into view (one listener for all lines, in the capture phase: the event does not bubble). */
+    watchListFit(list) {
+      if (list.hasFitWatch) return;
+      list.hasFitWatch = true;
+      list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
+        const item = event.target;
+        if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
+      }, true);
+    },
+    /** One line of the slide list: number, picture box, title and badges (the picture is put in by the caller). */
+    slideLine(scene, index, chapter, selected, picked) {
+      const item = document.createElement('li');
+      item.dataset.index = index;
+      item.draggable = true;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
+      item.classList.toggle('is-selected', selected);
+      item.classList.toggle('is-picked', picked);
+      item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      item.classList.toggle('is-in-chapter', chapter.size > 1);
+      const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
+        (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
+        (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+        '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+      item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+      return item;
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
         had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */
@@ -63389,6 +63400,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The one Office theme (colours, fonts, fill and line styles) that the master and the notes master of the .pptx both use; `head` is the XML declaration. */
+  function pptxThemeXml(head) {
+    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
+    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
+    return head + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
+      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
+      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
+      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+  }
+
   /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title and its notes:
       [{ name, text }]. slides: [{ title, notes: [lines], picture: 'png' (default) or 'jpeg' }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
   function pptxParts(deckTitle, slides) {
@@ -63410,13 +63432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
     const background = '<p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>';
     const level = size => '<a:lvl1pPr><a:defRPr sz="' + size + '"/></a:lvl1pPr>';
-    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
-    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
-    const theme = HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
-      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
-      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
-      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
-      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+    const theme = pptxThemeXml(HEAD);
     const numbers = slides.map((slide, at) => at + 1);
     const parts = [
       { name: '[Content_Types].xml', text: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -68270,62 +68286,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = this.boxHtml(task);
       const box = grid.querySelector('.ai-preview');
-      const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
-      const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
-      const instruction = box.querySelector('.ai-instruction textarea');
+      const view = {   // the window's parts; `made`: a result came in (Accept may be used)
+        result: box.querySelector('.ai-result textarea'), progress: box.querySelector('.ai-progress'), details: box.querySelector('.ai-details'),
+        accept: box.querySelector('[data-ai="accept"]'), again: box.querySelector('[data-ai="again"]'), stop: box.querySelector('[data-ai="stop"]'),
+        instruction: box.querySelector('.ai-instruction textarea'), made: false,
+      };
+      const { result, accept, again, instruction } = view;
       if (task.original) box.querySelector('.ai-original p').textContent = task.original;
       if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
       grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
-      let made = false;   // (a result came in: Accept may be used)
-      const canAccept = () => made && !!result.value.trim() && result.value !== (task.original || '');   // (a result like the original changes nothing)
-      const canMake = () => !instruction || !!instruction.value.trim();   // (Make waits for an instruction)
-      again.disabled = !canMake();
-      const go = () => {
-        this.stop();
-        const controller = this.controller = new AbortController();
-        made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
-        result.value = ''; details.innerHTML = '';
-        progress.textContent = ui('ai.working');
-        const hooks = {
-          signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
-          onText: text => { if (this.controller === controller) result.value = text; },
-          onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
-        };
-        const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
-        Promise.resolve().then(() => task.make(hooks)).then(answer => {
-          if (replaced() || controller.signal.aborted) return;
-          const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
-          result.value = text;
-          details.innerHTML = (answer && answer.detailsHtml) || '';
-          progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
-          made = true; accept.disabled = !canAccept();
-        }).catch(error => {
-          if (replaced()) return;
-          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
-        }).finally(() => {
-          if (replaced()) return;
-          this.controller = null;
-          again.disabled = !canMake(); stop.hidden = true;
-          if (!accept.disabled) accept.focus();
-        });
-      };
+      again.disabled = !this.canMake(view);
       box.addEventListener('click', event => {
         const what = event.target.closest('[data-ai]');
         if (!what) return;
-        if (what.dataset.ai === 'again') go();
+        if (what.dataset.ai === 'again') this.run(task, view);
         else if (what.dataset.ai === 'stop') this.stop();
-        else if (what.dataset.ai === 'accept' && canAccept()) {
+        else if (what.dataset.ai === 'accept' && this.canAccept(task, view)) {
           const text = result.value;
           editor.closeDialog();
           runSafely('ai accept', () => task.accept(text));
         }
       });
-      result.addEventListener('input', () => { accept.disabled = !canAccept(); });
+      result.addEventListener('input', () => { accept.disabled = !this.canAccept(task, view); });
       if (instruction) {
         setTimeout(() => instruction.focus(), 0);
-        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
-        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
-      } else go();
+        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !this.canMake(view); });
+        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && this.canMake(view)) { event.preventDefault(); this.run(task, view); } });
+      } else this.run(task, view);
+    },
+    /** Accept may be used: a result is in, it is not empty and it differs from the original (a result like the original changes nothing). */
+    canAccept(task, view) { return view.made && !!view.result.value.trim() && view.result.value !== (task.original || ''); },
+    /** Make waits for an instruction, when the task asks for one. */
+    canMake(view) { return !view.instruction || !!view.instruction.value.trim(); },
+    /** Runs the task once (a run still going stops first): the text comes into the result as it is made. */
+    run(task, view) {
+      const { result, progress, details, accept, again, stop, instruction } = view;
+      this.stop();
+      const controller = this.controller = new AbortController();
+      view.made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
+      result.value = ''; details.innerHTML = '';
+      progress.textContent = ui('ai.working');
+      const hooks = {
+        signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
+        onText: text => { if (this.controller === controller) result.value = text; },
+        onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
+      };
+      const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
+      Promise.resolve().then(() => task.make(hooks)).then(answer => {
+        if (replaced() || controller.signal.aborted) return;
+        const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
+        result.value = text;
+        details.innerHTML = (answer && answer.detailsHtml) || '';
+        progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
+        view.made = true; accept.disabled = !this.canAccept(task, view);
+      }).catch(error => {
+        if (replaced()) return;
+        progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
+      }).finally(() => {
+        if (replaced()) return;
+        this.controller = null;
+        again.disabled = !this.canMake(view); stop.hidden = true;
+        if (!accept.disabled) accept.focus();
+      });
     },
     /** The window's markup for a task: its tip, the original, the instruction, the result and the buttons. */
     boxHtml(task) {
@@ -70960,6 +70982,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.inert = true;
       return copy;
     },
+    /** A slide's number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …; counted in the model. */
+    numberTextOf(modelScene) {
+      const backup = modelScene.hasAttribute('data-backup');
+      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === backup).length;
+      return backup ? ui('slides.backupNumber', { number: before }) : String(before);
+    },
+    /** The layer over the slide: the selection (8 resize handles, a turn handle, a move grip), the guides, a readout while dragging,
+        the line where a dragged block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely). */
+    makeOverlay() {
+      const overlay = document.createElement('div');
+      overlay.className = 'editor-overlay';
+      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
+      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
+        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
+        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
+      applyEditorTexts(overlay);
+      return overlay;
+    },
     /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
@@ -70981,9 +71021,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
       runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
-      // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
-      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
-      slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
+      slideFooter.apply(scene, this.numberTextOf(modelScene), editor.model.getElementById('deck'));   // (canvas only: cleanCopy takes it away)
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       this.syncDecimal();
@@ -71000,16 +71038,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('list columns', () => listColumns(scene));   // (a long list in columns, as when presenting)
       editorTools.group = groupPaths.map(path => this.elementAtPath(path)).filter(Boolean);
       if (editorTools.group.length < 2) editorTools.group = [];
-      const overlay = document.createElement('div');
-      overlay.className = 'editor-overlay';
-      // the selection: 8 resize handles (the right one and the bottom right one keep their old class names), a round turn
-      // handle above it, a move grip below it; a readout (x, y / width × height) while dragging; the line where a dragged
-      // block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely)
-      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
-      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
-        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
-        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyEditorTexts(overlay);
+      const overlay = this.makeOverlay();
       stageElement.appendChild(overlay);
       this.drawUserGuides(overlay);
       if (this.selectedPath) {

@@ -301,6 +301,24 @@
       copy.inert = true;
       return copy;
     },
+    /** A slide's number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …; counted in the model. */
+    numberTextOf(modelScene) {
+      const backup = modelScene.hasAttribute('data-backup');
+      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === backup).length;
+      return backup ? ui('slides.backupNumber', { number: before }) : String(before);
+    },
+    /** The layer over the slide: the selection (8 resize handles, a turn handle, a move grip), the guides, a readout while dragging,
+        the line where a dragged block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely). */
+    makeOverlay() {
+      const overlay = document.createElement('div');
+      overlay.className = 'editor-overlay';
+      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
+      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
+        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
+        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
+      applyEditorTexts(overlay);
+      return overlay;
+    },
     /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
@@ -322,9 +340,7 @@
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
       runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
-      // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
-      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
-      slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
+      slideFooter.apply(scene, this.numberTextOf(modelScene), editor.model.getElementById('deck'));   // (canvas only: cleanCopy takes it away)
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       this.syncDecimal();
@@ -341,16 +357,7 @@
       runSafely('list columns', () => listColumns(scene));   // (a long list in columns, as when presenting)
       editorTools.group = groupPaths.map(path => this.elementAtPath(path)).filter(Boolean);
       if (editorTools.group.length < 2) editorTools.group = [];
-      const overlay = document.createElement('div');
-      overlay.className = 'editor-overlay';
-      // the selection: 8 resize handles (the right one and the bottom right one keep their old class names), a round turn
-      // handle above it, a move grip below it; a readout (x, y / width × height) while dragging; the line where a dragged
-      // block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely)
-      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
-      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
-        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
-        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyEditorTexts(overlay);
+      const overlay = this.makeOverlay();
       stageElement.appendChild(overlay);
       this.drawUserGuides(overlay);
       if (this.selectedPath) {

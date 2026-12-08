@@ -233,17 +233,8 @@
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
-      // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
-      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
-      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
-      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
-      if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
-        list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
-          const item = event.target;
-          if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
-        }, true);
-      }
+      this.keepListPictures(assets);
+      this.watchListFit(list);
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
@@ -265,22 +256,7 @@
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
-        const item = document.createElement('li');
-        item.dataset.index = index;
-        item.draggable = true;
-        item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(selected));
-        item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
-        item.classList.toggle('is-selected', selected);
-        item.classList.toggle('is-picked', picked);
-        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        item.classList.toggle('is-in-chapter', chapters[index].size > 1);
-        const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
-          (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-        item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
-          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
-        item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+        const item = this.slideLine(scene, index, chapters[index], selected, picked);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         item.listPicture = picture;
         if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
@@ -294,6 +270,41 @@
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
       if (waiting) this.fillListPictures(list);
+    },
+    /** Keeps the slide-list pictures while the files and logo stay the same; a new logo or file makes every picture again. */
+    keepListPictures(assets) {
+      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
+      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
+    },
+    /** Once per list: builds the cover title of a line when it comes into view (one listener for all lines, in the capture phase: the event does not bubble). */
+    watchListFit(list) {
+      if (list.hasFitWatch) return;
+      list.hasFitWatch = true;
+      list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
+        const item = event.target;
+        if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
+      }, true);
+    },
+    /** One line of the slide list: number, picture box, title and badges (the picture is put in by the caller). */
+    slideLine(scene, index, chapter, selected, picked) {
+      const item = document.createElement('li');
+      item.dataset.index = index;
+      item.draggable = true;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
+      item.classList.toggle('is-selected', selected);
+      item.classList.toggle('is-picked', picked);
+      item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      item.classList.toggle('is-in-chapter', chapter.size > 1);
+      const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
+        (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
+        (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+        '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+      item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+      return item;
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
         had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */

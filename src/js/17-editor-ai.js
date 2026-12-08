@@ -325,62 +325,68 @@
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = this.boxHtml(task);
       const box = grid.querySelector('.ai-preview');
-      const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
-      const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
-      const instruction = box.querySelector('.ai-instruction textarea');
+      const view = {   // the window's parts; `made`: a result came in (Accept may be used)
+        result: box.querySelector('.ai-result textarea'), progress: box.querySelector('.ai-progress'), details: box.querySelector('.ai-details'),
+        accept: box.querySelector('[data-ai="accept"]'), again: box.querySelector('[data-ai="again"]'), stop: box.querySelector('[data-ai="stop"]'),
+        instruction: box.querySelector('.ai-instruction textarea'), made: false,
+      };
+      const { result, accept, again, instruction } = view;
       if (task.original) box.querySelector('.ai-original p').textContent = task.original;
       if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
       grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
-      let made = false;   // (a result came in: Accept may be used)
-      const canAccept = () => made && !!result.value.trim() && result.value !== (task.original || '');   // (a result like the original changes nothing)
-      const canMake = () => !instruction || !!instruction.value.trim();   // (Make waits for an instruction)
-      again.disabled = !canMake();
-      const go = () => {
-        this.stop();
-        const controller = this.controller = new AbortController();
-        made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
-        result.value = ''; details.innerHTML = '';
-        progress.textContent = ui('ai.working');
-        const hooks = {
-          signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
-          onText: text => { if (this.controller === controller) result.value = text; },
-          onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
-        };
-        const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
-        Promise.resolve().then(() => task.make(hooks)).then(answer => {
-          if (replaced() || controller.signal.aborted) return;
-          const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
-          result.value = text;
-          details.innerHTML = (answer && answer.detailsHtml) || '';
-          progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
-          made = true; accept.disabled = !canAccept();
-        }).catch(error => {
-          if (replaced()) return;
-          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
-        }).finally(() => {
-          if (replaced()) return;
-          this.controller = null;
-          again.disabled = !canMake(); stop.hidden = true;
-          if (!accept.disabled) accept.focus();
-        });
-      };
+      again.disabled = !this.canMake(view);
       box.addEventListener('click', event => {
         const what = event.target.closest('[data-ai]');
         if (!what) return;
-        if (what.dataset.ai === 'again') go();
+        if (what.dataset.ai === 'again') this.run(task, view);
         else if (what.dataset.ai === 'stop') this.stop();
-        else if (what.dataset.ai === 'accept' && canAccept()) {
+        else if (what.dataset.ai === 'accept' && this.canAccept(task, view)) {
           const text = result.value;
           editor.closeDialog();
           runSafely('ai accept', () => task.accept(text));
         }
       });
-      result.addEventListener('input', () => { accept.disabled = !canAccept(); });
+      result.addEventListener('input', () => { accept.disabled = !this.canAccept(task, view); });
       if (instruction) {
         setTimeout(() => instruction.focus(), 0);
-        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
-        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
-      } else go();
+        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !this.canMake(view); });
+        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && this.canMake(view)) { event.preventDefault(); this.run(task, view); } });
+      } else this.run(task, view);
+    },
+    /** Accept may be used: a result is in, it is not empty and it differs from the original (a result like the original changes nothing). */
+    canAccept(task, view) { return view.made && !!view.result.value.trim() && view.result.value !== (task.original || ''); },
+    /** Make waits for an instruction, when the task asks for one. */
+    canMake(view) { return !view.instruction || !!view.instruction.value.trim(); },
+    /** Runs the task once (a run still going stops first): the text comes into the result as it is made. */
+    run(task, view) {
+      const { result, progress, details, accept, again, stop, instruction } = view;
+      this.stop();
+      const controller = this.controller = new AbortController();
+      view.made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
+      result.value = ''; details.innerHTML = '';
+      progress.textContent = ui('ai.working');
+      const hooks = {
+        signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
+        onText: text => { if (this.controller === controller) result.value = text; },
+        onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
+      };
+      const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
+      Promise.resolve().then(() => task.make(hooks)).then(answer => {
+        if (replaced() || controller.signal.aborted) return;
+        const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
+        result.value = text;
+        details.innerHTML = (answer && answer.detailsHtml) || '';
+        progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
+        view.made = true; accept.disabled = !this.canAccept(task, view);
+      }).catch(error => {
+        if (replaced()) return;
+        progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
+      }).finally(() => {
+        if (replaced()) return;
+        this.controller = null;
+        again.disabled = !this.canMake(view); stop.hidden = true;
+        if (!accept.disabled) accept.focus();
+      });
     },
     /** The window's markup for a task: its tip, the original, the instruction, the result and the buttons. */
     boxHtml(task) {

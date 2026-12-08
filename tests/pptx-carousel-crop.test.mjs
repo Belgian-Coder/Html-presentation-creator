@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const ctx = load(['pptxParts', 'carouselCrop', 'carouselFit']);
+const ctx = load(['pptxThemeXml', 'pptxParts', 'carouselCrop', 'carouselFit']);
 const partsOf = slides => Object.fromEntries(Array.from(ctx.pptxParts('Talk & <more>', slides), part => [part.name, part.text]));
 
 test('pptxParts: every slide has its slide, notes and relations, and the content types list them', () => {
