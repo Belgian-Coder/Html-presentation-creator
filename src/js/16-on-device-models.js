@@ -1,5 +1,5 @@
 //@ Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText.
-//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
+//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelIsGemini, modelSharedDownload, modelQueueAdd, modelQueueNext, downloadFailure, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- On-device models: what the browser says, and a Download for each ----
      For when a download button does not show where one is expected: each API (speech recognition, Translator, LanguageDetector,
@@ -27,6 +27,8 @@
     asking: 0,         // counts the asks (an older one that ends late is dropped)
     askedAt: 0,
     sizes: {},         // row id -> bytes, when a download said its size
+    running: new Set(),// ids whose download runs now (the browser downloads one model at a time)
+    queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes). */
@@ -102,10 +104,14 @@
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
       const id = 'model ' + row.id, watched = downloadWatch.state(id), following = !!watched && watched.phase === 'downloading';
-      const share = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      const own = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      const sibling = modelSharedDownload(this.rows, row, other => { const w = downloadWatch.state('model ' + other); return w && w.phase === 'downloading' ? (w.share > 0 ? w.share : null) : undefined; });   // (Gemini Nano: one download for all)
+      const share = own !== undefined ? own : typeof sibling === 'number' && sibling > 0 ? sibling : undefined;
+      const shared = !following && sibling !== undefined;
       if (row.state === 'asking') return { view: { tone: 'no' }, words: ui('models.askingRow'), note: '' };
-      const view = modelStateView({ state: row.state, following, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id] });
-      const words = ui(view.key, { percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
+      const view = modelStateView({ state: row.state, following: following || shared, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id],
+        waiting: this.queue.includes(row.id), language: !!row.subject, speech: row.api === 'speech' && !!row.subject });
+      const words = ui(view.key, { browser: this.browserName(), percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
       return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
     },
     /** Draws the list into its box (`asking`: the answers are still coming). */
@@ -121,7 +127,7 @@
         const entry = MODEL_APIS.find(item => item.id === row.api);
         const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
         const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
-        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') : '') + '</th>' +
+        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + (modelIsGemini(row.api) ? '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
@@ -130,14 +136,20 @@
       const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
-        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
+        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
         '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
-    download(id) {
+    download(id, queued) {
       const row = this.rows.find(item => item.id === id);
       if (!row || !row.start) return;
+      if (!queued) {
+        const plan = modelQueueAdd(this.queue, id, this.running.size > 0);
+        this.queue = plan.queue;
+        if (!plan.start) { row.outcome = ''; this.draw(); return; }   // (waits for the running download, then starts by itself)
+      }
+      this.running.add(id);
       const watch = downloadWatch.begin('model ' + id, () => this.draw());
       row.outcome = '';
       let asked;
@@ -154,12 +166,23 @@
         now.outcome = now.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(now.raw) || ui('models.noAnswer') });
       }).catch(error => {
         if (!watch.current()) return;
+        if (queued && downloadFailure(error) === 'click') { downloadWatch.forget('model ' + id); live().outcome = ui('models.pressAgain'); return; }   // (a queued start has no fresh click: honest, press again)
         watch.fail(error);
         live().outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
       }).finally(() => {
+        this.running.delete(id);
+        this.startNext();
+        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.subject === row.subject && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (the siblings share this model)
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
         if (row.api === 'translator') captionTranslation.check();
       });
+    },
+    /** Starts the next waiting download when none runs (the click is gone by now: a browser that wants one says so, and the row asks to press Download again). */
+    startNext() {
+      if (this.running.size) return;
+      const next = modelQueueNext(this.queue, id => { const row = this.rows.find(item => item.id === id); return !!(row && row.start && row.state !== 'available'); });
+      this.queue = next.queue;
+      if (next.id) this.download(next.id, true);
     },
   };

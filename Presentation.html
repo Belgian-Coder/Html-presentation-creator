@@ -12940,6 +12940,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "models.outcomeReady": "Downloaded: ready on this computer.",
   "models.outcomeAsked": "Done. The browser now says: {answer}.",
   "models.outcomeFailed": "Did not work: {reason}",
+  "models.waiting": "Waiting for the other download",
+  "models.pressAgain": "Press Download again: the browser wants a fresh click to start this one.",
+  "models.unavailableLanguage": "{browser} has no on-device model for this language yet",
+  "models.unavailableSpeech": "{browser} has no on-device model for this language yet. Captions use the internet instead.",
+  "models.geminiShared": "Uses the Gemini Nano model: one download for all of these",
+  "models.diskNote": "Gemini Nano needs about 22 GB of free disk space and a GPU with over 4 GB of memory or 16 GB of RAM (Chrome's rule: it stops the download otherwise). Chrome downloads one model at a time.",
   "captions.state.unknown": "Needs internet now. The browser gave no clear answer about {language} on this computer: try the download.",
   "captions.translate.unknown": "The browser gave no clear answer: try the download.",
   "ai.downloadEnglish": "Download (English)",
@@ -18846,6 +18852,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.outcomeReady": "Gedownload: klaar op deze computer.",
 "models.outcomeAsked": "Klaar. De browser zegt nu: {answer}.",
 "models.outcomeFailed": "Lukte niet: {reason}",
+"models.waiting": "Wachten op de andere download",
+"models.pressAgain": "Druk opnieuw op Downloaden: de browser wil een nieuwe klik om deze te starten.",
+"models.unavailableLanguage": "{browser} heeft nog geen model op dit apparaat voor deze taal",
+"models.unavailableSpeech": "{browser} heeft nog geen model op dit apparaat voor deze taal. Ondertitels gebruiken het internet.",
+"models.geminiShared": "Gebruikt het Gemini Nano-model: één download voor al deze onderdelen",
+"models.diskNote": "Gemini Nano heeft ongeveer 22 GB vrije schijfruimte nodig en een GPU met meer dan 4 GB geheugen of 16 GB RAM (de regel van Chrome: anders stopt de download). Chrome downloadt één model tegelijk.",
 "captions.state.unknown": "Heeft nu internet nodig. De browser gaf geen duidelijk antwoord over {language} op deze computer: probeer de download.",
 "captions.translate.unknown": "De browser gaf geen duidelijk antwoord: probeer de download.",
 "readview.captionLanguage": "Ondertitels",
@@ -20811,6 +20823,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.outcomeReady": "Téléchargé : prêt sur cet ordinateur.",
 "models.outcomeAsked": "Terminé. Le navigateur répond maintenant : {answer}.",
 "models.outcomeFailed": "N’a pas abouti : {reason}",
+"models.waiting": "En attente de l’autre téléchargement",
+"models.pressAgain": "Appuyez de nouveau sur Télécharger : le navigateur veut un nouveau clic pour lancer celui-ci.",
+"models.unavailableLanguage": "{browser} n’a pas encore de modèle sur l’appareil pour cette langue",
+"models.unavailableSpeech": "{browser} n’a pas encore de modèle sur l’appareil pour cette langue. Les sous-titres utilisent Internet.",
+"models.geminiShared": "Utilise le modèle Gemini Nano : un seul téléchargement pour tous",
+"models.diskNote": "Gemini Nano demande environ 22 Go d’espace disque libre et un GPU de plus de 4 Go de mémoire ou 16 Go de RAM (règle de Chrome : sinon il arrête le téléchargement). Chrome télécharge un modèle à la fois.",
 "captions.state.unknown": "Internet nécessaire pour l’instant. Le navigateur n’a pas répondu clairement pour {language} sur cet ordinateur : essayez le téléchargement.",
 "captions.translate.unknown": "Le navigateur n’a pas répondu clairement : essayez le téléchargement.",
 "readview.captionLanguage": "Sous-titres",
@@ -52746,12 +52764,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (state === 'available') return { key: 'models.ready', button: '', tone: 'ready' };
     if (item && item.failed) return { key: 'models.failed', button: 'retry', tone: 'no' };
     if (share !== null || (item && item.following)) return { key: share !== null ? 'models.downloadingShare' : 'models.downloading', button: '', tone: 'busy' };
+    if (item && item.waiting) return { key: 'models.waiting', button: '', tone: 'busy' };
     if (state === 'downloadable') return { key: item.size ? 'models.downloadSize' : 'models.download', button: 'download', tone: 'download' };
     if (state === 'downloading') return { key: 'models.downloadingBrowser', button: 'download', tone: 'busy' };
-    if (state === 'unavailable') return { key: 'models.unavailable', button: '', tone: 'no' };
+    if (state === 'unavailable') return { key: item && item.speech ? 'models.unavailableSpeech' : item && item.language ? 'models.unavailableLanguage' : 'models.unavailable', button: '', tone: 'no' };
     if (state === 'missing') return { key: 'models.missing', button: '', tone: 'no' };
     if (state === 'blocked') return { key: 'models.blocked', button: '', tone: 'no' };
     return { key: 'models.unknown', button: 'try', tone: 'unknown' };
+  }
+  /** The APIs that share the one Gemini Nano base model in Chrome (one download serves all of them). */
+  /** True when the API `api` runs on the shared Gemini Nano model. */
+  function modelIsGemini(api) { return ['prompt', 'summarizer', 'writer', 'rewriter', 'proofreader'].includes(api); }
+  /** The progress a Gemini Nano row can show for a download of a sibling row (same language, other Gemini API): undefined when none of them downloads, else the largest share (null when none tells its share). rows: [{ id, api, subject }]; progressOf(id): undefined (not downloading), null (downloading, no share yet) or 0 to 1. */
+  function modelSharedDownload(rows, row, progressOf) {
+    if (!row || !modelIsGemini(row.api)) return undefined;
+    let found, best = null;
+    (Array.isArray(rows) ? rows : []).forEach(other => {
+      if (other === row || other.id === row.id || !modelIsGemini(other.api) || other.subject !== row.subject) return;
+      const progress = progressOf(other.id);
+      if (progress === undefined) return;
+      found = true;
+      if (typeof progress === 'number' && (best === null || progress > best)) best = progress;
+    });
+    return found ? best : undefined;
+  }
+  /** A Download press: { start (true: begin now), queue (the ids waiting for the running download, in order, no repeats) }. The browser downloads one model at a time. */
+  function modelQueueAdd(queue, id, busy) {
+    const list = Array.isArray(queue) ? queue : [];
+    if (!busy) return { start: true, queue: list.filter(item => item !== id) };
+    return { start: false, queue: list.includes(id) ? list : list.concat(id) };
+  }
+  /** The next waiting download to start: { id ('' none), queue (the rest, without the ones `usable(id)` refuses: gone or already ready) }. */
+  function modelQueueNext(queue, usable) {
+    const list = (Array.isArray(queue) ? queue : []).slice();
+    while (list.length) { const id = list.shift(); if (usable(id)) return { id, queue: list }; }
+    return { id: '', queue: [] };
   }
   /** The interface text of a model's button ('download', 'try', 'retry'; '' none). */
   function modelButtonKey(button) { return { download: 'download.now', try: 'models.tryDownload', retry: 'download.retry' }[button] || ''; }
@@ -54022,6 +54069,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     asking: 0,         // counts the asks (an older one that ends late is dropped)
     askedAt: 0,
     sizes: {},         // row id -> bytes, when a download said its size
+    running: new Set(),// ids whose download runs now (the browser downloads one model at a time)
+    queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes). */
@@ -54097,10 +54146,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
       const id = 'model ' + row.id, watched = downloadWatch.state(id), following = !!watched && watched.phase === 'downloading';
-      const share = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      const own = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      const sibling = modelSharedDownload(this.rows, row, other => { const w = downloadWatch.state('model ' + other); return w && w.phase === 'downloading' ? (w.share > 0 ? w.share : null) : undefined; });   // (Gemini Nano: one download for all)
+      const share = own !== undefined ? own : typeof sibling === 'number' && sibling > 0 ? sibling : undefined;
+      const shared = !following && sibling !== undefined;
       if (row.state === 'asking') return { view: { tone: 'no' }, words: ui('models.askingRow'), note: '' };
-      const view = modelStateView({ state: row.state, following, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id] });
-      const words = ui(view.key, { percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
+      const view = modelStateView({ state: row.state, following: following || shared, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id],
+        waiting: this.queue.includes(row.id), language: !!row.subject, speech: row.api === 'speech' && !!row.subject });
+      const words = ui(view.key, { browser: this.browserName(), percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
       return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
     },
     /** Draws the list into its box (`asking`: the answers are still coming). */
@@ -54116,7 +54169,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const entry = MODEL_APIS.find(item => item.id === row.api);
         const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
         const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
-        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') : '') + '</th>' +
+        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + (modelIsGemini(row.api) ? '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
@@ -54125,14 +54178,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
-        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
+        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
         '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
-    download(id) {
+    download(id, queued) {
       const row = this.rows.find(item => item.id === id);
       if (!row || !row.start) return;
+      if (!queued) {
+        const plan = modelQueueAdd(this.queue, id, this.running.size > 0);
+        this.queue = plan.queue;
+        if (!plan.start) { row.outcome = ''; this.draw(); return; }   // (waits for the running download, then starts by itself)
+      }
+      this.running.add(id);
       const watch = downloadWatch.begin('model ' + id, () => this.draw());
       row.outcome = '';
       let asked;
@@ -54149,13 +54208,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         now.outcome = now.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(now.raw) || ui('models.noAnswer') });
       }).catch(error => {
         if (!watch.current()) return;
+        if (queued && downloadFailure(error) === 'click') { downloadWatch.forget('model ' + id); live().outcome = ui('models.pressAgain'); return; }   // (a queued start has no fresh click: honest, press again)
         watch.fail(error);
         live().outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
       }).finally(() => {
+        this.running.delete(id);
+        this.startNext();
+        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.subject === row.subject && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (the siblings share this model)
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
         if (row.api === 'translator') captionTranslation.check();
       });
+    },
+    /** Starts the next waiting download when none runs (the click is gone by now: a browser that wants one says so, and the row asks to press Download again). */
+    startNext() {
+      if (this.running.size) return;
+      const next = modelQueueNext(this.queue, id => { const row = this.rows.find(item => item.id === id); return !!(row && row.start && row.state !== 'available'); });
+      this.queue = next.queue;
+      if (next.id) this.download(next.id, true);
     },
   };
   /* ---- Keep a transcript: the pure parts (transcriptKeeper, 16-transcript-keeper, uses them) ----

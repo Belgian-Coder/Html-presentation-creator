@@ -90,12 +90,41 @@
     if (state === 'available') return { key: 'models.ready', button: '', tone: 'ready' };
     if (item && item.failed) return { key: 'models.failed', button: 'retry', tone: 'no' };
     if (share !== null || (item && item.following)) return { key: share !== null ? 'models.downloadingShare' : 'models.downloading', button: '', tone: 'busy' };
+    if (item && item.waiting) return { key: 'models.waiting', button: '', tone: 'busy' };
     if (state === 'downloadable') return { key: item.size ? 'models.downloadSize' : 'models.download', button: 'download', tone: 'download' };
     if (state === 'downloading') return { key: 'models.downloadingBrowser', button: 'download', tone: 'busy' };
-    if (state === 'unavailable') return { key: 'models.unavailable', button: '', tone: 'no' };
+    if (state === 'unavailable') return { key: item && item.speech ? 'models.unavailableSpeech' : item && item.language ? 'models.unavailableLanguage' : 'models.unavailable', button: '', tone: 'no' };
     if (state === 'missing') return { key: 'models.missing', button: '', tone: 'no' };
     if (state === 'blocked') return { key: 'models.blocked', button: '', tone: 'no' };
     return { key: 'models.unknown', button: 'try', tone: 'unknown' };
+  }
+  /** The APIs that share the one Gemini Nano base model in Chrome (one download serves all of them). */
+  /** True when the API `api` runs on the shared Gemini Nano model. */
+  function modelIsGemini(api) { return ['prompt', 'summarizer', 'writer', 'rewriter', 'proofreader'].includes(api); }
+  /** The progress a Gemini Nano row can show for a download of a sibling row (same language, other Gemini API): undefined when none of them downloads, else the largest share (null when none tells its share). rows: [{ id, api, subject }]; progressOf(id): undefined (not downloading), null (downloading, no share yet) or 0 to 1. */
+  function modelSharedDownload(rows, row, progressOf) {
+    if (!row || !modelIsGemini(row.api)) return undefined;
+    let found, best = null;
+    (Array.isArray(rows) ? rows : []).forEach(other => {
+      if (other === row || other.id === row.id || !modelIsGemini(other.api) || other.subject !== row.subject) return;
+      const progress = progressOf(other.id);
+      if (progress === undefined) return;
+      found = true;
+      if (typeof progress === 'number' && (best === null || progress > best)) best = progress;
+    });
+    return found ? best : undefined;
+  }
+  /** A Download press: { start (true: begin now), queue (the ids waiting for the running download, in order, no repeats) }. The browser downloads one model at a time. */
+  function modelQueueAdd(queue, id, busy) {
+    const list = Array.isArray(queue) ? queue : [];
+    if (!busy) return { start: true, queue: list.filter(item => item !== id) };
+    return { start: false, queue: list.includes(id) ? list : list.concat(id) };
+  }
+  /** The next waiting download to start: { id ('' none), queue (the rest, without the ones `usable(id)` refuses: gone or already ready) }. */
+  function modelQueueNext(queue, usable) {
+    const list = (Array.isArray(queue) ? queue : []).slice();
+    while (list.length) { const id = list.shift(); if (usable(id)) return { id, queue: list }; }
+    return { id: '', queue: [] };
   }
   /** The interface text of a model's button ('download', 'try', 'retry'; '' none). */
   function modelButtonKey(button) { return { download: 'download.now', try: 'models.tryDownload', retry: 'download.retry' }[button] || ''; }
