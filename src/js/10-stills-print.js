@@ -120,7 +120,7 @@
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
-    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
+    const widthMm = withLines ? CONFIG.print.linesWidthMm : withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '') + (withLines ? ' is-lines' : '');
@@ -155,6 +155,7 @@
         const lines = document.createElement('div');
         lines.className = 'print-lines';
         lines.setAttribute('aria-hidden', 'true');
+        lines.innerHTML = '<i></i>'.repeat(6);   // (six real lines: a border prints sharp, a background pattern turned into one grey bar)
         page.appendChild(lines);
       } else if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');

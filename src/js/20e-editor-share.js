@@ -21,9 +21,9 @@
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
-      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
-      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
-      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutNotes: true }],
+      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
+      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true, withoutEditor: true }],
+      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -39,7 +39,7 @@
       ['full', 'share.colleague.full', 'save-as', { newFile: true }],
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
-  /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
+  /** The private things COPY_POLICY can name, by a row's "what" (a 'remove' row: its whole selector; other rows: their first name): the interface text that names it for people (other rows are plumbing). */
   const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
   const editorShare = {
@@ -63,6 +63,7 @@
         if (button.dataset.fix) { editor.closeDialog(); editorCommands.runCommand(card.fix[0]); }
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
+        else if (button.dataset.allPrivate) { element.classList.add('is-all-private'); this.refresh(element, card); element.querySelector('.share-facts .is-out span').focus(); }   // (+N more: the whole list)
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
@@ -82,7 +83,7 @@
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices' + (variants.length > 3 ? ' is-many' : '') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
@@ -112,8 +113,10 @@
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);
       const page = badge === 'HTML' || badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
+      const out = kept.out.map(key => ui(key)), short = out.length > 4 && !element.classList.contains('is-all-private');   // (a long list: the first three and "+N more", never "+1 more")
+      const privateText = out.length ? escapeHtml(ui('share.private', { list: (short ? out.slice(0, 3) : out).join(', ') })) + (short ? ' <button type="button" class="share-more-private" data-all-private="1" aria-expanded="false">' + escapeHtml(ui('share.morePrivate', { count: out.length - 3 })) + '</button>' : '') : escapeHtml(ui('share.nothingPrivate'));
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
-        (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
+        (page ? '<li class="is-out">' + uiIcon('lock') + '<span tabindex="-1">' + privateText + '</span></li>' : '');
     },
     /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
     contents(options) {
@@ -123,7 +126,7 @@
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
       if (options.cueSheet) kept.push('share.inCueSheet');
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[1] === 'remove' ? row[2] : row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
       return { in: kept, out: Array.from(new Set(out)) };
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */

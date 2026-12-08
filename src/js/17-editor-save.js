@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file).
 //@ inside: const editor = { ... } (from 17-editor-undo)
-//@ uses: dataBlocks, editor, showToast, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
+//@ uses: dataBlocks, editor, showToast, editorUi, CONFIG, currentFileName, deck, editorCanvas, scenes, textFingerprint, editorRoutes, editorTools, SESSION_KEYS, DECK_ID, editorStore (from 01b-data-blocks, 17-editor-core, 03c-interface, 02-state, 18-editor-canvas, 17-editor-routes, 19-tools-animations-2)
 //@ where: editor-only
     /* ---- Saving ---- */
     /** A copy of the model made for the destination `options` name (see COPY_POLICY), up to the point where unused files are dropped:
@@ -425,18 +425,25 @@
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
+    /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
+    previewSaved(html) {
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      if (!window.open(url, '_blank')) showToast(editorUi('toast.popupBlockedTab'));
+      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
+    },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {
+      const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
       if (!this.canWriteFiles()) {
         downloadFile(suggestedName, html, 'text/html');
-        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
+        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }), null, preview);
         return true;
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
       try {
         await saveTransaction(save => save.write(handle, html), false);
-        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }));   // (a copy without the editor is for viewing: the work goes on here)
+        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)
         return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));

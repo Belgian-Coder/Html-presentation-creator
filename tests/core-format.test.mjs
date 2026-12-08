@@ -24,7 +24,7 @@ test('formatClockTime and formatDay: 24-hour time and year-month-day, whatever t
 
 test('exportFileName: stem, kind, day and time without a colon', () => {
   const { exportFileName } = load(['formatClockTime', 'formatDay', 'exportFileName'], {
-    CONFIG: { exportFilePrefix: 'presentation' }, Date: fixedDate(new Date(2026, 10, 19, 14, 32).getTime()),
+    CONFIG: { exportFilePrefix: 'presentation' }, Date: fixedDate(new Date(2026, 10, 19, 14, 32).getTime()), pageFileStem: () => '',
   });
   assert.equal(exportFileName('time-plan', 'json'), 'presentation-time-plan-2026-11-19-1432.json');
   assert.equal(exportFileName('report', 'csv', 'my-talk'), 'my-talk-report-2026-11-19-1432.csv');

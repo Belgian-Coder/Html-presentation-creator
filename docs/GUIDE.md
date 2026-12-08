@@ -334,7 +334,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 
 ![The reading view](reading-view.png)
 
-**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as a text file (Markdown) or a web page with links (`#slide-name`). Notes stay in this browser (localStorage), never in the file.
+**My notes.** **N** opens a window for a private note on the current slide and click. **R** bookmarks it. They work in a view-only copy and in the reading view (also *Settings › My notes…*). The list jumps back to a slide and downloads the notes as a text file (Markdown) or a web page with links (`Talk.html#slide-name`, relative: no folder in them). On a phone the reading view keeps Pause and Previous / Next in its bar; the rest is under **⋯**. Notes stay in this browser (localStorage), never in the file.
 
 **Operator window and production cues.** For whoever runs sound, lights or a demo.
 - **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
@@ -944,7 +944,7 @@ Tips for single layouts:
 
 ## 15. Share and export
 
-**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private. Your own file does not change. A card that cannot be made yet sits small at the end, under *Not ready yet*, with a button to what it needs (**Record a narration…**, **Add a language…**).
+**Share and export.** *File › Share and export…* is the place to start. Each card says what the file holds and what stays private (a long list shows three, then **+N more**). Your own file does not change, except for *Get feedback*: it marks your texts so each comment finds its place, so save afterwards. After a copy for viewing is saved, the message offers **Preview as the audience**: it opens that copy in a new tab. A card that cannot be made yet sits small at the end, under *Not ready yet*, with a button to what it needs (**Record a narration…**, **Add a language…**).
 - **Names and titles.** Every export starts its file name with your file's name. A file still called *Presentation.html* uses the talk's title instead, made short and safe (no accents, spaces or characters Windows refuses): `Title-of-your-talk-slides.html`. Every output and the browser tab show the same title: the presentation title, else the first slide's heading.
 
 The cards:

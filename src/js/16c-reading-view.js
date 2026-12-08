@@ -53,6 +53,7 @@
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
       stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; no aria-hidden, the reading skips that)
+      document.querySelectorAll('.controls, .fullscreen-hint').forEach(part => { part.inert = true; });   // (the slides' controls bar and the hint, hidden under the page: never the first Tabs, never read first)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
@@ -88,7 +89,7 @@
             '<button type="button" class="rv-live" data-ui="readview.live" hidden></button>' +
             '<button type="button" class="rv-previous" data-ui="readview.previous" hidden></button>' +
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
-            '<details class="rv-look"><summary data-ui="readview.look"></summary><div class="rv-look-menu">' +
+            '<details class="rv-look"><summary></summary><div class="rv-look-menu">' +
               '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
               '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
             '</div></details>' +
@@ -117,6 +118,20 @@
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
+      this.fitBar(box);
+    },
+    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows). */
+    fitBar(box) {
+      const phone = window.matchMedia('(max-width: 599px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
+      const extras = ['.rv-caplang-field', '.rv-mark', '.rv-notes', '.rv-read'].map(selector => box.querySelector(selector));
+      const place = () => {
+        if (phone.matches) menu.append(...extras); else look.after(...extras);
+        look.classList.toggle('is-compact', phone.matches);
+        summary.textContent = phone.matches ? '⋯' : ui('readview.look');
+        if (phone.matches) summary.setAttribute('aria-label', ui('readview.more')); else summary.removeAttribute('aria-label');
+      };
+      phone.addEventListener('change', place);
+      place();
     },
     /** Size and colours of the page. */
     apply() {

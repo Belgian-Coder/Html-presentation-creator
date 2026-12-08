@@ -4864,7 +4864,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 /* PRESENTER-ONLY-END */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook) ==== */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
-.deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .fullscreen-hint, .is-extra-reading .audience-waiting { visibility: hidden; }
+.deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .audience-waiting { visibility: hidden; }
+.is-extra-reading .fullscreen-hint { display: none; }
 .is-reading-view .toast { z-index: 130; }
 .reading-view { --rv-scale: 1.25; --rv-bg: #ffffff; --rv-fg: #16161b; --rv-muted: #474754; --rv-line: #bfc1cc; --rv-soft: #eff0f5; --rv-link: #0b57d0;
   position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--rv-bg); color: var(--rv-fg); font-family: var(--font-body, system-ui, sans-serif); }
@@ -4879,7 +4880,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .reading-view button:focus-visible, .reading-view select:focus-visible, .rv-page:focus-visible, .reading-view a:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .reading-view.is-contrast button, .reading-view.is-contrast select { border-width: 2px; }
 .reading-view.is-contrast button[aria-pressed="true"] { background: #ffe94d; color: #000; border-color: #ffe94d; }
-.rv-bar { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px clamp(16px, 4vw, 40px) 14px; border-bottom: 1px solid var(--rv-line); background: color-mix(in srgb, var(--rv-bg) 90%, transparent); backdrop-filter: blur(14px); font: 1rem/1.3 system-ui, sans-serif; }
+.rv-bar { position: relative; z-index: 3; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px clamp(16px, 4vw, 40px) 14px; border-bottom: 1px solid var(--rv-line); background: color-mix(in srgb, var(--rv-bg) 90%, transparent); backdrop-filter: blur(14px); font: 1rem/1.3 system-ui, sans-serif; }
 .rv-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; flex: 1 1 260px; }
 .rv-deck { margin: 0; font: 700 1.2rem/1.3 var(--font-display, system-ui, sans-serif); letter-spacing: var(--title-tracking, 0); overflow-wrap: break-word; hyphens: auto; }
 .rv-lang { padding: 2px 10px; border-radius: 99px; background: var(--rv-soft); font-size: .8rem; }
@@ -4892,10 +4893,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-look > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font: .95rem/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; }
 .rv-look > summary::-webkit-details-marker { display: none; }
 .rv-look > summary::after { content: '▾'; font-size: .8em; color: var(--rv-muted); }
+.rv-look.is-compact > summary { min-width: 44px; justify-content: center; font-size: 1.2rem; }
+.rv-look.is-compact > summary::after { content: none; }   /* (a phone: "⋯" holds the look, the caption language, bookmark, notes and read aloud) */
+.rv-look-menu > button { justify-self: stretch; text-align: start; }
 .rv-look > summary:hover { border-color: var(--rv-link); }
 .rv-look > summary:focus-visible { outline: 3px solid var(--rv-link); outline-offset: 2px; }
 .rv-look-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--rv-line); background: var(--rv-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .18); white-space: nowrap; }
-@media (max-width: 479px) { .rv-look-menu { left: 0; right: auto; max-width: calc(100vw - 32px); } }   /* (a phone: the bar wraps and the menu's button sits at the left, so the menu opens to the right) */
+@media (max-width: 599px) { .rv-look { position: static; } .rv-look-menu { top: auto; left: 12px; right: 12px; margin-top: 6px; white-space: normal; } }   /* (a phone: the "⋯" menu spans the bar, under its button) */
 .rv-state { flex: 1 0 100%; margin: 0; font-size: .9rem; }
 /* Read aloud (js 16c readAloud): the block being read gets a soft band, the sentence a highlight (CSS Custom Highlight API) */
 .rv-page .is-read-aloud { border-radius: 6px; background: color-mix(in srgb, var(--rv-link) 8%, transparent); box-shadow: 0 0 0 .2em color-mix(in srgb, var(--rv-link) 8%, transparent); }
@@ -4943,6 +4947,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook-card { box-sizing: border-box; width: min(640px, 100%); max-height: 100%; overflow: auto; padding: 20px 24px 24px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: var(--color-surface); box-shadow: 0 24px 64px rgb(0 0 0 / .45); animation: ui-in var(--motion-base) var(--ease-out); color: var(--color-text); font: 1rem/1.5 var(--font-body, system-ui, sans-serif); outline: none; user-select: text; -webkit-user-select: text; }
 .notebook-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notebook-bar h2, .notebook-card h3 { margin: 0; }
+.notebook-bar h2 { font: 700 1.25rem/1.3 var(--font-display, system-ui, sans-serif); letter-spacing: normal; overflow-wrap: break-word; }   /* (not the deck's display size: it wrapped on a phone) */
 .notebook-card h3 { font-size: 1.05rem; margin: 18px 0 6px; overflow-wrap: break-word; hyphens: auto; }
 .notebook-note, .notebook-none { color: var(--color-text-muted); margin: 8px 0; }
 .notebook-warn { margin: 8px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-rose); }
@@ -4954,6 +4959,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .notebook button:active:not(:disabled) { scale: .96; }
 .notebook button:disabled { opacity: .45; cursor: default; }
 .notebook button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.notebook button.notebook-mark[aria-pressed="true"] { background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); border-color: var(--color-line); }   /* (a quiet toggle: the star says it is on) */
+.notebook-mark > span { color: var(--color-accent-text, var(--color-accent)); }
 .notebook button:focus-visible, .notebook textarea:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .notebook-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .notebook-items li { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
@@ -5465,6 +5472,12 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .presenter-transcript-row .transcript-mic.is-on i { background: #e5484d; box-shadow: 0 0 0 3px rgb(229 72 77 / .3); animation: transcript-mic 1.6s ease-in-out infinite; }
 @keyframes transcript-mic { 50% { box-shadow: 0 0 0 6px rgb(229 72 77 / .1); } }
 @media (prefers-reduced-motion: reduce) { .presenter-transcript-row .transcript-mic.is-on i { animation: none; } }
+/* opened from the editor (File › Transcripts…): the editor's dialog look, not the audience Settings look */
+.deck.is-editing ~ .transcripts-dialog { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); font-family: var(--font-body); font-size: var(--fs-base, 1rem); background: var(--color-presenter-background); border-radius: var(--r-lg, 14px); box-shadow: var(--shadow-pop, 0 20px 60px rgb(0 0 0 / .45)); }
+.deck.is-editing ~ .transcripts-dialog h2 { font: 700 var(--fs-lg, 1.15rem)/1.3 var(--font-body); letter-spacing: normal; }
+.deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: 8px; background: var(--color-surface); font-size: .9rem; }
+.deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--color-on-accent, #fff); }
+.deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: .9rem; }
 /* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
 .theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
@@ -5667,7 +5680,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-notes p, .print-notes ul { margin: 0 0 2.5mm; }
 .print-notes .notes-empty { color: #777; font-style: italic; }
 .print-credits ul { margin: 0; padding-left: 5mm; font-size: 10pt; line-height: 1.45; color: #111; } .print-credits li { margin-bottom: 1.5mm; overflow-wrap: anywhere; } .print-credits a { color: inherit; }   /* the handout's last page: picture credits */
-.print-lines { height: 58mm; margin-top: 4mm; background: repeating-linear-gradient(to bottom, transparent 0 8.6mm, #9a9ca6 8.6mm 8.9mm); }   /* (the handout with writing lines: six lines under each slide, two slides a page) */
+.print-lines { margin-top: 3mm; }   /* (the handout with writing lines: six lines under each slide, two slides a page; js 10 sets a smaller slide for it) */
+.print-lines i { display: block; height: 7.5mm; border-bottom: .3mm solid #9a9ca6; }
+.print-pages.is-lines .print-slide { margin: 0 auto; }
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
@@ -6744,6 +6759,10 @@ audio.capedit-player { background: none; max-height: none; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
+.share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (four choices or more: separate pills, so a wrapped row never sits inside one outline) */
+.editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
+.editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
+.share-facts .is-out span:focus { outline: none; }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
@@ -10923,6 +10942,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="rehearsal-view" id="rehearsalView"></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
+      <section id="readingSection" data-keywords="settings.kw.reading">
+        <h3 data-ui="readview.settingsHeading"></h3>
+        <p class="settings-note" data-ui="readview.settingsNote"></p>
+        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
+      </section>
       <details class="settings-more">
         <summary data-ui="settings.moreTalk"></summary>
       <section id="narratedSection" hidden data-keywords="settings.kw.narrated">
@@ -10997,11 +11021,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section id="readingSection" data-keywords="settings.kw.reading">
-        <h3 data-ui="readview.settingsHeading"></h3>
-        <p class="settings-note" data-ui="readview.settingsNote"></p>
-        <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
-      </section>
       </details>
       <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetDevices"></button></div>
       </div>
@@ -12372,6 +12391,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pack.mediaOthers": "OTHER FILES ({count})",
   "editor.pack.mediaNone": "This version uses no pictures, videos or sounds.",
   "editor.pack.mediaTotal": "Total: {count} files, {size}.",
+  "editor.pack.mediaTotalOne": "Total: 1 file, {size}.",
   "editor.pack.mediaMissing": "FILE MISSING",
   "editor.pack.mediaSlide": "slide {number} \"{title}\"",
   "editor.pack.mediaSlideSkipped": "skipped slide \"{title}\"",
@@ -12379,7 +12399,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pack.readmeTitle": "{title}: show pack",
   "editor.pack.readmeMade": "Made on {date} at {time} from {file}.",
   "editor.pack.readmeSaved": "Deck version: the file was last saved on {stamp}.",
-  "editor.pack.readmeNotSaved": "Deck version: the file has not been saved yet.",
+  "editor.pack.readmeNotSaved": "Deck version: the file as opened on {stamp}.",
   "editor.pack.readmeUnsaved": "The pack also holds changes made after that save.",
   "editor.pack.readmeTalk": "Talk version: {version} ({count} slides{backups}).",
   "editor.pack.readmeBackups": ", {count} backup slides",
@@ -13172,6 +13192,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.touchEditText": "✎ Edit text",
   "editor.touchEditTextTooltip": "Type in this text (or double-tap it)",
   "editor.downloadedCopy": "Downloaded {file}.",
+  "editor.previewSaved": "Preview as the audience",
   "editor.downloadedMobile": "Downloaded {file}. This device cannot save into the file itself: open the downloaded copy from your Files app (Downloads) to keep working on it.",
   "editor.category.all": "All",
   "editor.category.basics": "Basics",
@@ -13837,13 +13858,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.subCopy": "Save a copy",
   "cmd.shareExport": "Share and export…",
   "share.title": "Share and export",
-  "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change.",
+  "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change, except as the Get feedback card says.",
   "share.notReady": "Not ready yet",
   "share.save": "Save…",
   "share.print": "Print…",
   "share.includes": "Holds: {list}",
   "share.private": "Stays private: {list}",
   "share.nothingPrivate": "Nothing is held back: it is a full copy.",
+  "share.morePrivate": "+{count} more",
   "share.inSlides": "the slides",
   "share.inPresenter": "the presenter view",
   "share.inNotes": "the speaker notes",
@@ -13859,7 +13881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.audience.notes": "For presenters: with notes",
   "share.audience.slides": "Slides only",
   "share.feedback.name": "Get feedback",
-  "share.feedback.text": "A copy people can comment on. Reviewers send you a small comments file; import it here.",
+  "share.feedback.text": "A copy people can comment on. Reviewers send you a small comments file; import it here. Your own file gets small marks so each comment finds its place: save it afterwards.",
   "share.feedback.import": "Import comments…",
   "share.elsewhere.name": "Present elsewhere",
   "share.elsewhere.text": "A show pack for someone who presents for you: the talk, a print copy, the cue sheet and the media checklist.",
@@ -13881,7 +13903,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.print.lines": "Handout with writing lines",
   "share.print.cues": "Cue sheet",
   "share.images.name": "Images",
-  "share.images.text": "Each slide as a picture (PNG), for documents and social media, as a carousel of square or portrait pages for one post, or as a PowerPoint file (a picture per slide, with its speaker notes).",
+  "share.images.text": "Each slide as a picture (PNG), for documents and social media, as a carousel of square or portrait pages for one post, or as a PowerPoint file (a picture per slide, with its title; the notes if you choose).",
   "share.images.pictures": "Pictures",
   "share.images.carousel": "Carousel",
   "share.images.pptx": "PowerPoint",
@@ -14095,6 +14117,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "readview.size": "Text size {percent}%",
   "readview.theme": "Colours",
   "readview.look": "Text and colours",
+  "readview.more": "More",
   "readview.themeLight": "Light",
   "readview.themeDark": "Dark",
   "readview.themeContrast": "High contrast",
@@ -14127,7 +14150,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "notebook.noteLabel": "Your note about this slide",
   "notebook.notePlaceholder": "Type a note…",
   "notebook.bookmark": "Bookmark this slide",
-  "notebook.unbookmark": "Remove the bookmark",
   "notebook.list": "All bookmarks and notes",
   "notebook.none": "Nothing yet. Press R to bookmark a slide, or N to write a note.",
   "notebook.go": "Go to this slide",
@@ -17369,6 +17391,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.mediaOthers": "ANDERE BESTANDEN ({count})",
 "editor.pack.mediaNone": "Deze versie gebruikt geen afbeeldingen, video's of geluiden.",
 "editor.pack.mediaTotal": "Totaal: {count} bestanden, {size}.",
+"editor.pack.mediaTotalOne": "Totaal: 1 bestand, {size}.",
 "editor.pack.mediaMissing": "BESTAND ONTBREEKT",
 "editor.pack.mediaSlide": "dia {number} “{title}”",
 "editor.pack.mediaSlideSkipped": "overgeslagen dia “{title}”",
@@ -17376,7 +17399,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.readmeTitle": "{title}: voorstellingspakket",
 "editor.pack.readmeMade": "Gemaakt op {date} om {time} uit {file}.",
 "editor.pack.readmeSaved": "Versie van de presentatie: het bestand is laatst bewaard op {stamp}.",
-"editor.pack.readmeNotSaved": "Versie van de presentatie: het bestand is nog niet bewaard.",
+"editor.pack.readmeNotSaved": "Versie van de presentatie: het bestand zoals het geopend is op {stamp}.",
 "editor.pack.readmeUnsaved": "Het pakket bevat ook wijzigingen van na die bewaring.",
 "editor.pack.readmeTalk": "Versie van de presentatie: {version} ({count} dia's{backups}).",
 "editor.pack.readmeBackups": ", {count} reservedia's",
@@ -17940,6 +17963,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.size": "Tekstgrootte {percent}%",
 "readview.theme": "Kleuren",
 "readview.look": "Tekst en kleuren",
+"readview.more": "Meer",
 "readview.themeLight": "Licht",
 "readview.themeDark": "Donker",
 "readview.themeContrast": "Hoog contrast",
@@ -17972,7 +17996,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.noteLabel": "Je notitie bij deze dia",
 "notebook.notePlaceholder": "Typ een notitie…",
 "notebook.bookmark": "Bladwijzer op deze dia",
-"notebook.unbookmark": "Bladwijzer weghalen",
 "notebook.list": "Alle bladwijzers en notities",
 "notebook.none": "Nog niets. Druk op R voor een bladwijzer, of op N om een notitie te schrijven.",
 "notebook.go": "Naar deze dia",
@@ -19166,6 +19189,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.mediaOthers": "AUTRES FICHIERS ({count})",
 "editor.pack.mediaNone": "Cette version n’utilise ni images, ni vidéos, ni sons.",
 "editor.pack.mediaTotal": "Total : {count} fichiers, {size}.",
+"editor.pack.mediaTotalOne": "Total : 1 fichier, {size}.",
 "editor.pack.mediaMissing": "FICHIER MANQUANT",
 "editor.pack.mediaSlide": "diapositive {number} « {title} »",
 "editor.pack.mediaSlideSkipped": "diapositive sautée « {title} »",
@@ -19173,7 +19197,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.readmeTitle": "{title} : dossier de présentation",
 "editor.pack.readmeMade": "Créé le {date} à {time} à partir de {file}.",
 "editor.pack.readmeSaved": "Version de la présentation : le fichier a été enregistré pour la dernière fois le {stamp}.",
-"editor.pack.readmeNotSaved": "Version de la présentation : le fichier n’a pas encore été enregistré.",
+"editor.pack.readmeNotSaved": "Version de la présentation : le fichier tel qu’il a été ouvert le {stamp}.",
 "editor.pack.readmeUnsaved": "Le dossier contient aussi des modifications faites après cet enregistrement.",
 "editor.pack.readmeTalk": "Version de la présentation : {version} ({count} diapositives{backups}).",
 "editor.pack.readmeBackups": ", {count} diapositives de réserve",
@@ -19737,6 +19761,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.size": "Taille du texte {percent} %",
 "readview.theme": "Couleurs",
 "readview.look": "Texte et couleurs",
+"readview.more": "Plus",
 "readview.themeLight": "Clair",
 "readview.themeDark": "Sombre",
 "readview.themeContrast": "Contraste élevé",
@@ -19769,7 +19794,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notebook.noteLabel": "Votre note sur cette diapositive",
 "notebook.notePlaceholder": "Saisissez une note…",
 "notebook.bookmark": "Mettre un signet sur cette diapositive",
-"notebook.unbookmark": "Retirer le signet",
 "notebook.list": "Tous les signets et notes",
 "notebook.none": "Rien pour l’instant. Appuyez sur R pour un signet, ou sur N pour écrire une note.",
 "notebook.go": "Aller à cette diapositive",
@@ -21156,7 +21180,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       wheelFactor: 1.15,                              // one wheel tick or + / − press makes it this much bigger or smaller
     },
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
-    print: { slidePageWidthMm: 338, portraitWidthMm: 160, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); pictureWaitMs: print waits at most this long for the slides' pictures
+    print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
@@ -38964,7 +38988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function buildPrintPages(withNotes, onWhite, withInk) {
     const withLines = withNotes === 'lines';
     document.querySelectorAll('.print-pages, .print-page-size').forEach(old => old.remove());   // left over from an earlier print
-    const widthMm = withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
+    const widthMm = withLines ? CONFIG.print.linesWidthMm : withNotes ? CONFIG.print.portraitWidthMm : CONFIG.print.slidePageWidthMm;   // (slides: a 16:9 page of the slide's own shape; notes and handout: A4)
     const pixelsPerMm = 96 / 25.4;
     const pages = document.createElement('div');
     pages.className = 'print-pages' + (withNotes ? ' is-handout' : '') + (withLines ? ' is-lines' : '');
@@ -38999,6 +39023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const lines = document.createElement('div');
         lines.className = 'print-lines';
         lines.setAttribute('aria-hidden', 'true');
+        lines.innerHTML = '<i></i>'.repeat(6);   // (six real lines: a border prints sharp, a background pattern turned into one grey bar)
         page.appendChild(lines);
       } else if (withNotes && notesOf(scene)) {   // (a slide without notes: no "No notes." line)
         const notes = document.createElement('div');
@@ -45915,8 +45940,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /** "presentation-time-plan-2026-11-19-1432.json"; `stem`: another start (an export from the editor: exportStem). */
-  function exportFileName(kind, extension, stem = CONFIG.exportFilePrefix) {
+  /** The start of a saved file's name without the editor: this file's own name ("Talk-Q4.html" -> "Talk-Q4"; a preview tab: the stem it was given), '' for a default name or none. */
+  function pageFileStem() {
+    if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');
+    let own = '';
+    try { own = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch (e) { own = ''; }
+    own = /\.html?$/i.test(own) ? own.replace(/\.html?$/i, '') : '';
+    return own && !/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(own, 60) : '';
+  }
+
+  /** "Talk-Q4-time-plan-2026-11-19-1432.json" (this file's name first; "presentation" for a default name); `stem`: another start (an export from the editor: exportStem). */
+  function exportFileName(kind, extension, stem = pageFileStem() || CONFIG.exportFilePrefix) {
     const now = new Date();
     return stem + '-' + kind + '-' + formatDay(now) + '-' + formatClockTime(now).replace(':', '') + '.' + extension;
   }
@@ -52410,6 +52444,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
       stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; no aria-hidden, the reading skips that)
+      document.querySelectorAll('.controls, .fullscreen-hint').forEach(part => { part.inert = true; });   // (the slides' controls bar and the hint, hidden under the page: never the first Tabs, never read first)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
@@ -52445,7 +52480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             '<button type="button" class="rv-live" data-ui="readview.live" hidden></button>' +
             '<button type="button" class="rv-previous" data-ui="readview.previous" hidden></button>' +
             '<button type="button" class="rv-next" data-ui="readview.next" hidden></button>' +
-            '<details class="rv-look"><summary data-ui="readview.look"></summary><div class="rv-look-menu">' +
+            '<details class="rv-look"><summary></summary><div class="rv-look-menu">' +
               '<span class="rv-group"><button type="button" class="rv-smaller" data-ui="readview.smaller"></button><output class="rv-size" aria-live="polite"></output><button type="button" class="rv-bigger" data-ui="readview.bigger"></button></span>' +
               '<label class="rv-field"><span data-ui="readview.theme"></span> <select class="rv-theme"></select></label>' +
             '</div></details>' +
@@ -52474,6 +52509,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const look = box.querySelector('.rv-look');   // (text size and colours: one small menu, closed by a press elsewhere or Escape)
       document.addEventListener('pointerdown', event => { if (!look.contains(event.target)) look.open = false; });
       look.addEventListener('keydown', event => { if (event.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); event.stopPropagation(); } });
+      this.fitBar(box);
+    },
+    /** A phone: the bar keeps Pause and Previous / Next; the caption language, bookmark, notes and read aloud go into the look menu, whose button becomes "⋯" (it took three rows). */
+    fitBar(box) {
+      const phone = window.matchMedia('(max-width: 599px)'), look = box.querySelector('.rv-look'), menu = look.querySelector('.rv-look-menu'), summary = look.querySelector('summary');
+      const extras = ['.rv-caplang-field', '.rv-mark', '.rv-notes', '.rv-read'].map(selector => box.querySelector(selector));
+      const place = () => {
+        if (phone.matches) menu.append(...extras); else look.after(...extras);
+        look.classList.toggle('is-compact', phone.matches);
+        summary.textContent = phone.matches ? '⋯' : ui('readview.look');
+        if (phone.matches) summary.setAttribute('aria-label', ui('readview.more')); else summary.removeAttribute('aria-label');
+      };
+      phone.addEventListener('change', place);
+      place();
     },
     /** Size and colours of the page. */
     apply() {
@@ -52976,12 +53025,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = currentScene();
       return scene ? { name: scene.dataset.name, step: state.step } : null;
     },
-    /** The title of a slide, in the language shown: its first heading, else its chapter title. */
+    /** The title of a slide, in the language shown: the same name the controls and the slide list give it (titleOf). */
     titleOf(name) {
       const scene = scenes.find(candidate => candidate.dataset.name === name);
-      if (!scene) return name;
-      const heading = Array.from(scene.querySelectorAll('h1, h2, h3')).find(element => !element.closest(readingText.SKIP) && readingText.text(element));
-      return (heading ? readingText.text(heading, true) : '') || scene.getAttribute('data-title') || name;
+      return scene ? titleOf(scene) : name;
     },
     /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. */
     label(item) {
@@ -53083,8 +53130,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }
       const mark = element.querySelector('.notebook-mark');
-      mark.setAttribute('aria-pressed', String(!!here && here.marked));
-      mark.textContent = ui(here && here.marked ? 'notebook.unbookmark' : 'notebook.bookmark');
+      const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
+      mark.setAttribute('aria-pressed', String(marked));
+      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'readview.bookmarked' : 'notebook.bookmark'));
       element.querySelector('.notebook-none').hidden = list.length > 0;
       element.querySelector('.notebook-md').disabled = element.querySelector('.notebook-html').disabled = !list.length;
       element.querySelector('.notebook-items').replaceChildren(...list.map(item => {
@@ -53114,8 +53162,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       goToSlide(index, false, item.step > 0 ? { step: item.step, media: null } : undefined);
     },
 
-    /** The link to a slide of this file: the address without its search and #slide, then #slide-name. */
-    link(item) { return location.href.split(/[?#]/)[0] + '#' + encodeURIComponent(item.name); },
+    /** This page's own file name, as it stands in the address ('' for a page without one, such as a copy opened from memory). */
+    pageFile() { const last = location.pathname.split('/').pop() || ''; return /\.html?$/i.test(last) ? last : ''; },
+    /** The link to a slide of this file, relative ("Talk.html#slide-name"): no folder, so no user name in it, and it works next to the file it was shared with. */
+    link(item) { return this.pageFile() + '#' + encodeURIComponent(item.name); },
+    /** The start of the saved file's name: this file's name ("Talk-Q4" -> "Talk-Q4-notes"), else (a default name or none) the talk's title. */
+    fileBase() { return pageFileStem() || fileStem(shownTitle(), 60); },
     /** Words as plain Markdown text: the characters Markdown or HTML would act on get a backslash (a line that would start a list too). */
     mdText(text) {
       return String(text).replace(/[\\`*_\[\]<>#~|&!]/g, '\\$&').replace(/^(\s*)([-+])(\s)/, '$1\\$2$3').replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3');
@@ -53147,7 +53199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const fileName = outputStem(fileStem(shownTitle()), 'notes') + '.' + kind;
+      const fileName = outputStem(this.fileBase(), 'notes') + '.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));
     },
@@ -55615,18 +55667,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.sharedName = null;
       await this.writeNewFile(name, this.serialize({ newFile: true }));
     },
+    /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
+    previewSaved(html) {
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      if (!window.open(url, '_blank')) showToast(editorUi('toast.popupBlockedTab'));
+      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
+    },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {
+      const preview = noEditor ? { label: ui('editor.previewSaved'), run: () => this.previewSaved(html) } : undefined;   // (a copy for viewing: see it as they will)
       if (!this.canWriteFiles()) {
         downloadFile(suggestedName, html, 'text/html');
-        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }));
+        showToast(noEditor ? ui('editor.downloadedCopy', { file: suggestedName }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: suggestedName }), null, preview);
         return true;
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
       try {
         await saveTransaction(save => save.write(handle, html), false);
-        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }));   // (a copy without the editor is for viewing: the work goes on here)
+        showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)
         return true;
       } catch (error) {
         showToast(ui('editor.saveFailed', { error: error.message }));
@@ -56040,9 +56099,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
-    /** Opens a preview copy of the work as it is now in a new tab at `hash`; its address is freed after a minute. Returns the tab (null when blocked). */
-    openPreviewTab(hash) {
-      const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
+    /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
+    openPreviewTab(hash, options) {
+      const url = URL.createObjectURL(new Blob([this.serialize(Object.assign({ previewCopy: true }, options))], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
@@ -56063,7 +56122,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
+      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
+        { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
       if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },
@@ -57341,7 +57401,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
         if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
-        const first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
+        let first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
+        if (first.type === 'radio' && !first.checked && first.name) first = dialog.querySelector('input[type="radio"][name="' + CSS.escape(first.name) + '"]:checked') || first;   // (a radio group: the chosen one, as Tab would)
         first.focus({ preventScroll: true });
       }, 0);
       return dialog;
@@ -61524,10 +61585,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ];
         files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
         if (how === 'zip') {
-          const zip = zipWriter.start();
-          for (const file of files) await zipWriter.add(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
-          downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
-          showToast(ui('editor.pack.done', { count: files.length, name: base + '.zip' }));
+          const zip = zipWriter.start(), pack = exportStem(picked.route) + '-show-pack-' + formatDay(now);   // ("Talk-Q4-show-pack-2026-12-08.zip": says what it is)
+          for (const file of files) await zipWriter.add(zip, pack + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          downloadFile(pack + '.zip', zipWriter.finish(zip), 'application/zip');
+          showToast(ui('editor.pack.done', { count: files.length, name: pack + '.zip' }));
         } else {
           for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
           showToast(ui('editor.pack.done', { count: files.length, name: base }));
@@ -61624,20 +61685,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         some.forEach(item => lines.push('[ ] ' + item.name + (item.format ? '  ' + item.format : '') + '  ' + (item.missing ? ui('editor.pack.mediaMissing') : mediaInventory.megabytes(item.bytes)) + '  -  ' + item.places.join('; ')));
         lines.push('');
       });
-      if (list.length) lines.push(ui('editor.pack.mediaTotal', { count: list.length, size: mediaInventory.megabytes(list.reduce((sum, item) => sum + item.bytes, 0)) }));
+      if (list.length) lines.push(ui(list.length === 1 ? 'editor.pack.mediaTotalOne' : 'editor.pack.mediaTotal', { count: list.length, size: mediaInventory.megabytes(list.reduce((sum, item) => sum + item.bytes, 0)) }));
       return lines.join('\r\n') + '\r\n';
     },
 
     /** README.txt: the files, the deck's version (its save time) and how to run it. */
     readme(picked, now, files) {
       const stamp = deck.getAttribute('data-saved-at');
-      const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null;
+      const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null, opened = new Date(Date.now() - performance.now());   // (never saved: the file as it was when this page opened)
       const lists = this.slideLists(picked), talk = lists.talk.length, backups = lists.backups.length;
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: editorTitle() }), '',
         ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
+        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved', { stamp: formatDay(opened) + ' ' + formatClockTime(opened) }),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',
@@ -87281,9 +87342,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['view', 'share.language.view', sel => editorLanguages.saveOne(sel.language, true), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
       ['edit', 'share.language.edit', sel => editorLanguages.saveOne(sel.language, false), { newFile: true }]] },
     { id: 'print', icon: 'printer', badge: 'PDF', pic: 'page', go: 'share.print', variants: [
-      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutNotes: true }],
-      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true }],
-      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutNotes: true }],
+      ['slides', 'share.print.slides', 'export-pdf', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
+      ['handout', 'share.print.handout', 'print-handout', { previewCopy: true, withoutEditor: true }],
+      ['lines', 'share.print.lines', 'print-lines', { previewCopy: true, withoutEditor: true, withoutNotes: true }],
       ['cues', 'share.print.cues', 'print-cues', { previewCopy: true, cueSheet: true }, hasPresenterView]] },
     { id: 'images', icon: 'image', badge: 'PNG', badges: { pptx: 'PPTX' }, pic: 'strip', variants: [
       ['pictures', 'share.images.pictures', 'save-pictures', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],
@@ -87299,7 +87360,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['full', 'share.colleague.full', 'save-as', { newFile: true }],
       ['noPresenter', 'share.colleague.noPresenter', 'export-no-presenter', { withoutPresenter: true }]] },
   ];
-  /** The private things COPY_POLICY can name, by the first word of a row's "what": the interface text that names it for people (other rows are plumbing). */
+  /** The private things COPY_POLICY can name, by a row's "what" (a 'remove' row: its whole selector; other rows: their first name): the interface text that names it for people (other rows are plumbing). */
   const SHARE_PRIVATE = { 'data-rehearsal-audio': 'share.privRecordings', 'data-transcripts': 'share.privTranscripts', 'data-cues': 'share.privCues', 'data-editor-note': 'share.privComments', deckTables: 'share.privTables', '.speaker-notes': 'share.privNotes', 'svg[data-ink]': 'share.privInk' };
 
   const editorShare = {
@@ -87323,6 +87384,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (button.dataset.fix) { editor.closeDialog(); editorCommands.runCommand(card.fix[0]); }
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
+        else if (button.dataset.allPrivate) { element.classList.add('is-all-private'); this.refresh(element, card); element.querySelector('.share-facts .is-out span').focus(); }   // (+N more: the whole list)
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
@@ -87342,7 +87404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices' + (variants.length > 3 ? ' is-many' : '') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
@@ -87372,8 +87434,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);
       const page = badge === 'HTML' || badge === 'ZIP';   // (only a page someone opens can carry private parts: a print or a picture shows what is on the slide)
+      const out = kept.out.map(key => ui(key)), short = out.length > 4 && !element.classList.contains('is-all-private');   // (a long list: the first three and "+N more", never "+1 more")
+      const privateText = out.length ? escapeHtml(ui('share.private', { list: (short ? out.slice(0, 3) : out).join(', ') })) + (short ? ' <button type="button" class="share-more-private" data-all-private="1" aria-expanded="false">' + escapeHtml(ui('share.morePrivate', { count: out.length - 3 })) + '</button>' : '') : escapeHtml(ui('share.nothingPrivate'));
       element.querySelector('.share-facts').innerHTML = '<li class="is-in">' + uiIcon('check') + '<span>' + escapeHtml(ui('share.includes', { list: kept.in.map(key => ui(key)).join(', ') })) + '</span></li>' +
-        (page ? '<li class="is-out">' + uiIcon('lock') + '<span>' + escapeHtml(kept.out.length ? ui('share.private', { list: kept.out.map(key => ui(key)).join(', ') }) : ui('share.nothingPrivate')) + '</span></li>' : '');
+        (page ? '<li class="is-out">' + uiIcon('lock') + '<span tabindex="-1">' + privateText + '</span></li>' : '');
     },
     /** What a copy made with these serialize options holds, and what stays private ({ in, out }: interface text keys), read from COPY_POLICY. */
     contents(options) {
@@ -87383,7 +87447,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!destinations.has('slidesOnly')) kept.push('share.inNotes');
       if (file && !destinations.has('view')) kept.push('share.inEditor');
       if (options.cueSheet) kept.push('share.inCueSheet');
-      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
+      const out = COPY_POLICY.filter(row => row[0].split(' ').some(name => destinations.has(name))).map(row => SHARE_PRIVATE[row[1] === 'remove' ? row[2] : row[2].split(' ')[0]]).filter(key => key && !(options.cueSheet && key === 'share.privCues'));
       return { in: kept, out: Array.from(new Set(out)) };
     },
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
@@ -91394,6 +91458,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
+    const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
+    if (stem && kind) document.title = stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind);   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")
     if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
