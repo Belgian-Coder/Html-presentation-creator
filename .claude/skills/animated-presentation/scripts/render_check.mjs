@@ -139,6 +139,8 @@ try {
     await evaluate(`location.hash = ${JSON.stringify(slides[0]?.name || '')}; true`); await sleep(500);
     await key('e', 'KeyE', 69);
     const opened = await waitFor(`!!document.querySelector('.editor:not([hidden]) .editor-stage .scene')`, 8000);
+    const wanted = slides.filter(slide => !withTemplates || !slide.name.startsWith('template-')).length;
+    if (opened) await waitFor(`document.querySelectorAll('.editor-slide-list > li').length >= ${wanted}`, 8000);   // (the editor paints its bars and slide first, the list a moment later)
     const listed = opened ? await evaluate(`document.querySelectorAll('.editor-slide-list > li').length`) : 0;
     report.editor = { opened, slidesListed: listed, errors: errors.slice(before) };
     if (!opened) report.problems.push('the editor (E) did not open (a file saved without the editor has none: then this is expected)');
