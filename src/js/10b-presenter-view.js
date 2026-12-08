@@ -22,7 +22,7 @@
   function updatePace(panel) {
     const deviation = runSkips.size ? timeRecovery.lateMs() : paceTracker.deviationMs();   // (chapters left out for this run count as time won back, as the recovery box says)
     const status = paceTracker.status(deviation);
-    // the whole talk's plan, as Check my slides and Settings › Time count it (the countdown is what is left of it)
+    // the whole talk's plan, as Check my slides and Settings › Talk › Talk length count it (the countdown is what is left of it)
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
     if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
@@ -72,7 +72,7 @@
     if (state.step >= stepsOf(scene) && agenda.cue()) return agenda.cue();
     if (state.step < stepsOf(scene)) return stepClickCue(scene, state.step + 1);
     const nextIndex = nextSlideIndex(state.currentIndex);
-    return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: titleOf(scenes[nextIndex]) });
+    return nextIndex < 0 ? '' : ui('cue.goesTo', { number: slideNumberText(nextIndex), title: slideHeadingOf(scenes[nextIndex]) });
   }
 
   /** What click number `step` of a slide does ("shows the second card", "plays the gauge"): the same words as the presenter's cue. */

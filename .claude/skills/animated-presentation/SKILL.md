@@ -23,7 +23,7 @@ Slides use a fixed 1600 x 900 stage that is scaled to the screen. Think in those
   and overflowing text, saves a screenshot per slide. Exit code 1 on problems (also a slide still moving when its
   picture is taken, another slide on screen, or click items not shown).
 - `scripts/theme_check.mjs F [--templates]` (Node 22+, Chrome or Edge): switches through every theme and runs the editor's
-  Check my slides in each (texts hard to read, texts that do not fit); `--templates` includes the + Slide layouts.
+  Check my slides in each (texts hard to read, texts that do not fit); `--templates` includes the + New slide layouts.
 - `scripts/cue_parity.mjs F [--templates] [--slide a,b]` (Node 22+, Chrome or Edge): plays every slide live and compares its click
   state at the start, a middle click and the end with the still copy (thumbnails, print) and the picture export; run it after
   changing an effect, a click item or a still-copy path (exit 1 on differences; exceptions are listed at the top of the script).
@@ -87,8 +87,8 @@ options: --dry-run (write nothing) | --out other.html (write elsewhere) | --forc
 ## No effect?
 
 The browser keeps some settings per presentation (`data-deck-id`) and they win over the file: theme, colours, times,
-Texts-drawer texts, swapped images. Tell the user: Settings (S) > Reset colours / Reset times / Undo all text changes,
-or Reset everything kept in this browser for all of it at once, or open the file in a private window. `render_check.mjs` uses a fresh browser, so it shows the file itself. A later editor save
+Texts-drawer texts, swapped images. Tell the user: Settings (S) › Look › Reset the look, Talk › Reset times and talk length, Advanced › Texts › Undo all text changes,
+or Advanced › Reset everything kept in this browser for all of it at once, or open the file in a private window. `render_check.mjs` uses a fresh browser, so it shows the file itself. A later editor save
 rewrites the themes and interface-texts blocks, renumbers banners, drops unused images and normalises HTML. That is expected.
 
 ## Recipes (markup in `features.md`)

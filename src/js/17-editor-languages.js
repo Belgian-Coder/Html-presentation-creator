@@ -337,6 +337,11 @@
       const code = this.code(), translation = code ? deckLanguages.translationOf(scene, code) : null;
       return translation !== null ? translation : (scene.getAttribute('data-title') || '');
     },
+    /** The slide list's caption: the slide's own heading in the language the canvas shows, else its title there, else its name. */
+    headingOf(scene) {
+      const heading = slideHeadingOf(scene, this.code());
+      return heading !== titleOf(scene) ? heading : this.titleOf(scene) || scene.getAttribute('data-name');
+    },
     /** The Slide tab's title field: the original, or the translation in another language. */
     writeTitle(scene, value) {
       const code = this.code();

@@ -42,6 +42,9 @@ Deck settings are attributes on `<div class="deck" id="deck">`. `deck.py set-dec
 | `data-spotlight` | `{"sizePercent":20,"dimPercent":78,"followEnabled":false}` | Spotlight defaults (L key). Size 8-50, dim 0-95. |
 | `data-editor-guides`, `data-saved-at`, `data-preview-copy` | `x800 y450`; ISO time; boolean | Editor guide lines; set by editor Save; marks a temporary copy (Play from here, PDF) that the editor will not open |
 | `data-no-editor`, `data-no-presenter` | boolean | Hide the E or P button in a stripped copy |
+| `data-smart-transitions` | boolean | A slide without its own `data-transition` gets one by itself: morph when it shares a part with the slide before, a push into a new chapter, else the usual one. New decks have it |
+| `data-optional-chapters` | JSON list of the first slides' names: `["demo","q-and-a"]` | Chapters that *can be left out*: the presenter view's time recovery suggests them when the talk runs late. Not in new or slides-only copies |
+| `data-speaker-roles` | JSON object: `{"Anna":"CFO"}` | Role of each speaker (`data-speaker` on slides) for the broadcast overlay's lower third. Private: dropped from copies without the editor or presenter view |
 | `data-sample-deck` | boolean | Marks the example file as shipped: the editor's start screen offers *Look around the example*. Every file the editor writes drops it, so never add it to your own file |
 
 Not on `#deck`: theme (themes block), interface language (interface texts), time per slide (`data-estimate` on the slide).
@@ -93,9 +96,9 @@ Notes, slide CSS, element CSS and slide JS must be direct children of the sectio
 
 `<template id="slideTemplates">` is inside `#deck` after `#stage`, within EDITOR-ONLY marks, and never shown. Each template
 is a `section.scene` with `data-name="template-..."` and `data-title="Template: ..."`, after `<!-- TEMPLATE · ... -->`.
-76 templates; `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
-special; none or `mine` = saved by the user) picks the tab in + Slide; `data-keywords` (a few task words, "trend timeline")
-helps its search box find it. 56 of them use an effect (`.fx-<name>`, section 7.8).
+97 templates (98 layouts with the empty slide); `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
+special; none or `mine` = saved by the user) picks the tab in + New slide; `data-keywords` (a few task words, "trend timeline")
+helps its search box find it. 64 of them use an effect (`.fx-<name>`, section 7.8).
 
 Inserted as a slide, a template loses `data-category` and `data-keywords` and gets a unique `data-name` (prefix removed; `-2`, `-3` if taken), `data-title` without
 `Template: `, no `id`s, empty notes, `data-goto="template-..."` re-pointed to the following slides (or removed),
@@ -272,8 +275,9 @@ Then it reloads and clears the browser copies. Save as, exports and New presenta
 ## 12. Browser settings that hide your edit
 
 The browser stores theme, colours, times, Texts-drawer texts, spotlight and swapped images per `data-deck-id`, and they
-win over the file there (texts only while the original text is still in the file). Fix: Settings (S) > Reset colours /
-Reset times / Reset texts, or give the file a new `data-deck-id`.
+win over the file there (texts only while the original text is still in the file). Fix: Settings (S) › Look › Reset the look (or Reset colours in its Theme and colours card),
+Talk › Reset times and talk length, Advanced › Texts › Undo all text changes, or Advanced › Kept in this browser ›
+Reset everything kept in this browser; or give the file a new `data-deck-id`.
 
 ## 13. Safe editing and what breaks the file
 

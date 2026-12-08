@@ -87,11 +87,13 @@
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
-  /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ. */
-  function slideHeadingOf(scene) {
+  /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ.
+      `code`: a language of the slides whose translation of the heading (data-tr-<code>) is read instead (the editor's model holds every language). */
+  function slideHeadingOf(scene, code) {
     const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
-    const text = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
-    return text || titleOf(scene);
+    const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
+    const words = translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content.textContent : heading ? heading.textContent : '';
+    return words.replace(/\s+/g, ' ').trim() || titleOf(scene);
   }
   /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
   function timerSecondsOf(scene) {
