@@ -153,7 +153,7 @@
         picture.appendChild(pictureStage);
         const words = document.createElement('span');
         words.className = 'qa-result-words';
-        words.innerHTML = '<b>' + escapeHtml(slideNumberText(match.index) + '. ' + titleOf(scene)) + '</b>' +
+        words.innerHTML = '<b>' + escapeHtml(slideLabel(match.index)) + '</b>' +
           '<small>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' · ' + this.snippetHtml(match) + '</small>' +
           (match.index === state.currentIndex ? '<em>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
         button.append(picture, words);
@@ -208,7 +208,7 @@
       if (!preview || preview.hidden || this.previewIndex < 0) return;
       const index = this.previewIndex, note = audienceHold.on ? 'qa.previewNoteHold' : isBlank() ? 'qa.previewNoteBlank' : 'qa.previewNote';
       preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
-        escapeHtml(ui(note, { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
+        escapeHtml(ui(note, { slide: slideLabel(index), live: slideNumberText(state.currentIndex) }));
       preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
       const showEnd = preview.querySelector('.qa-show-end');
       showEnd.disabled = index === state.currentIndex;
@@ -275,7 +275,7 @@
       box.hidden = !this.returnTo;
       if (this.returnTo) {
         const { index, step } = this.returnTo;
-        const slide = slideNumberText(index) + '. ' + titleOf(scenes[index]);
+        const slide = slideLabel(index);
         box.querySelector('.qa-return-go').textContent = ui(step > 0 ? 'qa.backToStep' : 'qa.backTo', { slide, step });
       }
       this.renderPreviewLabel();

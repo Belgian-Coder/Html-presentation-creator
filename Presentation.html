@@ -4861,7 +4861,6 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
 .presenter-summary-chart li.is-skipped { opacity: .6; }
 .presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
-.presenter-summary-pace { font-size: var(--fs-md); font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
 .presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-save .ic { width: 16px; height: 16px; }
 .presenter-summary-save:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
@@ -5797,11 +5796,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rehearsal-numbers { padding: 8px 12px; border-radius: var(--r-sm); background: var(--color-background); font-size: var(--fs-md); }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: var(--fs-sm); }
-/* the report per speaker and the speaker on a slide's card (round 27B) */
+/* the report per speaker and the speaker on a slide's card */
 .rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
 .rehearsal-speaker { font-style: normal; font-size: var(--fs-xs); color: var(--color-teal); white-space: nowrap; }
-/* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
+/* ==== Rehearsal voice (js 10 rehearsalAudio): the player, the cards and bars that press to hear, the recordings list ==== */
 .rehearsal-player { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); }
 .rehearsal-player[hidden] { display: none; }
 .rehearsal-player audio { width: 100%; max-width: 520px; height: 36px; }
@@ -5828,10 +5827,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-recordings button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .rehearsal-voice-note { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
-/* the REC time in the Rehearsing state of the presenter time card while the voice is recorded (round 170, the strip: css/presenter) */
+/* the REC time in the Rehearsing state of the presenter time card while the voice is recorded (the strip: css/presenter) */
 .presenter-rec { font: 700 var(--fs-sm)/1.2 var(--font-mono); white-space: nowrap; }
 .presenter-rec[hidden] { display: none; }
-/* the Presenter Coach (round 177): its summary in the report, its line in a slide card, the pace hint in the Coach state of the presenter time card */
+/* the Presenter Coach: its summary in the report, its line in a slide card, the pace hint in the Coach state of the presenter time card */
 .rehearsal-coach { display: grid; gap: 2px; font-size: var(--fs-sm); }
 .rehearsal-coach ul { margin: 0; padding-left: 1.2em; }
 .rehearsal-coach-line { font-size: var(--fs-xs); color: var(--color-text-muted); }
@@ -5957,7 +5956,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); background: var(--color-surface); font-size: var(--fs-md); }
 .deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--on-accent); }
 .deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: var(--fs-md); }
-/* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
+/* ==== Theme editor (Settings › Look): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
 .theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
 .theme-save { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -40360,6 +40359,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
+  /** "5. Key numbers": a slide's number and its chapter title, the way lists and notes name a slide. */
+  function slideLabel(index) { return slideNumberText(index) + '. ' + titleOf(scenes[index]); }
+
   /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
   function stillDeckBox(name) {
     const box = document.createElement('div');
@@ -40816,6 +40818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
+  /** The time card's words for the time gone (`ms`) against the plan: [the time words, the pace words], or just the time words when there is no plan. */
   function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
@@ -42787,7 +42790,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         picture.appendChild(pictureStage);
         const words = document.createElement('span');
         words.className = 'qa-result-words';
-        words.innerHTML = '<b>' + escapeHtml(slideNumberText(match.index) + '. ' + titleOf(scene)) + '</b>' +
+        words.innerHTML = '<b>' + escapeHtml(slideLabel(match.index)) + '</b>' +
           '<small>' + escapeHtml(ui('qa.foundIn_' + match.kind)) + ' · ' + this.snippetHtml(match) + '</small>' +
           (match.index === state.currentIndex ? '<em>' + escapeHtml(ui('qa.nowShowing')) + '</em>' : '');
         button.append(picture, words);
@@ -42842,7 +42845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!preview || preview.hidden || this.previewIndex < 0) return;
       const index = this.previewIndex, note = audienceHold.on ? 'qa.previewNoteHold' : isBlank() ? 'qa.previewNoteBlank' : 'qa.previewNote';
       preview.querySelector('.qa-preview-label').innerHTML = '<b>' + escapeHtml(ui('qa.previewTitle')) + '</b>' +
-        escapeHtml(ui(note, { slide: slideNumberText(index) + '. ' + titleOf(scenes[index]), live: slideNumberText(state.currentIndex) }));
+        escapeHtml(ui(note, { slide: slideLabel(index), live: slideNumberText(state.currentIndex) }));
       preview.querySelector('.qa-show').disabled = index === state.currentIndex;   // (already on screen)
       const showEnd = preview.querySelector('.qa-show-end');
       showEnd.disabled = index === state.currentIndex;
@@ -42909,7 +42912,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.hidden = !this.returnTo;
       if (this.returnTo) {
         const { index, step } = this.returnTo;
-        const slide = slideNumberText(index) + '. ' + titleOf(scenes[index]);
+        const slide = slideLabel(index);
         box.querySelector('.qa-return-go').textContent = ui(step > 0 ? 'qa.backToStep' : 'qa.backTo', { slide, step });
       }
       this.renderPreviewLabel();
@@ -43650,7 +43653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The words of an event for its kind: slide (detail: its index), hold / blank / captions (on or off), timer ('pause', 'resume', 'reset'), view ('open', 'close'). */
     detailOf(kind, detail) {
       switch (kind) {
-        case 'slide': return scenes[detail] ? slideNumberText(detail) + '. ' + titleOf(scenes[detail]) : '';
+        case 'slide': return scenes[detail] ? slideLabel(detail) : '';
         case 'hold': return detail ? (audienceHold.message ? ui('log.heldWith', { message: audienceHold.message }) : ui('log.on')) : ui('log.off');
         case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
         case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');
@@ -46071,7 +46074,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { this.channel.send(JSON.stringify(message)); } catch (e) { /* closing */ }
     },
     /** The list of slides, for the phone's Go to slide. */
-    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideNumberText(index) + '. ' + titleOf(scene) })) }); },
+    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideLabel(index) })) }); },
     /** The speaker notes of a slide as plain paragraphs (never HTML: the phone writes them as text). */
     notesText(scene) {
       const notes = scene.querySelector('.speaker-notes');
@@ -49281,6 +49284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       note.textContent = ui('settings.storageBlocked');
     },
+    /** Draws the panel's texts, page labels and every card's state again (after a language, theme or content change). */
     render() {
       applyInterfaceTexts(this.element);
       this.renderStorageNote();
@@ -49461,7 +49465,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
       stageBox.dataset.slide = scene.dataset.name;
       stageBox.replaceChildren(copy);
-      this.element.querySelector('.projector-check-slide').textContent = slideNumberText(this.index) + '. ' + titleOf(scene);
+      this.element.querySelector('.projector-check-slide').textContent = slideLabel(this.index);
       this.applyOptions();
       this.fit();
       this.renderScore(copy);

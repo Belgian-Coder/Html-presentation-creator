@@ -162,7 +162,7 @@
     /** The words of an event for its kind: slide (detail: its index), hold / blank / captions (on or off), timer ('pause', 'resume', 'reset'), view ('open', 'close'). */
     detailOf(kind, detail) {
       switch (kind) {
-        case 'slide': return scenes[detail] ? slideNumberText(detail) + '. ' + titleOf(scenes[detail]) : '';
+        case 'slide': return scenes[detail] ? slideLabel(detail) : '';
         case 'hold': return detail ? (audienceHold.message ? ui('log.heldWith', { message: audienceHold.message }) : ui('log.on')) : ui('log.off');
         case 'blank': case 'captions': return ui(detail ? 'log.on' : 'log.off');
         case 'timer': return ui(detail === 'pause' ? 'log.timerPause' : detail === 'reset' ? 'log.timerReset' : 'log.timerResume');

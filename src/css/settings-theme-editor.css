@@ -1,7 +1,7 @@
 /*@ Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
-/* ==== Theme editor (Settings › Look, round 51C): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
+/* ==== Theme editor (Settings › Look): swatches with contrast badges, the colour picker, palette and font tiles, the live mini slide ==== */
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: start; }
 .theme-edit-side { position: sticky; top: 0; display: grid; gap: 12px; }
 .theme-save { display: flex; flex-wrap: wrap; gap: 8px; }

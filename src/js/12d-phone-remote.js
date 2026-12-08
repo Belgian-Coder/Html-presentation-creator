@@ -314,7 +314,7 @@
       try { this.channel.send(JSON.stringify(message)); } catch (e) { /* closing */ }
     },
     /** The list of slides, for the phone's Go to slide. */
-    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideNumberText(index) + '. ' + titleOf(scene) })) }); },
+    sendSlides() { this.send({ t: 'slides', list: scenes.map((scene, index) => ({ index, label: slideLabel(index) })) }); },
     /** The speaker notes of a slide as plain paragraphs (never HTML: the phone writes them as text). */
     notesText(scene) {
       const notes = scene.querySelector('.speaker-notes');

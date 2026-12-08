@@ -61,11 +61,11 @@
 .rehearsal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rehearsal-numbers { padding: 8px 12px; border-radius: var(--r-sm); background: var(--color-background); font-size: var(--fs-md); }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: var(--fs-sm); }
-/* the report per speaker and the speaker on a slide's card (round 27B) */
+/* the report per speaker and the speaker on a slide's card */
 .rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
 .rehearsal-speaker { font-style: normal; font-size: var(--fs-xs); color: var(--color-teal); white-space: nowrap; }
-/* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
+/* ==== Rehearsal voice (js 10 rehearsalAudio): the player, the cards and bars that press to hear, the recordings list ==== */
 .rehearsal-player { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); }
 .rehearsal-player[hidden] { display: none; }
 .rehearsal-player audio { width: 100%; max-width: 520px; height: 36px; }
@@ -92,10 +92,10 @@
 .rehearsal-recordings button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .rehearsal-voice-note { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-tools .presenter-rehearse-voice[aria-pressed="true"] { border-color: var(--color-accent); font-weight: 600; }
-/* the REC time in the Rehearsing state of the presenter time card while the voice is recorded (round 170, the strip: css/presenter) */
+/* the REC time in the Rehearsing state of the presenter time card while the voice is recorded (the strip: css/presenter) */
 .presenter-rec { font: 700 var(--fs-sm)/1.2 var(--font-mono); white-space: nowrap; }
 .presenter-rec[hidden] { display: none; }
-/* the Presenter Coach (round 177): its summary in the report, its line in a slide card, the pace hint in the Coach state of the presenter time card */
+/* the Presenter Coach: its summary in the report, its line in a slide card, the pace hint in the Coach state of the presenter time card */
 .rehearsal-coach { display: grid; gap: 2px; font-size: var(--fs-sm); }
 .rehearsal-coach ul { margin: 0; padding-left: 1.2em; }
 .rehearsal-coach-line { font-size: var(--fs-xs); color: var(--color-text-muted); }
