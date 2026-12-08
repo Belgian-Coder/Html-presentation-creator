@@ -196,7 +196,8 @@
 /* a picture over the whole slide (.image-frame.is-bleed, the demo's AI slide): under the words, slowly zooming (data-ken-burns); a veil of the
    theme's background on the words' side keeps them readable in every theme */
 .scene.has-bleed { isolation: isolate; }
-.scene.has-bleed > .content > :not(.is-bleed) { max-width: 760px; }
+.scene.has-bleed > .content > :not(.is-bleed) { max-width: 640px; }   /* (the words keep to the left; the picture shows on the right in every theme font) */
+.scene.has-bleed .fx-swap { font-size: min(calc(7.2rem * var(--title-scale, 1)), 5.4rem); }   /* (2 to 3 lines in every theme font, never into the picture) */
 .content > .image-frame.is-bleed { position: absolute; inset: 0; z-index: -1; border: 0; border-radius: 0; }
 .image-frame.is-bleed img { width: 100%; height: 100%; object-fit: cover; }
 .image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }

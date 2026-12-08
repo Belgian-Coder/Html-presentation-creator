@@ -4,7 +4,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 
 - css/base.css: 2. DESIGN TOKENS, 3. BASE AND STAGE
 - css/transitions.css: 4. SLIDE TRANSITIONS
-- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
+- css/components.css: 5. SHARED TEXT AND COMPONENTS, Generic building blocks, used by the
 - css/components-media-charts.css: Building blocks of the newer templat
 - css/picture-popout.css: Picture pop-out
 - css/effects-charts.css: fx-odometer, fx-donut, fx-bar-race, fx-waffle, fx-gauge, fx-line-draw, fx-funnel, fx-heatmap, fx-map-pins
@@ -18,7 +18,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/effects-live-camera.css: The camera bubble, fx-webcam, The presenter view's Camera row, fx-applause
 - css/effects-audience-analysis-2.css: fx-zoom-detail, fx-fireworks, fx-waterfall, fx-multiples
 - css/effects-sankey-whatif.css: fx-sankey, fx-decision, fx-what-if, fx-interval
-- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
+- css/slides.css: 6. SHARED ANIMATIONS, 7. PER-SLIDE STYLES
 - css/slides-design-pass.css: 7z. DESIGN PASS
 - css/controls.css: 8. CONTROLS BAR, Keyboard on the controls bar, A phone or tablet in the hand
 - css/review-narrated.css: Review copy, Narrated play, Lesson checkpoints and transcript of

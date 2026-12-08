@@ -257,6 +257,7 @@
 .fx-code-diff .del { counter-increment: fx-old; }
 .fx-code-diff .del::before { content: counter(fx-old); }
 .fx-code-diff :is(.ctx, .del, .add)::after { order: -1; text-align: center; }
+.fx-code-diff .ctx::after { content: ""; }   /* (an empty +/− cell: the code of a context line stays in its own column) */
 .fx-code-diff .del { background: color-mix(in srgb, var(--color-rose) 15%, transparent); box-shadow: inset 3px 0 var(--color-rose); }
 .fx-code-diff .del::after { content: "−"; color: var(--color-rose); }
 .fx-code-diff .add { background: color-mix(in srgb, var(--color-teal) 16%, transparent); box-shadow: inset 3px 0 var(--color-teal); }

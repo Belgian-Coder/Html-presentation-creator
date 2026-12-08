@@ -183,7 +183,7 @@
 /* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
    flex-grow only hands out room that is free, so nothing ever runs past the slide */
 .scene.scene.scene > .content > :is(.cards, .stats) { flex-grow: .7; }
-.scene > .content > .stats > .stat { display: grid; align-content: center; }
+.scene > .content > .stats > .stat { display: grid; align-content: start; }   /* (the numbers of a row share one line, also when a label wraps) */
 .scene.scene.scene > .content > .cards.quiz-answers { flex-grow: 1.2; }   /* (a quiz sits close under its question: its answers take more of the room) */
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */
