@@ -20,10 +20,10 @@ function isWholeFunction(line) {
   return depth === 0;
 }
 
-/** The source of `name` in the script: a function, a const, or a method of an object (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
+/** The source of `name` in the script: a function, a const, or a method of an object (also an async one) (found by its indentation: it ends at the first line that closes at the same indentation; a one-line method is that line).
     `file` (a part's file name, "17-editor-core.js"): only that part is searched (for a method name several objects have). */
 export function sourceOf(name, file) {
-  const start = new RegExp('^( *)(?:(?:async )?function ' + name + '\\(|const ' + name + ' =|' + name + '\\([^)]*\\) \\{$)');
+  const start = new RegExp('^( *)(?:(?:async )?function ' + name + '\\(|const ' + name + ' =|(?:async )?' + name + '\\([^)]*\\) \\{$)');
   const oneLine = new RegExp('^ *' + name + '\\([^)]*\\) \\{ .* \\},?$');
   for (const { name: part, text } of jsParts) {
     if (typeof file === 'string' && part !== file) continue;   // (not a number: .map(sourceOf) passes the index)

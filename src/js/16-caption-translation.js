@@ -161,11 +161,12 @@
       if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
         if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
-        downloadWatch.forget(id);   // (ready: no note, and a newer try that still runs is dropped)
+        if (watch && watch.current()) watch.done(); else downloadWatch.forget(id);   // (ready: no note. Never abort this try's own signal: it is the translator's too, and would end it at once; a newer try that still runs is dropped)
         if (item.translator) { if (translator.destroy && translator !== item.translator) translator.destroy(); return; }   // (an older try that came in after all)
         item.translator = translator;
         item.failures = 0;
         item.state = 'available';
+        if (liveCaptions.on && liveCaptions.shown && performance.now() - liveCaptions.heardAt < CONFIG.captions.hideAfterMs) this.request(liveCaptions.shown);   // (the line on show is translated now, also into this language: it never waits for the next words)
         if (downloading) showToast(ui('captions.translate.ready', { language: languageInText(this.nameOf(code), code, interfaceLanguage()) }));
       }, error => {
         if (watch && !watch.current()) return;   // (Try again replaced this try)

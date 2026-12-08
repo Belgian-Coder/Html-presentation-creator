@@ -386,7 +386,8 @@
       if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
-      if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
+      const top = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;
+      if (this.shownTab !== this.panelTab && (this.shownTab !== undefined || top)) body.scrollTop = top;   // (another tab starts at its top; the first drawing is at its top already: no layout read before the editor's first frame)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawStepTags());   // the click numbers on the slide come and go with the Animations tab
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)

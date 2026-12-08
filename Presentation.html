@@ -5953,6 +5953,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
+.editor.editor-font-warm { inset: auto; left: -9999px; top: 0; display: block; visibility: hidden; pointer-events: none; }   /* (js 17 warmEditorFonts: a moment off screen, before E) */
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-* (css/base); whatever draws a slide or a sample of one gets them back (the rule after this one) */
 /* the editor's own fixed fonts: a theme's fonts only draw slides (the rule after the next one gives them back to a slide) */
@@ -6134,7 +6135,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-slide-actions { display: grid; gap: 8px; padding: 10px; border-top: 1px solid var(--color-line); }
 /* small pictures of slides: a 1600 x 900 slide scaled to the width of its box */
 .editor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); border: 1px solid var(--color-line); }
-.editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; }
+.editor-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--thumb-scale, .11)); pointer-events: none; contain: layout size; }   /* (contain: a cover title fitted in a picture lays out only that picture, never the whole editor at each try) */
 .editor-slide-list .editor-thumb-stage { --thumb-scale: .1125; }
 @media (max-width: 1399px) { .editor-slide-list .editor-thumb-stage { --thumb-scale: .0725; } }
 /* ==== Speed: the editor styles and lays out only what is on screen ====
@@ -21644,7 +21645,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
       prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
       prepareAfterMs: 0,                              // ... in the first free moment after that
-      listPicturesFirst: 12,                          // the slide list builds the pictures of this many lines before and after the open slide at once, the rest in free moments
+      listPicturesFirst: 4,                           // the slide list builds the pictures of this many lines before and after the open slide at once, the rest as they come into view or in free moments (a new list lays out every line once: few pictures keep the editor's opening short)
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
       draftKeepDays: 30,                              // drafts of older versions of the file are removed after this many days
@@ -22788,8 +22789,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element.classList.add('is-leaving');
     setTimeout(() => element.remove(), CONFIG.leaveMs);
   }
-  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on). */
+  /** Plays a CSS animation again from its start (the class goes off, the styles are worked out once, the class goes on).
+      Without the class yet it only goes on: no styles are worked out then (an element just built, e.g. the editor opening, waits for its frame). */
   function playAgain(element, className) {
+    if (!element.classList.contains(className)) { element.classList.add(className); return; }
     element.classList.remove(className);
     void getComputedStyle(element).animationName;   // (styles only, no layout: an animation starts and stops with the styles)
     element.classList.add(className);
@@ -52069,11 +52072,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (downloading) item.state = 'downloading';
       const done = item.pending = created.then(translator => {
         if (this.source() !== source) { if (translator.destroy) translator.destroy(); return; }
-        downloadWatch.forget(id);   // (ready: no note, and a newer try that still runs is dropped)
+        if (watch && watch.current()) watch.done(); else downloadWatch.forget(id);   // (ready: no note. Never abort this try's own signal: it is the translator's too, and would end it at once; a newer try that still runs is dropped)
         if (item.translator) { if (translator.destroy && translator !== item.translator) translator.destroy(); return; }   // (an older try that came in after all)
         item.translator = translator;
         item.failures = 0;
         item.state = 'available';
+        if (liveCaptions.on && liveCaptions.shown && performance.now() - liveCaptions.heardAt < CONFIG.captions.hideAfterMs) this.request(liveCaptions.shown);   // (the line on show is translated now, also into this language: it never waits for the next words)
         if (downloading) showToast(ui('captions.translate.ready', { language: languageInText(this.nameOf(code), code, interfaceLanguage()) }));
       }, error => {
         if (watch && !watch.current()) return;   // (Try again replaced this try)
@@ -54778,7 +54782,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   async function readDrafts() {
     const keys = (await editorDrafts.keys()) || [];
     if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out)
-    const own = 'draft-' + fileFingerprint();
+    const own = 'draft-' + await fileFingerprintSoon();   // (in short tasks: the editor opening stays answering)
     const found = [];
     for (const key of keys) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
@@ -54992,6 +54996,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      as an unsaved change (one undo step: the same snapshot mechanism as Undo, so the file's deck id, the draft and the
      browser settings stay as they are); Download saves one as a separate .html file. Nothing here may stop a Save:
      every failure is swallowed. */
+  const PACK_PART = 1 << 19;   // (characters a part: about 512 kB, some milliseconds to encode and compress)
+  /** Where a part of `text` from `at` of at most `size` characters ends: never between the two halves of a character outside the BMP (an emoji). */
+  function textPartEnd(text, at, size) {
+    const end = Math.min(text.length, at + size), last = text.charCodeAt(end - 1);
+    return end < text.length && last >= 0xD800 && last <= 0xDBFF ? end - 1 : end;
+  }
   const editorVersions = {
     keepSaves: 15,
     /** Opens (or makes) the versions database: a small "meta" store (time, slides, title) and a "data" store (the bytes). */
@@ -55000,12 +55010,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const giveUp = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('no answer')), CONFIG.editor.storageWaitMs); });   // (a database that never answers)
       return Promise.race([openIdb('deck-versions', 1, { meta: { keyPath: 'id' }, data: undefined }), giveUp]).finally(() => clearTimeout(timer));
     },
-    /** The text as bytes: gzip when the browser has CompressionStream, else plain. */
+    /** The text as bytes: gzip when the browser has CompressionStream, else plain. The text goes in by parts of PACK_PART
+        characters, one task each (a big file compressed at once kept the page from answering for a third of a second). */
     async pack(html) {
       if (typeof CompressionStream === 'function') {
         try {
-          const bytes = await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-          return { gzip: true, bytes };
+          const gzip = new CompressionStream('gzip'), writer = gzip.writable.getWriter(), encoder = new TextEncoder();
+          const bytes = new Response(gzip.readable).arrayBuffer();
+          for (let at = 0; at < html.length;) {
+            const end = textPartEnd(html, at, PACK_PART);
+            await writer.write(encoder.encode(html.slice(at, end)));
+            at = end;
+            await pauseTask();
+          }
+          await writer.close();
+          return { gzip: true, bytes: await bytes };
         } catch (error) { /* plain below */ }
       }
       return { gzip: false, bytes: await new Blob([html]).arrayBuffer() };
@@ -55110,7 +55129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (sessionStorage.getItem(flag)) return;
         sessionStorage.setItem(flag, '1');
       } catch (error) { /* no session storage: kept once per page load */ }
-      whenIdle(() => this.keep(html, 'opened'));   // (after the editor has appeared, in a free moment: packing the file takes a while)
+      whenIdle(() => fileFingerprintSoon().then(() => this.keep(html, 'opened')));   // (after the editor has appeared, in a free moment, in short tasks: fingerprinting and packing the file take a while)
     },
     /** "Today 14:32", "Yesterday 09:05", or "2026-11-20 16:40". */
     timeLabel(at) {
@@ -56040,17 +56059,44 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!fileFingerprint.value) fileFingerprint.value = textFingerprint(originalHtml(false));
     return fileFingerprint.value;
   }
+  /** fileFingerprint worked out in short tasks (about a megabyte each), so a click meanwhile is not kept waiting: the same value, kept for fileFingerprint. */
+  async function fileFingerprintSoon() {
+    if (fileFingerprint.value) return fileFingerprint.value;
+    const text = originalHtml(false), step = 1 << 20;
+    await pauseTask();
+    let hash = FNV_START;
+    for (let at = 0; at < text.length; at += step) {
+      if (at) await pauseTask();
+      hash = fnvHash(hash, text, at, Math.min(text.length, at + step));
+    }
+    if (!fileFingerprint.value) fileFingerprint.value = text.length + ':' + (hash >>> 0).toString(36);
+    return fileFingerprint.value;
+  }
+  /** Lets the browser do other work (a click, a frame) before going on: a task of its own for what follows. */
+  function pauseTask() { return window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)); }
   /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
       (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
   function prepareEditorSoon() {
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
     setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
   }
+  /** The editor's bars laid out once, off screen, in a free moment before E: the first layout of their words is slow (the system font
+      in each weight, the fallback for ▶ ✓ …, every word shaped), and it made the editor's first frame wait. Called by editor.prepare. */
+  function warmEditorFonts() {
+    const sample = document.createElement('div');
+    sample.className = 'editor editor-font-warm';
+    sample.setAttribute('aria-hidden', 'true');
+    sample.innerHTML = editor.topBarHtml() + editor.docksHtml() + editor.timelineHtml() + editor.bottomHtml();   // (markup only: nothing is wired, no listener)
+    applyEditorTexts(sample);
+    sample.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // (no id twice in the page, not even for a moment)
+    deck.appendChild(sample);
+    void sample.offsetWidth;   // (laid out once: the fonts are found and the words shaped now)
+    sample.remove();
+  }
   /** The editor's copy of the page as it was loaded, read in short tasks so a click meanwhile is not kept waiting: the page
       without the text of its big blocks (fonts, pictures, the main script) is parsed first, then each block gets its text back,
       one per task. The tree is the same as parsing the whole text at once (a script's or style's text is written and read as it is). */
   async function parseOriginalInSteps() {
-    const pause = () => (window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
     const copy = document.implementation.createHTMLDocument('').importNode(originalTree, true), big = [];
     copy.querySelectorAll('script, style').forEach((block, index) => {
       if (block.textContent.length < 65536) return;
@@ -56058,25 +56104,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       block.textContent = '';
     });
     const text = copy.outerHTML;
-    await pause();
+    await pauseTask();
     const model = new DOMParser().parseFromString(text, 'text/html');
     const blocks = model.querySelectorAll('script, style');
     for (const [index, name, text] of big) {
       const block = blocks[index];
       if (!block || block.localName + '#' + block.id !== name) return new DOMParser().parseFromString(originalHtml(), 'text/html');   // (never expected: the whole text then)
-      await pause();
+      await pauseTask();
       block.textContent = text;
     }
     return model;
   }
+  const FNV_START = 0x811c9dc5 | 0;
+  /** FNV-1a over the characters of `text` from `from` to `to`, going on from `hash` (a text hashed in parts gives the value of the whole). */
+  function fnvHash(hash, text, from, to) {
+    for (let i = from; i < to; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
+    return hash;
+  }
+
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
     const last = textFingerprint.last;
     if (last && last.text === text) return last.print;
-    let hash = 0x811c9dc5 | 0;
-    for (let i = 0, length = text.length; i < length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);   // (int32 all the way: the same value as unsigned steps, faster)
-    const print = text.length + ':' + (hash >>> 0).toString(36);
+    const print = text.length + ':' + (fnvHash(FNV_START, text, 0, text.length) >>> 0).toString(36);
     textFingerprint.last = { text, print };
     return print;
   }
@@ -56266,21 +56317,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       await Promise.all([...EDITOR_PACKED_BLOCKS.map(id => readPackedJson(id, this.model)), readPackedJson('deckIconLibrary')]);   // the packed data blocks, unpacked once (read at once from then on: packedJsonNow)
       this.takeBrowserSettings();
       runSafely('translation marks', () => translationMarks.markUnmarked(this.model, editorLanguages.list().map(entry => entry.code)));   // (translations of an older file: checked as they are, so a later edit of the original shows them as changed)
-      // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
-      if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
-      if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
+      if (!document.hidden) await new Promise(done => requestAnimationFrame(() => setTimeout(done)));   // (the editor's bars are painted first, the slide in the next task: no long task)
+      if (!this.isOpen()) return;   // (closed meanwhile)
       const wanted = this.modelScenes().find(scene => scene.getAttribute('data-name') === (sceneName || (currentScene() && currentScene().dataset.name)));
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
-      this.renderAll();
-      runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
-      editorHelp.onOpen();   // What's new, once after an update (section 20e)
+      this.renderAll(null, 'open');   // the slide and the status
+      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long)
+        () => {   // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
+          if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
+          if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
+        },
+        () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
+        () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
+        () => {
+          runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
+          editorHelp.onOpen();   // What's new, once after an update (section 20e)
+        },
+      ]);
+    },
+    /** Runs the opening's other `steps` one per task, each after a frame was painted, while this opening's editor stays open. */
+    openInSteps(steps) {
+      const ticket = this.openTicket = (this.openTicket || 0) + 1;
+      const next = () => requestAnimationFrame(() => setTimeout(() => {
+        if (ticket !== this.openTicket || !this.isOpen()) return;
+        runSafely('editor: open', steps.shift());
+        if (steps.length) next();
+      }));
+      next();
     },
     /** Close asked for by the author (Esc twice, Close): with changes not in the file yet, a question first: keep editing, save, or close (the draft waits). */
     async askToClose() {
@@ -56354,6 +56424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
       this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)
       this.preparedModel.then(() => [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id)), () => {});   // (unpacked once, in the background: the editor finds them ready)
+      whenIdle(() => { if (!this.element) runSafely('editor fonts', warmEditorFonts); });   // (the editor's first frame does not wait for its fonts and words)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
@@ -58193,14 +58264,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
-    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon). */
+    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon); 'open': they are only marked to draw (editor.open draws them, one task each). */
     renderAll(opened, soon) {
       if (!this.element || !this.model) return;
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
       ['data-font-headings', 'data-font-text', 'data-text-scale'].forEach(name => { const value = this.model.getElementById('deck').getAttribute(name); if (value) deck.setAttribute(name, value); else deck.removeAttribute(name); });
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
-      if (soon) this.redrawSoon(['list', 'panel']);
+      if (soon === 'open') ['list', 'panel'].forEach(part => this.redrawParts.add(part));
+      else if (soon) this.redrawSoon(['list', 'panel']);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
       if (!soon) this.renderPanel();
@@ -58372,7 +58444,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
       if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
         list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => { if (!event.skipped && event.target.parentElement === list) { this.buildListPicture(event.target.listPicture); fitListPicture(event.target); } }, true);
+        list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
+          const item = event.target;
+          if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
+        }, true);
       }
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
@@ -58946,7 +59021,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.panelTab === 'element') runSafely('video trim', () => videoTrim.mount(body));   // (a video's strip of frames and its two handles)
       if (['element', 'slide', 'deck'].includes(this.panelTab)) runSafely('panel sections', () => this.foldSections(body));
       body.querySelectorAll('details.anim-pace > summary').forEach(summary => summary.addEventListener('click', () => { editorTools.paceOpen = !summary.parentElement.open; }));
-      if (this.shownTab !== this.panelTab) body.scrollTop = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;   // (another tab starts at its top)
+      const top = this.panelTab === 'deck' ? this.deckScroll || 0 : 0;
+      if (this.shownTab !== this.panelTab && (this.shownTab !== undefined || top)) body.scrollTop = top;   // (another tab starts at its top; the first drawing is at its top already: no layout read before the editor's first frame)
       if (this.shownTab !== this.panelTab) playAgain(body, 'is-switching');   // (a new tab fades in; a redraw after a change does not)
       if (this.shownTab !== this.panelTab) runSafely('step tags', () => editorCanvas.drawStepTags());   // the click numbers on the slide come and go with the Animations tab
       this.shownTab = this.panelTab;   // (the tab whose controls are in the panel now: focusSignature)
@@ -59101,8 +59177,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!tile || !scene) return;
       const mount = () => {   // (when the browser is idle: a slide opens without waiting for this picture)
         if (!tile.isConnected || this.selected !== scene) return;   // (the panel was drawn again, or another slide opened)
-        tile.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
-        scaleThumbnailsNow(tile);
+        const pictureStage = tile.querySelector('.editor-thumb-stage');
+        pictureStage.appendChild(editorCanvas.stillCopyOf(scene, this.modelAssets()));
+        scaleThumbnailsNow(tile, true);
+        whenIdle(() => { if (tile.isConnected && tile.querySelector('.editor-thumb').clientWidth > 0) fitHeroTitles(pictureStage); }, 250);   // (its cover title fitted in a task of its own: each try lays the picture out)
       };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(mount, { timeout: 250 }); else setTimeout(mount, 0);
     },
@@ -59588,8 +59666,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      A list or grid that changes width, a drawer opening, a tab shown, a phone turned, scales its pictures again) */
   const thumbnailResize = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => entries.forEach(entry => { if (entry.target.matches('.editor-slide-list')) scaleSlideList(entry.target, [], true); else scaleThumbnailsNow(entry.target); })) : null;
   const watchedThumbnailLists = new WeakSet();
-  /** Scales every small slide picture in `container` to its box, now. */
-  function scaleThumbnailsNow(container) {
+  /** Scales every small slide picture in `container` to its box, now (and fits their cover titles, unless `fitLater`: the caller does that in a task of its own). */
+  function scaleThumbnailsNow(container, fitLater) {
     const boxes = [];
     (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
@@ -59604,7 +59682,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       item[1] = layoutWidths.get(grid);
     });
     boxes.forEach(([stage, width]) => { if (width > 0) stage.style.setProperty('--thumb-scale', width / CONFIG.stage.width); });   // (hidden: 0 wide; scaled once it shows)
-    boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
+    if (!fitLater) boxes.forEach(([stage, width]) => { if (width > 0) fitHeroTitles(stage); });   // (a cover title fits as on the slide)
   }
   /** Scales the small slide pictures in `container`, and again whenever it changes size. */
   function scaleThumbnails(container) {

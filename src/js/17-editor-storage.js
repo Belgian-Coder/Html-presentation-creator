@@ -1,5 +1,5 @@
 //@ Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions.
-//@ uses: editor, CONFIG, fileFingerprint, deck, openIdb, idbRun, DECK_ID, modalWindow, ui (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal, 04-texts)
+//@ uses: editor, CONFIG, fileFingerprint, fileFingerprintSoon, deck, openIdb, idbRun, DECK_ID, modalWindow, ui (from 17-editor-core, 01-config, 02-state, 03-helpers, 09-controls-modal, 04-texts)
 //@ where: editor-only
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */
   /* ===========================================================================
@@ -109,7 +109,7 @@
   async function readDrafts() {
     const keys = (await editorDrafts.keys()) || [];
     if (!keys.some(key => typeof key === 'string' && key.startsWith('draft'))) return [];   // (no drafts at all: the file's fingerprint is not worked out)
-    const own = 'draft-' + fileFingerprint();
+    const own = 'draft-' + await fileFingerprintSoon();   // (in short tasks: the editor opening stays answering)
     const found = [];
     for (const key of keys) {
       if (key !== 'draft' && key !== own && !(typeof key === 'string' && key.startsWith(own + '~'))) continue;
