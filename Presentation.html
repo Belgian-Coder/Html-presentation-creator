@@ -22881,11 +22881,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return !!start && start !== '{' && start !== '[';
   }
 
+  /** The text that gzip bytes (an ArrayBuffer, typed array or Blob) hold (DecompressionStream). */
+  function gunzipText(bytes) {
+    const blob = bytes instanceof Blob ? bytes : new Blob([bytes]);
+    return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+
   /** The text that gzip in base64 holds (DecompressionStream). */
   function unpackGzipBase64(text) {
     try {
-      const bytes = Uint8Array.from(atob(String(text).replace(/\s+/g, '')), letter => letter.charCodeAt(0));
-      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return gunzipText(Uint8Array.from(atob(String(text).replace(/\s+/g, '')), letter => letter.charCodeAt(0)));
     } catch (error) { return Promise.reject(error); }   // (not base64, or no DecompressionStream in this browser)
   }
 
@@ -50791,7 +50796,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
     /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
     /** The interface key for a text that has a Touch wording (key + 'Touch') for screens without a keyboard. */
-    keyForDevice(key) { return matchMedia('(pointer: coarse)').matches ? key + 'Touch' : key; },
+    keyForDevice(key) { return isTouchScreen() ? key + 'Touch' : key; },
     stoppedKey() { return deck.hasAttribute('data-narrated') ? this.keyForDevice('narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -51604,7 +51609,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawChoices() {
       const old = this.box && this.box.querySelector('.lesson-choices');
       if (old) old.remove();
-      const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
+      const scene = currentScene(), quiz = this.quizOf(scene), upright = isTouchScreen() && innerWidth <= 600 && innerHeight > innerWidth;
       if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) { this.markSheet(); return; }
       const list = document.createElement('div');
       list.className = 'lesson-choices';
@@ -51902,7 +51907,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(item);
       });
       this.body.appendChild(list);
-      const hint = ui(matchMedia('(pointer: coarse)').matches ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
+      const hint = ui(isTouchScreen() ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
       this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? hint : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
       const keep = this.currentLine;
       this.currentLine = null;
@@ -52024,7 +52029,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.layout();
       this.render();
       this.onSlide();
-      if (matchMedia('(pointer: coarse)').matches) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
+      if (isTouchScreen()) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
       else this.input.focus();
     },
     /** Closes the transcript panel; the focus goes back where it was. */
@@ -52198,20 +52203,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function captionMode(state, event, maxQuickEnds = 5) {
     const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0, ...state, restart: false, later: false, notice: '' };
     const listening = next.mode === 'on-device' || next.mode === 'server';
-    const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
     const leaveServer = () => {   // the server cannot be used now: on-device, else wait
       if (next.local === 'available') { next.mode = 'on-device'; next.restart = true; next.notice = 'switched'; }
-      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : offlineNotice(); }   // (online, yet the server fails: never "no internet")
+      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : captionOfflineNotice(next.local); }   // (online, yet the server fails: never "no internet")
     };
     switch (event.type) {
-      case 'start':
-        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
-        if (event.local) next.local = event.local;
-        if (next.local === 'available') next.mode = 'on-device';
-        else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
-        else { next.mode = 'none'; next.notice = offlineNotice(); }
-        next.restart = next.mode !== 'none';
-        break;
+      case 'start': captionModeStart(next, event); break;
       case 'stop': next.mode = 'off'; next.quickEnds = 0; break;
       case 'offline':
         next.online = false;
@@ -52237,20 +52234,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         next.restart = next.mode !== 'none';
         break;
       case 'error': captionModeError(next, event.code, listening, leaveServer); break;
-      case 'end':
-        if (!listening) break;
-        if (event.away) { next.later = true; next.awayRetries++; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
-        next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
-        next.restart = true;
-        if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
-          next.quickEnds = 0;
-          if (next.mode === 'server') { next.serverFailed = true; next.retries++; leaveServer(); if (next.retries > 1 && next.notice !== 'switched') next.notice = ''; }
-          else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
-        }
-        break;
+      case 'end': if (listening) captionModeEnd(next, event, maxQuickEnds, leaveServer); break;
       default: break;
     }
     return next;
+  }
+  /** The notice for no connection: the on-device model is not installed yet, or the browser has none for offline use. */
+  function captionOfflineNotice(local) { return ['downloadable', 'downloading'].includes(local) ? 'not-installed' : 'no-offline'; }
+  /** captionMode's start: on-device when it is available, else the server when online, else nothing (changes `next`). */
+  function captionModeStart(next, event) {
+    Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
+    if (event.local) next.local = event.local;
+    if (next.local === 'available') next.mode = 'on-device';
+    else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
+    else { next.mode = 'none'; next.notice = captionOfflineNotice(next.local); }
+    next.restart = next.mode !== 'none';
+  }
+  /** captionMode's end of a recognition run: starts again (later while the window is away), and after too many quick ends leaves the server or stops (changes `next`). */
+  function captionModeEnd(next, event, maxQuickEnds, leaveServer) {
+    if (event.away) { next.later = true; next.awayRetries++; return; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
+    next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
+    next.restart = true;
+    if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
+      next.quickEnds = 0;
+      if (next.mode === 'server') { next.serverFailed = true; next.retries++; leaveServer(); if (next.retries > 1 && next.notice !== 'switched') next.notice = ''; }
+      else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
+    }
   }
   /** captionMode's answer to a recognition error `code`: no microphone stops, a failing server moves to on-device, a failing on-device to the server (changes `next`). */
   function captionModeError(next, code, listening, leaveServer) {
@@ -54819,7 +54828,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
     skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && (this.cx.hidden(element) || this.otherDeviceLine(element))); },
     /** On the live slide only the line of this device is read: the one for keys or the one for a finger. */
-    otherDeviceLine(element) { const coarse = window.matchMedia('(pointer: coarse)').matches; return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
+    otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';
@@ -55947,7 +55956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
     check() {
-      const on = phoneViewApplies({ coarse: matchMedia('(pointer: coarse)').matches, width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+      const on = phoneViewApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       deck.classList.toggle('is-phone-view', on);
       if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)
@@ -56415,7 +56424,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async unpack(meta, bytes) {
       const blob = new Blob([bytes]);
       if (!meta.gzip) return blob.text();
-      return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return gunzipText(blob);
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
     async keep(html, kind, savedAt, parent = fileLineage()) {
@@ -94507,7 +94516,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
-      const touch = matchMedia('(pointer: coarse)').matches;
+      const touch = isTouchScreen();
       const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
       const hint = this.hintElement = document.createElement('button');
       hint.className = 'fullscreen-hint is-keys';
@@ -94757,7 +94766,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** True on a touch screen: the hints say tap, not click or Tab. */
-    touch() { return matchMedia('(pointer: coarse)').matches; },
+    touch() { return isTouchScreen(); },
     /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();
@@ -94899,6 +94908,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // a copy the editor opened for File › Share and export… as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
+    initTexts();
+    initLook();
+    initControls();
+    initWindows();
+    initStage();
+    initTalk();
+    reopenEditorAfterSave();
+    root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
+    performance.mark('deck-ready');
+    // turn on the logo transition only after the first paint
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
+    if (motion.reduced && !sync.isAudience) noteReducedMotion();
+    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+  }
+
+  /** The language, the texts and the slides texts, before anything reads them. */
+  function initTexts() {
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     settleTitle();                 // the browser tab: the shown title (the page's own, else the first heading), as every saved output names the talk
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
@@ -94907,6 +94933,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
     slideComponents.init();        // QR codes and charts are drawn from the (changed) texts
+  }
+
+  /** Images, theme, colours, fonts, the time plan and the clicker keys: the first paint already uses them. */
+  function initLook() {
     imageSwaps.collect();
     imageSwaps.loadSaved();        // images swapped in this browser (they arrive a moment later)
     themeLibrary.load();
@@ -94914,11 +94944,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     loadThemeFonts();              // (and its fonts, 07)
     timePlan.load();
     clicker.init();                // the keys of this browser's clicker set-up
+  }
+
+  /** The settings panel, the keys and the chapter bar. */
+  function initControls() {
     settingsPanel.build();
     listenToInput();
     buildChapterBar();
     controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
     if (talkRoutes.sequence) talkRoutes.paintBar();   // (a route chosen in the address: its segments only; the full talk is as buildChapterBar made it)
+  }
+
+  /** The messages between windows, the media parts, the saved place and the audience or extra window. */
+  function initWindows() {
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
     mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
@@ -94929,15 +94967,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) setUpAudienceWindow();
     viewerKeys.start();            // a viewer's copy: a key hint that fades, ? for the key list (section 21b)
     if (sync.view) setUpExtraWindow();   // (a second language window, a side-by-side window, the confidence monitor: section 12c)
+  }
 
+  /** Keeps the screen awake, fits the stage and starts the custom code and the accessibility helpers. */
+  function initStage() {
     keepScreenAwake();
     ['keydown', 'pointerdown', 'visibilitychange', 'fullscreenchange'].forEach(type => document.addEventListener(type, keepScreenAwake));
-
     window.addEventListener('resize', fitStageToWindow);
     fitStageToWindow();
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
     choiceAria.start();            // a control that shows its choice with a class says it to a screen reader too (section 3)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
+  }
+
+  /** Goes to the first slide (or the kept place) and starts the modes that need a slide: booth, lessons, review, devices, reading. */
+  function initTalk() {
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
     emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
@@ -94952,18 +94996,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
-    reopenEditorAfterSave();
-    root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
-    performance.mark('deck-ready');
-    // turn on the logo transition only after the first paint
-    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (motion.reduced && !sync.isAudience) noteReducedMotion();
-    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
+
 
   /** At start, when the system asks for less motion: a keyboard is told the M key; a touch screen hears it once in this browser, short, with a Turn on button. */
   function noteReducedMotion() {
-    if (!matchMedia('(pointer: coarse)').matches) { showToast(ui('toast.animationsOffAtStart')); return; }
+    if (!isTouchScreen()) { showToast(ui('toast.animationsOffAtStart')); return; }
     if (storage.read(CONFIG.storageKeys.motionNote) === 'yes') return;
     storage.write(CONFIG.storageKeys.motionNote, 'yes');
     showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion });

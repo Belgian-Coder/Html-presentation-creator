@@ -111,7 +111,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/01-config.js, 218 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 88 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
 - js/02-state.js, 156 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
-- js/03-helpers.js, 480 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
+- js/03-helpers.js, 485 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 138 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 334 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 107 lines: Section 3d: zipWriter, the one store-only zip writer (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
@@ -206,7 +206,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-narrated-play.js, 445 lines: Section 16: narratedPlay (play a narrated copy: recorded or spoken narration, captions, click steps)
 - js/16-lesson-paths.js, 603 lines: Section 16: lessonPaths (branching) and narratedLesson (quiz checkpoints and progress)
 - js/16-transcript-captions.js, 289 lines: Section 16: narratedTranscript, the captions of every slide as a searchable list
-- js/16-caption-helpers.js, 303 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
+- js/16-caption-helpers.js, 307 lines: Section 16: live captions' pure helpers: languages to translate to, caption lines, captionMode (on-device or server speech recognition) and its notices and waits
 - js/16-model-helpers.js, 156 lines: Section 16: on-device models' pure helpers: the browser's model APIs under their old and new names (modelApiOf, speechModelApi), language codes, an answer read as a state, and that state in plain words with its button (modelStateView)
 - js/16-microphone.js, 250 lines: Section 16: microphone, the one microphone choice of this browser (live captions, rehearsal voice, narration, Tech check): the list of inputs, a picker with a level meter and a test, a switch to the default and back when the chosen one goes and returns
 - js/16-live-captions.js, 474 lines: Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must
@@ -353,5 +353,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21-audience-window.js, 164 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 117 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 355 lines: Section 22b: reviewMode, the comment bar of a review copy
-- js/23-startup.js, 167 lines: Section 23: init() and start-up
+- js/23-startup.js, 196 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

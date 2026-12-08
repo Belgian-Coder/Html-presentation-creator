@@ -58,7 +58,7 @@
     pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
     /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
     /** The interface key for a text that has a Touch wording (key + 'Touch') for screens without a keyboard. */
-    keyForDevice(key) { return matchMedia('(pointer: coarse)').matches ? key + 'Touch' : key; },
+    keyForDevice(key) { return isTouchScreen() ? key + 'Touch' : key; },
     stoppedKey() { return deck.hasAttribute('data-narrated') ? this.keyForDevice('narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */

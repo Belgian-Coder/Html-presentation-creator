@@ -429,7 +429,7 @@
     drawChoices() {
       const old = this.box && this.box.querySelector('.lesson-choices');
       if (old) old.remove();
-      const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
+      const scene = currentScene(), quiz = this.quizOf(scene), upright = isTouchScreen() && innerWidth <= 600 && innerHeight > innerWidth;
       if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) { this.markSheet(); return; }
       const list = document.createElement('div');
       list.className = 'lesson-choices';

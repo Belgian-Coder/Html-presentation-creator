@@ -19,7 +19,7 @@
 
     /** Turns the phone view on or off for this window's size (fitStageToWindow calls it), and keeps the slide's height for the css. */
     check() {
-      const on = phoneViewApplies({ coarse: matchMedia('(pointer: coarse)').matches, width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
+      const on = phoneViewApplies({ coarse: isTouchScreen(), width: innerWidth, height: innerHeight, follows: sync.kind.follows || sync.isAudience,
         presenter: stage.parentElement !== deck, narrated: deck.hasAttribute('data-narrated'), review: deck.hasAttribute('data-review') });
       deck.classList.toggle('is-phone-view', on);
       if (on && !this.menuWired) {   // (the ⋯ button of the slim bar, wired the first time it shows)

@@ -9,6 +9,23 @@
     // a copy the editor opened for File › Share and export… as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
+    initTexts();
+    initLook();
+    initControls();
+    initWindows();
+    initStage();
+    initTalk();
+    reopenEditorAfterSave();
+    root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
+    performance.mark('deck-ready');
+    // turn on the logo transition only after the first paint
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
+    if (motion.reduced && !sync.isAudience) noteReducedMotion();
+    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
+  }
+
+  /** The language, the texts and the slides texts, before anything reads them. */
+  function initTexts() {
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
     settleTitle();                 // the browser tab: the shown title (the page's own, else the first heading), as every saved output names the talk
     applyInterfaceTexts(deck);     // the texts of the controls bar and the settings panel
@@ -17,6 +34,10 @@
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
     slideComponents.init();        // QR codes and charts are drawn from the (changed) texts
+  }
+
+  /** Images, theme, colours, fonts, the time plan and the clicker keys: the first paint already uses them. */
+  function initLook() {
     imageSwaps.collect();
     imageSwaps.loadSaved();        // images swapped in this browser (they arrive a moment later)
     themeLibrary.load();
@@ -24,11 +45,19 @@
     loadThemeFonts();              // (and its fonts, 07)
     timePlan.load();
     clicker.init();                // the keys of this browser's clicker set-up
+  }
+
+  /** The settings panel, the keys and the chapter bar. */
+  function initControls() {
     settingsPanel.build();
     listenToInput();
     buildChapterBar();
     controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
     if (talkRoutes.sequence) talkRoutes.paintBar();   // (a route chosen in the address: its segments only; the full talk is as buildChapterBar made it)
+  }
+
+  /** The messages between windows, the media parts, the saved place and the audience or extra window. */
+  function initWindows() {
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
     mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
@@ -39,15 +68,21 @@
     if (sync.isAudience) setUpAudienceWindow();
     viewerKeys.start();            // a viewer's copy: a key hint that fades, ? for the key list (section 21b)
     if (sync.view) setUpExtraWindow();   // (a second language window, a side-by-side window, the confidence monitor: section 12c)
+  }
 
+  /** Keeps the screen awake, fits the stage and starts the custom code and the accessibility helpers. */
+  function initStage() {
     keepScreenAwake();
     ['keydown', 'pointerdown', 'visibilitychange', 'fullscreenchange'].forEach(type => document.addEventListener(type, keepScreenAwake));
-
     window.addEventListener('resize', fitStageToWindow);
     fitStageToWindow();
     customCode.start();            // your own scripts give their hooks (section 16b; ?safe=1: off)
     choiceAria.start();            // a control that shows its choice with a class says it to a screen reader too (section 3)
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
+  }
+
+  /** Goes to the first slide (or the kept place) and starts the modes that need a slide: booth, lessons, review, devices, reading. */
+  function initTalk() {
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
     emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
@@ -62,18 +97,12 @@
     captionTranslation.armAtStart();   // chosen caption languages: their translators are made at the first clicks, before the captions start
     readingView.init();            // the reading view: its Settings buttons, and its window when this page is one
     phoneRemote.init();            // Phone as remote: its Settings buttons, and the phone's remote page at ?view=remote
-    reopenEditorAfterSave();
-    root.setAttribute('data-ready', '');   // the first slide is up: the start-up ring fades out (css/base.css)
-    performance.mark('deck-ready');
-    // turn on the logo transition only after the first paint
-    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-transitions')));
-    if (motion.reduced && !sync.isAudience) noteReducedMotion();
-    dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
+
 
   /** At start, when the system asks for less motion: a keyboard is told the M key; a touch screen hears it once in this browser, short, with a Turn on button. */
   function noteReducedMotion() {
-    if (!matchMedia('(pointer: coarse)').matches) { showToast(ui('toast.animationsOffAtStart')); return; }
+    if (!isTouchScreen()) { showToast(ui('toast.animationsOffAtStart')); return; }
     if (storage.read(CONFIG.storageKeys.motionNote) === 'yes') return;
     storage.write(CONFIG.storageKeys.motionNote, 'yes');
     showToast(ui('toast.animationsReducedTouch'), null, { label: ui('toast.animationsTurnOn'), run: toggleForcedMotion });

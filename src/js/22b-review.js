@@ -219,7 +219,7 @@
       stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** True on a touch screen: the hints say tap, not click or Tab. */
-    touch() { return matchMedia('(pointer: coarse)').matches; },
+    touch() { return isTouchScreen(); },
     /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();

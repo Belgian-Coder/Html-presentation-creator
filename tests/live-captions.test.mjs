@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionRoll', 'captionWordsKept', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'CAPTION_SCALES', 'captionSizeOf', 'captionSizeStep', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionRoll', 'captionWordsKept', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'CAPTION_SCALES', 'captionSizeOf', 'captionSizeStep', 'captionBlockedNotice', 'captionModeError', 'captionOfflineNotice', 'captionModeStart', 'captionModeEnd', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];

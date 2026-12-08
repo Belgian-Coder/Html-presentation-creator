@@ -127,7 +127,7 @@
         list.appendChild(item);
       });
       this.body.appendChild(list);
-      const hint = ui(matchMedia('(pointer: coarse)').matches ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
+      const hint = ui(isTouchScreen() ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
       this.status.textContent = !this.entries.length ? ui('transcript.empty') : !query ? hint : count ? ui('transcript.matches', { count }) : ui('transcript.noMatches');
       const keep = this.currentLine;
       this.currentLine = null;
@@ -249,7 +249,7 @@
       this.layout();
       this.render();
       this.onSlide();
-      if (matchMedia('(pointer: coarse)').matches) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
+      if (isTouchScreen()) this.panel.querySelector('header button').focus({ preventScroll: true });   // (a phone: no keyboard popping up over the lines)
       else this.input.focus();
     },
     /** Closes the transcript panel; the focus goes back where it was. */

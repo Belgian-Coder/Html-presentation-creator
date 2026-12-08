@@ -7,7 +7,7 @@ import { load, plain } from './helpers.mjs';
 /** A page stub whose blocks are { id: text }. */
 const pageOf = blocks => ({ getElementById: id => (id in blocks ? { textContent: blocks[id] } : null) });
 const packed = value => gzipSync(Buffer.from('\n' + JSON.stringify(value) + '\n', 'utf8'), { level: 9 }).toString('base64');
-const helpers = doc => load(['parseJsonOr', 'packedJsonCache', 'isPackedJsonText', 'unpackGzipBase64', 'readPackedJson', 'packedJsonNow'],
+const helpers = doc => load(['parseJsonOr', 'packedJsonCache', 'isPackedJsonText', 'gunzipText', 'unpackGzipBase64', 'readPackedJson', 'packedJsonNow'],
   { document: doc, atob, Blob, Response, DecompressionStream });
 
 test('a packed block unpacks to its JSON, then reads at once', async () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const h = load(['FNV_START', 'fnvHash', 'textFingerprint', 'PACK_PART', 'textPartEnd', ['pack', '17-editor-versions.js'], ['unpack', '17-editor-versions.js']], {
+const h = load(['FNV_START', 'fnvHash', 'textFingerprint', 'PACK_PART', 'textPartEnd', 'gunzipText', ['pack', '17-editor-versions.js'], ['unpack', '17-editor-versions.js']], {
   pauseTask: () => Promise.resolve(), CompressionStream, DecompressionStream, TextEncoder, Response, Blob,
 });
 const sample = ('Slide ✓ één — 😀 emoji ' + 'x'.repeat(97)).repeat(30000);   // (about 3.6 million characters, emoji across part edges)

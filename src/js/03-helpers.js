@@ -311,11 +311,16 @@
     return !!start && start !== '{' && start !== '[';
   }
 
+  /** The text that gzip bytes (an ArrayBuffer, typed array or Blob) hold (DecompressionStream). */
+  function gunzipText(bytes) {
+    const blob = bytes instanceof Blob ? bytes : new Blob([bytes]);
+    return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+
   /** The text that gzip in base64 holds (DecompressionStream). */
   function unpackGzipBase64(text) {
     try {
-      const bytes = Uint8Array.from(atob(String(text).replace(/\s+/g, '')), letter => letter.charCodeAt(0));
-      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return gunzipText(Uint8Array.from(atob(String(text).replace(/\s+/g, '')), letter => letter.charCodeAt(0)));
     } catch (error) { return Promise.reject(error); }   // (not base64, or no DecompressionStream in this browser)
   }
 

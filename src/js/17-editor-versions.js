@@ -45,7 +45,7 @@
     async unpack(meta, bytes) {
       const blob = new Blob([bytes]);
       if (!meta.gzip) return blob.text();
-      return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return gunzipText(blob);
     },
     /** Keeps `html` (the file as saved, with its stamp `savedAt`, or as opened) as a version. Never throws; true when it is kept. */
     async keep(html, kind, savedAt, parent = fileLineage()) {

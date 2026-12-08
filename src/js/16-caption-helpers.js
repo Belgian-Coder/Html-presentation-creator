@@ -136,20 +136,12 @@
   function captionMode(state, event, maxQuickEnds = 5) {
     const next = { mode: 'off', online: true, local: 'unsupported', serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0, ...state, restart: false, later: false, notice: '' };
     const listening = next.mode === 'on-device' || next.mode === 'server';
-    const offlineNotice = () => (['downloadable', 'downloading'].includes(next.local) ? 'not-installed' : 'no-offline');
     const leaveServer = () => {   // the server cannot be used now: on-device, else wait
       if (next.local === 'available') { next.mode = 'on-device'; next.restart = true; next.notice = 'switched'; }
-      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : offlineNotice(); }   // (online, yet the server fails: never "no internet")
+      else { next.mode = 'none'; next.notice = next.online ? captionBlockedNotice(next.local) : captionOfflineNotice(next.local); }   // (online, yet the server fails: never "no internet")
     };
     switch (event.type) {
-      case 'start':
-        Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
-        if (event.local) next.local = event.local;
-        if (next.local === 'available') next.mode = 'on-device';
-        else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
-        else { next.mode = 'none'; next.notice = offlineNotice(); }
-        next.restart = next.mode !== 'none';
-        break;
+      case 'start': captionModeStart(next, event); break;
       case 'stop': next.mode = 'off'; next.quickEnds = 0; break;
       case 'offline':
         next.online = false;
@@ -175,20 +167,32 @@
         next.restart = next.mode !== 'none';
         break;
       case 'error': captionModeError(next, event.code, listening, leaveServer); break;
-      case 'end':
-        if (!listening) break;
-        if (event.away) { next.later = true; next.awayRetries++; break; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
-        next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
-        next.restart = true;
-        if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
-          next.quickEnds = 0;
-          if (next.mode === 'server') { next.serverFailed = true; next.retries++; leaveServer(); if (next.retries > 1 && next.notice !== 'switched') next.notice = ''; }
-          else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
-        }
-        break;
+      case 'end': if (listening) captionModeEnd(next, event, maxQuickEnds, leaveServer); break;
       default: break;
     }
     return next;
+  }
+  /** The notice for no connection: the on-device model is not installed yet, or the browser has none for offline use. */
+  function captionOfflineNotice(local) { return ['downloadable', 'downloading'].includes(local) ? 'not-installed' : 'no-offline'; }
+  /** captionMode's start: on-device when it is available, else the server when online, else nothing (changes `next`). */
+  function captionModeStart(next, event) {
+    Object.assign(next, { online: event.online !== false, serverFailed: false, quickEnds: 0, retries: 0, awayRetries: 0 });
+    if (event.local) next.local = event.local;
+    if (next.local === 'available') next.mode = 'on-device';
+    else if (next.online) { next.mode = 'server'; if (next.local === 'downloadable') next.notice = 'can-download'; }
+    else { next.mode = 'none'; next.notice = captionOfflineNotice(next.local); }
+    next.restart = next.mode !== 'none';
+  }
+  /** captionMode's end of a recognition run: starts again (later while the window is away), and after too many quick ends leaves the server or stops (changes `next`). */
+  function captionModeEnd(next, event, maxQuickEnds, leaveServer) {
+    if (event.away) { next.later = true; next.awayRetries++; return; }   // (the browser stopped it while this window was hidden or another window had the focus, e.g. a click in the audience window: start again later, not counted as a failure)
+    next.quickEnds = event.quick ? next.quickEnds + 1 : 0;
+    next.restart = true;
+    if (next.quickEnds >= maxQuickEnds) {   // it keeps stopping at once: the server is failing, or this computer cannot
+      next.quickEnds = 0;
+      if (next.mode === 'server') { next.serverFailed = true; next.retries++; leaveServer(); if (next.retries > 1 && next.notice !== 'switched') next.notice = ''; }
+      else { next.mode = 'off'; next.restart = false; next.notice = 'stopped'; }
+    }
   }
   /** captionMode's answer to a recognition error `code`: no microphone stops, a failing server moves to on-device, a failing on-device to the server (changes `next`). */
   function captionModeError(next, code, listening, leaveServer) {
