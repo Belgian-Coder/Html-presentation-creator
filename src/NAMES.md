@@ -24,6 +24,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - css/review-narrated.css: Review copy, Narrated play, Lesson checkpoints and transcript of
 - css/presenter.css: 9. PRESENTER VIEW, Talk versions
 - css/presenter-phone-qa.css: Presenter view on a phone or a portr, Private Q&A preview
+- css/presenter-glance.css: Chapter time bar, Coming up, The talk ended
 - css/presenter-2.css: Cue sheet, Hold screen of the audience window a, Extra windows, The teleprompter
 - css/presenter-cues.css: Speakers, live time recovery and the, Production cues and the broadcast ov
 - css/reading.css: Reading view and audience notebook
@@ -126,6 +127,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
 - js/10b-presenter-states.js: presenterStates, presenterSetup, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView
+- js/10b-presenter-glance.js: chapterRuns, chapterSegment, chapterOffWords, chapterTimeWords, plannedChapters, chapterTimeBar, upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer
 - js/11b-private-preview.js: foldForSearch, qaPreview
 - js/12-checks.js: audienceConnection, reloadAudienceWindow, resyncAudienceWindow, checkRow, toneContext, playTone, TECH_CHECK_ICONS, techCheck. Methods: audienceConnection.onOpened, audienceConnection.onHello, audienceConnection.ping, audienceConnection.onAnswer, audienceConnection.resync, audienceConnection.status, checkRow.setUp, checkRow.items, checkRow.render, techCheck.isOpen, techCheck.open, techCheck.resetStartButton, techCheck.close, techCheck.stop, techCheck.reset, techCheck.build, techCheck.onKey, techCheck.setResult, techCheck.draw, techCheck.ask, techCheck.start, techCheck.clickerStep, techCheck.waitForPress, techCheck.audienceStep, techCheck.cueStep, techCheck.receiveAck, techCheck.audienceReceives, techCheck.testTone, techCheck.soundStep, techCheck.microphoneStep, +4 more

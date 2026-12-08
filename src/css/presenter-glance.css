@@ -1,0 +1,89 @@
+/*@ Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block */
+/*@ uses: design tokens (var(--color-*), var(--font-*), var(--ease-out)) of css/base.css, --pace-color of css/presenter.css */
+/*@ where: presenter-only */
+/* ==== Chapter time bar (chapterTimeBar): along the bottom of the time card, one segment per chapter as wide as its plan; each fills
+   in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
+.presenter-time-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
+.presenter-time-seg { position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 4px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); outline: none; transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
+.presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { height: 7px; }
+.presenter-time-seg:focus-visible { height: 8px; outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.presenter-time-seg::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, background-color var(--duration-medium) ease; }   /* (it fills smoothly, second by second) */
+.presenter-time-seg[data-status="ahead"] { --seg-color: var(--color-teal); }
+.presenter-time-seg[data-status="on-time"] { --seg-color: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
+.presenter-time-seg[data-status="behind"] { --seg-color: var(--color-accent); }
+.presenter-time-seg[data-status="well-behind"] { --seg-color: var(--color-rose); }
+.presenter-time-seg.is-current::after { animation: timebar-breathe 2.8s ease-in-out infinite; }
+@keyframes timebar-breathe { 50% { opacity: .55; } }
+/* the tip over a segment: the chapter's title and its time, on one line */
+.presenter-time-tip { position: absolute; bottom: 14px; left: 8px; z-index: 2; max-width: calc(100% - 16px); box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: 8px;
+  border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 8px 22px rgb(0 0 0 / .32); pointer-events: none;
+  font-size: .8rem; line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; --ui-shift: 4px; animation: ui-in var(--motion-base) var(--ease-out); }
+.presenter-time-tip[hidden] { display: none; }
+.presenter-time-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--color-text); }
+.presenter-time-tip span { flex: none; font-variant-numeric: tabular-nums; }
+
+/* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
+   amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
+.presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
+.presenter-upnext:not(.has-room) > *, .presenter-upnext.is-empty > * { display: none; }
+.presenter-upnext-row { display: flex; gap: 10px; }
+.presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: 8px; }
+.presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--color-background);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 6px 16px rgb(0 0 0 / .22); transition: var(--state-transition); }
+.presenter-upnext-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--upnext-scale, .125)); pointer-events: none; }
+.presenter-upnext-tile.is-chapter-start .presenter-upnext-picture::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; width: 3px; background: var(--color-accent); }
+.presenter-upnext-tile:hover .presenter-upnext-picture { box-shadow: 0 0 0 1px var(--color-text), 0 6px 16px rgb(0 0 0 / .22); }
+.presenter-upnext-tile:active .presenter-upnext-picture { scale: .98; }
+.presenter-upnext-caption { display: flex; gap: 6px; min-width: 0; font-size: .8rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; }
+.presenter-upnext-caption b { flex: none; font-family: var(--font-mono); font-weight: 500; }
+.presenter-upnext-caption span { overflow: hidden; text-overflow: ellipsis; }
+.presenter-upnext-tile.is-chapter-start .presenter-upnext-caption { color: var(--color-text); }
+.presenter-upnext-tile.is-chapter-start .presenter-upnext-caption b { color: var(--color-accent-text, var(--color-accent)); }
+.deck.is-presenter:not([data-presenter-look="match"]) .presenter-upnext-picture { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line);
+  --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text);
+  --color-teal: var(--deck-teal); --color-rose: var(--deck-rose); --ink-on-accent: var(--deck-ink-on-accent); color-scheme: normal; }   /* (the pictures keep the slides' theme, as the Next picture does) */
+.deck.is-presenter:not([data-presenter-look="match"]) .presenter-upnext-tile.is-chapter-start .presenter-upnext-picture::after { background: #f4b63f; }   /* (the presenter's amber, not the theme's) */
+
+/* ==== The talk ended (talkSummary): planned against real time per chapter in the Next picture's box, and Save report ==== */
+.presenter-preview-box.has-summary > .presenter-preview { display: none; }
+.presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex-grow: 1; }   /* (the summary takes the room Coming up leaves: every chapter in view) */
+.presenter-view[data-talk-ended="true"] .presenter-side > .presenter-upnext { display: none; }
+.presenter-summary { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; overflow: auto; display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; gap: 10px; padding: 14px 16px;
+  border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
+.presenter-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.presenter-summary-title { font-weight: 600; color: var(--color-text); }
+.presenter-summary-pace { font-size: .9rem; font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
+.presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--color-line); font-size: .85rem; color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-save .ic { width: 16px; height: 16px; }
+.presenter-summary-save:hover { border-color: var(--color-accent); }
+.presenter-summary-save:active { scale: .96; }
+.presenter-summary-save:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.presenter-summary-legend { display: flex; gap: 16px; font-size: .75rem; color: var(--color-text-muted); }
+.presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
+.presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
+.presenter-summary-legend .is-real::before { background: var(--color-teal); }
+.presenter-summary-chart { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 8px; }
+.presenter-summary-chart li { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: .85rem; }
+.presenter-summary-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
+.presenter-summary-bars { display: grid; gap: 3px; }
+.presenter-summary-bars i { display: block; height: 6px; min-width: 2px; border-radius: 3px; width: calc(var(--share, 0) * 100%); transform-origin: left; }
+.presenter-summary-bars .is-real { background: var(--color-teal); animation: summary-grow .7s var(--ease-out) both; animation-delay: calc(min(var(--row, 0), 12) * 50ms); }   /* (row by row) */
+.presenter-summary-chart [data-status="on-time"] .is-real { background: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
+.presenter-summary-chart [data-status="behind"] .is-real { background: var(--color-accent); }
+.presenter-summary-chart [data-status="well-behind"] .is-real { background: var(--color-rose); }
+.presenter-summary-chart [data-status="idle"] .is-real { visibility: hidden; }
+.presenter-summary-time { font-size: .8rem; color: var(--color-text-muted); white-space: nowrap; }
+@keyframes summary-grow { from { transform: scaleX(0); } }
+
+/* a phone or an upright tablet: no Coming up (the column scrolls); the summary gets a box of its own when the talk ended */
+@media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .deck.is-presenter .presenter-upnext { display: none; }
+  .deck.is-presenter .presenter-preview-box.has-summary { display: grid; height: 240px; }
+  .presenter-summary-chart li { grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto; gap: 8px; }
+}
+/* less motion: the bar jumps, the chapter on show stands still, the bars are there at once */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .presenter-time-seg, html:not(.force-motion) .presenter-time-seg::after { transition: none; }
+  html:not(.force-motion) .presenter-time-seg::after, html:not(.force-motion) :is(.presenter-time-tip, .presenter-summary-bars .is-real) { animation: none; }
+}
+html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /* (Calm motion: no breathing either) */

@@ -61,7 +61,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 ![Slide 8](slide-08-race.png)
 
-**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a chart shows each chapter's planned and real time; **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 
@@ -118,9 +118,10 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 |---|---|
 | Top bar | **Slides** (G) and the keyboard button (K or ?) open their drawers. **Full screen** and **Exit** sit in the corner |
 | Next | A chip (*Next slide*, *2 clicks left*) and what the next click does, on one line. Under it a large picture of the next slide, or of the slide after the next click. *waits for your click* means an effect rests until you click |
-| Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. A bar along the bottom fills as the plan is spent |
+| Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
 | Live states | A strip in the time card for what runs now: *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
+| Coming up | When the side column has room, the next three slides as small pictures above the buttons. A chapter that starts has an amber edge. Click one to go there |
 | Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
