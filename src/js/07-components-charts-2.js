@@ -147,11 +147,12 @@
     const own = series[s].focus, next = Math.min(...series.map(item => item.focus).filter(step => step !== null && step > own));
     return own !== null && Number.isFinite(next) ? next : null;
   }
-  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to a quarter of their own colour (css). */
+  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to 45% of their own colour (css). */
   function chartFocusStep(root, at) {
     root.querySelectorAll('.chart-drawing').forEach(svg => {
       const lit = new Set(Array.from(svg.querySelectorAll('.chart-series[data-focus-step]')).filter(group => Number(group.dataset.focusStep) <= at && !(Number(group.dataset.focusUntil) <= at)).map(group => group.dataset.series));
       svg.classList.toggle('is-focusing', lit.size > 0);
+      svg.classList.toggle('has-takeaway', lit.size > 0 && !!svg.querySelector('.chart-note.is-takeaway'));   // (the takeaway says it: the per-row differences step back, css)
       svg.querySelectorAll('[data-series]').forEach(part => part.classList.toggle('is-focus', lit.has(part.dataset.series)));
     });
   }

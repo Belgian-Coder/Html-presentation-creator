@@ -176,14 +176,16 @@
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
    children made the browser style the whole page again after every change) */
+/* (round 200: the empty item under the heading is a fixed 16 px, so the body of every slide starts on one line under a
+   one-line heading and nothing jumps when flipping slides; the room that is left goes below) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 160px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: none; height: 16px; margin-top: -40px; }
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.25 1 0; }
 /* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
    flex-grow only hands out room that is free, so nothing ever runs past the slide */
 .scene.scene.scene > .content > :is(.cards, .stats) { flex-grow: .7; }
-.scene > .content > .stats > .stat { display: grid; align-content: center; }
+.scene > .content > .stats > .stat { display: grid; align-content: start; }   /* (the numbers of a row share one line, also when a label wraps) */
 .scene.scene.scene > .content > .cards.quiz-answers { flex-grow: 1.2; }   /* (a quiz sits close under its question: its answers take more of the room) */
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */

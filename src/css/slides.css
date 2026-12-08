@@ -167,17 +167,13 @@
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
 
 /* ---------------------------------------------------------------------------
-   Next steps and a car that leaves
-   A small car drives off the slide, leaving an amber line behind it.
+   Next steps and a line that fills
+   A thin amber line fills its track from left to right once, and stays full: the talk is done, now it is theirs.
    --------------------------------------------------------------------------- */
-.exit-road { position: relative; height: 47px; margin-top: 10px; overflow: hidden; }
-.exit-road::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-line); }
-.exit-car { position: absolute; left: -80px; bottom: 5px; width: 64px; will-change: transform; }
-.exit-car::before { content: ""; position: absolute; right: 50%; bottom: -5px; width: 1700px; height: 3px; background: var(--color-accent); }   /* the trail */
-.scene.is-visible .exit-car { animation: drive-off 3.6s cubic-bezier(.45,0,.95,.55) 1.9s both, road-out .9s var(--ease-out) 5.6s forwards; }
-.scene.is-visible .exit-road::before { animation: road-out .9s var(--ease-out) 5.6s forwards; }   /* (the car gone, its road and trail fade: no lone line stays) */
-@keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
-@keyframes road-out { to { opacity: 0; } }
+.exit-progress { position: relative; height: 4px; margin-top: 24px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.exit-progress::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-accent); transform-origin: 0 50%; }
+.scene.is-visible .exit-progress::before { animation: progress-fill 2.4s var(--ease-in-out) 1.6s both; }
+@keyframes progress-fill { from { transform: scaleX(0); } }
 
 /* ---------------------------------------------------------------------------
    Thank you, contact and a QR code
@@ -200,7 +196,8 @@
 /* a picture over the whole slide (.image-frame.is-bleed, the demo's AI slide): under the words, slowly zooming (data-ken-burns); a veil of the
    theme's background on the words' side keeps them readable in every theme */
 .scene.has-bleed { isolation: isolate; }
-.scene.has-bleed > .content > :not(.is-bleed) { max-width: 760px; }
+.scene.has-bleed > .content > :not(.is-bleed) { max-width: 640px; }   /* (the words keep to the left; the picture shows on the right in every theme font) */
+.scene.has-bleed .fx-swap { font-size: min(calc(7.2rem * var(--title-scale, 1)), 5.4rem); }   /* (2 to 3 lines in every theme font, never into the picture) */
 .content > .image-frame.is-bleed { position: absolute; inset: 0; z-index: -1; border: 0; border-radius: 0; }
 .image-frame.is-bleed img { width: 100%; height: 100%; object-fit: cover; }
 .image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }

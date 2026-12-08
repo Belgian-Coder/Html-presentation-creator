@@ -89,7 +89,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
-- js/07-fx-text.js: kineticStop, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, cloudStop, +5 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
+- js/07-fx-text.js: kineticStop, DECODE_GLYPHS, decodeStop, decodeDraw, decodeFinish, FLAP_LETTERS, FLAP_STEP_MS, flapMakeCell, flapStop, flapSet, flapFlip, flapLand, flapFinish, flapLines, +6 more. Effects: kinetic, decode, split-flap, word-cloud, terminal, before-after
 - js/07-fx-compare-media.js: Effects: balance, versus, plans, ranking, device, browser, chat, notifications, code-diff, photo-pile
 - js/07-fx-audience.js: WHEEL_SPIN_MS, wheelRgbOf, wheelContrast. Effects: timer, wheel
 - js/07-fx-audience-poll.js: Effects: scratch, poll, emoji-rain, checklist

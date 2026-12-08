@@ -30,6 +30,7 @@
     const tick = () => {
       const leftMs = Math.max(0, timer.breakEndsAt - Date.now());
       countdown.textContent = formatDuration(Math.ceil(leftMs / 1000) * 1000);
+      timer.style.setProperty('--break-left', minutes > 0 ? (leftMs / (minutes * 60000)).toFixed(4) : 0);   // (the ring drains)
       timer.classList.toggle('is-over', leftMs === 0);
       if (leftMs > 0 && scene.classList.contains('is-active')) timer.breakTick = slideTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     };
@@ -72,6 +73,7 @@
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (time) time.textContent = ui('components.breakMinutes', { minutes });
     if (countdown) countdown.textContent = formatDuration(minutes * 60000);
+    timer.style.removeProperty('--break-left');   // (a full ring)
   }
 
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----

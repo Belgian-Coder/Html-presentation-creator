@@ -5,7 +5,8 @@
    5. SHARED TEXT AND COMPONENTS
    Used on several slides.
    =========================================================================== */
-.eyebrow { font-family: var(--font-mono); font-size: 1.5rem; letter-spacing: .16em; text-transform: uppercase; color: var(--color-teal); margin-bottom: .5em; }
+.eyebrow { font-family: var(--font-body); font-size: 1.7rem; font-weight: 600; letter-spacing: .06em; color: var(--color-teal); margin-bottom: .5em; }   /* (sentence case in the body font: a line that leads in, not a code label) */
+.eyebrow.is-path { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 400; }   /* (a menu path, "Settings › Talk": the mono letters of the interface) */
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
 h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
@@ -70,6 +71,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 40px; display: grid; gap: 16px; align-content: start; min-width: 0; }
 .card b { font-family: var(--font-display); font-size: 2.4rem; line-height: 1.15; text-wrap: balance; }
 .card span { color: var(--color-text-muted); font-size: 1.9rem; line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
+/* a row of cards lines up: the titles start on one line and the texts on one line, also when a title wraps. Each card takes
+   two or three rows of the row (picture, title, text: subgrid); the last row takes the free room. Only for cards of a title
+   and a text (one extra part before them at most); the cards' own parts read the rows from custom properties, so no :has()
+   rule styles their children */
+.cards:not(.quiz-answers, :has(> .card > b ~ * ~ *)):has(> .card > b + span) { grid-auto-rows: auto 1fr; --card-rows: subgrid; --card-span: span 2; --card-title-row: 1; --card-text-row: 2; }
+.cards:not(.quiz-answers, :has(> .card > b ~ * ~ *)):has(> .card > b + span):has(> .card > :not(b, span) + b) { grid-auto-rows: auto auto 1fr; --card-span: span 3; --card-title-row: 2; --card-text-row: 3; }
+.card { grid-row: var(--card-span, auto); grid-template-rows: var(--card-rows, none); }
+.card > b { grid-row: var(--card-title-row, auto); }
+.card > b + span { grid-row: var(--card-text-row, auto); }
 .cards.cols-4 .card { padding: 32px; } .cards.cols-4 .card b { font-size: 2.2rem; } .cards.cols-4 .card span { font-size: 1.75rem; }
 .cards.cols-5 .card { padding: 24px; } .cards.cols-5 .card b { font-size: 1.8rem; } .cards.cols-5 .card span { font-size: 1.5rem; }   /* (five in a row: less room each) */
 .card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: 72px; height: 72px; margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
@@ -159,6 +169,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
+/* the steps line up the same way: number, title and text each on one line across the row (subgrid) */
+.process-steps:not(:has(> li > b ~ * ~ *)) { grid-template-rows: auto auto 1fr; --step-rows: subgrid; --step-span: span 3; }
+.process-steps li { grid-row: var(--step-span, auto); grid-template-rows: var(--step-rows, none); }
 /* six steps or more: smaller text and less padding, so each column keeps room for its words */
 .process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; }
 /* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
@@ -233,6 +246,4 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* speaker notes: <aside class="speaker-notes"> inside a slide; only the presenter view and the handout show them */
 .scene .speaker-notes { display: none; }
 
-/* small car drawing: <svg> with an amber fill (the closing "next steps" slide) */
-.exit-car svg * { fill: var(--color-accent); }
 

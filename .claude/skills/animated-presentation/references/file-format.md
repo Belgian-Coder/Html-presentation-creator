@@ -96,7 +96,7 @@ Notes, slide CSS, element CSS and slide JS must be direct children of the sectio
 
 `<template id="slideTemplates">` is inside `#deck` after `#stage`, within EDITOR-ONLY marks, and never shown. Each template
 is a `section.scene` with `data-name="template-..."` and `data-title="Template: ..."`, after `<!-- TEMPLATE · ... -->`.
-97 templates (98 layouts with the empty slide); `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
+96 templates (97 layouts with the empty slide); `deck.py templates F` lists them. `data-category` (basics, text, numbers, diagrams, compare, media, audience,
 special; none or `mine` = saved by the user) picks the tab in + New slide; `data-keywords` (a few task words, "trend timeline")
 helps its search box find it. 64 of them use an effect (`.fx-<name>`, section 7.8).
 
