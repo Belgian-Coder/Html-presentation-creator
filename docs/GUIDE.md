@@ -50,7 +50,7 @@ Each entry says what a feature is, where to find it, its key (if there is one) a
 
 **End card.** In a copy for viewing (no editor, no presenter view), Next on the last slide shows all slides with a small card under them: **Start over**, **Print / PDF** and **Reading view**.
 
-**On a phone or tablet held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts, polls and what-if numbers as tables. The bar at the bottom holds back, a thin line with a knob, the slide number, next and **⋯**. Drag along the line to move through the talk; tap the number for All slides. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. Swipe up on the slide to open All slides: a picture of each slide, under its chapter's title. Pull its head down, or press **Close**, to close it. After a few swipes, a tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons.
+**On a phone or tablet held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts, polls and what-if numbers as tables. The bar at the bottom holds back, a thin line with a knob, the slide number, next and **⋯**. Drag along the line to move through the talk; tap the number for All slides. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. Swipe up on the slide to open All slides: a picture of each slide, under its chapter's title. Pull its head down, or press **Close**, to close it. After a few swipes, a tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons. After the last slide, Next shows a two-column list of every slide under **Back to the last slide**: tap a slide to go there.
 
 ## 2. Present a talk
 
@@ -190,7 +190,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Speaker handoffs.** The presenter view shows who speaks. From three slides before a handoff it also shows who is next, how long their turn is planned and their opening line (the first line of their notes).
 
-**On a phone or tablet.** Tap the presenter button. On a phone held upright, tap **⋯**, then **Presenter view**. No second window opens: the screen is your own view.
+**On a phone or tablet.** Tap the presenter button. On a phone held upright, tap **⋯**, then **Presenter view**. No second window opens: the screen is your own view. The big **Next** button names what it does (the next click or the next slide) and ticks when the phone can vibrate.
 - **One column.** Under 700 px wide (and on an upright tablet): the slide, the time card, the next cue, **Black** and **More**, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches.
 - **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on).
 - **More** opens a sheet from the bottom; it also holds **Chapters**. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.

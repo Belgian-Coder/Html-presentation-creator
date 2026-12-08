@@ -248,6 +248,8 @@
       if (!box) return;
       const data = this.data, nowMs = Date.now();
       this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
+      box.classList.toggle('is-waiting', !data);   // (nothing from the presenter yet: only Now says what it waits for)
+      box.classList.toggle('no-log', !data || !data.log.length);   // (the History stays folded until it has a line)
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
       this.put('audience', audienceFlag.state(data && data.held), value => audienceFlag.render(box, value));

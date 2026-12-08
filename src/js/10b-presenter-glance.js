@@ -208,7 +208,7 @@
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const tile = Math.min(260, (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       if (!this.room) return;

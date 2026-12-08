@@ -71,6 +71,17 @@
 .presenter-captions-row .presenter-prompter-label { flex: none; }
 .presenter-captions-state { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
+/* the captions row is one line while they work: Live captions, the microphone, Stop (the state in words is the label's tooltip; it shows again when something needs a look) */
+.presenter-captions-row { flex-wrap: nowrap; }
+.presenter-captions-state { min-width: 0; }
+.presenter-captions-state[data-calm] { display: none; }
+.presenter-captions-row.is-roomy { flex-wrap: wrap; }   /* (a state to read or a download to press: the row may take a second line; js captionTranslation.renderPresenter) */
+.presenter-captions-row .mic-picker { flex: 1 1 8rem; min-width: 0; }
+.presenter-captions-row .mic-choice { flex-wrap: nowrap; }
+.presenter-captions-row .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the word Microphone stays for screen readers: the label still names the list) */
+.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; }
+.presenter-captions-row .mic-note { display: none; }
+.presenter-captions-row .presenter-captions-stop { flex: none; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
@@ -104,6 +115,12 @@
 .op-pic-frame { position: relative; width: min(100%, calc((100cqh - 3.2em) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--color-background); }
 .op-pic-frame[data-empty]::before { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center; padding: 2vmin; text-align: center; color: var(--op-muted); background: var(--op-card); }
 @media (max-width: 700px) { .op-pics { container-type: normal; overflow: visible; grid-template-columns: 1fr; } .op-pic-frame { width: 100%; } .operator.is-cueless { grid-template-rows: none; } }   /* (a phone: the pictures one under the other, the window scrolls) */
+/* nothing from the presenter yet, or no log line yet: Coming up and History stay out of the way */
+.operator.is-waiting .op-next, .operator.no-log .op-log { display: none; }
+.operator.is-waiting .op-main { grid-template-columns: minmax(0, 1fr); }
+.operator.no-log { grid-template-rows: auto minmax(0, 1fr); }
+.operator.no-log.is-cueless { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (max-width: 700px) { .operator.no-log.is-cueless { grid-template-rows: none; } }
 .op-pic-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .op-main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3vmin; }
 .op-now, .op-next { min-height: 0; overflow: auto; }

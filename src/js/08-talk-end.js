@@ -42,6 +42,7 @@
     element: null,  // the open grid (null again as soon as it starts to close)
     waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
     leaving: null,  // the grid that is zooming back (removed at the end)
+    phone: null,    // the list of slides on a phone while the grid is open (phoneList)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
     built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles, scrollTop (a long talk: where its grid opens), firstShown, room }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
@@ -78,6 +79,26 @@
         else readingView.openWindow();
       });
       return card;
+    },
+
+    /** A phone held upright: the slides as a two-column list under a Back button (tiles of the grid are far too small on a phone: css/phone-view hides the grid and shows this list). */
+    phoneList(built) {
+      const panel = document.createElement('div');
+      panel.className = 'phone-end';
+      panel.setAttribute('role', 'group');
+      panel.setAttribute('aria-label', ui('stage.talkEndLabel'));
+      const items = built.order.map((index, at) => '<li><button type="button" data-index="' + index + '"' + (index === state.currentIndex ? ' class="is-current"' : '') + '><b>' + (at + 1) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></button></li>').join('');
+      panel.innerHTML = '<div class="phone-end-top"><button type="button" class="phone-end-back" data-end="back">' + escapeHtml(ui('end.backToLast')) + '</button>' +
+        (this.hasCard() ? '<button type="button" data-end="restart">' + escapeHtml(ui('end.restart')) + '</button>' : '') + '</div><ol class="phone-end-list">' + items + '</ol>';
+      panel.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.end === 'back') this.close();
+        else if (button.dataset.end === 'restart') goToSlide(firstSlideOfTalk());
+        else { const tile = this.element && this.element.querySelector('.talk-end-tile[data-index="' + button.dataset.index + '"]'); if (tile) this.goTo(tile); }
+      });
+      deck.appendChild(panel);
+      this.phone = panel;
     },
 
     /** Next with nothing left on the slide: true when Next is taken here (the end opened, or it is open already). */
@@ -240,6 +261,8 @@
       view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
       this.element = view;
+      if (this.phone) this.phone.remove();
+      this.phoneList(built);
       void view.offsetWidth;
       view.classList.add('is-open');
       grid.style.removeProperty('transform');
@@ -279,6 +302,7 @@
     release(view) {
       if (this.element !== view) return;
       this.element = null;
+      if (this.phone) { this.phone.remove(); this.phone = null; }
       deck.classList.remove('is-talk-end');
       if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
       this.paused = false;

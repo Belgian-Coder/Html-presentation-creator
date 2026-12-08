@@ -4668,6 +4668,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* a large window: larger notes and time */
 @media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); }
   .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
+/* a tall window (QHD and 4K): the small print of the side column and its gaps grow with the height, so the column does not look empty */
+@media (min-height: 1100px) { .presenter-side { --fs-xs: clamp(.75rem, 1.05vh, 1.1rem); --fs-sm: clamp(.8125rem, 1.15vh, 1.2rem); --fs-md: clamp(.875rem, 1.25vh, 1.3rem); --fs-base: clamp(1rem, 1.4vh, 1.5rem); gap: clamp(10px, 1.1vh, 20px); } }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
@@ -4723,7 +4725,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
     bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
   .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: var(--r-lg); border: 1px solid var(--color-line);
     background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
+  .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); align-content: center; row-gap: 1px; min-width: 0; padding-inline: 10px; }
+  .presenter-phone-next-title { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; opacity: .8; }   /* (what Next does: one line under the word) */
+  .presenter-phone-next-title:empty { display: none; }
   .presenter-phone-nav button:active { filter: brightness(1.2); }
   @media (max-width: 400px) { .presenter-phone-nav button { padding-inline: 8px; font-size: 1.05rem; text-align: center; } .presenter-phone-nav.has-output button:not(.presenter-phone-hold) { font-size: var(--fs-base); } }   /* (a narrow phone: a long word (Précédente) keeps a margin inside its button) */
   /* a low window (a phone lying down, a laptop at 200% zoom): a one-line Back / Next bar, a smaller picture, and the notes keep their room above it */
@@ -4732,6 +4736,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
     .deck.is-presenter .presenter-view { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
     .deck.is-presenter .presenter-phone-nav { height: 44px; }
     .presenter-phone-nav button { height: 44px; font-size: 1rem; }
+    .presenter-phone-next-title { display: none; }
+    .deck.is-presenter .toast { bottom: 58px; }   /* (just above the one-line bar) */
     .deck.is-presenter .presenter-side { max-height: 28dvh; }
     .deck.is-presenter .presenter-notes-label button { min-height: 36px; }
     .deck.is-presenter .presenter-notes { min-height: 0; padding-block: 6px; }
@@ -4759,6 +4765,14 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-drawer-tab { display: none; }
   .deck.is-presenter .presenter-drawer.is-open .presenter-sheet-close { display: inline-grid; align-self: flex-end; }
   .deck.is-presenter .presenter-chapters button { min-height: 44px; }
+}
+
+/* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
+@media (max-height: 500px) and (min-width: 700px) {
+  .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
+  .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-setup { display: none; }
+  .deck.is-presenter .toast { bottom: 12px; }
 }
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */
@@ -5156,6 +5170,17 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-captions-row .presenter-prompter-label { flex: none; }
 .presenter-captions-state { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
+/* the captions row is one line while they work: Live captions, the microphone, Stop (the state in words is the label's tooltip; it shows again when something needs a look) */
+.presenter-captions-row { flex-wrap: nowrap; }
+.presenter-captions-state { min-width: 0; }
+.presenter-captions-state[data-calm] { display: none; }
+.presenter-captions-row.is-roomy { flex-wrap: wrap; }   /* (a state to read or a download to press: the row may take a second line; js captionTranslation.renderPresenter) */
+.presenter-captions-row .mic-picker { flex: 1 1 8rem; min-width: 0; }
+.presenter-captions-row .mic-choice { flex-wrap: nowrap; }
+.presenter-captions-row .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the word Microphone stays for screen readers: the label still names the list) */
+.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; }
+.presenter-captions-row .mic-note { display: none; }
+.presenter-captions-row .presenter-captions-stop { flex: none; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .is-extra-operator .fullscreen-hint, .is-extra-operator .audience-waiting, .is-extra-overlay .fullscreen-hint, .is-extra-overlay .audience-waiting { display: none; }
 .cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .9em; }
@@ -5189,6 +5214,12 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-pic-frame { position: relative; width: min(100%, calc((100cqh - 3.2em) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--color-background); }
 .op-pic-frame[data-empty]::before { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center; padding: 2vmin; text-align: center; color: var(--op-muted); background: var(--op-card); }
 @media (max-width: 700px) { .op-pics { container-type: normal; overflow: visible; grid-template-columns: 1fr; } .op-pic-frame { width: 100%; } .operator.is-cueless { grid-template-rows: none; } }   /* (a phone: the pictures one under the other, the window scrolls) */
+/* nothing from the presenter yet, or no log line yet: Coming up and History stay out of the way */
+.operator.is-waiting .op-next, .operator.no-log .op-log { display: none; }
+.operator.is-waiting .op-main { grid-template-columns: minmax(0, 1fr); }
+.operator.no-log { grid-template-rows: auto minmax(0, 1fr); }
+.operator.no-log.is-cueless { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (max-width: 700px) { .operator.no-log.is-cueless { grid-template-rows: none; } }
 .op-pic-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .op-main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3vmin; }
 .op-now, .op-next { min-height: 0; overflow: auto; }
@@ -5418,7 +5449,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 }
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text, #btnPhoneMore, .phone-menu { display: none; }
+.phone-text, #btnPhoneMore, .phone-menu, .phone-end { display: none; }
 @media screen {
   .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -5454,6 +5485,21 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  /* the end of the talk (js 08-talk-end phoneList): the grid's tiles are too small here, so the slide stays on top, the slim bar stays, and a two-column list of the slides sits under a Back button */
+  .deck.is-phone-view.is-talk-end:not(.is-editing) > .stage .talk-end { display: none; }
+  .deck.is-phone-view.is-talk-end:not(.is-editing) .controls { display: flex; }
+  .deck.is-phone-view:not(.is-editing) > .phone-end { display: block; position: absolute; z-index: 3; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
+  .phone-end-top { display: flex; gap: 8px; margin-bottom: 12px; }
+  .phone-end button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: 500 var(--fs-md) / 1.25 var(--font-body); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .phone-end button:active { background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
+  .phone-end button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .phone-end .phone-end-back { flex: 1 1 auto; justify-content: center; border-color: transparent; background: var(--color-accent); color: var(--on-accent, var(--color-background)); font-weight: 600; font-size: var(--fs-base); }
+  .phone-end-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .phone-end-list button { width: 100%; }
+  .phone-end-list b { flex: none; min-width: 1.6em; font: 600 var(--fs-sm) var(--font-mono); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .phone-end-list span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .phone-end-list .is-current { border-color: var(--color-accent); }
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar, .slide-counter) { display: none; }
@@ -12024,6 +12070,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.endOfPresentation": "End of the presentation",
   "end.restart": "Start over",
   "end.hintBack": "back to the last slide",
+  "end.backToLast": "Back to the last slide",
   "end.hintPick": "click a slide to show it for a question",
   "end.print": "Print / PDF",
   "end.reading": "Reading view",
@@ -19386,6 +19433,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.endOfPresentation": "Einde van de presentatie",
 "end.restart": "Opnieuw beginnen",
 "end.hintBack": "terug naar de laatste dia",
+"end.backToLast": "Terug naar de laatste dia",
 "end.hintPick": "klik op een dia om ze bij een vraag te tonen",
 "end.print": "Afdrukken / pdf",
 "end.reading": "Leesweergave",
@@ -21339,6 +21387,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.endOfPresentation": "Fin de la présentation",
 "end.restart": "Recommencer",
 "end.hintBack": "retour à la dernière diapositive",
+"end.backToLast": "Retour à la dernière diapositive",
 "end.hintPick": "cliquez sur une diapositive pour la montrer lors d’une question",
 "end.print": "Imprimer / PDF",
 "end.reading": "Vue lecture",
@@ -36612,6 +36661,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element: null,  // the open grid (null again as soon as it starts to close)
     waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
     leaving: null,  // the grid that is zooming back (removed at the end)
+    phone: null,    // the list of slides on a phone while the grid is open (phoneList)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
     built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles, scrollTop (a long talk: where its grid opens), firstShown, room }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
@@ -36648,6 +36698,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else readingView.openWindow();
       });
       return card;
+    },
+
+    /** A phone held upright: the slides as a two-column list under a Back button (tiles of the grid are far too small on a phone: css/phone-view hides the grid and shows this list). */
+    phoneList(built) {
+      const panel = document.createElement('div');
+      panel.className = 'phone-end';
+      panel.setAttribute('role', 'group');
+      panel.setAttribute('aria-label', ui('stage.talkEndLabel'));
+      const items = built.order.map((index, at) => '<li><button type="button" data-index="' + index + '"' + (index === state.currentIndex ? ' class="is-current"' : '') + '><b>' + (at + 1) + '</b><span>' + escapeHtml(slideHeadingOf(scenes[index])) + '</span></button></li>').join('');
+      panel.innerHTML = '<div class="phone-end-top"><button type="button" class="phone-end-back" data-end="back">' + escapeHtml(ui('end.backToLast')) + '</button>' +
+        (this.hasCard() ? '<button type="button" data-end="restart">' + escapeHtml(ui('end.restart')) + '</button>' : '') + '</div><ol class="phone-end-list">' + items + '</ol>';
+      panel.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.end === 'back') this.close();
+        else if (button.dataset.end === 'restart') goToSlide(firstSlideOfTalk());
+        else { const tile = this.element && this.element.querySelector('.talk-end-tile[data-index="' + button.dataset.index + '"]'); if (tile) this.goTo(tile); }
+      });
+      deck.appendChild(panel);
+      this.phone = panel;
     },
 
     /** Next with nothing left on the slide: true when Next is taken here (the end opened, or it is open already). */
@@ -36810,6 +36880,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
       this.element = view;
+      if (this.phone) this.phone.remove();
+      this.phoneList(built);
       void view.offsetWidth;
       view.classList.add('is-open');
       grid.style.removeProperty('transform');
@@ -36849,6 +36921,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     release(view) {
       if (this.element !== view) return;
       this.element = null;
+      if (this.phone) { this.phone.remove(); this.phone = null; }
       deck.classList.remove('is-talk-end');
       if (this.paused && presenterTimer.paused) presenterTimer.togglePause();
       this.paused = false;
@@ -41020,6 +41093,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
+    const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
+    upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
     const cueLine = panel.querySelector('.presenter-cue');
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
@@ -41374,7 +41449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<button type="button" class="presenter-phone-hold" hidden aria-pressed="false"></button>' +   // (only while an audience output is connected)
         '<span class="presenter-phone-info"><span class="presenter-phone-count" aria-hidden="true"></span>' +
         '<span class="presenter-phone-link" role="status" hidden><i aria-hidden="true"></i><span></span></span></span></span>' +
-      '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>');
+      '<button type="button" class="presenter-phone-next"><span data-ui="controls.next"></span><small class="presenter-phone-next-title" aria-hidden="true"></small></button></div>');
   }
 
   /** One drawer: its close button (a phone), its edge tab (an icon; a button for the keyboard) and `inner`. */
@@ -41487,7 +41562,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
-    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); action(); }));
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
     onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
     onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
     onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
@@ -42328,7 +42403,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const tile = Math.min(260, (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       if (!this.room) return;
@@ -44883,6 +44958,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!box) return;
       const data = this.data, nowMs = Date.now();
       this.put('clock', formatClockTime(new Date(nowMs), true), text => { box.querySelector('.op-clock').textContent = text; });
+      box.classList.toggle('is-waiting', !data);   // (nothing from the presenter yet: only Now says what it waits for)
+      box.classList.toggle('no-log', !data || !data.log.length);   // (the History stays folded until it has a line)
       const lost = !data ? false : (!peerWindow() || performance.now() - this.receivedAt > this.STALE_MS);
       this.put('lost', lost, value => { box.querySelector('.op-flag-lost').hidden = !value; box.classList.toggle('is-stale', value); });
       this.put('audience', audienceFlag.state(data && data.held), value => audienceFlag.render(box, value));
@@ -53693,8 +53770,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (state.textContent !== text) state.textContent = text;   // (a status line: written only when it changes)
       state.dataset.mode = liveCaptions.machine.mode;
       state.title = this.detailText();   // (what the browser itself said, e.g. "Chrome says: unavailable for nl-BE")
-      setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
+      const title = row.querySelector('.presenter-prompter-label');
+      setInternetBadge(title, captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.presenterLabel();
+      const calm = ['on-device', 'server'].includes(liveCaptions.machine.mode) && !targets.length && !label;   // (it works and there is nothing to add: one line, the state in the tooltip)
+      state.toggleAttribute('data-calm', calm);
+      row.classList.toggle('is-roomy', !calm);
+      title.title = text;
       download.hidden = !label;
       download.textContent = label;
       download.disabled = this.speechBusy() && !this.translationsToGet().length;

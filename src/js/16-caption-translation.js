@@ -427,8 +427,13 @@
       if (state.textContent !== text) state.textContent = text;   // (a status line: written only when it changes)
       state.dataset.mode = liveCaptions.machine.mode;
       state.title = this.detailText();   // (what the browser itself said, e.g. "Chrome says: unavailable for nl-BE")
-      setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
+      const title = row.querySelector('.presenter-prompter-label');
+      setInternetBadge(title, captionNetKind(liveCaptions.machine));
       const download = row.querySelector('.presenter-captions-download'), label = this.presenterLabel();
+      const calm = ['on-device', 'server'].includes(liveCaptions.machine.mode) && !targets.length && !label;   // (it works and there is nothing to add: one line, the state in the tooltip)
+      state.toggleAttribute('data-calm', calm);
+      row.classList.toggle('is-roomy', !calm);
+      title.title = text;
       download.hidden = !label;
       download.textContent = label;
       download.disabled = this.speechBusy() && !this.translationsToGet().length;

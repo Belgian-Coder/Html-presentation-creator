@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* ==== Phone view (js 16c phoneView, round 166): the slide keeps its 16:9 look at the top (never reflowed), its words below in
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
-.phone-text, #btnPhoneMore, .phone-menu { display: none; }
+.phone-text, #btnPhoneMore, .phone-menu, .phone-end { display: none; }
 @media screen {
   .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -39,6 +39,21 @@
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
+  /* the end of the talk (js 08-talk-end phoneList): the grid's tiles are too small here, so the slide stays on top, the slim bar stays, and a two-column list of the slides sits under a Back button */
+  .deck.is-phone-view.is-talk-end:not(.is-editing) > .stage .talk-end { display: none; }
+  .deck.is-phone-view.is-talk-end:not(.is-editing) .controls { display: flex; }
+  .deck.is-phone-view:not(.is-editing) > .phone-end { display: block; position: absolute; z-index: 3; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
+  .phone-end-top { display: flex; gap: 8px; margin-bottom: 12px; }
+  .phone-end button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: 500 var(--fs-md) / 1.25 var(--font-body); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .phone-end button:active { background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); }
+  .phone-end button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .phone-end .phone-end-back { flex: 1 1 auto; justify-content: center; border-color: transparent; background: var(--color-accent); color: var(--on-accent, var(--color-background)); font-weight: 600; font-size: var(--fs-base); }
+  .phone-end-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .phone-end-list button { width: 100%; }
+  .phone-end-list b { flex: none; min-width: 1.6em; font: 600 var(--fs-sm) var(--font-mono); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .phone-end-list span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .phone-end-list .is-current { border-color: var(--color-accent); }
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar, .slide-counter) { display: none; }

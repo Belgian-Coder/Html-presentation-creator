@@ -219,7 +219,7 @@
         '<button type="button" class="presenter-phone-hold" hidden aria-pressed="false"></button>' +   // (only while an audience output is connected)
         '<span class="presenter-phone-info"><span class="presenter-phone-count" aria-hidden="true"></span>' +
         '<span class="presenter-phone-link" role="status" hidden><i aria-hidden="true"></i><span></span></span></span></span>' +
-      '<button type="button" class="presenter-phone-next" data-ui="controls.next"></button></div>');
+      '<button type="button" class="presenter-phone-next"><span data-ui="controls.next"></span><small class="presenter-phone-next-title" aria-hidden="true"></small></button></div>');
   }
 
   /** One drawer: its close button (a phone), its edge tab (an icon; a button for the keyboard) and `inner`. */
@@ -332,7 +332,7 @@
     onToolClick('.presenter-settings', () => settingsPanel.open());
     onToolClick('.presenter-exit', closePresenterView);
     // Back, Next and Full screen of the compact row and the phone layout (they give the keyboard back to the slides), a drawer shown as a sheet closes with its button
-    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); action(); }));
+    const onNavClick = (selector, action) => panel.querySelectorAll(selector).forEach(button => button.addEventListener('click', event => { event.currentTarget.blur(); if (button.closest('.presenter-phone-nav') && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no vibration */ } } action(); }));   // (the thumb bar of a phone ticks, where the device can)
     onNavClick('.presenter-phone-back, .presenter-nav-back', goBack);
     onNavClick('.presenter-phone-next, .presenter-nav-next', goNext);
     onNavClick('.presenter-nav-fullscreen', toggleFullscreen);
