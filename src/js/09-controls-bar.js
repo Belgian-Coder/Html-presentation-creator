@@ -472,7 +472,7 @@
       this.mode = '';
       this.end();
       this.render();
-      this.offToast();
+      if (this.shown().length) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
       return true;
     },
     /** X: the lines on this slide go. */

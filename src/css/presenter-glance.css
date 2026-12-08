@@ -59,11 +59,12 @@
 .presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
 .presenter-summary-chart li.is-skipped { opacity: .6; }
 .presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
-.presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
-.presenter-summary-save .ic { width: 16px; height: 16px; }
-.presenter-summary-save:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.presenter-summary-save:active { scale: var(--press-scale); }
-.presenter-summary-save:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-summary-save, .presenter-summary-copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-save .ic, .presenter-summary-copy .ic { width: 16px; height: 16px; }
+.presenter-summary-save:hover, .presenter-summary-copy:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-summary-save:active, .presenter-summary-copy:active { scale: var(--press-scale); }
+.presenter-summary-save:focus-visible, .presenter-summary-copy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-summary-copy { margin-left: auto; }
 .presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
 .presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }

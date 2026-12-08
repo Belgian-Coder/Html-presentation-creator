@@ -271,14 +271,14 @@
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { if (event.target.closest('.presenter-summary-save')) { event.target.closest('button').blur(); this.save(); } });
+        summary.addEventListener('click', event => { const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
       summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
         '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
-        '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
+        '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters);
       box.classList.add('has-summary');
@@ -291,6 +291,16 @@
       box.classList.remove('has-summary');
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
+    },
+    /** Copies the numbers as a few lines of text: the verdict, the time of each chapter against its plan, and the talk's total time. */
+    copy() {
+      const chapters = this.chapters();
+      if (!chapters) return;
+      const lines = [shownTitle(), [ui('summary.title')].concat(this.verdict()[0] || []).join(' · ')].concat(chapters.map(chapter =>
+        chapter.title + ' · ' + (this.shown(chapter) ? ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) : ui('summary.notShown'))));
+      lines.push(ui('presenter.endOfTalk') + ' · ' + formatMinutesSeconds(Math.round(talkEnd.talkMs / 1000)));
+      const text = lines.join('\n'), done = () => showToast(ui('summary.copied')), fail = () => showToast(ui('operator.copyFailed'));
+      try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
     },
     /** Saves the report: a small HTML file with the talk's time, the bars per chapter and the time per slide, named after this file. */
     save() {

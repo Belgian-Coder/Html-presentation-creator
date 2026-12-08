@@ -382,6 +382,8 @@
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
     upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
+    const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
+    if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)

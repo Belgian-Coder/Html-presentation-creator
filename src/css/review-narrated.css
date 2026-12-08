@@ -76,7 +76,7 @@
 .live-captions .cap-tools button:hover { background: rgba(40, 40, 40, .95); }
 .live-captions .cap-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (pointer: coarse) { .live-captions .cap-tools { font-size: calc(18px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); } .live-captions .cap-tools button { min-width: 2.5em; min-height: 2.5em; } }   /* (a finger: at least 44 by 44 px on screen, whatever the slide's scale, its shrink for the bar, a pinch zoom or the caption size) */
-.live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
+.live-captions.tools-below .cap-tools, .live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }

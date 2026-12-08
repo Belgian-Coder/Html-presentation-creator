@@ -87,6 +87,8 @@
 
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
+  /** A short tick of the phone's vibration motor (a swipe, Black, Hold), where the device has one and the screen is touched. */
+  function hapticTick() { if (navigator.vibrate && isTouchScreen()) { try { navigator.vibrate(8); } catch (e) { /* no vibration */ } } }
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }

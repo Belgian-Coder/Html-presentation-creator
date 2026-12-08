@@ -1,5 +1,5 @@
 //@ Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch.
-//@ uses: CONFIG, deck, stage, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer)
+//@ uses: CONFIG, deck, stage, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools, hapticTick (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer)
 //@ where: shared
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
      One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
@@ -78,7 +78,7 @@
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)

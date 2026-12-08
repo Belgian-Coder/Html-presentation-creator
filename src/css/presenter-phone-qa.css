@@ -24,6 +24,8 @@
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
   .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-side { max-height: 64dvh; }   /* (the talk ended: the summary gets more of the column; the notes shrink) */
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-preview-box { min-height: 300px; }
   .deck.is-presenter .presenter-more-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .deck.is-presenter .presenter-more-group + .presenter-more-group { padding-top: 0; border-top: 0; }
   .deck.is-presenter .presenter-more-heading { flex: 1 1 100%; padding: 0; }
@@ -120,6 +122,7 @@
   .deck.is-presenter .presenter-preview-box { display: none; }
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 8px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */

@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: showToast, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
+//@ uses: showToast, hapticTick, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -45,7 +45,7 @@
   /** The presenter view's markup: the slide, the side column, the notes under the slide, the big phone buttons and the four drawers.
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
-    return '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide)
+    return '<div class="presenter-main"></div>' +
       presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
@@ -135,6 +135,7 @@
   /** The speaker and recovery boxes, the event log and the checks (only what needs a look). */
   function presenterInfoHtml() {
     return (
+      audienceView.html() +   // (what the audience sees: a small card in the side column while it differs from the slide here, never over the slide)
       '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (speakerPanel)
       '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (timeRecovery)
       '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
@@ -301,8 +302,8 @@
     onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
-    onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen
-    onToolClick('.presenter-phone-hold', () => audienceHold.toggle());   // the same, beside the thumb buttons
+    onToolClick('.presenter-hold', () => hapticTick() || audienceHold.toggle());   // the hold screen
+    onToolClick('.presenter-phone-hold', () => hapticTick() || audienceHold.toggle());   // the same, beside the thumb buttons
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
@@ -322,7 +323,7 @@
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
     onToolClick('.presenter-zoom-more', () => pointerTools.toggleZoom());
-    onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
+    onToolClick('.presenter-black', () => hapticTick() || setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));

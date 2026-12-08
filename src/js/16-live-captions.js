@@ -491,6 +491,23 @@
       const spot = captionSpot(place, free, height, room);
       if (!/^band/.test(spot)) bar.style.setProperty('--cap-zoom', String(Math.min(1.6 * capScale, parseFloat(bar.style.getPropertyValue('--cap-zoom')))));   // (over the slide the words stay readable on a phone too, but grow less so they leave the slide's own words)
       bar.dataset.spot = spot;
+      const docked = deck.classList.contains('is-phone-view') && !deck.classList.contains('is-presenter');   // (a phone held upright: the words sit as a strip just above the Back / Next bar, never on the seam between slide and words)
+      if (docked) {
+        bar.dataset.dock = '1';
+        bar.style.setProperty('--cap-dock', ((box.bottom - (window.innerHeight - 96)) / scale) + 'px');
+        bar.classList.add('is-measuring');
+        const tall = bar.offsetHeight, limit = 0.22 * window.innerHeight / scale;
+        if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        bar.classList.remove('is-measuring');
+      } else delete bar.dataset.dock;
+      if (!docked && !/^band/.test(spot)) {   // (over the slide: at most 40% of its height, so the big sizes never hide the picture; the size buttons go under the box when there is no room above it)
+        bar.classList.add('is-measuring');
+        const tall = bar.offsetHeight, limit = 0.4 * stage.offsetHeight;
+        if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        bar.classList.remove('is-measuring');
+      }
+      bar.classList.remove('tools-below');
+      if (!docked && (spot === 'bottom' || spot === '')) { const tools = bar.querySelector('.cap-tools'), top = bar.getBoundingClientRect().top; if (tools && top < (tools.offsetHeight + 8) * scale + Math.max(outer.top, 0)) bar.classList.add('tools-below'); }
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };

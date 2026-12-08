@@ -6,6 +6,7 @@
 //   5. Editor on a tablet 768x1024: opens the touch way, a tap selects a text, a long press on a slide opens its menu, the bars work.
 //   6. Settings on a phone: opens as a sheet, the tabs scroll by swipe, a tap closes it.
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
+//   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
 //   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
@@ -309,11 +310,36 @@ try {
     check(at.headerBottom < 10 && at.searchBottom < 10, 'settings 683x384: the title and the search stay on screen while the page scrolls');
   }
 
+  // ---- 9. Phone lying down 844x390: the presenter's More sheet scrolls to every row, and the caption size buttons stay on screen at the largest size (round 208)
+  if (!await device(844, 390)) problems.push('landscape presenter: the presentation did not start');
+  else {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await tapOn(CLOSE); await sleep(500);
+    for (let i = 0; i < 4; i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ']', code: 'BracketRight', keyCode: 221, bubbles: true })); 1`); await sleep(200); }
+    await evaluate(`window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward'); 1`); await sleep(1200);
+    await tapOn('.live-captions'); await sleep(400);
+    const chips = await evaluate(`(c => { if (!c) return null; const t = [...c.querySelectorAll('.cap-tools button')].map(b => b.getBoundingClientRect()), r = c.getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return { n: t.length, on: t.every(q => q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth), share: r.height / s.height }; })(document.querySelector('.live-captions.is-shown'))`);
+    if (!chips) problems.push('landscape captions: no caption box shown at the largest size');
+    else {
+      check(chips.n === 2 && chips.on, 'landscape captions: the A- / A+ buttons are off screen at the largest size');
+      check(chips.share < 0.45, 'landscape captions: the box covers ' + Math.round(chips.share * 100) + '% of the slide at the largest size (40% wanted)');
+    }
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`document.querySelector('.presenter-tools button[aria-controls="presenterMorePanel"], .presenter-more')?.click(); 1`); await sleep(600);
+    const more = await evaluate(`(p => { if (!p || p.hidden) return null; const r = p.getBoundingClientRect(); p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length), last = rows[rows.length - 1] && rows[rows.length - 1].getBoundingClientRect(); p.scrollTop = 0; const first = rows[0] && rows[0].getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: getComputedStyle(p).overflowY !== 'visible', lastIn: !!last && last.bottom <= innerHeight + 1, firstIn: !!first && first.top >= -1 }; })(document.querySelector('.presenter-more-panel'))`);
+    if (!more) problems.push('landscape presenter: the More list did not open');
+    else {
+      check(more.top >= -1 && more.bottom <= 391, 'landscape presenter: the More sheet leaves the screen (' + Math.round(more.top) + ' to ' + Math.round(more.bottom) + ' of 390)');
+      check(more.scrolls && more.firstIn && more.lastIn, 'landscape presenter: the first or the last More row cannot be reached by scrolling the sheet');
+    }
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 8 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 9 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

@@ -4210,7 +4210,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .live-captions .cap-tools button:hover { background: rgba(40, 40, 40, .95); }
 .live-captions .cap-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (pointer: coarse) { .live-captions .cap-tools { font-size: calc(18px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); } .live-captions .cap-tools button { min-width: 2.5em; min-height: 2.5em; } }   /* (a finger: at least 44 by 44 px on screen, whatever the slide's scale, its shrink for the bar, a pinch zoom or the caption size) */
-.live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
+.live-captions.tools-below .cap-tools, .live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
@@ -4701,9 +4701,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: var(--fs-md); }   /* (the pace line under it, muted) */
-/* what the audience sees (js 10b audienceView): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
+/* what the audience sees (js 10b audienceView): a small card in the side column (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
+.presenter-side .presenter-audience-inset { position: static; width: auto; flex: none; grid-template-columns: minmax(0, 1fr) clamp(84px, 20%, 104px); align-items: center; gap: 4px 10px; padding: 4px 6px; }   /* (in the side column: a label and the small picture side by side) */
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
@@ -4753,6 +4754,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
   .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-side { max-height: 64dvh; }   /* (the talk ended: the summary gets more of the column; the notes shrink) */
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-preview-box { min-height: 300px; }
   .deck.is-presenter .presenter-more-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .deck.is-presenter .presenter-more-group + .presenter-more-group { padding-top: 0; border-top: 0; }
   .deck.is-presenter .presenter-more-heading { flex: 1 1 100%; padding: 0; }
@@ -4849,6 +4852,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-preview-box { display: none; }
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
+  .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 8px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
 /* Images tab of the Texts drawer, and an image you drag a file onto */
@@ -4957,11 +4961,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
 .presenter-summary-chart li.is-skipped { opacity: .6; }
 .presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
-.presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
-.presenter-summary-save .ic { width: 16px; height: 16px; }
-.presenter-summary-save:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.presenter-summary-save:active { scale: var(--press-scale); }
-.presenter-summary-save:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-summary-save, .presenter-summary-copy { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-save .ic, .presenter-summary-copy .ic { width: 16px; height: 16px; }
+.presenter-summary-save:hover, .presenter-summary-copy:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-summary-save:active, .presenter-summary-copy:active { scale: var(--press-scale); }
+.presenter-summary-save:focus-visible, .presenter-summary-copy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-summary-copy { margin-left: auto; }
 .presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
 .presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
@@ -5546,6 +5551,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
   .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
+  .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
   .phone-text .phone-rotate-row { margin: .6em 0; }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
   .phone-text .phone-rotate:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
@@ -12277,6 +12283,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "summary.real": "Real",
   "summary.save": "Save report",
   "summary.saved": "Report saved as {name}",
+  "summary.copy": "Copy the numbers",
+  "summary.copied": "Numbers copied",
+  "presenter.phoneShowAll": "Show all slides",
   "summary.reportTitle": "Talk report",
   "summary.chapter": "Chapter",
   "summary.slide": "Slide",
@@ -15483,7 +15492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.needsPresenter": "Hold needs the presenter view. Press P to open it.",
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
   "blank.escHint": "The audience sees a black screen, so Esc does not close the view. Press B to show the slide; then Esc closes it.",
-  "hold.noAudience": "No audience window is open. The hold screen shows when one opens.",
+  "hold.noAudience": "Hold is on: shown when an audience window opens",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
   "log.button": "Event log",
   "log.tooltip": "What happened while presenting",
@@ -18458,6 +18467,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.real": "Werkelijk",
 "summary.save": "Verslag bewaren",
 "summary.saved": "Verslag bewaard als {name}",
+"summary.copy": "Cijfers kopiëren",
+"summary.copied": "Cijfers gekopieerd",
+"presenter.phoneShowAll": "Alle dia’s tonen",
 "summary.reportTitle": "Verslag van de voordracht",
 "summary.chapter": "Hoofdstuk",
 "summary.slide": "Dia",
@@ -19507,7 +19519,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.needsPresenter": "Het pauzescherm heeft de presentatorweergave nodig. Druk op P om die te openen.",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "blank.escHint": "Het publiek ziet een zwart scherm, dus Esc sluit de weergave niet. Druk op B om de dia te tonen; daarna sluit Esc de weergave.",
-"hold.noAudience": "Er is geen publieksvenster open. Het wachtscherm verschijnt zodra er een opengaat.",
+"hold.noAudience": "Wacht staat aan: verschijnt zodra er een publieksvenster opengaat",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
 "hold.messageShort": "Bericht",
@@ -20432,6 +20444,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.real": "Réel",
 "summary.save": "Enregistrer le rapport",
 "summary.saved": "Rapport enregistré sous {name}",
+"summary.copy": "Copier les chiffres",
+"summary.copied": "Chiffres copiés",
+"presenter.phoneShowAll": "Afficher toutes les diapositives",
 "summary.reportTitle": "Rapport de l’exposé",
 "summary.chapter": "Chapitre",
 "summary.slide": "Diapositive",
@@ -21481,7 +21496,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.needsPresenter": "L’attente demande la vue présentateur. Appuyez sur P pour l’ouvrir.",
 "hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
 "blank.escHint": "Le public voit un écran noir, donc Échap ne ferme pas la vue. Appuyez sur B pour afficher la diapositive ; ensuite, Échap ferme la vue.",
-"hold.noAudience": "Aucune fenêtre du public n’est ouverte. L’écran d’attente s’affichera dès qu’elle s’ouvrira.",
+"hold.noAudience": "Attente activée : affichée dès l’ouverture d’une fenêtre du public",
 "hold.note": "Le public voit l’écran d’attente. Maj+H lui montre la diapositive actuelle.",
 "hold.placeholder": "Message pour l’écran d’attente (facultatif)",
 "hold.messageShort": "Message",
@@ -22911,6 +22926,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
+  /** A short tick of the phone's vibration motor (a swipe, Black, Hold), where the device has one and the screen is touched. */
+  function hapticTick() { if (navigator.vibrate && isTouchScreen()) { try { navigator.vibrate(8); } catch (e) { /* no vibration */ } } }
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
@@ -37704,7 +37721,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = '';
       this.end();
       this.render();
-      this.offToast();
+      if (this.shown().length) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
       return true;
     },
     /** X: the lines on this slide go. */
@@ -38686,7 +38703,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { hapticTick(); if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
@@ -41411,6 +41428,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
     upNext.textContent = talkEnd.element || isLastClick ? '' : state.step < stepsOf(scenes[index]) || agenda.cue() || afterSlide < 0 ? nextClickCue() : slideHeadingOf(scenes[afterSlide]);
+    const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
+    if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
@@ -41592,7 +41611,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The presenter view's markup: the slide, the side column, the notes under the slide, the big phone buttons and the four drawers.
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
-    return '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide)
+    return '<div class="presenter-main"></div>' +
       presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
@@ -41682,6 +41701,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The speaker and recovery boxes, the event log and the checks (only what needs a look). */
   function presenterInfoHtml() {
     return (
+      audienceView.html() +   // (what the audience sees: a small card in the side column while it differs from the slide here, never over the slide)
       '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (speakerPanel)
       '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (timeRecovery)
       '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
@@ -41848,8 +41868,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-rehearse-coach', () => rehearsalCoach.toggleWanted());
     onToolClick('.presenter-chapters-toggle', () => chapterDrawer.toggle());
     onToolClick('.presenter-search', () => qaPreview.openSearch());   // (section 11b)
-    onToolClick('.presenter-hold', () => audienceHold.toggle());   // the hold screen
-    onToolClick('.presenter-phone-hold', () => audienceHold.toggle());   // the same, beside the thumb buttons
+    onToolClick('.presenter-hold', () => hapticTick() || audienceHold.toggle());   // the hold screen
+    onToolClick('.presenter-phone-hold', () => hapticTick() || audienceHold.toggle());   // the same, beside the thumb buttons
     onToolClick('.presenter-preview-size', () => phoneNav.togglePreview());
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
@@ -41869,7 +41889,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
     onToolClick('.presenter-zoom-more', () => pointerTools.toggleZoom());
-    onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
+    onToolClick('.presenter-black', () => hapticTick() || setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
     onToolClick('.presenter-pen', () => ink.toggle('pen'));
@@ -42778,14 +42798,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { if (event.target.closest('.presenter-summary-save')) { event.target.closest('button').blur(); this.save(); } });
+        summary.addEventListener('click', event => { const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
       summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
         '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
-        '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
+        '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters);
       box.classList.add('has-summary');
@@ -42798,6 +42818,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.classList.remove('has-summary');
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
+    },
+    /** Copies the numbers as a few lines of text: the verdict, the time of each chapter against its plan, and the talk's total time. */
+    copy() {
+      const chapters = this.chapters();
+      if (!chapters) return;
+      const lines = [shownTitle(), [ui('summary.title')].concat(this.verdict()[0] || []).join(' · ')].concat(chapters.map(chapter =>
+        chapter.title + ' · ' + (this.shown(chapter) ? ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) : ui('summary.notShown'))));
+      lines.push(ui('presenter.endOfTalk') + ' · ' + formatMinutesSeconds(Math.round(talkEnd.talkMs / 1000)));
+      const text = lines.join('\n'), done = () => showToast(ui('summary.copied')), fail = () => showToast(ui('operator.copyFailed'));
+      try { navigator.clipboard.writeText(text).then(done, fail); } catch (error) { fail(); }
     },
     /** Saves the report: a small HTML file with the talk's time, the bars per chapter and the time per slide, named after this file. */
     save() {
@@ -53701,6 +53731,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const spot = captionSpot(place, free, height, room);
       if (!/^band/.test(spot)) bar.style.setProperty('--cap-zoom', String(Math.min(1.6 * capScale, parseFloat(bar.style.getPropertyValue('--cap-zoom')))));   // (over the slide the words stay readable on a phone too, but grow less so they leave the slide's own words)
       bar.dataset.spot = spot;
+      const docked = deck.classList.contains('is-phone-view') && !deck.classList.contains('is-presenter');   // (a phone held upright: the words sit as a strip just above the Back / Next bar, never on the seam between slide and words)
+      if (docked) {
+        bar.dataset.dock = '1';
+        bar.style.setProperty('--cap-dock', ((box.bottom - (window.innerHeight - 96)) / scale) + 'px');
+        bar.classList.add('is-measuring');
+        const tall = bar.offsetHeight, limit = 0.22 * window.innerHeight / scale;
+        if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        bar.classList.remove('is-measuring');
+      } else delete bar.dataset.dock;
+      if (!docked && !/^band/.test(spot)) {   // (over the slide: at most 40% of its height, so the big sizes never hide the picture; the size buttons go under the box when there is no room above it)
+        bar.classList.add('is-measuring');
+        const tall = bar.offsetHeight, limit = 0.4 * stage.offsetHeight;
+        if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        bar.classList.remove('is-measuring');
+      }
+      bar.classList.remove('tools-below');
+      if (!docked && (spot === 'bottom' || spot === '')) { const tools = bar.querySelector('.cap-tools'), top = bar.getBoundingClientRect().top; if (tools && top < (tools.offsetHeight + 8) * scale + Math.max(outer.top, 0)) bar.classList.add('tools-below'); }
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };
