@@ -18,7 +18,7 @@
   /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
@@ -139,7 +139,9 @@
       if (tag === 'FIGURE') return this.figureHtml(element);
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
+        const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]');   // (a list of crossed-out myths and their facts: said as such)
+        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
+        const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: verdict(item) + (this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
         const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
         items.forEach(item => { const last = lines[lines.length - 1]; if (item.sub && last) last.subs.push(item.html); else lines.push({ html: item.html, subs: [] }); });

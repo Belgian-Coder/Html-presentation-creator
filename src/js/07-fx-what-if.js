@@ -1,5 +1,5 @@
 //@ Effects: what-if (a safe formula reader, the slider and presets, linked measures and a small chart).
-//@ uses: clamp, parseWrittenNumber, documentDecimalMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
+//@ uses: clamp, parseWrittenNumber, documentDecimalMark, numberGroupMark, formatWrittenNumber, chartText, chartSvg, svgTextMeters, ui, percentText, effects, effectSend, chartInstant, effectTriggers, revealStepOf, chartPart (from 03-helpers, 05b-numbers, 07-chart-helpers, 07-components-charts, 04-texts, 07-effects-registry)
 //@ where: shared
   /* ---- Layouts what-if and uncertainty chart: a tiny safe formula reader and two chart effects ----
      The what-if reads its model from data-model ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"); the formulas are
@@ -160,7 +160,9 @@
     const text = String(written || '').trim(), parsed = parseWrittenNumber(text);
     const split = /^([^\d\-‐-–−.,]*)([\s\S]*?\d)([^\d]*)$/.exec(text);
     const prefix = split ? split[1] : '', suffix = split ? split[3] : '';
-    const mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
+    let mark = parsed.ok ? parsed.mark : documentDecimalMark(), group = parsed.ok ? parsed.group : '';
+    // (a number written the English way in a language with a decimal comma: shown as that language writes it, like the delta beside it)
+    if (parsed.ok && mark === '.' && documentDecimalMark() === ',') { mark = ','; group = group ? numberGroupMark() : ''; }
     return {
       ok: parsed.ok, decimals: parsed.ok ? parsed.decimals : 0, value: parsed.value,
       format(value, decimals, plus) {
