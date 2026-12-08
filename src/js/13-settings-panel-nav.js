@@ -35,6 +35,7 @@
         next.focus();
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
+      addEventListener('resize', () => { if (!this.element.hidden) this.fitNavStrip(); });
       byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
         if (!event.target.value.trim() || !this.results.length) return;
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -111,10 +112,11 @@
       if (current && nav.scrollWidth > nav.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });
       this.markNavEdge();
     },
-    /** A phone's tab strip fades at the right edge while more pages are out of sight there. */
+    /** A narrow window's tab strip fades at an edge while more pages are out of sight there. */
     markNavEdge() {
       const nav = byId('settingsNav');
       nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
+      nav.classList.toggle('has-less', nav.scrollLeft > 4);
     },
     /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
     renderStates() {

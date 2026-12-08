@@ -37,9 +37,9 @@
       this.element.innerHTML = this.html(button);
       this.element.classList.toggle('has-key', !!this.KEY_OF[button.id]);
       this.element.hidden = false;
-      const box = button.getBoundingClientRect(), tip = this.element.getBoundingClientRect();
+      const box = button.getBoundingClientRect(), tip = this.element.getBoundingClientRect(), bar = button.closest('.controls').getBoundingClientRect(), dots = button.closest('.controls').querySelector('.chapter-bar');   // (above the whole bar and its dots: never over the chapter bar)
       this.element.style.left = Math.round(Math.max(6, Math.min(innerWidth - tip.width - 6, box.left + box.width / 2 - tip.width / 2))) + 'px';
-      this.element.style.top = Math.round(Math.max(6, box.top - tip.height - 8)) + 'px';
+      this.element.style.top = Math.round(Math.max(6, Math.min(box.top, bar.top, dots && dots.offsetParent ? dots.getBoundingClientRect().top : Infinity) - tip.height - 8)) + 'px';
     },
     /** Takes the tip away and gives the button its own title back. */
     hide() {

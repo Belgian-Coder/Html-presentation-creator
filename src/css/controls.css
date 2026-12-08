@@ -109,6 +109,10 @@
   .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
   .deck > .stage { box-shadow: 0 0 0 calc(1px / var(--stage-scale, 1)) var(--color-line), 0 calc(10px / var(--stage-scale, 1)) calc(40px / var(--stage-scale, 1)) rgb(0 0 0 / .35); }
 }
+/* a phone lying down (a finger, low window): while the bar shows, the slide steps up and shrinks so its last line stays clear of the bar */
+@media screen and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .deck:not(.is-idle, .is-presenter, .is-editing, .is-phone-view) > .stage { --bar-shrink: var(--bar-fit, 1); top: calc(50% - 42px); }
+}
 /* a phone upright: the slide list comes up from the bottom as a sheet */
 @media (max-width: 600px) {
   .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
