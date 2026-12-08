@@ -4761,7 +4761,6 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .connect-mic .second-open-list { margin-top: 4px; }
 .connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
-.connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .connect-group[hidden] { display: none; }
 .connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 1rem; padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */
 .connect-more > summary::-webkit-details-marker { display: none; }
@@ -5233,6 +5232,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: .85rem; }
 /* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
 .settings-card .is-hit { border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.settings-sections.is-searching .is-search-hidden { display: none; }   /* (js onlyRows: a result is the row found, under its card's name) */
+.settings-sections.is-searching .is-active-result { box-shadow: 0 0 0 2px var(--chrome-accent, var(--color-accent)); }   /* (js markResult: the result Enter uses) */
 .settings-card .is-flash { animation: settings-flash 1.6s var(--ease-out); }
 @keyframes settings-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--color-accent-text, var(--color-accent)); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (max-width: 760px) {
@@ -5846,8 +5847,6 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
 .deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
-.settings-editor-stale { padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
-.settings-editor-stale[hidden], .deck:not(.is-editing) .settings-editor-stale { display: none; }
 /* Format › Theme and colours…: Settings as a sheet at the right side (js editor.openLook), the slide stays in sight while the theme changes; the pages are one row of tabs */
 @media (min-width: 900px) {
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }
@@ -11055,7 +11054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section id="languageSection" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
         <p class="settings-note" data-ui="lang.note"></p>
-        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage" data-no-undo></select></label></div>
       </section>
       <section id="routeSection" hidden data-keywords="settings.kw.route">
         <h3 data-ui="route.heading"></h3>
@@ -11077,7 +11076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.timesEachNote"></p>
         <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
+          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource" data-no-undo></select></label>
           <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
         </div>
         <!-- PRESENTER-ONLY-START -->
@@ -11233,6 +11232,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
       </section>
       </details>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetVoiceHint"></p><button id="btnResetVoice" data-ui="settings.resetVoice"></button></div>
       </div>
       <div class="settings-page" data-page="look" hidden>
       <section id="themeSection" data-keywords="settings.kw.theme">
@@ -11312,7 +11312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind">
+          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind" data-no-undo>
             <option value="slides" data-ui="settings.printKindSlides"></option>
             <option value="lines" data-ui="settings.printKindLines"></option>
             <!-- PRESENTER-ONLY-START -->
@@ -11956,10 +11956,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.stateItems": "{count} changed",
   "settings.stateOne": "1 changed",
   "settings.stateNone": "Nothing changed",
-  "settings.searchCount": "{count} found. Enter goes to the first.",
+  "settings.searchCount": "{count} found. The arrows choose, Enter uses it.",
   "settings.resetTalkHint": "Puts the time per slide back as the file has it.",
   "settings.resetDevicesHint": "Forgets the clicker keys you taught.",
   "settings.resetLookHint": "Puts the theme, colours, spotlight and calm motion back as the file has them.",
+  "settings.resetVoice": "Reset voice and captions",
+  "settings.resetVoiceHint": "Puts the language, pause, place, size, rows and translations of the captions back as they start.",
+  "settings.voiceReset": "The captions are back as they start.",
+  "settings.undoChanged": "{name}: {value}",
   "confirm.resetLook": "Put the theme, colours, spotlight and calm motion back as the file has them?",
   "settings.keptHeading": "Kept in this browser",
   "settings.transcriptHeading": "Transcript",
@@ -13931,7 +13935,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.closeAsk": "Your changes are not saved in the file yet. Close now and they wait as a draft in this browser: E brings them back.",
   "editor.closeAskNoDraft": "Your changes are not saved in the file, and this browser could not keep a draft. Close now and they are lost.",
   "editor.closeAskStay": "Keep editing",
-  "editor.settingsStale": "Times, versions and rehearsals here are those of the saved file. The talk in the editor ({count} slides) shows here after Save (Ctrl+S).",
   "editor.closeAskSave": "Save",
   "editor.closeAskClose": "Close",
   "editor.closedReopen": "Open the editor",
@@ -17778,10 +17781,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateItems": "{count} gewijzigd",
 "settings.stateOne": "1 gewijzigd",
 "settings.stateNone": "Niets gewijzigd",
-"settings.searchCount": "{count} gevonden. Enter gaat naar de eerste.",
+"settings.searchCount": "{count} gevonden. Kies met de pijltjes, Enter gebruikt het.",
 "settings.resetTalkHint": "Zet de tijd per dia terug zoals in het bestand.",
 "settings.resetDevicesHint": "Vergeet de klikkertoetsen die je hebt aangeleerd.",
 "settings.resetLookHint": "Zet thema, kleuren, spotlight en rustige beweging terug zoals in het bestand.",
+"settings.resetVoice": "Spraak en ondertitels terugzetten",
+"settings.resetVoiceHint": "Zet taal, pauze, plaats, grootte, regels en vertalingen van de ondertitels terug zoals ze starten.",
+"settings.voiceReset": "De ondertitels staan weer zoals bij de start.",
+"settings.undoChanged": "{name}: {value}",
 "confirm.resetLook": "Thema, kleuren, spotlight en rustige beweging terugzetten zoals in het bestand?",
 "settings.keptHeading": "Bewaard in deze browser",
 "settings.transcriptHeading": "Transcript",
@@ -19407,7 +19414,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.closeAskSave": "Opslaan",
 "editor.closeAskClose": "Sluiten",
 "editor.closedReopen": "De editor openen",
-"editor.settingsStale": "Tijden, versies en repetities hier horen bij het opgeslagen bestand. De presentatie in de editor ({count} dia's) verschijnt hier na Opslaan (Ctrl+S).",
 "editor.examplesGone": "{count} voorbeeldpunten die je liet staan, zijn van de vorige dia gehaald.",
 "editor.examplesGoneOne": "1 voorbeeldpunt dat je liet staan, is van de vorige dia gehaald.",
 "editor.historyExamplesGone": "Voorbeeldpunten weggehaald",
@@ -19648,10 +19654,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateItems": "{count} modifiés",
 "settings.stateOne": "1 modifié",
 "settings.stateNone": "Rien de modifié",
-"settings.searchCount": "{count} trouvé(s). Entrée mène au premier.",
+"settings.searchCount": "{count} trouvé(s). Choisissez avec les flèches, Entrée l’utilise.",
 "settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
 "settings.resetDevicesHint": "Oublie les touches de télécommande apprises.",
 "settings.resetLookHint": "Remet le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier.",
+"settings.resetVoice": "Réinitialiser voix et sous-titres",
+"settings.resetVoiceHint": "Remet la langue, la pause, la place, la taille, les lignes et les traductions des sous-titres comme au départ.",
+"settings.voiceReset": "Les sous-titres sont revenus à leurs réglages de départ.",
+"settings.undoChanged": "{name} : {value}",
 "confirm.resetLook": "Remettre le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier ?",
 "settings.keptHeading": "Gardé dans ce navigateur",
 "settings.transcriptHeading": "Transcription",
@@ -21277,7 +21287,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.closeAskSave": "Enregistrer",
 "editor.closeAskClose": "Fermer",
 "editor.closedReopen": "Ouvrir l’éditeur",
-"editor.settingsStale": "Les durées, versions et répétitions ici sont celles du fichier enregistré. La présentation de l’éditeur ({count} diapositives) apparaît ici après Enregistrer (Ctrl+S).",
 "editor.examplesGone": "{count} points d’exemple laissés ont été retirés de la diapositive précédente.",
 "editor.examplesGoneOne": "1 point d’exemple laissé a été retiré de la diapositive précédente.",
 "editor.historyExamplesGone": "Points d’exemple retirés",
@@ -37924,7 +37933,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!box) return;
       if (inEditor && !interfaceTexts.english) { inEnglish(() => this.renderView(box, inEditor)); return; }   // (the editor is English, also in a Dutch or French deck)
       const runs = this.saved();
-      const slides = this.slideList(inEditor);
+      const slides = this.slideList(inEditor || editorIsOpen());   // (Settings while the editor is open: the slides and speakers of its talk)
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn)
@@ -46857,7 +46866,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui('theme.customNotSaved') : themeLibrary.labelOf(colorSettings.activeThemeName())],
     'lang.heading': () => [selectedText('slideLanguage')],
     'route.heading': () => [selectedText('routeSelect').split(' \u00b7 ')[0]],   // (the version's name, without its slides and time)
-    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(timePlan.totalMs() / 60000)) })],
+    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(settingsPanel.planTotalSeconds() / 60)) })],
     'rehearse.heading': () => [rehearsals.saved().length ? ui('settings.stateKept', { count: rehearsals.saved().length }) : ''],
     'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
     'settings.captionsHeading': () => captionsState(),
@@ -46869,8 +46878,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
     'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
-  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
-  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],
+  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
   /** The text of the chosen option of the select `id` ('' when there is none). */
@@ -46883,6 +46892,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!liveCaptions.on) return [ui('settings.stateOff')];
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
+  }
+  /** A language's name inside a sentence of the interface in `uiLanguage`: French writes it in French and in lower case ("Télécharger néerlandais",
+      "Diapositives en français"); other languages keep `name`. `code`: the language's code ("nl-BE"). A name that stands alone (a list) keeps its capital. */
+  function languageInText(name, code, uiLanguage) {
+    if (!/^fr\b/i.test(String(uiLanguage || ''))) return name;
+    const base = String(code || '').split('-')[0].toLowerCase();
+    let french = '';
+    try { french = base ? new Intl.DisplayNames(['fr'], { type: 'language' }).of(base) : ''; } catch (error) { french = ''; }   // (an unknown code: the name given)
+    const text = french && french.toLowerCase() !== base ? french : String(name || '');
+    return text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
   }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
@@ -46897,9 +46916,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     stopThemePreview: null,   // ends the preview of the theme, palette or font under the pointer (watchGalleryPreview)
     paletteBase: null,    // the accent the palette suggestions start from (null: the accent on screen)
     paletteDark: null,    // true or false: the suggestions are for a dark or a light page (null: as the page is now)
-    estimateInputs: [],   // one per slide
-    realizedLabels: [],   // "took 1:06" next to each time field
-    estimateTitles: [],   // the slide title next to each time field
+    estimateRows: [],     // one per slide of the plan: { name, row, input, title, realized ("took 1:06") }
+    estimateNames: null,  // the slide names the rows were made for (buildEstimateFields makes them again when they change)
 
     isOpen() { return !this.element.hidden; },
     /** Lays the panel out once, unseen, in an idle moment after start-up: the first opening then plays without long frames. */
@@ -46978,6 +46996,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
+      this.onClick('btnResetVoice', () => this.resetVoice());
+      this.wireUndo();
       byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -47068,13 +47088,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         updatePresenterView();
       });
       onClick('btnResetEstimates', () => this.resetTalk());
-      onClick('btnFitTalk', () => { if (timePlan.fitToTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
+      onClick('btnFitTalk', () => { if (this.fitTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
       onClick('btnUsePlanFrom', () => {
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
         if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }
         if (!editorIsOpen() && !askToConfirm(ui('settings.confirmPlanFrom', { count }))) return;   // (in the editor Ctrl+Z takes it back)
         showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds) }));
       });
+    },
+    /** Spread over N min: the planned times fit the talk length (with the editor open: its talk, one undo step). False without a talk length. */
+    fitTalk() {
+      if (!editorIsOpen()) return timePlan.fitToTalk();
+      if (!timePlan.talkMinutes()) return false;
+      editor.fitTimesTo(timePlan.talkMinutes());
+      timePlan.load();   // (the times kept in this browser for those slides gave way to the file's)
+      return true;
     },
     /** The choices of Plan from: this talk's realized times, the average of the kept rehearsals, each rehearsal (newest first). */
     planSources() {
@@ -47181,11 +47209,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         next.focus();
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
-      byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
-        if (event.key !== 'Enter' || !event.target.value.trim()) return;
-        event.preventDefault();
-        const first = this.firstHit();
-        if (first) { this.search(''); this.reveal(first); }
+      byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
+        if (!event.target.value.trim() || !this.results.length) return;
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (step) { event.preventDefault(); this.markResult((this.activeResult + step + this.results.length) % this.results.length); }
+        else if (event.key === 'Enter') { event.preventDefault(); this.useResult(this.results[this.activeResult]); }
       });
       byId('settingsSections').addEventListener('change', () => this.renderStates());
       byId('settingsSearchSuggest').addEventListener('click', event => {
@@ -47271,8 +47299,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
-        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
+      byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
@@ -47320,12 +47349,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
       let found = 0;
+      list.querySelectorAll('.is-search-hidden').forEach(part => part.classList.remove('is-search-hidden'));
+      const results = [];
       cards.forEach(card => {
         const hit = settingsMatch(query, this.cardText(card));
         card.classList.toggle('is-filtered-out', !hit);
         if (hit && !card.hidden) found++;
-        this.rowsOf(card).forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        const rows = this.rowsOf(card);
+        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        if (!searching || !hit || card.hidden) return;
+        const head = rows.find(row => row.matches('.settings-head')), foundRows = rows.filter(row => row !== head && row.classList.contains('is-hit') && !card.contains(row.closest('[hidden]')));   // (a row hidden inside the card is no result; the pages are not shown yet)
+        if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
+        else results.push(head || card);
       });
+      this.results = results;
+      this.markResult(searching ? Math.max(0, results.indexOf(this.firstHit())) : -1);
       list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
         page.hidden = !searching && page.dataset.page !== this.page;
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
@@ -47336,6 +47374,39 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.renderSuggestions(query);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** The results of the search shown now, in page order: the rows found, or a card's heading row when the card is found as a whole. */
+    results: [],
+    /** The result Enter uses (an index of results; -1 none). */
+    activeResult: -1,
+    /** In card `card`, hides everything but its heading and the rows `rows` (and what holds them): a search result shows the control itself. */
+    onlyRows(card, rows) {
+      const kept = new Set();
+      rows.forEach(row => { for (let part = row; part && part !== card; part = part.parentElement) kept.add(part); });
+      [card, ...kept].forEach(holder => {
+        if (rows.includes(holder)) return;
+        Array.from(holder.children).forEach(child => { if (!kept.has(child) && !child.matches('.settings-head')) child.classList.add('is-search-hidden'); });
+      });
+    },
+    /** Marks result `index` as the one Enter uses (the field names it to a screen reader) and scrolls it into sight. */
+    markResult(index) {
+      this.element.querySelectorAll('#settingsSections .is-active-result').forEach(row => { row.classList.remove('is-active-result'); if (row.id === 'settingsActiveResult') row.removeAttribute('id'); });
+      this.activeResult = index;
+      const row = this.results[index], field = byId('settingsSearch');
+      if (!row) { field.removeAttribute('aria-activedescendant'); return; }
+      row.classList.add('is-active-result');
+      if (!row.id) row.id = 'settingsActiveResult';
+      field.setAttribute('aria-activedescendant', row.id);
+      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    },
+    /** Enter on a result: a switch turns over, a button is pressed, a choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
+    useResult(row) {
+      if (!row) return;
+      const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
+      if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
+      if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
+      if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
+      else control.focus();
     },
     /** True when this browser keeps slide times or a talk length of its own. */
     talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
@@ -47370,27 +47441,101 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pointerTools.applySpotlightSettings();
       calmMotion.set(false);
     },
+    /** Reset of the Voice and captions page: the captions' language, pause, place, size, rows and translations go back as they start, with Undo in the message. */
+    resetVoice() {
+      const before = liveCaptions.choices();
+      if (!Object.keys(before).length) return;
+      liveCaptions.putChoices({}).then(() => this.redraw());
+      this.undoToast(ui('settings.voiceReset'), () => liveCaptions.putChoices(before));
+    },
+    /** Draws the panel (when it is open) and the presenter view again. */
+    redraw() {
+      if (this.isOpen()) this.render();
+      updatePresenterView();
+    },
+    /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
+    undoToast(message, undo) {
+      showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+    },
+    /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
+        the page, nor the lists drawn by other parts: rehearsals, models, devices). */
+    undoable(control) {
+      return !!control && control.matches('input[type=checkbox], input[type=radio], input[type=range], input[type=number], select, .estimate-table input') && !control.matches('[data-no-undo]') &&
+        !!control.closest('#settingsSections section') && !control.closest('#rehearsalView, #modelsList, #deviceList');
+    },
+    /** The value each control had before its change (wireUndo). */
+    undoBefore: new WeakMap(),
+    /** What a control holds now (a switch: true or false). */
+    valueOf(control) { return control.matches('[type=checkbox], [type=radio]') ? control.checked : control.value; },
+    /** Every change of a card's control gets a message "Name: value" with Undo (one step: back to the value before, through the control's own handler); typing in the search or a page change gets none. */
+    wireUndo() {
+      const sections = byId('settingsSections'), before = this.undoBefore;
+      const controlOf = target => (target.closest('label') && target.closest('label').control) || target.closest('input, select');
+      const remember = event => {   // (the value before a change: when the control gets the keyboard or a press; a field that is typed in only when it gets the keyboard)
+        const control = controlOf(event.target);
+        if (!this.undoable(control) || (event.type !== 'focusin' && control.matches('input[type=number], .estimate-table input'))) return;
+        before.set(control, this.valueOf(control));
+      };
+      ['focusin', 'pointerdown', 'keydown'].forEach(type => sections.addEventListener(type, remember, true));
+      sections.addEventListener('change', event => {
+        const control = event.target;
+        if (this.undoing || !this.undoable(control) || !before.has(control)) return;
+        const was = before.get(control), now = this.valueOf(control);
+        before.set(control, now);
+        if (was === now) return;
+        const find = this.finder(control);
+        this.undoToast(ui('settings.undoChanged', { name: this.controlName(control), value: this.controlValue(control) }), () => {
+          const target = control.isConnected ? control : find();   // (a list drawn again since: the same choice in it)
+          if (!target) return;
+          if (target.matches('[type=checkbox], [type=radio]')) target.checked = was; else target.value = was;
+          before.set(target, was);
+          if (target.matches('[type=range]')) target.dispatchEvent(new Event('input', { bubbles: true }));
+          target.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    },
+    /** A way to find `control` again after its list was drawn anew (by its id, or its data-target in its list). */
+    finder(control) {
+      const holder = control.closest('[id]'), selector = control.id ? '#' + control.id : control.dataset.target && holder ? '#' + holder.id + ' [data-target="' + control.dataset.target + '"]' : '';
+      return () => (selector ? this.element.querySelector(selector) : null);
+    },
+    /** The name of a control in its Undo message: its row's words (a slide's title for a time), else the card's heading. */
+    controlName(control) {
+      const slide = control.closest('tr');
+      if (slide) return slide.children[1].textContent;
+      const label = control.closest('label:not(.head-switch)'), words = label && (label.querySelector('b') || label.querySelector('span'));   // (a switch's bold name, not its hint)
+      return ((words && words.textContent) || control.closest('section').querySelector('h3').textContent).trim();
+    },
+    /** What a control is set to, in words: On or Off, the choice, the slider's shown value or the field's text. */
+    controlValue(control) {
+      if (control.matches('[type=checkbox], [type=radio]')) return ui(control.checked ? 'settings.stateOn' : 'settings.stateOff');
+      if (control.matches('select')) return control.selectedOptions[0] ? control.selectedOptions[0].text : control.value;
+      const shown = control.matches('[type=range]') && control.parentElement.querySelector('output');
+      return shown && shown.textContent ? shown.textContent : control.value;
+    },
     /** True when the Look page has something of this browser's to reset. */
     lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
-      const panes = [
-        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name)],
-        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
-        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
+      const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
+        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
+        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
       const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
       this.stopThemePreview = () => stops.forEach(stop => stop());
-      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', async event => {
+      panes.forEach(([id, valueOf, keep, , namesOf]) => byId(id).addEventListener('click', async event => {
         const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
-        const value = valueOf(tile);
+        const value = valueOf(tile), [name, chosen] = namesOf(tile);
         this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
         if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
+        const before = this.themeState();
         await keep(value);
         this.render();
         byId(id).querySelector('.is-current')?.focus();
+        this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
@@ -47398,6 +47543,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
     },
 
+    /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
+    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]; },
+    /** Keeps the theme and colours of themeState again and shows them. */
+    putThemeState([theme, colours]) {
+      storage.write(CONFIG.storageKeys.theme, theme);
+      storage.write(CONFIG.storageKeys.colors, colours);
+      colorSettings.apply();
+    },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
     paletteSource() {
       return { accent: this.paletteBase || colorSettings.valueOf('--color-accent'), dark: this.paletteDark === null ? isDarkColor(colorSettings.valueOf('--color-background')) : this.paletteDark };
@@ -47416,7 +47569,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chip.type = 'button';
         chip.className = 'swatch-chip';
         chip.setAttribute('aria-haspopup', 'dialog');
-        chip.addEventListener('click', () => colorPicker.open(chip, colorSettings.valueOf(token), value => { colorSettings.set({ [token]: value }); this.renderLook(); }));
+        chip.addEventListener('click', () => {
+          const before = this.themeState();   // (Undo: the colour as it was before the picker opened)
+          colorPicker.open(chip, colorSettings.valueOf(token), value => {
+            colorSettings.set({ [token]: value });
+            this.renderLook();
+            clearTimeout(this.colourUndoTimer);   // (one message when the picking rests, not one per move)
+            this.colourUndoTimer = setTimeout(() => this.undoToast(ui('settings.undoChanged', { name: ui(labelKey), value }), () => this.putThemeState(before)), 500);
+          });
+        });
         detail.append(hex, badge);
         row.append(chip, label, detail);
         pickers.appendChild(row);
@@ -47454,16 +47615,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
 
-    /** One time field per main slide (backup slides are not planned), with its title and the realized time. */
+    /** One time field per slide of the plan (planSlides: backup slides are not planned), with its title and the realized time; made again when the slides change (the editor's talk). */
     buildEstimateFields() {
+      const slides = this.planSlides(), names = slides.map(slide => slide.name).join('\n');
+      if (names === this.estimateNames) return;
+      this.estimateNames = names;
       const list = byId('estimateInputs');
-      scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
+      this.estimateRows = slides.map((slide, index) => {
         const row = document.createElement('tr');
         const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
-        const input = document.createElement('input');
+        const input = document.createElement('input'), name = slide.name;
         number.textContent = index + 1;
         field.appendChild(input);
-        this.estimateTitles.push(title);
         title.id = 'estimateTitle' + index;
         input.setAttribute('aria-labelledby', title.id + ' estimatePlanHead');   // (the field is named by its slide and its column)
         realized.className = 'realized-time';
@@ -47474,7 +47637,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
         input.addEventListener('blur', () => {      // leaving an invalid field shows the saved time again
           if (parseMinutesSeconds(input.value) !== null) return;
-          input.value = formatMinutesSeconds(timePlan.seconds[index]);
+          input.value = formatMinutesSeconds(this.planSecondsByName()[name] || 0);
           input.classList.remove('is-invalid');
           input.setAttribute('aria-invalid', 'false');
         });
@@ -47482,15 +47645,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const seconds = parseMinutesSeconds(input.value);
           if (seconds === null) return;          // keep the old value until the text is valid
           input.value = formatMinutesSeconds(seconds);   // "90" becomes "1:30"
-          timePlan.set(index, seconds);
+          timePlan.setMany({ [name]: seconds });   // (with the editor open: in its slides too, one undo step)
           this.render();
           updatePresenterView();
         });
-        list.appendChild(row);
-        this.estimateInputs.push(input);
-        this.realizedLabels.push(realized);
+        return { name, row, input, title, realized };
       });
+      list.replaceChildren(...this.estimateRows.map(item => item.row));
     },
+    /** The slides of the time plan: [{ name, title, seconds, off }]: the talk open in the editor (its slides, titles and times), else this page's main slides (off: left out of the version presented). */
+    planSlides() {
+      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, seconds: slide.planSeconds, off: false }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
+    },
+    /** The planned seconds of the plan's slides by name. */
+    planSecondsByName() { return Object.fromEntries(this.planSlides().map(slide => [slide.name, slide.seconds])); },
+    /** The planned length of the talk in seconds: the editor's talk while it is open (its presented slides), else this page's plan. */
+    planTotalSeconds() { return editorIsOpen() ? editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0) : timePlan.totalMs() / 1000; },
 
     /** The theme tiles with the one in use marked ("Custom (not saved)" while single colours were changed). */
     renderThemeChoice() {
@@ -47534,9 +47705,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const hasRun = presenterTimer.initialized;
       ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
-      report.slides.forEach((slide, index) => {
-        const label = this.realizedLabels[index];
-        if (!label) return;   // backup slides have no time field
+      const byName = new Map(report.slides.map(slide => [slide.name, slide]));
+      this.estimateRows.forEach(({ name, realized: label }) => {
+        const slide = byName.get(name);
+        if (!slide) { label.textContent = ''; return; }   // (a slide new in the editor: no time yet)
         const time = formatMinutesSeconds(slide.actualSeconds);
         label.textContent = slide.actualSeconds > 0 ? ui(slide.status === 'in progress' ? 'settings.realizedNow' : 'settings.realizedTook', { time }) : '';
         label.classList.toggle('is-over-time', slide.status === 'longer');
@@ -47574,28 +47746,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     render() {
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
-      this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
+      this.buildEstimateFields();   // (the editor's talk may have other slides)
+      this.planSlides().forEach((slide, index) => {
+        const { row, title, input } = this.estimateRows[index];
+        title.textContent = slide.title;
+        row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
+        if (input === document.activeElement) return;   // never overwrite what is being typed
+        input.value = formatMinutesSeconds(slide.seconds);
+        input.classList.remove('is-invalid');
+      });
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
         byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
       }
-      this.estimateInputs.forEach((input, index) => {
-        if (input === document.activeElement) return;   // never overwrite what is being typed
-        input.value = formatMinutesSeconds(timePlan.seconds[index]);
-        input.classList.remove('is-invalid');
-      });
-      const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
+      const total = this.planTotalSeconds(), [totalKey, totalValues] = planTotalText(total, timePlan.talkMinutes());
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
       const talkSeconds = timePlan.talkMinutes() * 60;   // (a plan that is 30 s or more off the talk length: Spread over N min)
-      byId('btnFitTalk').hidden = !talkSeconds || Math.abs(timePlan.totalMs() / 1000 - talkSeconds) < 30;
+      byId('btnFitTalk').hidden = !talkSeconds || Math.abs(total - talkSeconds) < 30;
       byId('btnFitTalk').textContent = ui('settings.fitTalk', { minutes: timePlan.talkMinutes() });
       if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
-      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
+      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(total / 60)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();
@@ -50874,8 +51048,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const saved = this.saved();
       return typeof saved.language === 'string' ? saved.language : captionDefaultLanguage(CONFIG.captions.languages, document.documentElement.lang);
     },
-    /** The name of the language the captions listen for ("Nederlands"). */
-    languageName() { return captionLanguageLabel(CONFIG.captions.languages, this.language(), false); },
+    /** The name of the language the captions listen for, as a sentence of the interface takes it ("Nederlands"; French: "néerlandais"). */
+    languageName() { return languageInText(captionLanguageLabel(CONFIG.captions.languages, this.language(), false), this.language(), interfaceLanguage()); },
     /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
     async saveLanguage(code) {
       this.save({ language: code });
@@ -51089,6 +51263,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
     /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
     rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
+    /** The choices Settings › Voice and captions puts back with its Reset (the transcript and the spoken Next stay as they are). */
+    CHOICES: ['language', 'pauseMs', 'place', 'size', 'rows', 'noFillers', 'targets', 'translatedOnly'],
+    /** Those choices as this browser keeps them now ({} when none). */
+    choices() { const saved = this.saved(); return Object.fromEntries(this.CHOICES.filter(key => hasOwn(saved, key)).map(key => [key, saved[key]])); },
+    /** Keeps exactly the choices `values` (one left out goes back to the start's), listens again when the language changed and shows the words in the new way. */
+    async putChoices(values) {
+      const language = this.language(), kept = this.saved();
+      this.CHOICES.forEach(key => { delete kept[key]; });
+      Object.assign(kept, values);
+      storage.write(CONFIG.storageKeys.captions, Object.keys(kept).length ? kept : null);
+      if (this.language() !== language) {
+        const was = this.on;
+        if (was) this.stop();
+        await this.checkLocal();
+        if (was) this.start();
+      }
+      captionTranslation.check();
+      this.resend();
+    },
     /** The part of `text` (in language `lang`) the box shows: rolled up in whole pieces (captionRoll), never a word at a time. */
     rolled(lang, text) {
       const roll = this.rolls[lang] = captionRoll(text, this.rolls[lang], CONFIG.captions.showWords, CONFIG.captions.rollWords);
@@ -58404,17 +58597,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       settingsPanel.element.classList.add('is-side-sheet');
       settingsPanel.open();
     },
-    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed),
-        and says on the Talk page when its slides, times and versions are those of the saved file, not of the talk open in the editor. */
-    openThemeStep() {
-      this.themeStep = this.snapshot();
-      const page = settingsPanel.element.querySelector('.settings-page[data-page="talk"]');
-      let note = page && page.querySelector('.settings-editor-stale');
-      const names = list => list.map(scene => scene.getAttribute('data-name')).join(' ');
-      const stale = !!page && names(this.modelScenes()) !== names(scenes);
-      if (stale && !note) { note = document.createElement('p'); note.className = 'settings-note settings-editor-stale'; note.setAttribute('role', 'note'); page.prepend(note); }
-      if (note) { note.hidden = !stale; note.textContent = ui('editor.settingsStale', { count: this.modelScenes().length }); }
-    },
+    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
+    openThemeStep() { this.themeStep = this.snapshot(); },
     /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
         and the panel is drawn again (an open Check my slides checks the new colours). */
     closeThemeStep(label) {

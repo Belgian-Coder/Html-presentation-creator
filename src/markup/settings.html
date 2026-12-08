@@ -22,7 +22,7 @@
       <section id="languageSection" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
         <p class="settings-note" data-ui="lang.note"></p>
-        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage"></select></label></div>
+        <div class="settings-actions"><label class="theme-choice"><span data-ui="lang.choose"></span> <select id="slideLanguage" data-no-undo></select></label></div>
       </section>
       <section id="routeSection" hidden data-keywords="settings.kw.route">
         <h3 data-ui="route.heading"></h3>
@@ -44,7 +44,7 @@
         <p class="settings-note" data-ui="settings.timesEachNote"></p>
         <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
         <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource"></select></label>
+          <label class="theme-choice"><span data-ui="settings.planFrom"></span> <select id="planSource" data-no-undo></select></label>
           <button id="btnUsePlanFrom" data-ui="settings.usePlanFrom"></button>
         </div>
         <!-- PRESENTER-ONLY-START -->
@@ -200,6 +200,7 @@
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
       </section>
       </details>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetVoiceHint"></p><button id="btnResetVoice" data-ui="settings.resetVoice"></button></div>
       </div>
       <div class="settings-page" data-page="look" hidden>
       <section id="themeSection" data-keywords="settings.kw.theme">
@@ -279,7 +280,7 @@
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
-          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind">
+          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind" data-no-undo>
             <option value="slides" data-ui="settings.printKindSlides"></option>
             <option value="lines" data-ui="settings.printKindLines"></option>
             <!-- PRESENTER-ONLY-START -->

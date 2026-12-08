@@ -4,22 +4,24 @@
 //@ where: shared
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
-      const panes = [
-        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name)],
-        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors)],
-        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens)],
+      const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
+        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
+        ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
       const stops = panes.map(([id, valueOf, , tryOut]) => watchGalleryPreview(byId(id), tile => tryOut(valueOf(tile))));
       this.stopThemePreview = () => stops.forEach(stop => stop());
-      panes.forEach(([id, valueOf, keep]) => byId(id).addEventListener('click', async event => {
+      panes.forEach(([id, valueOf, keep, , namesOf]) => byId(id).addEventListener('click', async event => {
         const tile = event.target.closest('.gallery-tile');
         if (!tile) return;
-        const value = valueOf(tile);
+        const value = valueOf(tile), [name, chosen] = namesOf(tile);
         this.stopThemePreview();   // (what the pointer showed goes back first: the choice starts from the real one)
         if (id === 'themePane' && colorSettings.hasOverrides() && !askToConfirm(ui('confirm.switchThemeLosesColours', { name: value }))) return;
+        const before = this.themeState();
         await keep(value);
         this.render();
         byId(id).querySelector('.is-current')?.focus();
+        this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
@@ -27,6 +29,14 @@
       byId('paletteLight').addEventListener('click', () => startFrom(this.paletteSource().accent, false));
     },
 
+    /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
+    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]; },
+    /** Keeps the theme and colours of themeState again and shows them. */
+    putThemeState([theme, colours]) {
+      storage.write(CONFIG.storageKeys.theme, theme);
+      storage.write(CONFIG.storageKeys.colors, colours);
+      colorSettings.apply();
+    },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
     paletteSource() {
       return { accent: this.paletteBase || colorSettings.valueOf('--color-accent'), dark: this.paletteDark === null ? isDarkColor(colorSettings.valueOf('--color-background')) : this.paletteDark };
@@ -45,7 +55,15 @@
         chip.type = 'button';
         chip.className = 'swatch-chip';
         chip.setAttribute('aria-haspopup', 'dialog');
-        chip.addEventListener('click', () => colorPicker.open(chip, colorSettings.valueOf(token), value => { colorSettings.set({ [token]: value }); this.renderLook(); }));
+        chip.addEventListener('click', () => {
+          const before = this.themeState();   // (Undo: the colour as it was before the picker opened)
+          colorPicker.open(chip, colorSettings.valueOf(token), value => {
+            colorSettings.set({ [token]: value });
+            this.renderLook();
+            clearTimeout(this.colourUndoTimer);   // (one message when the picking rests, not one per move)
+            this.colourUndoTimer = setTimeout(() => this.undoToast(ui('settings.undoChanged', { name: ui(labelKey), value }), () => this.putThemeState(before)), 500);
+          });
+        });
         detail.append(hex, badge);
         row.append(chip, label, detail);
         pickers.appendChild(row);
@@ -83,16 +101,18 @@
       });
     },
 
-    /** One time field per main slide (backup slides are not planned), with its title and the realized time. */
+    /** One time field per slide of the plan (planSlides: backup slides are not planned), with its title and the realized time; made again when the slides change (the editor's talk). */
     buildEstimateFields() {
+      const slides = this.planSlides(), names = slides.map(slide => slide.name).join('\n');
+      if (names === this.estimateNames) return;
+      this.estimateNames = names;
       const list = byId('estimateInputs');
-      scenes.slice(0, mainSlideCount).forEach((scene, index) => {   // backup slides are not in the time plan
+      this.estimateRows = slides.map((slide, index) => {
         const row = document.createElement('tr');
         const [number, title, field, realized] = [1, 2, 3, 4].map(() => row.appendChild(document.createElement('td')));
-        const input = document.createElement('input');
+        const input = document.createElement('input'), name = slide.name;
         number.textContent = index + 1;
         field.appendChild(input);
-        this.estimateTitles.push(title);
         title.id = 'estimateTitle' + index;
         input.setAttribute('aria-labelledby', title.id + ' estimatePlanHead');   // (the field is named by its slide and its column)
         realized.className = 'realized-time';
@@ -103,7 +123,7 @@
         });
         input.addEventListener('blur', () => {      // leaving an invalid field shows the saved time again
           if (parseMinutesSeconds(input.value) !== null) return;
-          input.value = formatMinutesSeconds(timePlan.seconds[index]);
+          input.value = formatMinutesSeconds(this.planSecondsByName()[name] || 0);
           input.classList.remove('is-invalid');
           input.setAttribute('aria-invalid', 'false');
         });
@@ -111,15 +131,23 @@
           const seconds = parseMinutesSeconds(input.value);
           if (seconds === null) return;          // keep the old value until the text is valid
           input.value = formatMinutesSeconds(seconds);   // "90" becomes "1:30"
-          timePlan.set(index, seconds);
+          timePlan.setMany({ [name]: seconds });   // (with the editor open: in its slides too, one undo step)
           this.render();
           updatePresenterView();
         });
-        list.appendChild(row);
-        this.estimateInputs.push(input);
-        this.realizedLabels.push(realized);
+        return { name, row, input, title, realized };
       });
+      list.replaceChildren(...this.estimateRows.map(item => item.row));
     },
+    /** The slides of the time plan: [{ name, title, seconds, off }]: the talk open in the editor (its slides, titles and times), else this page's main slides (off: left out of the version presented). */
+    planSlides() {
+      if (editorIsOpen()) return rehearsals.slideList(true).map(slide => ({ name: slide.name, title: slide.title, seconds: slide.planSeconds, off: false }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, title: titleOf(scene), seconds: timePlan.seconds[index], off: talkRoutes.isLeftOut(index) }));
+    },
+    /** The planned seconds of the plan's slides by name. */
+    planSecondsByName() { return Object.fromEntries(this.planSlides().map(slide => [slide.name, slide.seconds])); },
+    /** The planned length of the talk in seconds: the editor's talk while it is open (its presented slides), else this page's plan. */
+    planTotalSeconds() { return editorIsOpen() ? editor.presentedScenes().reduce((sum, scene) => sum + plannedSeconds(scene), 0) : timePlan.totalMs() / 1000; },
 
     /** The theme tiles with the one in use marked ("Custom (not saved)" while single colours were changed). */
     renderThemeChoice() {
@@ -163,9 +191,10 @@
       const hasRun = presenterTimer.initialized;
       ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
-      report.slides.forEach((slide, index) => {
-        const label = this.realizedLabels[index];
-        if (!label) return;   // backup slides have no time field
+      const byName = new Map(report.slides.map(slide => [slide.name, slide]));
+      this.estimateRows.forEach(({ name, realized: label }) => {
+        const slide = byName.get(name);
+        if (!slide) { label.textContent = ''; return; }   // (a slide new in the editor: no time yet)
         const time = formatMinutesSeconds(slide.actualSeconds);
         label.textContent = slide.actualSeconds > 0 ? ui(slide.status === 'in progress' ? 'settings.realizedNow' : 'settings.realizedTook', { time }) : '';
         label.classList.toggle('is-over-time', slide.status === 'longer');
@@ -203,28 +232,30 @@
     render() {
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
-      this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
+      this.buildEstimateFields();   // (the editor's talk may have other slides)
+      this.planSlides().forEach((slide, index) => {
+        const { row, title, input } = this.estimateRows[index];
+        title.textContent = slide.title;
+        row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
+        if (input === document.activeElement) return;   // never overwrite what is being typed
+        input.value = formatMinutesSeconds(slide.seconds);
+        input.classList.remove('is-invalid');
+      });
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
         byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
       }
-      this.estimateInputs.forEach((input, index) => {
-        if (input === document.activeElement) return;   // never overwrite what is being typed
-        input.value = formatMinutesSeconds(timePlan.seconds[index]);
-        input.classList.remove('is-invalid');
-      });
-      const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
+      const total = this.planTotalSeconds(), [totalKey, totalValues] = planTotalText(total, timePlan.talkMinutes());
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
       const talkSeconds = timePlan.talkMinutes() * 60;   // (a plan that is 30 s or more off the talk length: Spread over N min)
-      byId('btnFitTalk').hidden = !talkSeconds || Math.abs(timePlan.totalMs() / 1000 - talkSeconds) < 30;
+      byId('btnFitTalk').hidden = !talkSeconds || Math.abs(total - talkSeconds) < 30;
       byId('btnFitTalk').textContent = ui('settings.fitTalk', { minutes: timePlan.talkMinutes() });
       if (byId('talkMinutes') !== document.activeElement) byId('talkMinutes').value = timePlan.talkMinutes() || '';
-      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
+      byId('talkMinutes').placeholder = String(Math.max(1, Math.round(total / 60)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
       this.renderRealized();

@@ -134,17 +134,8 @@
       settingsPanel.element.classList.add('is-side-sheet');
       settingsPanel.open();
     },
-    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed),
-        and says on the Talk page when its slides, times and versions are those of the saved file, not of the talk open in the editor. */
-    openThemeStep() {
-      this.themeStep = this.snapshot();
-      const page = settingsPanel.element.querySelector('.settings-page[data-page="talk"]');
-      let note = page && page.querySelector('.settings-editor-stale');
-      const names = list => list.map(scene => scene.getAttribute('data-name')).join(' ');
-      const stale = !!page && names(this.modelScenes()) !== names(scenes);
-      if (stale && !note) { note = document.createElement('p'); note.className = 'settings-note settings-editor-stale'; note.setAttribute('role', 'note'); page.prepend(note); }
-      if (note) { note.hidden = !stale; note.textContent = ui('editor.settingsStale', { count: this.modelScenes().length }); }
-    },
+    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
+    openThemeStep() { this.themeStep = this.snapshot(); },
     /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
         and the panel is drawn again (an open Check my slides checks the new colours). */
     closeThemeStep(label) {
