@@ -568,7 +568,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 Tips for single layouts:
 
-- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room.
+- **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room. It stays on two lines at most, with lines of even length.
+- **Highlighted words.** The highlighted words of a heading get one light sweep as the heading lands (not with reduced motion).
 - **Wheel.** It lands on other names each time you present (the same in the audience window). A name wins once: past winners turn grey until every name has won. Point at the wheel and press *New round* to open all names again.
 - **Exercise countdown.** Leave the slide while it runs and come back with Back: the clock goes on with the time left.
 - **Poll results.** The percentages count up while the bars grow; the winning row glows once.

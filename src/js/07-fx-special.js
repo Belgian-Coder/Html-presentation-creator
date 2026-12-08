@@ -560,7 +560,7 @@
       const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
       const canvasBox = fx.canvas.getBoundingClientRect();
       const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h2, .fx-fireworks-title')).map(item => {
+      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, .fx-fireworks-title, .thanks-qr')).map(item => {
         const box = item.getBoundingClientRect();
         return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
       }) : [];

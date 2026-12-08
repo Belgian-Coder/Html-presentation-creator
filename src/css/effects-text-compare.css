@@ -229,18 +229,17 @@
 .fx-balance .bal-pan { --side: -1; position: absolute; top: 100px; left: calc(50% - 220px); width: 440px; height: 320px;
   translate: calc(var(--side) * cos(var(--bal-tilt)) * 390px) calc(var(--side) * sin(var(--bal-tilt)) * 390px); }
 .fx-balance .bal-cons { --side: 1; }
-/* ropes: a short triangle from the beam end to the two plate edges' height, then straight down outside the items */
-.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 231px; background: var(--color-text-muted); transform-origin: 50% 0; }
-.fx-balance .bal-pan::before { rotate: 72.3deg; }
-.fx-balance .bal-pan::after { rotate: -72.3deg; }
-.fx-balance .bal-plate::before, .fx-balance .bal-plate::after { content: ""; position: absolute; bottom: 100%; width: 2px; height: 194px; margin-bottom: 4px; background: var(--color-text-muted); }
-.fx-balance .bal-plate::before { left: -2px; }
-.fx-balance .bal-plate::after { right: -2px; }
-.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border-style: solid; border-width: 4px 2px 2px; border-color: var(--color-text-muted); border-radius: 0 0 220px 220px / 0 0 56px 56px; }
+/* a shallow bowl hung on three strings that meet at the beam-end dot: two to the rim's ends, one (behind the items) to its middle */
+.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 338px; background: var(--color-text-muted); transform-origin: 50% 0; }
+.fx-balance .bal-pan::before { rotate: 36.3deg; }
+.fx-balance .bal-pan::after { rotate: -36.3deg; }
+.fx-balance .bal-plate::before { content: ""; position: absolute; z-index: -1; bottom: 100%; left: calc(50% - 1px); width: 2px; height: 272px; background: var(--color-text-muted); opacity: .45; }
+.fx-balance .bal-plate { position: absolute; left: 20px; right: 20px; bottom: 0; height: 48px; display: grid; place-items: center; background: linear-gradient(color-mix(in srgb, var(--color-text) 8%, var(--color-surface)), var(--color-surface));
+  border: 0; border-top: 3px solid var(--color-text-muted); border-radius: 0 0 200px 200px / 0 0 48px 48px; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-text-muted) 60%, transparent); }
 .fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
-.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 56px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
+.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 48px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
 .fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
 .fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
 .fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }

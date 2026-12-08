@@ -272,7 +272,8 @@
   font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.fx-iceberg .fx-above { left: 40px; top: 20px; width: 500px; }
+.fx-iceberg .fx-above { left: 350px; top: 8px; width: 600px; justify-content: center; }   /* (centred over the tip, above its peak) */
+.fx-iceberg .fx-above::before { text-align: center; }
 /* below the water: the items in rows of two down the berg, each row a step deeper */
 .fx-iceberg .fx-below { left: 360px; top: 208px; width: 560px; justify-content: center; gap: 8px 10px; }
 .fx-iceberg .fx-below::before { text-align: center; color: var(--color-text); }
@@ -287,12 +288,12 @@
 .fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
 
 /* four or more above the water (js build: fx-ice-many): two columns in the sky, left and right of the tip, smaller chips */
-.fx-iceberg.fx-ice-many .fx-above { display: block; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
+.fx-iceberg.fx-ice-many .fx-above { display: block; left: 40px; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
 .fx-iceberg.fx-ice-many .fx-above::before { position: absolute; left: 0; top: 0; }
 .fx-iceberg.fx-ice-many .fx-above li { width: fit-content; margin-bottom: 4px; padding: 3px 12px; font-size: var(--label-size); line-height: 1.1; break-inside: avoid; }
 /* five or more below the water (fx-ice-deep): the rows reach into the open water on both sides of the berg */
-.fx-iceberg.fx-ice-deep .fx-below { left: 200px; width: 880px; }
-.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); }
+.fx-iceberg.fx-ice-deep .fx-below { left: 300px; width: 720px; }   /* (inside the berg: its outline never runs behind a chip) */
+.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); padding: 8px 12px; font-size: 1.3rem; }
 /* the water darkens with depth, so the open water beside the berg reads as the deep sea */
 .fx-iceberg .fx-camera::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 178px; height: 322px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-background) 42%, transparent)); pointer-events: none; }
 .fx-iceberg :is(.fx-above, .fx-below) { z-index: 2; }

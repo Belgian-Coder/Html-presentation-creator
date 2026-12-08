@@ -8,6 +8,19 @@
      editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
+
+  /** True when the first-visit key hint is not wanted on `scene`: the slide already names the keys (an arrow in its words), or the hint would stand over its words. */
+  function hintNotNeeded(hint, scene) {
+    if (!scene) return false;
+    const parts = Array.from(scene.querySelectorAll('.content > *')).filter(part => !part.matches('.speaker-notes'));
+    if (parts.some(part => /[→←]/.test(part.textContent))) return true;
+    const box = hint.getBoundingClientRect(), range = document.createRange();
+    return parts.some(part => {
+      range.selectNodeContents(part);
+      const words = range.getBoundingClientRect();
+      return words.width > 0 && words.left < box.right && words.right > box.left && words.top < box.bottom && words.bottom > box.top;
+    });
+  }
   const viewerKeys = {
     ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
@@ -72,6 +85,7 @@
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
+      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; return; }   // (the slide says the keys itself, or the hint would cover its words: none now, maybe on a later visit)
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
       if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)

@@ -298,6 +298,12 @@
     parts.items.forEach(entry => { if (series.has(entry.name)) check(entry.item, entry.label, entry.written, series.get(entry.name)[slider.baseIndex]); });
     return { parts, series, input, measures, checks };
   }
+  /** A value as it is shown, rounded to `decimals` places (an amount too big to round stays as it is). */
+  function whatIfShownValue(value, decimals) {
+    if (!Number.isFinite(value) || Math.abs(value) >= 1e15) return value;
+    const factor = Math.pow(10, decimals || 0);
+    return Math.round(value * factor) / factor;
+  }
   /** Shows slider place `index` of a what-if: the numbers, the change from the baseline, the chart's marker, the slider and the buttons. */
   function whatIfShow(el, index) {
     const wi = el._wi;
@@ -306,7 +312,7 @@
     wi.index = at;
     wi.liveInput.textContent = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
     wi.shown.forEach(entry => {
-      const value = entry.values[at], start = entry.values[base];
+      const value = whatIfShownValue(entry.values[at], entry.decimals), start = whatIfShownValue(entry.values[base], entry.decimals);   // (the change is the one between the numbers on show: 5 min to 0 min is −5 min, −100%)
       entry.live.textContent = entry.look.format(value, entry.decimals);
       entry.delta.replaceChildren(document.createTextNode(ui('fx.whatif.base', { value: entry.look.format(start, entry.decimals) })));
       entry.delta.classList.remove('is-up', 'is-down');

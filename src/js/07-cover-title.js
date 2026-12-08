@@ -3,20 +3,23 @@
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
-     (heroTitleRoom: the slide's height less a margin and the height of what the cover holds besides the title, the
-     eyebrow, tagline and byline, as they are now; at most 560 px, two lines at full size with some slack) and no
-     word runs wider than its column; never below 96 px (a word still too long then breaks). The size is a run-time
-     --title-fit on the title: the editor never saves it. */
+     (heroTitleRoom: the slide's height less its own top and bottom padding, a small margin and the height of what the
+     cover holds besides the title, the eyebrow, tagline and byline, as they are now; at most 560 px), it takes two
+     lines at most (down to 72 px for that) and no word runs wider than its column; a title too long for two lines
+     takes more, never below 96 px (a word still too long then breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
   const HERO_TITLE_FLOOR = 96;
-  /** The height (px) a cover title may take: the slide less 110 px of margin and what else the cover holds (its own size does not change that). */
+  const HERO_TWO_LINES_FLOOR = 72;   // (to stay on two lines a title may go this small; one that needs more lines anyway stops at HERO_TITLE_FLOOR)
+  /** The height (px) a cover title may take: the slide less its padding (64 + 84 px: the controls bar's room), 16 px and what else the cover holds (its own size does not change that). */
   function heroTitleRoom(title) {
     const scene = title.closest('.scene'), content = title.parentElement;
     if (!scene || !scene.clientHeight || !content) return 491;
-    return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
+    const look = getComputedStyle(scene), padding = (parseFloat(look.paddingTop) + parseFloat(look.paddingBottom)) || 148;
+    return Math.max(200, Math.min(560, scene.clientHeight - padding - 16 - (content.offsetHeight - title.offsetHeight)));
   }
-  /** Whether a cover title, at its size now, fits its room (its lines' height; no word wider than the column). */
-  function heroTitleFits(title, room = heroTitleRoom(title)) {
-    return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
+  /** Whether a cover title, at its size now, fits its room (its lines' height; two lines at most unless `anyLines`; no word wider than the column). */
+  function heroTitleFits(title, room = heroTitleRoom(title), anyLines = false) {
+    const line = anyLines ? 0 : parseFloat(getComputedStyle(title).lineHeight) || 0;
+    return title.offsetHeight <= room && (!line || title.offsetHeight <= line * 2.3) && title.scrollWidth <= title.clientWidth + 1;
   }
   /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
@@ -38,14 +41,20 @@
     const room = title.matches('.fx-fill-word') ? 0 : heroTitleRoom(title);
     const fits = room ? () => heroTitleFits(title, room) : () => fillWordFits(title);
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
-    let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
-    for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
-      const middle = (low + high) / 2;
-      title.style.setProperty('--title-fit', middle + 'px');
-      if (fits()) low = middle; else high = middle;
-    }
-    title.style.setProperty('--title-fit', Math.floor(low) + 'px');
-    if (!fits()) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
+    const top = parseFloat(getComputedStyle(title).fontSize) || 272;
+    /** The largest size from `floor` up that passes `test` (halving the gap), set on the title. */
+    const largest = (floor, test) => {
+      let low = floor, high = top;
+      for (let round = 0; round < 9 && high - low > 1; round++) {
+        const middle = (low + high) / 2;
+        title.style.setProperty('--title-fit', middle + 'px');
+        if (test()) low = middle; else high = middle;
+      }
+      title.style.setProperty('--title-fit', Math.floor(low) + 'px');
+    };
+    largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);
+    if (room && !fits()) largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true));   // (too long for two lines even small: the usual floor, on more lines)
+    if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
   function heroTitleTooBig(title) {
