@@ -321,6 +321,10 @@
       delete this.progress.skipped[scene.dataset.name];
       this.save();
       this.markCards(quiz, answer);
+      const chosen = quiz.cards[index], motion = answer.right ? 'is-lesson-pop' : 'is-lesson-shake';   // (a short spring on a right answer, a gentle shake on a wrong one; none with calm motion: CSS)
+      chosen.classList.remove('is-lesson-pop', 'is-lesson-shake');
+      chosen.classList.add(motion);
+      chosen.addEventListener('animationend', () => chosen.classList.remove(motion), { once: true });
       if (narratedPlay.on && narratedPlay.scene === scene) {   // (the voice stops; the slide then waits for Continue)
         if (narratedPlay.audio) narratedPlay.audio.pause();
         narratedPlay.audioDone = true;
@@ -348,6 +352,7 @@
         card.classList.add('is-lesson-locked');
         card.classList.toggle('is-lesson-chosen', at === answer.choice);
         card.classList.toggle('is-lesson-wrong', at === answer.choice && !answer.right);
+        if (at === answer.choice && !answer.right) card.setAttribute('data-lesson-yours', '\u2717 ' + ui('lesson.yourAnswer')); else card.removeAttribute('data-lesson-yours');   // (the chip on the wrong choice: run time only)
         card.setAttribute('aria-pressed', at === answer.choice ? 'true' : 'false');
         card.setAttribute('aria-disabled', 'true');
       });
@@ -355,7 +360,8 @@
     /** The marks of an answered quiz go (start over, or a quiz not answered yet). */
     clearCards(quiz) {
       quiz.cards.forEach(card => {
-        card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong');
+        card.classList.remove('is-lesson-locked', 'is-lesson-chosen', 'is-lesson-wrong', 'is-lesson-pop', 'is-lesson-shake');
+        card.removeAttribute('data-lesson-yours');
         card.removeAttribute('aria-pressed');
         card.removeAttribute('aria-disabled');
       });
@@ -369,9 +375,10 @@
       return copy.textContent.replace(/\s+/g, ' ').trim();
     },
 
-    /** The feedback of the chosen answer (the author's data-feedback, else a standard text) and Continue; `focus`: the keyboard goes to Continue. */
+    /** The feedback of the chosen answer (the author's data-feedback, in the language shown when it has data-feedback-<code>, else a standard text) and Continue; `focus`: the keyboard goes to Continue. */
     showFeedback(quiz, answer, focus) {
-      const own = (quiz.cards[answer.choice].getAttribute('data-feedback') || '').trim();
+      const card = quiz.cards[answer.choice], translated = deckLanguages.code ? card.getAttribute('data-feedback-' + deckLanguages.code) : null;   // (data-feedback-nl: the feedback in the language shown, like data-transcript-nl)
+      const own = (translated || card.getAttribute('data-feedback') || '').trim();
       const text = own || (answer.right ? ui('lesson.rightGeneric') : '');
       this.box.className = 'lesson-feedback ' + (answer.right ? 'is-right' : 'is-wrong');
       this.drawChoices();   // (the big answers of a phone go: the choice is made)
@@ -382,6 +389,7 @@
       more.textContent = answer.right ? '' : ui('lesson.rightAnswerIs', { answer: this.answerText(quiz.right) });
       more.hidden = answer.right;
       this.box.hidden = false;
+      this.markSheet();
       this.placeBox();
       clearTimeout(this.placeTimer);
       this.placeTimer = setTimeout(() => this.placeBox(), 900);   // (a slide that came in moving: again when its answers have settled)
@@ -394,7 +402,7 @@
       box.style.removeProperty('top');
       box.style.removeProperty('bottom');
       const list = quiz && quiz.cards[0].closest('.quiz-answers');
-      if (!list) return;
+      if (!list || deck.classList.contains('has-lesson-sheet')) return;   // (a narrow screen: the sheet at the bottom)
       const under = Math.round(list.getBoundingClientRect().bottom + 14), height = box.offsetHeight;
       if (under > 0 && under + height <= window.innerHeight - 8) { box.style.top = under + 'px'; box.style.bottom = 'auto'; }
     },
@@ -415,7 +423,7 @@
       const old = this.box && this.box.querySelector('.lesson-choices');
       if (old) old.remove();
       const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
-      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) return;
+      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) { this.markSheet(); return; }
       const list = document.createElement('div');
       list.className = 'lesson-choices';
       list.setAttribute('role', 'group');
@@ -431,6 +439,12 @@
         list.appendChild(button);
       });
       this.box.appendChild(list);
+      this.markSheet();
+    },
+    /** A narrow screen: the big answers or the feedback are a full-width sheet at the bottom, and the controls bar steps aside while it shows (has-lesson-sheet on #deck). */
+    markSheet() {
+      const box = this.box, sheet = !!box && !box.hidden && innerWidth < 600 && (!box.classList.contains('is-prompt') || !!box.querySelector('.lesson-choices'));
+      deck.classList.toggle('has-lesson-sheet', sheet);
     },
     /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },
@@ -500,7 +514,7 @@
       box.querySelector('button').textContent = ui('lesson.continue');
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
-      window.addEventListener('resize', () => { this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
+      window.addEventListener('resize', () => { this.markSheet(); this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
     },
     /** Builds the lesson's progress bar. */
     buildBar() {

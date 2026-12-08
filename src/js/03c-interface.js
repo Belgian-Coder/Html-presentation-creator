@@ -177,7 +177,7 @@
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
-    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - 2 * gap))) + 'px';
+    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.top - page.top + gap))) + 'px';   // (no room outside: over the window's title, never over its last card's switches)
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {

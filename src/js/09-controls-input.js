@@ -251,6 +251,7 @@
       const digit = typedDigit(event);
       if (digit) {
         event.preventDefault();
+        if (!this.digits && adjustableValues.typeInto(digit)) return true;   // (the pointer on a poll row or another adjustable number: the digit is its value)
         if (this.digits.length < 4) this.digits += digit;
         this.show();
         return true;

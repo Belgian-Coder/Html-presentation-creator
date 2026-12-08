@@ -76,6 +76,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
+.print-pages .glow-amber::after { display: none; }   /* (the grain is an SVG noise: printed, it becomes a picture on every page and makes the PDF ten times bigger) */
 /* only while printing (class "is-printing" on <html>: the print buttons, and Ctrl+P through the beforeprint handler of js/10) */
 @media print {
   html.is-printing, html.is-printing body { color-scheme: light; height: auto !important; overflow: visible !important; background: #fff !important; }
