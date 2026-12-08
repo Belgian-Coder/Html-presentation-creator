@@ -101,6 +101,7 @@
     /** Shows the panel (open: in English when the editor opened it). */
     show() {
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
+      if (this.element.hidden && !editorIsOpen() && (!this.returnFocus || this.returnFocus === deck)) this.returnFocus = byId('btnSettings');   // (opened with S from the slides: Esc goes back to the Settings button, a place on the page)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
@@ -127,6 +128,26 @@
       else focusReturn.restore(target);
     },
 
+    /** Tab order: the keyboard starts in Find a setting, and Tab from there reaches Close next (top right, before the
+        settings; not after every one of them), then the page list. Shift+Tab keeps the order of the page. */
+    closeAfterSearch() {
+      const search = byId('settingsSearch'), close = byId('btnCloseSettings');
+      let fromSearch = false;
+      search.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || search.value) return;   // (a search typed: Tab goes on to what it found)
+        event.preventDefault();
+        fromSearch = true;
+        close.focus();
+      });
+      close.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.shiftKey || !fromSearch) return;
+        const page = byId('settingsNav').querySelector('.is-current') || byId('settingsNav').querySelector('button');
+        if (!page || !page.getClientRects().length) return;
+        event.preventDefault();
+        page.focus();
+      });
+      close.addEventListener('blur', () => { fromSearch = false; });
+    },
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
     openBesides(run, id) {
       const back = this.returnFocus, after = this.afterClose;
@@ -161,6 +182,7 @@
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
+      this.closeAfterSearch();
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
       this.onClick('btnResetVoice', () => this.resetVoice());

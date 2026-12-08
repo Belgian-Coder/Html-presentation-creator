@@ -50,7 +50,7 @@ Each entry says what a feature is, where to find it, its key (if there is one) a
 
 **End card.** In a copy for viewing (no editor, no presenter view), Next on the last slide shows all slides with a small card under them: **Start over**, **Print / PDF** and **Reading view**.
 
-**On a phone held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts and polls as tables. The bar at the bottom holds back, a dot per slide, next and **⋯**. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. Swipe up on the slide to open All slides: a picture of each slide, under its chapter's title. Pull its head down, or press **Close**, to close it. A tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons.
+**On a phone or tablet held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts, polls and what-if numbers as tables. The bar at the bottom holds back, a thin line with a knob, the slide number, next and **⋯**. Drag along the line to move through the talk; tap the number for All slides. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. Swipe up on the slide to open All slides: a picture of each slide, under its chapter's title. Pull its head down, or press **Close**, to close it. After a few swipes, a tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons.
 
 ## 2. Present a talk
 

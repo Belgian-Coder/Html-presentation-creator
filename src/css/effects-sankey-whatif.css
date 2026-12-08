@@ -104,7 +104,13 @@
 .fx-what-if.fx-live .has-live > span:not(.wi-live), .fx-what-if .is-fixed > span:not(.wi-live) { display: none; }   /* (live: the written number gives way to the one that follows the slider; a written number that is not what the model gives: the model's) */
 .fx-what-if .is-fixed > .wi-live { display: inline; }
 .fx-what-if .wi-controls { grid-area: ctl; align-items: center; gap: 12px; min-width: 0; }
-.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; --wi-rail: color-mix(in srgb, var(--color-text) 18%, transparent); }
+/* (drawn the same in every browser: Firefox showed a grey thumb on a white track with accent-color alone) */
+.fx-what-if .wi-controls input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--color-accent) var(--wi-fill, 50%), var(--wi-rail) var(--wi-fill, 50%)); }
+.fx-what-if .wi-controls input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--color-accent); background: var(--color-surface); box-sizing: border-box; }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--wi-rail); }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--color-accent); }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--color-accent); background: var(--color-surface); box-sizing: border-box; }
 .fx-what-if .wi-controls button, .fx-what-if .wi-chips button { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out); }
 .fx-what-if .wi-controls .wi-step { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
 .fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }

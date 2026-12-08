@@ -161,6 +161,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
 /* six steps or more: smaller text and less padding, so each column keeps room for its words */
 .process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; }
+/* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background: transparent; background-image: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--color-text) 16%, transparent); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { color: color-mix(in srgb, var(--color-text) 28%, transparent); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step] > * { transition: opacity var(--duration-medium) var(--ease-out); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
 
 /* click-reveal helper: data-reveal-step="1", "2", ... appear one per Next click (no script needed) */
 .scene [data-reveal-step] { opacity: 0; transform: translateY(18px); transition: opacity var(--duration-medium) var(--ease-out), transform var(--duration-medium) var(--ease-out); }

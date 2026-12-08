@@ -24,7 +24,7 @@
     pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, wakeMovePx: 60, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone), or a deliberate move of wakeMovePx anywhere, shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
-    swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
+    swipe: { minDistancePx: 60, horizontalRatio: 1.5, turnHintAfter: 3, turnHintNotBeforeMs: 10000 },   // turnHint*: the tip to turn a phone comes after this many swipes, never this soon after opening
     countUp: {
       durationMs: 1400,
       staggerMs: 130,                                 // when the CSS gives no --reveal-stagger (it normally does: a slide's own pace too)

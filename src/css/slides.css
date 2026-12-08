@@ -60,6 +60,10 @@
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
+/* a line for keys (on-keys: "Press → to start") and its twin for a finger (on-touch: "Swipe left to start"): the live slide shows the one this screen uses,
+   pictures and print the keys line, the editor's canvas both (css/editor-canvas) */
+.scene .on-touch { display: none; }
+@media (pointer: coarse) { #stage .on-keys { display: none; } #stage .on-touch { display: revert; } }
 .missed { position: relative; display: inline-block; }
 .missed .missed-word { display: inline-block; opacity: 0; }
 .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }
