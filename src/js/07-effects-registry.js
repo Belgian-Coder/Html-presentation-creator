@@ -297,13 +297,13 @@
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const field = event.target;
-        if (field === input && field.selectionStart !== undefined && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
+        if (field === input && field.selectionStart != null && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
         event.preventDefault(); event.stopPropagation();
         stops[(at + move + stops.length) % stops.length].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
-      if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: a tap on the row adds one, once its bars stand)
-        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || !event.target.closest('.poll-votes') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+      if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
+        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },

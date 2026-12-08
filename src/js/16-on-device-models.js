@@ -1,5 +1,5 @@
 //@ Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText.
-//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelIsGemini, modelSharedDownload, modelQueueAdd, modelQueueNext, downloadFailure, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
+//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelIsGemini, modelSharedDownload, modelGroupState, modelQueueAdd, modelQueueNext, downloadFailure, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- On-device models: what the browser says, and a Download for each ----
      For when a download button does not show where one is expected: each API (speech recognition, Translator, LanguageDetector,
@@ -110,10 +110,14 @@
     },
     /** The group a row belongs to: speech, translator, detector, or gemini (the five APIs on the one Gemini Nano model). */
     groupOf(row) { return modelIsGemini(row.api) ? 'gemini' : row.api; },
-    /** Downloads every model of a group that can be downloaded: the first starts now (inside the click), the rest wait in line; Gemini Nano is one download, so one row. */
+    /** The group's button state now (modelGroupState): the models that can start, and whether one of the group runs or waits. */
+    groupState(group) {
+      return modelGroupState(this.rows, row => this.groupOf(row) === group, id => this.running.has(id) || this.queue.includes(id) || (downloadWatch.state('model ' + id) || {}).phase === 'downloading');
+    },
+    /** Starts the next model of a group inside the click (the browser makes one model per click); the others wait for the next press. Gemini Nano is one download for all its rows. */
     downloadGroup(group) {
-      const ready = this.rows.filter(row => this.groupOf(row) === group && row.start && (row.state === 'downloadable' || row.state === 'unknown') && !this.running.has(row.id) && !this.queue.includes(row.id));
-      (group === 'gemini' ? ready.slice(0, 1) : ready).forEach(row => this.download(row.id));
+      const state = this.groupState(group);
+      if (!state.busy && state.pending.length) this.download(state.pending[0]);
     },
     /** Stops a download that runs (the browser's signal; speech installs cannot be stopped) or takes a waiting one out of the line. */
     cancel(id) {
@@ -154,8 +158,8 @@
         const bar = running && !this.queue.includes(row.id) && view.tone === 'busy' ? '<span class="models-bar' + (share ? '' : ' is-wait') + '" role="progressbar" aria-label="' + escapeHtml(words) + '"' + (share ? ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(share * 100) + '"' : '') + '><i' + (share ? ' style="width:' + Math.round(share * 100) + '%"' : '') + '></i></span>' : '';   // (a thin bar; moving to and fro when the download tells no share)
         let head = '';
         if (firstOfGroup) {
-          const todo = this.rows.some(item => this.groupOf(item) === group && item.start && (item.state === 'downloadable' || item.state === 'unknown') && !this.running.has(item.id) && !this.queue.includes(item.id));
-          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(ui(group === 'gemini' ? 'models.downloadGemini' : 'models.downloadGroup')) + '</button>' : '') + '</td></tr>';
+          const { pending, busy } = this.groupState(group), todo = !busy && pending.length > 0, label = group === 'gemini' ? ui('models.downloadGemini') : pending.length > 1 ? ui('models.downloadNext', { count: pending.length }) : ui('models.downloadGroup');
+          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
@@ -202,7 +206,7 @@
       }).finally(() => {
         this.running.delete(id);
         this.startNext();
-        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.subject === row.subject && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (the siblings share this model)
+        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (every Gemini row shares this model: all ask again)
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
         if (row.api === 'translator') captionTranslation.check();

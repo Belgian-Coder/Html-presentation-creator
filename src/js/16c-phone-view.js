@@ -137,7 +137,11 @@
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
-      this.box.querySelectorAll('.rv-table').forEach(wrap => this.fadeEdges(wrap, !more));
+      this.box.querySelectorAll('.rv-table').forEach(wrap => {
+        const caption = wrap.querySelector('caption');
+        if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
+        this.fadeEdges(wrap, !more);
+      });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },

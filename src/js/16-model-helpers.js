@@ -114,6 +114,13 @@
     });
     return found ? best : undefined;
   }
+  /** A group's button state: { pending (ids that can start now, in order), busy (a row of the group runs or waits) }. rows: [{ id, api, start, state }]; inGroup(row): true for the group; isBusy(id): true while that row runs or waits. */
+  function modelGroupState(rows, inGroup, isBusy) {
+    const members = (Array.isArray(rows) ? rows : []).filter(inGroup);
+    const busy = members.some(row => isBusy(row.id));
+    const pending = members.filter(row => row.start && (row.state === 'downloadable' || row.state === 'unknown') && !isBusy(row.id)).map(row => row.id);
+    return { pending, busy };
+  }
   /** A Download press: { start (true: begin now), queue (the ids waiting for the running download, in order, no repeats) }. The browser downloads one model at a time. */
   function modelQueueAdd(queue, id, busy) {
     const list = Array.isArray(queue) ? queue : [];

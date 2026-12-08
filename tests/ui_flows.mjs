@@ -48,7 +48,7 @@ const FAKE_SPEECH = `(() => {
 })();`;
 const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
-const KEYS = { Escape: 27, ArrowDown: 40, End: 35 };
+const KEYS = { Escape: 27, ArrowDown: 40, End: 35, ArrowRight: 39, ArrowLeft: 37 };
 
 const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 7 });
 const problems = [];
@@ -75,6 +75,14 @@ try {
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
   else {
+    // ---- 0. Round 209: in a poll's number field the arrow keys move on to the + and − buttons (a number field has no caret to keep)
+    await evaluate(`location.hash = 'poll'; 1`); await sleep(1800); await press('ArrowRight'); await sleep(2800);
+    await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input')?.focus(); 1`);
+    await press('ArrowRight');
+    check(await evaluate(`document.activeElement?.tagName === 'BUTTON' && !!document.activeElement.closest('.fx-adjust')`), 'poll: ArrowRight in the vote field did not move to the + button');
+    await press('ArrowLeft');
+    check(await evaluate(`document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('.fx-adjust')`), 'poll: ArrowLeft from the + button did not come back to the vote field');
+    await evaluate(`document.activeElement?.blur(); location.hash = ''; 1`); await sleep(600);
     // ---- 1. Export subtitles… downloads a zip that reads back
     await sleep(800);
     await press('s'); await sleep(600);

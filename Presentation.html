@@ -5585,9 +5585,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
-  .phone-text .rv-table.has-more-left.has-more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-  .phone-text .rv-table.has-more-left:not(.has-more-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
+  .phone-text .rv-table.has-more-left :is(th, td):first-child { box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--color-text) 40%, transparent); }   /* (no fade on the left: the names column stays sharp, a soft edge shows the years slide under it) */
+  .phone-text .rv-table-caption { margin: .6em 0 0; font-weight: 600; }   /* (the table's title stands outside the scrolling box: the edge fades never touch it) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
@@ -13009,6 +13009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "models.askAgain": "Ask again",
   "models.groupGemini": "Gemini Nano (writing, summaries, prompts)",
   "models.downloadGroup": "Download for these languages",
+  "models.downloadNext": "Download next ({count} left)",
   "models.downloadGemini": "Download Gemini Nano",
   "models.removeWaiting": "Remove",
   "models.cancel": "Cancel",
@@ -18937,6 +18938,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.askAgain": "Opnieuw vragen",
 "models.groupGemini": "Gemini Nano (schrijven, samenvattingen, prompts)",
 "models.downloadGroup": "Download voor deze talen",
+"models.downloadNext": "Download volgende ({count} over)",
 "models.downloadGemini": "Download Gemini Nano",
 "models.removeWaiting": "Verwijderen",
 "models.cancel": "Annuleren",
@@ -20924,6 +20926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.askAgain": "Redemander",
 "models.groupGemini": "Gemini Nano (rédaction, résumés, requêtes)",
 "models.downloadGroup": "Télécharger pour ces langues",
+"models.downloadNext": "Télécharger le suivant ({count} restants)",
 "models.downloadGemini": "Télécharger Gemini Nano",
 "models.removeWaiting": "Retirer",
 "models.cancel": "Annuler",
@@ -28509,13 +28512,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const field = event.target;
-        if (field === input && field.selectionStart !== undefined && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
+        if (field === input && field.selectionStart != null && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
         event.preventDefault(); event.stopPropagation();
         stops[(at + move + stops.length) % stops.length].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
-      if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: a tap on the row adds one, once its bars stand)
-        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || !event.target.closest('.poll-votes') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+      if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
+        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },
@@ -34708,6 +34711,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     return path.trim();
   }
+  /** A label inside a chart title: its first word starts small when it is a plain capitalised word ("Seconds" to "seconds"); a name with other capitals (PowerPoint, USD) stays as written. */
+  function whatIfTitleWords(label) {
+    return String(label).replace(/^\p{Lu}\p{Ll}*(?![\p{L}\p{N}])/u, word => /^\p{Lu}\p{Ll}+$/u.test(word) ? word.toLowerCase() : word);
+  }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
   function whatIfChart(el, model, series, rows) {
@@ -34715,7 +34722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
     const figure = whatIfPart('figure', 'wi-chart');
     const caption = whatIfPart('figcaption', '');
-    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label.replace(/^(\p{Lu})(?=\p{Ll})/u, first => first.toLowerCase()) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
+    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: whatIfTitleWords(rows.input.label) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
     figure.appendChild(caption);
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);
@@ -53063,6 +53070,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     return found ? best : undefined;
   }
+  /** A group's button state: { pending (ids that can start now, in order), busy (a row of the group runs or waits) }. rows: [{ id, api, start, state }]; inGroup(row): true for the group; isBusy(id): true while that row runs or waits. */
+  function modelGroupState(rows, inGroup, isBusy) {
+    const members = (Array.isArray(rows) ? rows : []).filter(inGroup);
+    const busy = members.some(row => isBusy(row.id));
+    const pending = members.filter(row => row.start && (row.state === 'downloadable' || row.state === 'unknown') && !isBusy(row.id)).map(row => row.id);
+    return { pending, busy };
+  }
   /** A Download press: { start (true: begin now), queue (the ids waiting for the running download, in order, no repeats) }. The browser downloads one model at a time. */
   function modelQueueAdd(queue, id, busy) {
     const list = Array.isArray(queue) ? queue : [];
@@ -54455,10 +54469,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The group a row belongs to: speech, translator, detector, or gemini (the five APIs on the one Gemini Nano model). */
     groupOf(row) { return modelIsGemini(row.api) ? 'gemini' : row.api; },
-    /** Downloads every model of a group that can be downloaded: the first starts now (inside the click), the rest wait in line; Gemini Nano is one download, so one row. */
+    /** The group's button state now (modelGroupState): the models that can start, and whether one of the group runs or waits. */
+    groupState(group) {
+      return modelGroupState(this.rows, row => this.groupOf(row) === group, id => this.running.has(id) || this.queue.includes(id) || (downloadWatch.state('model ' + id) || {}).phase === 'downloading');
+    },
+    /** Starts the next model of a group inside the click (the browser makes one model per click); the others wait for the next press. Gemini Nano is one download for all its rows. */
     downloadGroup(group) {
-      const ready = this.rows.filter(row => this.groupOf(row) === group && row.start && (row.state === 'downloadable' || row.state === 'unknown') && !this.running.has(row.id) && !this.queue.includes(row.id));
-      (group === 'gemini' ? ready.slice(0, 1) : ready).forEach(row => this.download(row.id));
+      const state = this.groupState(group);
+      if (!state.busy && state.pending.length) this.download(state.pending[0]);
     },
     /** Stops a download that runs (the browser's signal; speech installs cannot be stopped) or takes a waiting one out of the line. */
     cancel(id) {
@@ -54499,8 +54517,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const bar = running && !this.queue.includes(row.id) && view.tone === 'busy' ? '<span class="models-bar' + (share ? '' : ' is-wait') + '" role="progressbar" aria-label="' + escapeHtml(words) + '"' + (share ? ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(share * 100) + '"' : '') + '><i' + (share ? ' style="width:' + Math.round(share * 100) + '%"' : '') + '></i></span>' : '';   // (a thin bar; moving to and fro when the download tells no share)
         let head = '';
         if (firstOfGroup) {
-          const todo = this.rows.some(item => this.groupOf(item) === group && item.start && (item.state === 'downloadable' || item.state === 'unknown') && !this.running.has(item.id) && !this.queue.includes(item.id));
-          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(ui(group === 'gemini' ? 'models.downloadGemini' : 'models.downloadGroup')) + '</button>' : '') + '</td></tr>';
+          const { pending, busy } = this.groupState(group), todo = !busy && pending.length > 0, label = group === 'gemini' ? ui('models.downloadGemini') : pending.length > 1 ? ui('models.downloadNext', { count: pending.length }) : ui('models.downloadGroup');
+          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
@@ -54547,7 +54565,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }).finally(() => {
         this.running.delete(id);
         this.startNext();
-        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.subject === row.subject && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (the siblings share this model)
+        if (modelIsGemini(row.api)) this.rows.filter(other => other !== row && other.ask && modelIsGemini(other.api) && other.state !== 'available').forEach(other => this.askRow(other).then(() => this.draw()));   // (every Gemini row shares this model: all ask again)
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
         if (row.api === 'translator') captionTranslation.check();
@@ -56823,7 +56841,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
-      this.box.querySelectorAll('.rv-table').forEach(wrap => this.fadeEdges(wrap, !more));
+      this.box.querySelectorAll('.rv-table').forEach(wrap => {
+        const caption = wrap.querySelector('caption');
+        if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
+        this.fadeEdges(wrap, !more);
+      });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },
@@ -95542,6 +95564,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
       window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
+      let idle = deck.classList.contains('is-idle');
+      new MutationObserver(() => { const now = deck.classList.contains('is-idle'); if (now !== idle) { idle = now; if (this.isOpen()) this.placePanel(); } }).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the controls bar hides or returns: the slide's size changes, so the lifted slide is placed again)
       if (window.ResizeObserver) new ResizeObserver(() => this.markBarBottom()).observe(this.bar);   // (a message shows under the bar, however many rows it wraps to)
       this.markBarBottom();
       this.refresh();
@@ -95636,7 +95660,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const barBottom = Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8), centre = Math.round(slide.top - box.top + slide.height / 2);
         if (sheet && barBottom + slide.height / 2 < centre) { fit = { barBottom, height: slide.height, centre }; lift = 2 * (barBottom + Math.round(slide.height / 2)); top = Math.round(barBottom + slide.height + 8); max = (box.height - top) + 'px'; }   // (an upright phone: the slide moves up under the bar, so the comments get the room it leaves)
       }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
-      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); }   // (a sheet over the lower part: the slide moves up into the free band above it)
+      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); lift = Math.max(lift, 2 * Math.round(top + slide.height / 2)); }   // (a sheet over the lower part: the slide moves up into the free band above it, never higher than the bar's bottom)
       this.panel.classList.toggle('is-sheet', sheet);
       if (lift && !this.panel.hidden) deck.style.setProperty('--review-stage-top', Math.round(lift / 2) + 'px');
       deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);

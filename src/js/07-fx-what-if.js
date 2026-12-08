@@ -225,6 +225,10 @@
     });
     return path.trim();
   }
+  /** A label inside a chart title: its first word starts small when it is a plain capitalised word ("Seconds" to "seconds"); a name with other capitals (PowerPoint, USD) stays as written. */
+  function whatIfTitleWords(label) {
+    return String(label).replace(/^\p{Lu}\p{Ll}*(?![\p{L}\p{N}])/u, word => /^\p{Lu}\p{Ll}+$/u.test(word) ? word.toLowerCase() : word);
+  }
   /** The chart of a what-if: the chosen measure over the whole slider with the baseline marked, and the moving "now" marker. Returns { figure, move(index, words) }.
       `rows` = { measure: { look, decimals, label, name }, input: { look, decimals, label } }. */
   function whatIfChart(el, model, series, rows) {
@@ -232,7 +236,7 @@
     const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
     const figure = whatIfPart('figure', 'wi-chart');
     const caption = whatIfPart('figcaption', '');
-    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label.replace(/^(\p{Lu})(?=\p{Ll})/u, first => first.toLowerCase()) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
+    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: whatIfTitleWords(rows.input.label) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
     figure.appendChild(caption);
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);

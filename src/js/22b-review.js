@@ -77,6 +77,8 @@
       document.addEventListener('keydown', event => { if (event.key === 'Escape' && this.isOpen() && !this.picking && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); this.hide(); } }, true);   // (Esc closes the window also while the focus is on the slide)
       window.addEventListener('resize', () => { if (this.isOpen()) this.placePanel(); this.drawPins(this.onThisSlide()); });   // (the pins only: a new window would take the focus from the field while a phone's keyboard opens)
       new MutationObserver(() => this.slideChanged()).observe(deck, { attributes: true, attributeFilter: ['data-slide'] });
+      let idle = deck.classList.contains('is-idle');
+      new MutationObserver(() => { const now = deck.classList.contains('is-idle'); if (now !== idle) { idle = now; if (this.isOpen()) this.placePanel(); } }).observe(deck, { attributes: true, attributeFilter: ['class'] });   // (the controls bar hides or returns: the slide's size changes, so the lifted slide is placed again)
       if (window.ResizeObserver) new ResizeObserver(() => this.markBarBottom()).observe(this.bar);   // (a message shows under the bar, however many rows it wraps to)
       this.markBarBottom();
       this.refresh();
@@ -171,7 +173,7 @@
         const barBottom = Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8), centre = Math.round(slide.top - box.top + slide.height / 2);
         if (sheet && barBottom + slide.height / 2 < centre) { fit = { barBottom, height: slide.height, centre }; lift = 2 * (barBottom + Math.round(slide.height / 2)); top = Math.round(barBottom + slide.height + 8); max = (box.height - top) + 'px'; }   // (an upright phone: the slide moves up under the bar, so the comments get the room it leaves)
       }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
-      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); }   // (a sheet over the lower part: the slide moves up into the free band above it)
+      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); lift = Math.max(lift, 2 * Math.round(top + slide.height / 2)); }   // (a sheet over the lower part: the slide moves up into the free band above it, never higher than the bar's bottom)
       this.panel.classList.toggle('is-sheet', sheet);
       if (lift && !this.panel.hidden) deck.style.setProperty('--review-stage-top', Math.round(lift / 2) + 'px');
       deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);

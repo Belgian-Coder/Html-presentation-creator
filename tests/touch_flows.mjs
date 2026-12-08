@@ -333,6 +333,10 @@ try {
     const bar = await middle(`document.querySelector('section.scene.is-active .fx-poll .poll-track')`);
     if (bar) { await tap(bar[0], bar[1]); await sleep(900); }
     check(Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === Number(votesBefore) + 1 && await index() === slideBefore, 'landscape phone: a tap on a poll row does not add one vote (or it changed the slide)');
+    const votesMid = Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`));
+    const label = await middle(`document.querySelector('section.scene.is-active .fx-poll .poll-label')`);
+    if (label) { await tap(label[0], label[1]); await sleep(900); }
+    check(!!label && Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === votesMid + 1 && await index() === slideBefore, 'landscape phone / tablet: a tap on a grown poll row\'s label does not add a vote (or it changed the slide)');
     await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
     await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
     await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);

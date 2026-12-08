@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi', 'modelIsGemini', 'modelSharedDownload', 'modelQueueAdd', 'modelQueueNext']);
+const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi', 'modelIsGemini', 'modelSharedDownload', 'modelQueueAdd', 'modelQueueNext', 'modelGroupState']);
 const error = (name, message) => Object.assign(new Error(message), { name });
 
 test('modelLanguageTag: the usual form of a code, region in capitals, script in title case', () => {
@@ -219,4 +219,12 @@ test('modelQueueAdd and modelQueueNext: one download at a time, the rest wait in
   assert.deepEqual(plain(m.modelQueueNext(['a', 'b', 'c'], id => id !== 'a')), { id: 'b', queue: ['c'] }, 'skips one that is gone or ready');
   assert.deepEqual(plain(m.modelQueueNext(['a'], () => false)), { id: '', queue: [] });
   assert.deepEqual(plain(m.modelQueueNext([], () => true)), { id: '', queue: [] });
+});
+
+test('modelGroupState: a group is busy while one of its rows runs or waits, and lists the ones that can start', () => {
+  const rows = [{ id: 'a', api: 'prompt', start: () => 1, state: 'downloadable' }, { id: 'b', api: 'writer', start: () => 1, state: 'downloadable' }, { id: 'c', api: 'speech', start: () => 1, state: 'downloadable' }, { id: 'd', api: 'prompt', start: () => 1, state: 'available' }];
+  const gemini = row => m.modelIsGemini(row.api);
+  assert.deepEqual(plain(m.modelGroupState(rows, gemini, () => false)), { pending: ['a', 'b'], busy: false });
+  assert.deepEqual(plain(m.modelGroupState(rows, gemini, id => id === 'a')), { pending: ['b'], busy: true });
+  assert.deepEqual(plain(m.modelGroupState(rows, row => row.api === 'speech', id => id === 'a')), { pending: ['c'], busy: false });
 });

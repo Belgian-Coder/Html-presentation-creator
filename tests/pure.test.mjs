@@ -174,3 +174,12 @@ test('particlesWrap: even lines, never a last word alone', () => {
   assert.deepEqual(plain(particlesWrap(context, 'Short', 160)), ['Short']);
   assert.deepEqual(plain(particlesWrap(context, 'one two three four five six seven', 120)), ['one two', 'three', 'four five', 'six seven']);
 });
+
+test('whatIfTitleWords: a plain capitalised first word starts small, a name with more capitals stays', () => {
+  const { whatIfTitleWords } = load(['whatIfTitleWords']);
+  assert.equal(whatIfTitleWords('Seconds per slide'), 'seconds per slide');
+  assert.equal(whatIfTitleWords('PowerPoint users'), 'PowerPoint users');
+  assert.equal(whatIfTitleWords('USD'), 'USD');
+  assert.equal(whatIfTitleWords('Éléments'), 'éléments');
+  assert.equal(whatIfTitleWords('price'), 'price');
+});
