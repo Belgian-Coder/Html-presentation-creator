@@ -424,6 +424,7 @@
       if (!this.element.hidden) byId('settingsSections').scrollTop = 0;   // (a panel that opens starts at the top by itself: no layout forced before its first frame)
       if (page === 'talk' && this.rehearsalsStale) this.renderRehearsals();
       if (page === 'look' && this.lookStale) this.renderLook();
+      if (page === 'voice') onDeviceModels.show(byId('modelsList'));   // (the On-device models card is open: its list is drawn with the page)
       this.renderNav();
       this.renderStates();   // (a card that showed itself meanwhile gets its state)
     },

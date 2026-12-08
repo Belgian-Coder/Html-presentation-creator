@@ -285,6 +285,7 @@
       showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing') + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
       const toast = deck.querySelector(':scope > .toast:last-of-type');
       if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
+      if (typeof narratedLesson !== 'undefined' && narratedLesson.liftToast) narratedLesson.liftToast();   // (and above a quiz prompt)
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */

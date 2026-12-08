@@ -135,6 +135,19 @@
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);
+      this.addBack();
+    },
+    /** A window that a card opened gets "‹ Share and export" at its top left: one step back, not only Cancel. */
+    addBack() {
+      const dialog = editor.element && editor.element.querySelector('.editor-dialog');
+      if (!dialog || dialog.hidden) return;
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'editor-dialog-back';
+      back.textContent = '\u2039 ' + ui('share.title');
+      back.addEventListener('click', () => { editor.closeDialog(); this.open(); });
+      dialog.querySelector('.editor-dialog-head').prepend(back);
+      dialog.classList.add('is-from-share');
     },
     /** Save a reading version…, with its "Include the speaker notes" tick set to the choice. */
     openReading(withNotes) {

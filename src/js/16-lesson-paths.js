@@ -417,6 +417,13 @@
       more.textContent = '';
       this.box.hidden = false;
       this.drawChoices();
+      this.liftToast();
+    },
+    /** The low play note rises above the prompt or the sheet, so the two never overlap. */
+    liftToast() {
+      const toast = deck.querySelector(':scope > .toast.is-low'), box = this.box;
+      if (!toast || !box || box.hidden || !box.classList.contains('is-prompt')) return;
+      toast.style.bottom = Math.round(window.innerHeight - box.getBoundingClientRect().top + 10) + 'px';
     },
     /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
     drawChoices() {
