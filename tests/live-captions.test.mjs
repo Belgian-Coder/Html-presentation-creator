@@ -274,6 +274,8 @@ test('captionRoll: prefers a sentence start, and finds its first word again when
   const later = h.captionRoll(text.split(' ').slice(2).join(' '), roll, 18, 6);   // (the oldest phrase of the line went)
   assert.equal(later.text, roll.text);
   assert.equal(h.captionRoll('', null, 18, 6).text, '');
+  const reworded = h.captionRoll('Today I would like to talk about our new energy plan', { start: 6, anchor: 'want to talk', count: 6 }, 18, 6);   // (a new translation: its first words are not found again)
+  assert.equal(reworded.start, 5);   // (as many words as before at least)
 });
 test('captionWordsKept: words that stay, words gone at the front, new words', () => {
   assert.deepEqual(plain(h.captionWordsKept(['a', 'b', 'c'], ['a', 'b', 'c', 'd'])), { drop: 0, keep: 3 });

@@ -49525,20 +49525,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The part of a growing caption line the box shows, rolled up in whole pieces: the words from the same first word as last time (`previous`:
       { start, anchor } or null, found again by its first words when the line lost words at its front), and when more than `max` words would
       show, the first words go `step` at a time, or up to the start of a sentence: the box changes a row at a time, never a word at each new word.
-      Returns { text, start, anchor }. */
+      Returns { text, start, anchor, count (words shown) }. */
   function captionRoll(text, previous, max, step) {
     const words = String(text || '').split(/\s+/).filter(Boolean), key = word => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const anchorOf = at => words.slice(at, at + 3).map(key).join(' ');
     let start = 0;
     if (previous && previous.anchor) {
       const found = words.map((word, at) => at).filter(at => anchorOf(at) === previous.anchor).sort((a, b) => Math.abs(a - previous.start) - Math.abs(b - previous.start))[0];
-      start = found !== undefined ? found : Math.min(previous.start || 0, Math.max(0, words.length - max));
+      start = found !== undefined ? found : Math.max(0, Math.min(previous.start || 0, words.length - (previous.count || max)));   // (its first words were said again otherwise, e.g. a new translation: at least as many words as before, never later than before)
     }
     if (words.length - start > max) {
       const need = words.length - max, sentence = words.findIndex((word, at) => at >= need && at <= need + step && at > 0 && /[.!?…]$/.test(words[at - 1]));
       start = sentence >= 0 ? sentence : Math.min(words.length - 1, start + Math.ceil((need - start) / step) * step);
     }
-    return { text: words.slice(start).join(' '), start, anchor: anchorOf(start) };
+    return { text: words.slice(start).join(' '), start, anchor: anchorOf(start), count: words.length - start };
   }
   /** How the words on show become `next` (both lists of words): { drop (words gone at the front, a roll-up), keep (words after them that stay) };
       the rest of the old words go and the rest of `next` is new (it fades in). */
