@@ -42,7 +42,7 @@
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
-      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; if (event.key === 'Tab' || event.key === 'F6') this.keyTravel = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
     },
     /** The panel's fields and section headings: a typed field keeps its own Ctrl+Z, a change goes in, a heading folds its section. */
     listenToFields(element) {
@@ -58,7 +58,7 @@
         }, 0);
       });
       element.addEventListener('pointerdown', event => {
-        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.escapeAt = 0; this.byKeyboard = false; this.keyTravel = false;   // (a click ends "press Esc again" and the keyboard's travel with Tab and F6)
         this.pointedField = event.target.closest('input, textarea, select');
         this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
       }, true);

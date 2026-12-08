@@ -6535,8 +6535,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: var(--fs-base); }
 .editor-stage .scene { cursor: default; }
-.editor-stage .scene .on-touch { display: revert; }   /* (a line only a finger's screen shows, css/slides: here to edit it, under its keys twin) */
-@media (pointer: coarse) { .editor-stage .scene .on-keys { display: none; } }   /* (on a finger's screen the canvas shows that screen's line only, as the slide does when presenting; a mouse shows both) */
+.editor-stage .scene :is(.on-touch.is-editor-selected, .on-keys.is-editor-selected ~ .on-touch) { display: revert; }   /* (a line only a finger's screen shows, css/slides: with a mouse it shows under its keys twin while one of the two is selected, to edit it; not as a second line all the time) */
+@media (pointer: coarse) { .editor-stage .scene .on-keys { display: none; } .editor-stage .scene .on-touch { display: revert; } }   /* (on a finger's screen the canvas shows that screen's line only, as the slide does when presenting) */
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
 .editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
@@ -6642,8 +6642,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* the one focus ring of the editor */
 .editor :is(input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"], [type="email"]), textarea, select):where(:not(.scene *)):focus-visible { outline: none; }   /* (a field keeps its accent border and halo of :focus, also when it opens focused) */
-.editor .editor-canvas:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
-.editor.has-menu-open .editor-canvas:focus-visible { outline: none; }   /* (a menu has the eye: no frame round the whole slide area behind it) */
+.editor .editor-canvas:focus-visible { outline: none; }   /* (focused by the editor's own code after a click and a key: no frame round the whole slide area) */
+.editor .editor-canvas.is-key-arrival:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }   /* (Tab or F6 brought the keyboard here: js 17 focusRegion) */
+.editor.has-menu-open .editor-canvas.is-key-arrival:focus-visible { outline: none; }   /* (a menu has the eye: no frame round the whole slide area behind it) */
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
 /* the path at the top of the Element tab: plain words, each part a button that selects it */
@@ -8955,8 +8956,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch .anim-record { min-height: 44px; padding-inline: 14px; }
 .editor.is-touch .text-style-add { font-size: 13px; }
 .editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
-.editor .editor-menubar-menu .menu-sheet-back { position: sticky; top: 0; z-index: 1; grid-template-columns: 22px minmax(0, 1fr); width: 100%; min-height: 44px; font-weight: 700; text-align: left; border-bottom: 1px solid var(--color-line); border-radius: 0; background: var(--color-surface); color: var(--color-text); }   /* (the Menu sheet's sub-menu: "‹ File" goes back to the list of menus) */
-.editor.is-compact .editor-menubar-menu .menu-sheet-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; border-bottom: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }   /* (a menu of the bar, shown as a sheet: its name, like the back row of the Menu sheet) */
+.editor .editor-menubar-menu .menu-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 44px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }   /* (a menu shown as a sheet: "‹ File" back to the list of menus on the phone's Menu sheet, else the menu's name; a close at the end) */
+.editor .editor-menubar-menu .menu-sheet-back { flex: 1; min-width: 0; grid-template-columns: 22px minmax(0, 1fr); min-height: 44px; font-weight: 700; text-align: left; border-radius: 0; background: none; color: var(--color-text); }
+.editor .editor-menubar-menu .menu-sheet-title { flex: 1; min-width: 0; padding: 0 12px; font-weight: 700; color: var(--color-text); }
+.editor .editor-menubar-menu .menu-sheet-close { display: inline-grid !important; grid-template-columns: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: var(--r-sm); }
 .editor .editor-menubar-menu .menu-sheet-back > span { font-size: var(--fs-xl); line-height: 1; text-align: center; }
 /* the drawer's slide actions on a finger: New slide and a labelled More (the slide's menu) in place of seven bare icons */
 .editor .editor-slide-more { display: none; }
@@ -9242,7 +9245,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <p class="subtitle reveal on-keys" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
       <p class="subtitle reveal on-touch" style="--order:6" data-tr-nl="Veeg naar links om te starten" data-tr-fr="Balayez vers la gauche pour commencer">Swipe left to start</p>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 02 · three-in-one ==================== -->
   <section class="scene" data-name="three-in-one" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="45">
@@ -35892,7 +35895,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const look = getComputedStyle(deck);
     root.dataset.fonts = 'loading';
     const loads = ['--font-display', '--font-body', '--font-mono'].map(name => document.fonts.load('1em ' + look.getPropertyValue(name)).catch(() => {}));
-    Promise.race([Promise.all(loads), new Promise(done => setTimeout(done, CONFIG.fontWaitMs))]).then(() => root.removeAttribute('data-fonts'));
+    const waited = new Promise(done => setTimeout(() => {
+      fontWait.over = true;
+      if (document.fonts.status === 'loading') slideComponents.measureAgain();   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
+      done();
+    }, CONFIG.fontWaitMs));
+    Promise.race([Promise.all(loads), waited]).then(() => root.removeAttribute('data-fonts'));
+  }
+  const fontWait = { over: false };   // the start-up's wait for the fonts is over (CONFIG.fontWaitMs)
+  /** True while the fonts of the start-up are still loading (at most CONFIG.fontWaitMs): a measure now is thrown away when they come, so it waits (start-up stays short). */
+  function fontsStillComing() {
+    return !fontWait.over && !!document.fonts && document.fonts.status === 'loading';
   }
   /* ---- A box's heading (a card, an agenda chapter, a step, a roadmap point): its longest word fits ----
      A long word ("Samenvatting", "Vorstellungsgespräch") in a narrow box gets the heading smaller (a run-time --word-fit
@@ -35938,22 +35951,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   const slideComponents = {
-    /** At start-up: draws the QR codes (the charts are drawn when their slide is first measured: settle), and listens for agenda clicks. */
+    /** At start-up: the animations, footers and click-making effects; QR codes, texts by word and charts wait for their slide (build, settle); listens for agenda clicks. */
     init() {
       runSafely('animations', () => customAnimations.apply());
       runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
       runSafely('progress line', () => progressLine.init());
-      stage.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
-      stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
+      stage.querySelectorAll('[data-split], .qr-code').forEach(element => { if (!element.closest('.scene')) this.buildPart(element); });   // (a slide's own: in build, when it first comes or in a free moment)
       effectsIn(stage).forEach(([effect, element]) => { if (effect.buildMakesClicks) buildEffect(effect, element); });   // (the others in build: as each slide comes on, is copied, or in a free moment; a deck of 300 slides starts 0.7 s sooner)
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
+      this.whenFontsCome();   // (the fonts came: other widths, so the charts measure their texts again)
       window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
     fontsPending: null,   // the slides still to measure again for the fonts or theme that came in (settle)
+    fontsHook: false,   // a measure again waits for the fonts (whenFontsCome)
+    /** Measures again once the fonts loading now have come (one wait at a time). */
+    whenFontsCome() {
+      if (this.fontsHook || !document.fonts || !document.fonts.ready) return;
+      this.fontsHook = true;
+      document.fonts.ready.then(() => { this.fontsHook = false; this.measureAgain(); });
+    },
     /** Other fonts or a theme came in: the slide on screen fits its cover title and draws its charts again at once, the
         others in free moments, or when they come on or are copied first (start-up and a theme change stay short). */
     measureAgain() {
@@ -35969,7 +35988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.draining = true;
       const next = () => {
         const scene = this.fontsPending.values().next().value;
-        if (!scene || deck.classList.contains('is-editing')) { this.draining = false; return; }
+        if (!scene || deck.classList.contains('is-editing') || fontsStillComing()) { this.draining = false; return; }   // (fonts on their way: they start it again)
         this.settle(scene);
         whenIdle(next);
       };
@@ -35981,25 +36000,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(scene) {
       if (!scene || this.built.has(scene)) return;
       this.built.add(scene);
+      scene.querySelectorAll('[data-split], .qr-code').forEach(element => this.buildPart(element));
       listColumns(scene);
       effectsIn(scene).forEach(([effect, element]) => { if (!effect.buildMakesClicks) buildEffect(effect, element); });
       if (!scene.classList.contains('is-active')) quietHiddenSlide(scene, true);   // (its endless loops wait for its visit)
     },
-    /** A slide measured again for the fonts (its cover title and charts), once; its effects built first. */
+    /** Splits a text by word or letter (data-split) or draws a QR code, once. */
+    buildPart(element) {
+      if (element.matches('.qr-code')) runSafely('QR code', () => drawQrCode(element));
+      else runSafely('text by word', () => splitText(element));
+    },
+    /** A slide measured again for the fonts (its cover title and charts), once; its effects built first. While the slides wait unseen
+        for the fonts it waits too (whenFontsCome). True when it measured. */
     settle(scene) {
       this.build(scene);
-      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return;
+      if (scene && this.fontsPending && this.fontsPending.has(scene) && fontsStillComing()) { this.whenFontsCome(); return false; }
+      if (!scene || !this.fontsPending || !this.fontsPending.delete(scene)) return false;
       fitHeroTitles(scene);
       scene.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
+      return true;
     },
     /** A slide comes on: measures it for the fonts, sets its progress line and starts its effects, drawings, break timers and agenda marks. */
     enter(scene, showEndState) {
-      this.settle(scene);   // (the fonts' new widths, before it shows)
+      const measured = this.settle(scene);   // (the fonts' new widths, before it shows)
       runSafely('progress line', () => progressLine.show(scene));
       this.enterEffects(scene, showEndState);   // (normally already done by the first step)
       scene.querySelectorAll(':is(.shape, .icon-art)[data-draw]').forEach(shape => runSafely('shape draw', () => measureShapeDraw(shape)));
       scene.querySelectorAll('[data-split="line"]').forEach(element => runSafely('text by line', () => numberLines(element)));
-      fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile)
+      if (!measured && !fontsStillComing()) fitHeroTitles(scene);   // (a theme with other fonts, or texts changed meanwhile; not twice, and not for fonts still coming)
       scene.querySelectorAll('.break-timer').forEach(timer => runSafely('break timer', () => startBreakTimer(timer, scene, !!showEndState)));
       agenda.markVisited(scene);
       runSafely('picture pop-out', () => picturePopout.prepare(scene));   // (its pictures that open full screen take a click and Enter, section 8)
@@ -59870,7 +59898,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
       // (the panel's tabs: ← → go along them, one shared handler for every tab row, 03-helpers.js)
-      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
+      element.addEventListener('keydown', event => { this.byKeyboard = true; this.tabStep = event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0; if (event.key === 'Tab' || event.key === 'F6') this.keyTravel = true; }, true);   // (before any part's own key handler redraws the panel: the keyboard keeps its place)
     },
     /** The panel's fields and section headings: a typed field keeps its own Ctrl+Z, a change goes in, a heading folds its section. */
     listenToFields(element) {
@@ -59886,7 +59914,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }, 0);
       });
       element.addEventListener('pointerdown', event => {
-        this.escapeAt = 0; this.byKeyboard = false;   // (a click ends "press Esc again")
+        this.escapeAt = 0; this.byKeyboard = false; this.keyTravel = false;   // (a click ends "press Esc again" and the keyboard's travel with Tab and F6)
         this.pointedField = event.target.closest('input, textarea, select');
         this.holdPanel = this.fieldsTyped.has(document.activeElement) && !!event.target.closest('.editor-panel-body');   // (typed, then a click: the panel is drawn again after the click, not under it)
       }, true);
@@ -60410,6 +60438,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** F6 (Shift+F6 back) goes round the editor's parts, as in Office and Windows: 0 the slide, 1 the slide list,
         2 the panel, 3 the menu bar, 4 the What's new card (when it shows). A part that is not on screen (a hidden dock) is skipped. A short note says where the keyboard is. */
     cycleRegion(back) {
+      this.keyTravel = true;   // (the slide area may show its frame: focusRegion)
       const active = document.activeElement;
       const now = active && active.closest('.editor-slides') ? 1 : active && active.closest('.editor-panel') ? 2 : active && active.closest('.editor-bar') ? 3 : active && active.closest('.help-new') ? 4 : 0;
       for (let step = 1; step <= 5; step++) {
@@ -60429,7 +60458,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const sliding = !!dock && !editorCommands.layout[dock.dataset.dock] && !dock.classList.contains('is-open');
       if (sliding) editorCommands.openDock(dock.dataset.dock);   // a dock that only shows on hover: shown now
       // the slide area takes the keyboard only for F6 (always focusable, a click on the slide would take it: other code expects the page to keep it)
-      if (region === 0) { target.tabIndex = -1; target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true }); }
+      if (region === 0) {
+        target.tabIndex = -1;
+        target.classList.toggle('is-key-arrival', !!this.keyTravel);   // (the frame round the slide area: only when Tab or F6 brought the keyboard here since the last click, never after a click and Esc, Enter or Ctrl+Z)
+        target.addEventListener('blur', () => { target.removeAttribute('tabindex'); target.classList.remove('is-key-arrival'); }, { once: true });
+      }
       target.focus({ preventScroll: region !== 1 });
       if (document.activeElement !== target) {
         if (!sliding) return false;
@@ -71402,6 +71435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = editorTools.selectableElements(), pick = tab.back ? list[list.length - 1] : list[0];
       text.blur();
       if (pick) this.selectElement(pick);
+      editor.keyTravel = true;
       editor.focusRegion(0, true);
       return true;
     },
@@ -82558,6 +82592,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const inside = index >= 0 && !list.includes(element) && element;   // (a card's text: on past the card's parts before it, e.g. its icon)
         const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : !event.shiftKey && inside ? list.find(item => !item.contains(inside) && inside.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING) : list[index + (event.shiftKey ? -1 : 1)];
         event.preventDefault();
+        editor.keyTravel = true;   // (Tab: the slide area may show its frame, focusRegion)
         if (canvasText) active.blur();
         if (next) editorCanvas.selectElement(next);
         if (next && (!document.activeElement || document.activeElement === document.body)) editor.focusRegion(0, true);   // (the keyboard stays on the slide, so a screen reader is not left on the page; the choice is said: selectElement)
@@ -88130,9 +88165,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.className = 'editor-menu editor-menubar-menu';
       box.setAttribute('role', 'menu');
       box.setAttribute('aria-labelledby', button.id);   // (the menu is named after its button: File, Edit, …)
-      const back = editor.element.classList.contains('hides-menubar') ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
-      const title = !back && editor.element.classList.contains('is-compact') ? '<div class="menu-sheet-title" role="presentation">' + escapeHtml(ui(entry[1])) + '</div>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
-      box.innerHTML = back + title + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const sheet = this.menuSheetKind();
+      const back = sheet === 'back' ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
+      const title = sheet === 'title' ? '<span class="menu-sheet-title">' + escapeHtml(ui(entry[1])) + '</span>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
+      const head = sheet ? '<div class="menu-sheet-head" role="presentation">' + back + title + '<button type="button" role="menuitem" class="close-x menu-sheet-close" aria-label="' + escapeHtml(ui('editor.closeButton')) + '"></button></div>' : '';   // (a sheet at every size: its name and a close)
+      box.innerHTML = head + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -88146,14 +88183,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.element.classList.add('has-menu-open');
       box.addEventListener('click', event => {
         if (event.target.closest('.menu-sheet-back')) { this.closeMenu(); editorTouch.openMore(); return; }
+        if (event.target.closest('.menu-sheet-close')) { this.closeMenu(); return; }
         const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
         if (head) this.toggleSubmenu(head); else if (item) this.runFromMenu(item);
       });
       box.addEventListener('keydown', event => this.onMenuKey(event));
       this.menuOutside = event => { if (!box.contains(event.target) && !event.target.closest('.editor-menubar')) this.closeMenu(); };
       document.addEventListener('pointerdown', this.menuOutside, true);
-      this.menu = { id, box, button };
+      this.menu = { id, box, button, sheet };
       return box;
+    },
+    /** How a menu of the bar shows now: 'back' (a sheet opened from the Menu sheet: "‹ File" goes back), 'title' (a sheet under the bar's own button), '' (a dropdown). */
+    menuSheetKind() {
+      const classes = editor.element.classList;
+      return classes.contains('hides-menubar') ? 'back' : classes.contains('is-compact') ? 'title' : '';
     },
     /** Closes the open menu (with a fade); `focusButton`: the keyboard goes back to its button. False when none was open. */
     closeMenu(focusButton) {
@@ -88373,6 +88416,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
+      if (this.menu && this.menu.sheet !== this.menuSheetKind()) { const id = this.menu.id; this.closeMenu(); this.openMenu(id); }   // (a menu open while the window became a sheet's size, or back: drawn again as that, with its header and close)
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
       element.classList.toggle('right-unpinned', !this.layout.right || window.innerWidth < 760 || drawers.right);
       element.querySelectorAll('.editor-pin').forEach(pin => {
@@ -95413,7 +95457,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
-    slideComponents.init();        // QR codes and charts are drawn from the (changed) texts
+    slideComponents.init();        // QR codes and charts are drawn from the (changed) texts, each slide when it is built
   }
 
   /** Images, theme, colours, fonts, the time plan and the clicker keys: the first paint already uses them. */

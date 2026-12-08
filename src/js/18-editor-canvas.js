@@ -232,6 +232,7 @@
       const list = editorTools.selectableElements(), pick = tab.back ? list[list.length - 1] : list[0];
       text.blur();
       if (pick) this.selectElement(pick);
+      editor.keyTravel = true;
       editor.focusRegion(0, true);
       return true;
     },

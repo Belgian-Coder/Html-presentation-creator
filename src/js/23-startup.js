@@ -33,7 +33,7 @@
     talkRoutes.init();             // the talk versions, and ?route=name (before the footers number the slides)
     slideTexts.collect();          // before any slide script changes a text
     slideTexts.applySaved();       // texts changed in the Texts drawer
-    slideComponents.init();        // QR codes and charts are drawn from the (changed) texts
+    slideComponents.init();        // QR codes and charts are drawn from the (changed) texts, each slide when it is built
   }
 
   /** Images, theme, colours, fonts, the time plan and the clicker keys: the first paint already uses them. */

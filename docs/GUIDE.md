@@ -485,7 +485,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Touch.** Tap an element to select it. Double-tap a text (or tap **✎ Edit text**) to type. **✓ Done** ends typing. Hold a finger on an element for its menu; a ring fills while you hold.
 - **Move and zoom.** Drag to move, pinch to zoom, pan with two fingers (**✋ Pan** lets one finger pan). Pinching shows the zoom.
 - **Strip.** Held upright (or lying down with room), a tablet shows the selected element's bar and a row of all slides under the slide. **Strip** switches that row off or on.
-- **Sheets.** The Menu, pickers and Properties come up from the bottom as sheets. Drag the handle down to close, up to make it tall; a tap beside it, Esc or the back button closes it. The language is in the Menu sheet.
+- **Sheets.** The Menu, pickers and Properties come up from the bottom as sheets. Drag the handle down to close, up to make it tall; a tap beside it, Esc, the back button or the **×** closes it. A menu shown as a sheet always has its name and a **×** on top. The language is in the Menu sheet.
 - **Download.** The Save button says **Download** there. Open the downloaded copy from your Files app to keep working.
 - **Timeline.** It needs a wide screen. On a phone use the Animations tab.
 
