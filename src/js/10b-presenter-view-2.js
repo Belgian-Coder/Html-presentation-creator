@@ -104,9 +104,10 @@
   function presenterSetupHtml() {
     return (
       '<div class="presenter-setup" role="group" data-ui-aria-label="setup.title">' +
-        '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
+        '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><i class="presenter-setup-dot" hidden></i><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
         '<div class="presenter-setup-title" data-ui="setup.title"></div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
+        '<div class="rehearse-ask" role="group" data-ui-aria-label="rehearse.askText" hidden><span data-ui="rehearse.askText"></span><button type="button" class="rehearse-ask-yes" data-ui="rehearse.askYes"></button><button type="button" class="rehearse-ask-no" data-ui="rehearse.askNo"></button></div>' +   // (the question about recording runs: asked here, never as a toast over the notes)
         '<button type="button" class="presenter-setup-done" data-ui="setup.done" hidden></button>' +   // (the camera row goes before it: liveCamera.updateRow)
       '</div>');
   }
@@ -180,6 +181,7 @@
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
           item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
+          item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
           item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
           item('reset', 'rotateCcw', 'presenter.reset') +
           item('ink-pdf', 'printer', 'presenter.inkPdf') +   // the slides with the lines drawn in this talk, as a PDF (section 9)
@@ -319,6 +321,7 @@
     breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-zoom-more', () => pointerTools.toggleZoom());
     onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
@@ -351,10 +354,13 @@
     }));
   }
 
-  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" as a small message with one button (Settings › Rehearsals changes it later). */
+  /** Wires the question "Record your runs?" in the set-up box (a dot on the closed Set up line says it waits; Settings › Rehearsals changes the answer later). */
   function askToRecordRuns(panel) {
-    if (rehearsals.recordAlways() !== null) return;
-    showToast(ui('rehearse.askText'), 'timer', { label: ui('rehearse.askYes'), run: () => rehearsals.setRecordAlways(true) });
+    const ask = panel.querySelector('.rehearse-ask');
+    const answer = on => { rehearsals.setRecordAlways(on); presenterSetup.render(panel); };
+    ask.querySelector('.rehearse-ask-yes').addEventListener('click', () => answer(true));
+    ask.querySelector('.rehearse-ask-no').addEventListener('click', () => answer(false));
+    presenterSetup.render(panel);
   }
 
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */

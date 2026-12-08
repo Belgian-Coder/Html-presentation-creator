@@ -404,6 +404,8 @@
       const stop = panel.querySelector('.presenter-captions-stop');
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
+      const row = panel.querySelector('.presenter-captions-row');
+      row.querySelector('.presenter-prompter-label').addEventListener('click', () => row.classList.toggle('show-mic'));   // (a phone: the microphone list is behind the label)
       this.renderPresenter();
     },
     /** A translation language in the presenter view's row: "EN" when it works, else what it waits for ("FR downloading 40%", "FR needs a click"). */
@@ -419,8 +421,10 @@
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;
+      const wasHidden = row.hidden;
       row.hidden = !liveCaptions.on;
       if (row.hidden) return;
+      if (wasHidden) row.scrollIntoView({ block: 'nearest' });   // (a phone's side column scrolls: the new row comes into view, above the pinned tools)
       const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');
       const state = row.querySelector('.presenter-captions-state');
       const text = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => this.targetText(code)).join(', ') }) : '');

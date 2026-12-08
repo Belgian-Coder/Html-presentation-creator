@@ -352,9 +352,13 @@
       this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves)
       if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
+      this.moveTo(event.clientX, event.clientY);
+    },
+    /** Puts the spotlight, zoom or laser at a point of the window (the mouse's place, or a finger's) and tells the other window. */
+    moveTo(clientX, clientY) {
       const box = stage.getBoundingClientRect();
-      this.x = clamp((event.clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
-      this.y = clamp((event.clientY - box.top) / box.height * CONFIG.stage.height, 0, CONFIG.stage.height);
+      this.x = clamp((clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
+      this.y = clamp((clientY - box.top) / box.height * CONFIG.stage.height, 0, CONFIG.stage.height);
       this.render();
       this.send();
     },
