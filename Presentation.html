@@ -4167,6 +4167,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 .review-download .is-short { display: none; }
+.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: right; pointer-events: none; }   /* (the one-time line that says how to comment) */
+.review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
 @media (min-width: 2400px) { .review-bar, .review-panel { --review-zoom: 1.6; --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-md: 1.4rem; } .review-bar { top: 16px; right: 16px; } }
@@ -4350,6 +4352,15 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
 @media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: var(--fs-sm); transition: opacity var(--duration-medium) var(--ease-out); } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: var(--fs-base); } .lesson-feedback p { font-size: var(--fs-md); } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
+/* a finger: 44 px buttons in the lesson pill, the Transcript button and the review bar and window */
+@media (pointer: coarse) {
+  .lesson-progress button, .lesson-progress:not(.is-sure) button, .narrated-transcript-button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .lesson-progress { padding-block: 2px; }
+  .review-bar button, .review-panel button { min-height: 44px; min-width: 44px; }
+  .review-panel :is(input, textarea) { min-height: 44px; box-sizing: border-box; }
+}
+/* a phone held upright: the narrated slide sits at the top, under the progress pill, and the quiz sheet and controls get the room below it */
+@media (max-width: 600px) and (orientation: portrait) { .deck[data-narrated] .stage { top: calc(28.125vw + 64px); } .deck[data-narrated] > .toast.is-low { top: calc(56.25vw + 74px); } }   /* (the slide is 56.25vw high; messages go under it, not over it) */
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)
@@ -5664,7 +5675,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
 .settings-nav-dot[hidden] { display: none; }
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
-.settings-card .settings-nav button > span { min-width: 0; white-space: nowrap; }
+.settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
@@ -5718,6 +5729,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
   .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
+  .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
   .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
   .settings-side { gap: 8px; }
@@ -5859,10 +5871,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .clicker-row > span:first-child { font-weight: 600; font-size: var(--fs-base); }
 .clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.clicker-keys-list { display: flex; flex-wrap: nowrap; gap: 3px; }   /* (the keys stay in one row; a narrow window moves the action to its own line instead) */
 .clicker-row small { color: var(--color-text-muted); }
 .clicker-row { min-width: 0; }
-@media (max-width: 480px) { .clicker-row { grid-template-columns: minmax(0, 1fr) auto; } .clicker-row > span:first-child { grid-column: 1 / -1; } }   /* (a phone: the action on its own line, so the row fits 320 px, WCAG 1.4.10) */
+@media (max-width: 900px) { .clicker-row { grid-template-columns: minmax(0, 1fr) auto; } .clicker-row > span:first-child { grid-column: 1 / -1; } }   /* (a narrow window or a phone: the action on its own line, so the keys stay in one row and the row fits 320 px, WCAG 1.4.10) */
 .clicker-status { color: var(--color-text); font-weight: 600; }
 /* ==== Rehearsals (Settings › Rehearsals and the editor's Rehearsals…, js 10 rehearsals): per slide the plan and the last runs as small bars ==== */
 .rehearsal-view { --ahead: var(--color-teal); --ontime: var(--color-accent); --behind: var(--color-rose); display: grid; gap: 10px; min-width: 0; }
@@ -6095,6 +6107,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .swatch-chip { box-shadow: 0 0 0 1px var(--color-line), 0 2px 8px rgb(0 0 0 / .3); }
 .settings-card .swatch-chip { grid-row: 1 / 3; flex: none; width: 40px; height: 40px; padding: 0; border-radius: var(--r-md); border-color: color-mix(in srgb, var(--color-text) 28%, transparent); }
 .swatch-chip-label { color: var(--color-text-muted); }
+.swatch > span { min-width: 0; overflow-wrap: anywhere; }
 .swatch > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .contrast-badge { font: 600 .68rem var(--font-mono); padding: 1px 7px; border-radius: var(--r-pill); white-space: nowrap; border: 1px solid transparent; }
 .contrast-badge.is-pass { color: var(--color-teal); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
@@ -6142,11 +6155,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .cp-pick[hidden] { display: none; }
 .cp-pick .ic { width: 20px; height: 20px; }
 .settings-card .cp-theme button { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .theme-editor { grid-template-columns: minmax(0, 1fr); }
   .theme-edit-side { position: static; grid-row: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } .settings-card .swatch-chip { width: 44px; } .settings-card :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, summary) { min-height: 44px; box-sizing: border-box; } .settings-card summary { display: flex; align-items: center; } }   /* (a finger: 44 px buttons, fields and folds) */
+@media (pointer: coarse) { .settings-card .settings-nav button, .settings-card :is(.check-field, .rehearsal-always) { min-height: 44px; box-sizing: border-box; } .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } .settings-card .swatch-chip { width: 44px; } .settings-card :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, summary) { min-height: 44px; box-sizing: border-box; } .settings-card summary { display: flex; align-items: center; } }   /* (a finger: 44 px buttons, fields and folds) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
 
@@ -7409,7 +7422,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-ic .ic { width: 20px; height: 20px; }
 .share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
-.share-pic { position: relative; display: block; width: 64px; height: 44px; margin-right: 4px; }
+.share-pic { position: relative; display: block; width: 72px; height: 44px; margin-right: 4px; }
 .share-pic i { position: absolute; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
 .share-pic b { position: absolute; right: -4px; bottom: -4px; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
 .share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
@@ -7429,7 +7442,10 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
-.editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
+.editor-template-grid .share-box .share-more-private { position: relative; display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; cursor: pointer; }
+.editor.is-touch .editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; }   /* (not the 44 px of the other buttons: it is a link inside a line of text; its ::after is the hit area) */
+.share-more-private::after { content: ""; position: absolute; inset: -8px -4px; }   /* (a link of one text line: its hit area is 32 px high, without a taller line) */
+.editor.is-touch .share-more-private::after { inset: -14px -6px; }   /* (a finger: 44 px) */
 .share-facts .is-out span:focus { outline: none; }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
@@ -7441,6 +7457,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) { .share-pic { width: auto; height: auto; margin: 0; } .share-pic i { display: none; } .share-pic b { position: static; display: block; } }   /* (a phone: no big file picture, only the badge, by the title) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
 
 /* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
@@ -13855,6 +13872,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.addName": "Add your name",
   "review.commentLabel": "Your comment",
   "review.commentPlaceholder": "e.g. Is this number right?",
+  "review.tip": "Press Comments, then click any text to comment on it.",
+  "review.tipTouch": "Tap Comments, then tap any text to comment on it.",
   "review.pinHint": "Click the slide to pin the comment to a spot. Without a click it is for the whole slide.",
   "review.pinSet": "Pinned to the spot you clicked. Click again to move it.",
   "review.pinHintTouch": "Tap the slide to pin the comment to a spot. Without a tap it is for the whole slide.",
@@ -18963,6 +18982,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.addName": "Naam toevoegen",
 "review.commentLabel": "Je opmerking",
 "review.commentPlaceholder": "bv. Klopt dit getal?",
+"review.tip": "Druk op Opmerkingen en klik dan op een tekst om erop te reageren.",
+"review.tipTouch": "Tik op Opmerkingen en tik dan op een tekst om erop te reageren.",
 "review.pinHint": "Klik op de dia om de opmerking aan een plek te hangen. Zonder klik is ze voor de hele dia.",
 "review.pinSet": "Vastgezet op de plek waar je klikte. Klik opnieuw om ze te verplaatsen.",
 "review.pinHintTouch": "Tik op de dia om de opmerking aan een plek te hangen. Zonder tik is ze voor de hele dia.",
@@ -20928,6 +20949,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.addName": "Ajouter votre nom",
 "review.commentLabel": "Votre commentaire",
 "review.commentPlaceholder": "p. ex. Ce chiffre est-il juste ?",
+"review.tip": "Appuyez sur Commentaires, puis cliquez sur un texte pour le commenter.",
+"review.tipTouch": "Touchez Commentaires, puis touchez un texte pour le commenter.",
 "review.pinHint": "Cliquez sur la diapositive pour attacher le commentaire à un endroit. Sans clic, il vaut pour toute la diapositive.",
 "review.pinSet": "Attaché à l’endroit cliqué. Cliquez à nouveau pour le déplacer.",
 "review.pinHintTouch": "Touchez la diapositive pour attacher le commentaire à un endroit. Sans toucher, il vaut pour toute la diapositive.",
@@ -95024,7 +95047,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
-    bar: null, panel: null, pins: null,
+    bar: null, panel: null, pins: null, tip: null, tipDone: false,
 
     /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
@@ -95075,7 +95098,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.buildBar();
       this.buildPanel();
       this.buildPins();
-      deck.append(this.bar, this.panel);
+      this.buildTip();
+      deck.append(this.bar, this.tip, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
       stage.addEventListener('keydown', event => this.onPickKey(event), true);
@@ -95120,6 +95144,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.panel.addEventListener('click', event => this.onPanelClick(event));
       this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
       this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+    },
+    /** Makes the one-time line under the bar that says how to comment (shown until the first comment or the first time the window opens). */
+    buildTip() {
+      this.tip = document.createElement('p');
+      this.tip.className = 'review-tip';
+      this.tip.setAttribute('role', 'note');
+    },
+    /** Shows the tip line only while nothing has been commented and the window has not been opened. */
+    drawTip() {
+      if (!this.tip) return;
+      this.tip.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      this.tip.hidden = this.tipDone || !!this.comments.length || this.isOpen();
+      if (this.isOpen()) this.tipDone = true;
     },
     /** Makes the layer that holds the pins on the slide. */
     buildPins() {
@@ -95168,7 +95205,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.placePanel();
       this.refresh();
       const field = this.panel.querySelector('textarea, input');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();   // (a finger: no keyboard until the field is tapped, it would cover the slide)
     },
     /** Closes the comment panel. */
     hide() {
@@ -95230,7 +95267,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPicking();
       this.refresh();
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
@@ -95246,7 +95283,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         click.stopPropagation(); click.preventDefault();
       }, { capture: true, once: true });
       this.refresh();
-      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
+      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** True on a touch screen: the hints say tap, not click or Tab. */
     touch() { return isTouchScreen(); },
@@ -95276,7 +95313,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       storage.write(this.storageKey('name'), name);
       this.refresh();
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** A new comment on this slide (pinned where the slide was clicked, if it was). */
     add() {
@@ -95290,7 +95327,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.refresh();
       showToast(ui('review.added'));
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** Deletes comment `id`; the message has Undo, which puts it back in its place. */
     remove(id) {
@@ -95321,6 +95358,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
+      this.drawTip();
     },
     /** Where an element's words end on screen: the last line box of its last text, or null (a picture, no words). */
     textEnd(element) {

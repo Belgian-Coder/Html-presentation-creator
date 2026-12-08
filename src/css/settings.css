@@ -69,7 +69,7 @@
 .settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
 .settings-nav-dot[hidden] { display: none; }
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
-.settings-card .settings-nav button > span { min-width: 0; white-space: nowrap; }
+.settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
@@ -123,6 +123,7 @@
   .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
   .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
+  .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
   .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
   .settings-side { gap: 8px; }
@@ -264,8 +265,8 @@
 .clicker-row { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .clicker-row > span:first-child { font-weight: 600; font-size: var(--fs-base); }
 .clicker-row.is-asked { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.clicker-keys-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.clicker-keys-list { display: flex; flex-wrap: nowrap; gap: 3px; }   /* (the keys stay in one row; a narrow window moves the action to its own line instead) */
 .clicker-row small { color: var(--color-text-muted); }
 .clicker-row { min-width: 0; }
-@media (max-width: 480px) { .clicker-row { grid-template-columns: minmax(0, 1fr) auto; } .clicker-row > span:first-child { grid-column: 1 / -1; } }   /* (a phone: the action on its own line, so the row fits 320 px, WCAG 1.4.10) */
+@media (max-width: 900px) { .clicker-row { grid-template-columns: minmax(0, 1fr) auto; } .clicker-row > span:first-child { grid-column: 1 / -1; } }   /* (a narrow window or a phone: the action on its own line, so the keys stay in one row and the row fits 320 px, WCAG 1.4.10) */
 .clicker-status { color: var(--color-text); font-weight: 600; }

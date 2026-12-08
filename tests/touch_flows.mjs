@@ -98,6 +98,11 @@ try {
     await swipe(340, nav.y, 40, nav.y);
     check(await evaluate(`document.getElementById('settingsNav').scrollLeft`) > nav.scroll, 'settings: a swipe on the tab row did not scroll the tabs');
     await measure('settings', '#settingsNav button, #btnCloseSettings');
+    for (const page of ['talk', 'voice']) {   // (a finger: every tab and every switch row of a page is 44 px high at least)
+      await evaluate(`document.querySelector('#settingsNav [data-page="${page}"]')?.click()`); await sleep(400);
+      const small = await tooSmall('#settingsNav button, .settings-page:not([hidden]) .check-field');
+      check(!small.length, 'settings: under 44 px for a finger on the ' + page + ' page: ' + JSON.stringify(small.slice(0, 3)));
+    }
     // (captions need the settings: switch them on here, for flow 3)
     await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(800);
     check(await tapOn(CLOSE), 'settings: no close button on screen');

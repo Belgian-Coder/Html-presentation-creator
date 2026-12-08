@@ -39,6 +39,8 @@
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 .review-download .is-short { display: none; }
+.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: right; pointer-events: none; }   /* (the one-time line that says how to comment) */
+.review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
 @media (min-width: 2400px) { .review-bar, .review-panel { --review-zoom: 1.6; --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-md: 1.4rem; } .review-bar { top: 16px; right: 16px; } }
@@ -222,3 +224,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
 @media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: var(--fs-sm); transition: opacity var(--duration-medium) var(--ease-out); } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: var(--fs-base); } .lesson-feedback p { font-size: var(--fs-md); } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }
+/* a finger: 44 px buttons in the lesson pill, the Transcript button and the review bar and window */
+@media (pointer: coarse) {
+  .lesson-progress button, .lesson-progress:not(.is-sure) button, .narrated-transcript-button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .lesson-progress { padding-block: 2px; }
+  .review-bar button, .review-panel button { min-height: 44px; min-width: 44px; }
+  .review-panel :is(input, textarea) { min-height: 44px; box-sizing: border-box; }
+}
+/* a phone held upright: the narrated slide sits at the top, under the progress pill, and the quiz sheet and controls get the room below it */
+@media (max-width: 600px) and (orientation: portrait) { .deck[data-narrated] .stage { top: calc(28.125vw + 64px); } .deck[data-narrated] > .toast.is-low { top: calc(56.25vw + 74px); } }   /* (the slide is 56.25vw high; messages go under it, not over it) */

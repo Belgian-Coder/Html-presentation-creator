@@ -18,7 +18,7 @@
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
-    bar: null, panel: null, pins: null,
+    bar: null, panel: null, pins: null, tip: null, tipDone: false,
 
     /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
@@ -69,7 +69,8 @@
       this.buildBar();
       this.buildPanel();
       this.buildPins();
-      deck.append(this.bar, this.panel);
+      this.buildTip();
+      deck.append(this.bar, this.tip, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
       stage.addEventListener('keydown', event => this.onPickKey(event), true);
@@ -114,6 +115,19 @@
       this.panel.addEventListener('click', event => this.onPanelClick(event));
       this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
       this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+    },
+    /** Makes the one-time line under the bar that says how to comment (shown until the first comment or the first time the window opens). */
+    buildTip() {
+      this.tip = document.createElement('p');
+      this.tip.className = 'review-tip';
+      this.tip.setAttribute('role', 'note');
+    },
+    /** Shows the tip line only while nothing has been commented and the window has not been opened. */
+    drawTip() {
+      if (!this.tip) return;
+      this.tip.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      this.tip.hidden = this.tipDone || !!this.comments.length || this.isOpen();
+      if (this.isOpen()) this.tipDone = true;
     },
     /** Makes the layer that holds the pins on the slide. */
     buildPins() {
@@ -162,7 +176,7 @@
       this.placePanel();
       this.refresh();
       const field = this.panel.querySelector('textarea, input');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();   // (a finger: no keyboard until the field is tapped, it would cover the slide)
     },
     /** Closes the comment panel. */
     hide() {
@@ -224,7 +238,7 @@
       this.stopPicking();
       this.refresh();
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
@@ -240,7 +254,7 @@
         click.stopPropagation(); click.preventDefault();
       }, { capture: true, once: true });
       this.refresh();
-      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
+      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field && !this.touch()) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
     /** True on a touch screen: the hints say tap, not click or Tab. */
     touch() { return isTouchScreen(); },
@@ -270,7 +284,7 @@
       storage.write(this.storageKey('name'), name);
       this.refresh();
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** A new comment on this slide (pinned where the slide was clicked, if it was). */
     add() {
@@ -284,7 +298,7 @@
       this.refresh();
       showToast(ui('review.added'));
       const field = this.panel.querySelector('textarea');
-      if (field) field.focus();
+      if (field && !this.touch()) field.focus();
     },
     /** Deletes comment `id`; the message has Undo, which puts it back in its place. */
     remove(id) {
@@ -315,6 +329,7 @@
       this.bar.querySelector('.review-open').title = ui('review.openTooltip');
       this.drawPins(here);
       if (this.isOpen()) this.drawPanel(here);
+      this.drawTip();
     },
     /** Where an element's words end on screen: the last line box of its last text, or null (a picture, no words). */
     textEnd(element) {
