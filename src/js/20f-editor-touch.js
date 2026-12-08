@@ -428,7 +428,7 @@
       editorHelp.closeNew();   // (the What's new card makes room for the sheet)
       const element = editor.element;
       const rows = [];
-      if (element.classList.contains('is-narrow')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);
+      if (element.classList.contains('is-narrow') && !element.classList.contains('hides-menubar')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);
       if (element.classList.contains('hides-menubar')) MENUS.forEach(([id, label]) => rows.push(['menu:' + id, ui(label), false, '›']));
       rows.push(['find', ui('cmd.find'), false], ['close', ui('editor.touchClose'), false]);
       if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file

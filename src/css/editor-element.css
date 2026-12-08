@@ -16,7 +16,8 @@
 .editor-panel-body h4[data-icon]:hover { background: color-mix(in srgb, var(--color-teal) 8%, transparent); }
 .editor-panel-body .editor-subhead { margin: 6px 0 -4px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 /* the element's own actions at the top: a row of icons */
-.ctl-actions { flex-wrap: nowrap; gap: 4px; }
+.ctl-actions { flex-wrap: nowrap; gap: 6px; }
+.ctl-actions > .is-icon { min-width: 36px; min-height: 30px; }   /* (five icons that a pointer hits: never 32 x 24 slivers) */
 .editor-panel-body button.is-icon { display: inline-grid; place-items: center; width: 32px; padding: 0; }
 .editor-panel-body .ctl-actions .ic { width: 16px; height: 16px; }
 .editor-panel-body .ctl-actions [data-action="delete"]:hover:not(:disabled) { border-color: var(--color-rose); color: var(--color-rose); }
