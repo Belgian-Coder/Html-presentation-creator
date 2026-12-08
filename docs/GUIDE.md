@@ -562,7 +562,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
 
-**Pictures and mock-ups** (10). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera.
+**Pictures and mock-ups** (10). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera (the camera is asked only when you press its *Turn on camera* button).
 
 **Audience** (11). Question, answer on a click. Multiple-choice quiz. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist. Applause meter.
 
