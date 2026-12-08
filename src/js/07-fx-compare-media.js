@@ -5,14 +5,6 @@
   effects.push({
     name: 'balance',
     selector: '.fx-balance',
-    /** Adds the run-time marker that carries how far the beam leans (the CSS reads it). */
-    build(el) {
-      const marker = document.createElement('i');
-      marker.setAttribute('data-fx-runtime', '');
-      marker.setAttribute('aria-hidden', 'true');
-      marker.setAttribute('data-lean', '0');
-      el.appendChild(marker);
-    },
     /** How far the beam leans (-4 to 4) with the items shown up to `step`: more weight on the cons tips it right. */
     leanAt(el, step) {
       let pros = 0;
@@ -24,10 +16,11 @@
       });
       return clamp(Math.round(cons - pros), -4, 4);
     },
-    /** Writes the lean for `step` into the marker. */
+    LEANS: ['bal-lean-l4', 'bal-lean-l3', 'bal-lean-l2', 'bal-lean-l1', '', 'bal-lean-r1', 'bal-lean-r2', 'bal-lean-r3', 'bal-lean-r4'],
+    /** Puts the lean for `step` on the element as a class (the CSS tips the beam by it; a class, not a :has() rule, so a change restyles only this effect). */
     setLean(el, step) {
-      const marker = el.querySelector(':scope > [data-fx-runtime][data-lean]');
-      if (marker) marker.setAttribute('data-lean', String(this.leanAt(el, step)));
+      const lean = this.leanAt(el, step);
+      this.LEANS.forEach((name, at) => { if (name) el.classList.toggle(name, at - 4 === lean); });
     },
     /** The slide comes on: coming back with Back or with less motion, the beam jumps to its place. */
     enter(el, scene, info) {

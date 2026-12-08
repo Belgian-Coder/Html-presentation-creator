@@ -2198,15 +2198,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @property --bal-tilt { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 .fx-balance { position: relative; height: 520px; transition: --bal-tilt .9s cubic-bezier(.34, 1.3, .64, 1); }
 .fx-balance.fx-instant { transition: none; }
-/* the run-time marker says how far the beam leans (-4 left side down … 4 right side down) */
-.fx-balance:has(> [data-lean="-4"]) { --bal-tilt: -10deg; }
-.fx-balance:has(> [data-lean="-3"]) { --bal-tilt: -7.5deg; }
-.fx-balance:has(> [data-lean="-2"]) { --bal-tilt: -5deg; }
-.fx-balance:has(> [data-lean="-1"]) { --bal-tilt: -2.5deg; }
-.fx-balance:has(> [data-lean="1"]) { --bal-tilt: 2.5deg; }
-.fx-balance:has(> [data-lean="2"]) { --bal-tilt: 5deg; }
-.fx-balance:has(> [data-lean="3"]) { --bal-tilt: 7.5deg; }
-.fx-balance:has(> [data-lean="4"]) { --bal-tilt: 10deg; }
+/* how far the beam leans: a run-time class the effect sets (l4 left side down … r4 right side down; none: level) */
+.fx-balance.bal-lean-l4 { --bal-tilt: -10deg; }
+.fx-balance.bal-lean-l3 { --bal-tilt: -7.5deg; }
+.fx-balance.bal-lean-l2 { --bal-tilt: -5deg; }
+.fx-balance.bal-lean-l1 { --bal-tilt: -2.5deg; }
+.fx-balance.bal-lean-r1 { --bal-tilt: 2.5deg; }
+.fx-balance.bal-lean-r2 { --bal-tilt: 5deg; }
+.fx-balance.bal-lean-r3 { --bal-tilt: 7.5deg; }
+.fx-balance.bal-lean-r4 { --bal-tilt: 10deg; }
 .fx-balance .bal-stand { position: absolute; top: 100px; left: calc(50% - 9px); width: 18px; height: 392px; border-radius: 9px; background: linear-gradient(90deg, var(--color-line), var(--color-text-muted), var(--color-line)); }
 .fx-balance .bal-stand::after { content: ""; position: absolute; top: 384px; left: -141px; width: 300px; height: 24px; border-radius: 12px; background: var(--color-line); border: 1px solid var(--color-text-muted); }
 .fx-balance .bal-beam { position: absolute; top: 93px; left: calc(50% - 390px); width: 780px; height: 14px; border-radius: 7px; background: var(--color-accent); rotate: var(--bal-tilt); }
@@ -11154,7 +11154,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <span class="estimate-total" id="estimateTotal"></span>
           <button id="btnFitTalk" hidden></button>
         </div>
-        <details class="settings-fold">
+        <details class="settings-fold" id="timesFold">
           <summary data-ui="settings.timesEach"></summary>
         <p class="settings-note" data-ui="settings.timesEachNote"></p>
         <div class="estimate-wrap"><table class="estimate-table"><thead><tr><th>#</th><th data-ui="settings.colSlide"></th><th id="estimatePlanHead" data-ui="settings.colPlan"></th><th data-ui="settings.colTook"></th></tr></thead><tbody id="estimateInputs"></tbody></table></div>
@@ -29676,14 +29676,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   effects.push({
     name: 'balance',
     selector: '.fx-balance',
-    /** Adds the run-time marker that carries how far the beam leans (the CSS reads it). */
-    build(el) {
-      const marker = document.createElement('i');
-      marker.setAttribute('data-fx-runtime', '');
-      marker.setAttribute('aria-hidden', 'true');
-      marker.setAttribute('data-lean', '0');
-      el.appendChild(marker);
-    },
     /** How far the beam leans (-4 to 4) with the items shown up to `step`: more weight on the cons tips it right. */
     leanAt(el, step) {
       let pros = 0;
@@ -29695,10 +29687,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       return clamp(Math.round(cons - pros), -4, 4);
     },
-    /** Writes the lean for `step` into the marker. */
+    LEANS: ['bal-lean-l4', 'bal-lean-l3', 'bal-lean-l2', 'bal-lean-l1', '', 'bal-lean-r1', 'bal-lean-r2', 'bal-lean-r3', 'bal-lean-r4'],
+    /** Puts the lean for `step` on the element as a class (the CSS tips the beam by it; a class, not a :has() rule, so a change restyles only this effect). */
     setLean(el, step) {
-      const marker = el.querySelector(':scope > [data-fx-runtime][data-lean]');
-      if (marker) marker.setAttribute('data-lean', String(this.leanAt(el, step)));
+      const lean = this.leanAt(el, step);
+      this.LEANS.forEach((name, at) => { if (name) el.classList.toggle(name, at - 4 === lean); });
     },
     /** The slide comes on: coming back with Back or with less motion, the beam jumps to its place. */
     enter(el, scene, info) {
@@ -35006,19 +34999,32 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.afterFonts());   // (the fonts came: other widths, so the charts measure their texts again)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
+      window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
-    fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
-    /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
-        moments, or when they come on or are copied first (start-up stays short). */
-    afterFonts() {
+    fontsPending: null,   // the slides still to measure again for the fonts or theme that came in (settle)
+    /** Other fonts or a theme came in: the slide on screen fits its cover title and draws its charts again at once, the
+        others in free moments, or when they come on or are copied first (start-up and a theme change stay short). */
+    measureAgain() {
       this.fontsPending = new Set(scenes);
+      this.resume();
+    },
+    /** Measures the slide on screen now and starts the free-moment work on the others; in the editor (the slides unseen)
+        it waits for the editor to close, which calls it again. */
+    resume() {
+      if (!this.fontsPending || deck.classList.contains('is-editing')) return;
       this.settle(currentScene());
-      const next = () => { const scene = this.fontsPending.values().next().value; if (scene) { this.settle(scene); whenIdle(next); } };
+      if (this.draining) return;   // (free moments already at work: they take the new list)
+      this.draining = true;
+      const next = () => {
+        const scene = this.fontsPending.values().next().value;
+        if (!scene || deck.classList.contains('is-editing')) { this.draining = false; return; }
+        this.settle(scene);
+        whenIdle(next);
+      };
       whenIdle(next);
-      window.addEventListener('beforeprint', () => this.fontsPending.forEach(scene => this.settle(scene)), { once: true });   // (printing shows every slide: all measured first)
     },
     /** A slide measured again for the fonts (its cover title and charts), once. */
     settle(scene) {
@@ -46771,7 +46777,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
-      fitHeroTitles(stage);   // (other fonts or title sizes: the cover title fits again)
+      slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
     },
     /** Changes colours or look tokens ({ token: value }) on top of the theme. */
     set(values) {
@@ -47377,8 +47383,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.render();
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
       if (byId('settingsSearch').value) this.search('');
+      this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
-      this.showPage(this.page);   // (the page last shown, from its top)
+      requestAnimationFrame(() => this.fitNavStrip());
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
@@ -47386,6 +47393,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         key closed it and goes on to the slides). */
     close(toSlides) {
       if (this.element.hidden) return;
+      byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();
@@ -47419,6 +47427,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.buildColorPickers();
       colorPicker.build();
       this.buildEstimateFields();
+      byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
       this.wirePresenting();
       this.wireTheme();
@@ -47666,7 +47675,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showPage(page) {
       this.page = page;
       this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
-      byId('settingsSections').scrollTop = 0;
+      if (!this.element.hidden) byId('settingsSections').scrollTop = 0;   // (a panel that opens starts at the top by itself: no layout forced before its first frame)
+      if (page === 'talk' && this.rehearsalsStale) this.renderRehearsals();
+      if (page === 'look' && this.lookStale) this.renderLook();
       this.renderNav();
       this.renderStates();   // (a card that showed itself meanwhile gets its state)
     },
@@ -47677,6 +47688,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!target) return;
       const card = target.closest('section') || target, lit = target.matches('.settings-head') ? card : target;
       this.showPage(target.closest('.settings-page').dataset.page);
+      if (target.closest('#rehearseSection')) this.drawRehearsals();   // (the place to go to is drawn first)
       for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
       lit.scrollIntoView({ block: 'center', behavior: 'instant' });
       lit.classList.remove('is-flash');
@@ -47703,10 +47715,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
         if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
-        if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
       });
       const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
+      if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
+    },
+    /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
+    fitNavStrip() {
+      const nav = byId('settingsNav'), current = nav.querySelector('.is-current');
+      if (current && nav.scrollWidth > nav.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });
       this.markNavEdge();
     },
     /** A phone's tab strip fades at the right edge while more pages are out of sight there. */
@@ -47780,6 +47797,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
       const searching = !!query.trim(), list = byId('settingsSections');
+      if (searching && this.lookStale) this.renderLook();   // (before the words are matched: the tiles hold theme and font names)
       byId('settingsSearch').value = query;
       list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
@@ -47804,6 +47822,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);
@@ -48110,6 +48129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** The editing area of the Look card: swatches with contrast badges, the palette suggestions and the font pairings, in the colours on screen. */
     renderLook() {
+      this.lookStale = false;
       this.renderThemeChoice();
       this.paintColors();
       const { accent, dark } = this.paletteSource(), look = colorSettings.look();
@@ -48137,6 +48157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
+      if (!byId('timesFold').open) return;   // (drawn when the fold opens: renderTimes)
       const hasRun = presenterTimer.initialized;
       ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
@@ -48182,21 +48203,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.buildEstimateFields();   // (the editor's talk may have other slides)
-      this.planSlides().forEach((slide, index) => {
-        const { row, title, input } = this.estimateRows[index];
-        title.textContent = slide.title;
-        row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
-        if (input === document.activeElement) return;   // never overwrite what is being typed
-        input.value = formatMinutesSeconds(slide.seconds);
-        input.classList.remove('is-invalid');
-      });
-      this.renderLook();
+      if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
+      else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
         byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
       }
+      this.renderTimes();
       const total = this.planTotalSeconds(), [totalKey, totalValues] = planTotalText(total, timePlan.talkMinutes());
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
@@ -48207,7 +48221,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('talkMinutes').placeholder = String(Math.max(1, Math.round(total / 60)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
-      this.renderRealized();
       this.renderSource();
       this.renderNav();
       this.renderSpotlight();
@@ -48215,8 +48228,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clicker.render();
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.checked = printOnWhite.isOn(kind.toLowerCase()); });
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
-      runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
+      this.renderRehearsals();
       this.renderStates();
+    },
+    /** The time of each slide (title, plan, time taken), only while its fold is open: the opening of Settings stays short with many slides (the fold's toggle draws it). */
+    renderTimes() {
+      if (!byId('timesFold').open) return;
+      this.buildEstimateFields();   // (the editor's talk may have other slides)
+      this.planSlides().forEach((slide, index) => {
+        const { row, title, input } = this.estimateRows[index];
+        title.textContent = slide.title;
+        row.classList.toggle('is-off-route', slide.off);   // (faint: not in the version presented)
+        if (input === document.activeElement) return;   // never overwrite what is being typed
+        input.value = formatMinutesSeconds(slide.seconds);
+        input.classList.remove('is-invalid');
+      });
+      this.renderRealized();
+    },
+    /** Settings › Rehearsals (section 10), drawn once its page shows (or a search shows every page), after the panel's first
+        frame: a long list of runs never holds up the opening. */
+    renderRehearsals() {
+      if (this.rehearsalsDue) return;
+      this.rehearsalsDue = true;
+      requestAnimationFrame(() => setTimeout(() => {
+        this.rehearsalsDue = false;
+        if (this.element.hidden || (this.page !== 'talk' && !byId('settingsSections').classList.contains('is-searching'))) { this.rehearsalsStale = true; return; }
+        this.drawRehearsals();
+      }));
+    },
+    /** Draws Settings › Rehearsals now. */
+    drawRehearsals() {
+      this.rehearsalsStale = false;
+      runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {
@@ -56179,6 +56222,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
+      slideComponents.resume();   // (a theme picked in the editor: the slide on screen fits its cover title now, the others in free moments)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
@@ -92990,12 +93034,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
   }
 
-  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs: its 0.3 s of work never meets a Next. */
+  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs with the controls bar hidden
+      and Settings closed: its 0.3 s of work never meets a Next, nor a click on a button (the bar shows while the pointer moves). */
   function prepareEditorWhenStill() {
     let place = '';
     const check = () => {
-      const now = state.currentIndex + ':' + state.step;
-      if (now === place) prepareEditorSoon();
+      const calm = deck.classList.contains('is-idle') && !settingsPanel.isOpen();
+      const now = calm ? state.currentIndex + ':' + state.step : '';
+      if (now && now === place) prepareEditorSoon();
       else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
     };
     check();

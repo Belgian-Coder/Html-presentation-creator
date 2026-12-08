@@ -121,12 +121,14 @@
     if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
   }
 
-  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs: its 0.3 s of work never meets a Next. */
+  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs with the controls bar hidden
+      and Settings closed: its 0.3 s of work never meets a Next, nor a click on a button (the bar shows while the pointer moves). */
   function prepareEditorWhenStill() {
     let place = '';
     const check = () => {
-      const now = state.currentIndex + ':' + state.step;
-      if (now === place) prepareEditorSoon();
+      const calm = deck.classList.contains('is-idle') && !settingsPanel.isOpen();
+      const now = calm ? state.currentIndex + ':' + state.step : '';
+      if (now && now === place) prepareEditorSoon();
       else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
     };
     check();
