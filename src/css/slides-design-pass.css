@@ -64,7 +64,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .closing h1 + .subtitle { margin-top: 18px; }
 /* the title slide: air between a title's descenders and the tagline; a product tour's picture and its tabs keep a clear gutter */
 .hero { gap: 30px; }   /* (the title slide is tall: tighter rows, a clear gap only under the title's descenders) */
-.hero h1 + .tagline { margin-top: 22px; }
+.hero h1 + .tagline { margin-top: 22px; width: max-content; max-width: 1300px; }   /* (the tagline may be wider than the title; a dot never starts a line: the text joins it to the word before with a no-break space) */
 .hero .subtitle { font-size: 1.8rem; }
 .scene.product .gallery { gap: 40px; }
 /* a short list reads larger and a little more open (five points and more keep the smaller size) */
@@ -116,6 +116,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   background: radial-gradient(circle 24px at 80px 230px, var(--color-accent) 95%, transparent),
     radial-gradient(circle 300px at 400px 500px, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
 :root[data-theme="Launch"] .scene.hero-art::after { background: radial-gradient(circle at 400px 500px, color-mix(in srgb, var(--color-teal) 55%, transparent) 340px, color-mix(in srgb, var(--color-violet) 40%, transparent) 340px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+/* the demo's chapter slides do not repeat one picture: each chapter shifts the rings and tilts their colour */
+.scene.hero-art[data-name="chapter-2"]::before, .scene.hero-art[data-name="chapter-2"]::after { translate: 30px -140px; filter: hue-rotate(35deg); }
+.scene.hero-art[data-name="chapter-3"]::before, .scene.hero-art[data-name="chapter-3"]::after { translate: 10px 150px; filter: hue-rotate(-45deg); }
 @media print { .scene.hero-art::before, .scene.hero-art::after { opacity: .35; } }   /* (light on paper) */
 /* turning rings (.hero-turn, the demo's cover): two dashed rings round the hero art's centre turn once a minute; still with less motion */
 .scene.hero-art.hero-turn > .content::after { content: ""; position: absolute; z-index: -1; left: 1260px; top: 50px; width: 800px; height: 800px; pointer-events: none;
@@ -150,4 +153,5 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media print { .scene.hero-split::before { animation: none; filter: none !important; } }
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
-:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1) sepia(.45) hue-rotate(-8deg); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1) sepia(.6) hue-rotate(-8deg); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) .image-frame.is-bleed img[data-asset="img/demo-local-ai.svg"] { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%); mask-image: linear-gradient(90deg, transparent 0, #000 34%); }   /* (the picture's pale panel fades out on the words' side: no hard edge) */

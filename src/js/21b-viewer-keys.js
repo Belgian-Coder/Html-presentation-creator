@@ -16,10 +16,16 @@
     const parts = Array.from(scene.querySelectorAll('.content > *')).filter(part => !part.matches('.speaker-notes'));
     if (parts.some(part => /[→←]/.test(part.textContent))) return true;
     const box = hint.getBoundingClientRect(), range = document.createRange();
+    const hits = rect => rect.width > 0 && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
+    const drawn = element => {   // a card, picture or boxed part: its edge counts like words
+      if (/^(IMG|SVG|CANVAS|VIDEO)$/i.test(element.tagName)) return true;
+      const style = getComputedStyle(element);
+      return parseFloat(style.borderBottomWidth) > 0 || (style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent');
+    };
     return parts.some(part => {
       range.selectNodeContents(part);
-      const words = range.getBoundingClientRect();
-      return words.width > 0 && words.left < box.right && words.right > box.left && words.top < box.bottom && words.bottom > box.top;
+      if (hits(range.getBoundingClientRect())) return true;
+      return Array.from(part.querySelectorAll('*')).some(element => hits(element.getBoundingClientRect()) && drawn(element));
     });
   }
   const viewerKeys = {
@@ -98,6 +104,10 @@
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
+      setTimeout(() => {   // (the slide's parts were still rising when the first check ran: look again once they rest)
+        if (touch || this.hintElement !== hint || !hint.isConnected || !hintNotNeeded(hint, currentScene())) return;
+        hint.remove(); this.hintElement = null; this.hintWaits = true; storage.write(CONFIG.storageKeys.keyHint, false);
+      }, 1100);
       if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)
       setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)

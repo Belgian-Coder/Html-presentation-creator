@@ -10,7 +10,7 @@
      in this browser. The camera stops at the end of the talk (the closing grid), when the presenter view closes, the editor opens or the page goes.
      The element: <div class="fx-webcam" data-shape="circle"> placed on a slide like a picture (Insert › Camera). As written (editor, thumbnails,
      print, still copies, exports) it is a placeholder with a camera icon; live, in the window that holds the camera, it shows the camera while its
-     slide is on screen (asked when the slide comes, let go when it leaves unless the bubble is on). */
+     slide is on screen (asked only when the Turn on camera button on it is pressed, or at once when the bubble is already on; let go when the slide leaves unless the bubble is on). */
   const CAMERA_CORNERS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];   // (clockwise: Move goes to the next one)
   const CAMERA_SIZES = ['s', 'm', 'l'];
   const CAMERA_SHAPES = ['circle', 'rounded'];
@@ -218,11 +218,24 @@
       note.className = 'fx-webcam-note';
       note.setAttribute('data-fx-runtime', '');
       el.appendChild(note);
+      const ask = document.createElement('button');   // (the camera is asked only on this click, never when the slide comes)
+      ask.type = 'button';
+      ask.className = 'fx-webcam-ask';
+      ask.textContent = ui('fx.camera.turnOn');
+      ask.setAttribute('data-fx-runtime', '');
+      ask.addEventListener('click', event => {
+        event.stopPropagation();
+        this.users.add(el);
+        this.showIn(el);
+        this.shownLook = this.shownLook || this.look();
+        runSafely('camera', () => this.start().then(() => this.render()));
+      });
+      el.appendChild(ask);
     },
-    /** Its slide comes: in the window that holds the camera, the camera is asked and shown in it. */
+    /** Its slide comes: in the window that holds the camera, a camera that is already on is shown in it; otherwise it waits for the Turn on camera button. */
     enter(el) {
       if (!this.isLive(el)) return;
-      if (!this.isHost()) { this.showIn(el); return; }
+      if (!this.isHost() || !(this.on || this.stream)) { this.showIn(el); return; }
       this.users.add(el);
       this.showIn(el);
       this.shownLook = this.shownLook || this.look();
@@ -246,6 +259,7 @@
       }
       const elsewhere = !sync.isAudience && !this.isHost() && el.closest('section.scene') === currentScene();
       el.classList.toggle('is-elsewhere', elsewhere);
+      el.classList.toggle('is-ready', this.isHost() && !live && !this.asking && el.closest('section.scene') === currentScene());   // (the Turn on camera button shows)
       if (note) note.textContent = elsewhere ? ui('fx.camera.elsewhere') : '';
     },
 

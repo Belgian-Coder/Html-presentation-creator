@@ -124,6 +124,7 @@
       if (fill) fill.style.setProperty('--applause-level', ap.shown.toFixed(3));
       if (peak) { peak.style.setProperty('--applause-peak', ap.peak.toFixed(3)); peak.hidden = !(ap.peak > 0); }
       if (result) setPlainText(result, String(ap.final === null ? applauseScore(ap.peak) : ap.final));
+      el.classList.toggle('is-silent', ap.final === 0);   // (a round with no sound: the stamp stays away)
     },
     /** The status line of the presenting window (asking, no microphone). */
     say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; },
