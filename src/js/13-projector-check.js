@@ -76,7 +76,7 @@
       if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
       stageBox.dataset.slide = scene.dataset.name;
       stageBox.replaceChildren(copy);
-      this.element.querySelector('.projector-check-slide').textContent = slideNumberText(this.index) + '. ' + titleOf(scene);
+      this.element.querySelector('.projector-check-slide').textContent = slideLabel(this.index);
       this.applyOptions();
       this.fit();
       this.renderScore(copy);

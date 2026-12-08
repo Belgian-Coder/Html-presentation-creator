@@ -7,6 +7,9 @@
     return isBackupSlide(index) ? ui('slides.backupNumber', { number: index - mainSlideCount + 1 }) : String(index + 1);
   }
 
+  /** "5. Key numbers": a slide's number and its chapter title, the way lists and notes name a slide. */
+  function slideLabel(index) { return slideNumberText(index) + '. ' + titleOf(scenes[index]); }
+
   /** An empty 1600 x 900 deck box with the faint grid and the glows behind a slide: the picture export, print and the cue sheet put the slide in it. */
   function stillDeckBox(name) {
     const box = document.createElement('div');
