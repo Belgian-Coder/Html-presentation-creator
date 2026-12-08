@@ -22623,6 +22623,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The data-reveal-step number of an element; an empty or wrong value counts as 0 (always shown). */
   function revealStepOf(element) { return Math.max(0, parseInt(element.dataset.revealStep, 10) || 0); }
 
+  /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
+  function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
+
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
   /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ.
@@ -33182,7 +33185,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const liveScreen = {
     runs: new WeakMap(),   // element -> { stream, camera, paused, crop, relay, direct } in the presenting window; { on, paused, crop, relay } in the audience window
     /** True when this browser can share a window (a computer with getDisplayMedia; phones and tablets cannot). */
-    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !matchMedia('(pointer: coarse)').matches; },
+    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !isTouchScreen(); },
     /** The run of an element (a new one when it has none). */
     run(el) {
       if (!this.runs.has(el)) this.runs.set(el, { stream: null, camera: null, paused: false, crop: parseLiveCrop(el.getAttribute('data-crop')), relay: 0, direct: false, on: false });
@@ -36959,7 +36962,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
-    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), matchMedia('(pointer: coarse)').matches ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
+    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), isTouchScreen() ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
   }
 
   /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
@@ -37279,7 +37282,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      const highlighter = this.mode === 'pen' && matchMedia('(pointer: coarse)').matches ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
+      const highlighter = this.mode === 'pen' && isTouchScreen() ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
       if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
       else this.offToast();
     },
@@ -37672,7 +37675,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
       const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const list = document.createElement('ol'), pictures = phoneWidth.matches && matchMedia('(pointer: coarse)').matches;   // (a phone: a picture of each slide, under its chapter's title)
+      const list = document.createElement('ol'), pictures = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
       this.element.classList.toggle('has-pictures', pictures);
       const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
       order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)

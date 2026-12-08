@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -128,7 +128,7 @@
   function showControlsBriefly() {
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
-    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), matchMedia('(pointer: coarse)').matches ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
+    hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), isTouchScreen() ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
   }
 
   /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
@@ -448,7 +448,7 @@
       this.mode = this.mode === mode ? '' : mode;
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
-      const highlighter = this.mode === 'pen' && matchMedia('(pointer: coarse)').matches ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
+      const highlighter = this.mode === 'pen' && isTouchScreen() ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
       if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
       else this.offToast();
     },

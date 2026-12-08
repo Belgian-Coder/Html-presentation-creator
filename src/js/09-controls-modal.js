@@ -1,5 +1,5 @@
 //@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
-//@ uses: deck, state, scenes, byId, sync, goToSlide (from 02-state, 05-sync, 08-navigation)
+//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen (from 02-state, 05-sync, 08-navigation)
 //@ where: shared
   /* ---- Where the keyboard goes back to when Settings or the editor closes ----
      Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
@@ -192,7 +192,7 @@
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
       const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
       close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
-      const list = document.createElement('ol'), pictures = phoneWidth.matches && matchMedia('(pointer: coarse)').matches;   // (a phone: a picture of each slide, under its chapter's title)
+      const list = document.createElement('ol'), pictures = phoneWidth.matches && isTouchScreen();   // (a phone: a picture of each slide, under its chapter's title)
       this.element.classList.toggle('has-pictures', pictures);
       const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
       order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)

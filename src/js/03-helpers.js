@@ -85,6 +85,9 @@
   /** The data-reveal-step number of an element; an empty or wrong value counts as 0 (always shown). */
   function revealStepOf(element) { return Math.max(0, parseInt(element.dataset.revealStep, 10) || 0); }
 
+  /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
+  function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
+
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
   /** The slide's own heading (its first h1 or h2 outside notes, charts, tables and run-time parts), else its chapter title: what a list of slides shows, so the slides of one chapter differ.

@@ -1,5 +1,5 @@
 //@ Effects: live screen (another window, tab or screen shared live into the slide; webcam bubble, crop, pause, stop; the audience window shows it too) and its pure crop helpers.
-//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer)
+//@ uses: effects, effectSend, sync, peerWindow, ui, clamp, showToast, currentScene, presenter, isTouchScreen (from 07-effects-registry, 05-sync, 04-texts, 03-helpers, 03c-interface, 10-timer)
 //@ where: shared
   /* ---- fx-livescreen: a live window in the slide ----
      The HTML as written is the placeholder card (the source's name and a note): the editor, thumbnails, print and still copies show it.
@@ -72,7 +72,7 @@
   const liveScreen = {
     runs: new WeakMap(),   // element -> { stream, camera, paused, crop, relay, direct } in the presenting window; { on, paused, crop, relay } in the audience window
     /** True when this browser can share a window (a computer with getDisplayMedia; phones and tablets cannot). */
-    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !matchMedia('(pointer: coarse)').matches; },
+    supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !isTouchScreen(); },
     /** The run of an element (a new one when it has none). */
     run(el) {
       if (!this.runs.has(el)) this.runs.set(el, { stream: null, camera: null, paused: false, crop: parseLiveCrop(el.getAttribute('data-crop')), relay: 0, direct: false, on: false });
