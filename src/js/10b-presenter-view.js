@@ -26,7 +26,7 @@
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
     if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
-    else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs)[1]);   // (the talk is over: the same words as the end picture, never a running estimate)
+    else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
@@ -208,9 +208,9 @@
     },
   };
 
-  /** The talk's total time `ms` against the plan: ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
-  function talkTimeText(ms) {
-    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
+  /** The talk's total time `ms` against `plan` (ms; the whole plan unless an ended talk passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
+    const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
     return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
@@ -229,7 +229,7 @@
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
-      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
+      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs()) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
       box.innerHTML = '<div class="presenter-preview-end"><b>' + text.map(escapeHtml).join('</b><span>') + (text.length > 1 ? '</span>' : '</b>') + '</div>';
       return;
     }
@@ -325,7 +325,7 @@
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
     const { text, over: isOverTime } = countdownText(leftMs);
-    const plan = paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
+    const plan = talkEnd.element ? talkSummary.shownPlanMs() : paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
     const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);

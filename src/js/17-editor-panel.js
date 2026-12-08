@@ -461,6 +461,11 @@
       (head.closest('.editor-card') || head).scrollIntoView({ block: 'start' });
       head.querySelector('.editor-section-toggle').focus({ preventScroll: true });
     },
+    /** Opens the editor (when it is closed) and its Talk versions window: Settings › Talk version sends people here. */
+    async showTalkVersions() {
+      if (!this.isOpen()) await this.open();
+      editorRoutes.open();
+    },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',

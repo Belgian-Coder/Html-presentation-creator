@@ -20,7 +20,9 @@
         const before = this.themeState();
         await keep(value);
         this.render();
-        byId(id).querySelector('.is-current')?.focus();
+        const query = byId('settingsSearch').value;
+        if (query.trim()) this.search(query);   // (chosen from the search with Enter: the tiles were drawn again, the results stay and the keyboard stays in the field)
+        else byId(id).querySelector('.is-current')?.focus();
         this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };

@@ -169,14 +169,15 @@
   function windowOverPage() {
     return openWindows().length > 0;
   }
-  /** Puts a message raised inside a window above that window: over its card when there is room, else under it, else at the foot of the page (never over its head or buttons in the middle). */
+  /** Puts a message raised inside a window above that window: over its card when there is room, else under it, else inside the card just above its bottom edge
+      (Settings filling a 1366 x 768 screen: never astride the edge, nor over its head or buttons in the middle). */
   function placeToastOver(toast, open) {
     toast.classList.add('is-over-window');
     const card = open.matches('.editor-dialog, .settings-panel, .draft-ask') && open.firstElementChild ? open.firstElementChild : open;
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
-    else { toast.style.top = 'auto'; toast.style.bottom = gap + 'px'; }
+    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - 2 * gap))) + 'px';
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {

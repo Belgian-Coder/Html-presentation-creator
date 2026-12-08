@@ -30,7 +30,7 @@
     'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
-  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
   /** The text of the chosen option of the select `id` ('' when there is none). */
@@ -60,6 +60,18 @@
   function settingsMatch(query, text) {
     const folded = ' ' + foldSearchText(text);
     return foldSearchText(query).split(' ').filter(Boolean).every(word => folded.includes(' ' + word));
+  }
+  /** How well a search result fits `query`, 0 to 7: the row's own name (`label`) is just the words typed 7; every word a whole word of it 6, the start of one 5; of its card's name (`title`) 4 or 3; of its other words (`text`: a hint, a description) 2 or 1; spread over them 1. */
+  function settingsScore(query, { label = '', title = '', text = '' } = {}) {
+    const words = foldSearchText(query).split(' ').filter(Boolean);
+    if (!words.length) return 0;
+    const fit = source => { const folded = ' ' + foldSearchText(source) + ' '; return Math.min(...words.map(word => (folded.includes(' ' + word + ' ') ? 2 : folded.includes(' ' + word) ? 1 : 0))); };
+    const own = fit(label), card = fit(title), rest = fit(text);
+    if (own === 2 && foldSearchText(label) === words.join(' ')) return 7;
+    if (own) return 4 + own;
+    if (card) return 2 + card;
+    if (rest) return rest;
+    return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
   }
   const settingsPanel = {
     element: byId('settingsPanel'),
@@ -136,6 +148,7 @@
       this.buildThemePane();
       this.buildColorPickers();
       colorPicker.build();
+      if (!hasPresenterView()) this.element.querySelectorAll('[data-presenter-tool]').forEach(card => { card.hidden = true; });   // (a copy for viewing: no talk length, clicker, projector check or voice Next; they are the presenter's tools)
       this.buildEstimateFields();
       byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
@@ -153,6 +166,7 @@
       this.onClick('btnResetVoice', () => this.resetVoice());
       this.wireUndo();
       byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
+      if (hasEditor()) { byId('btnEditorRoutes').hidden = false; byId('btnEditorRoutes').addEventListener('click', () => { this.close(true); editor.showTalkVersions(); }); }   // (talk versions are made in the editor: one press there)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
       let pressStartedOutside = false;
@@ -419,6 +433,7 @@
       const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
       byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
+      byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
         button.hidden = !shown.length;
@@ -478,16 +493,26 @@
       while (walker.nextNode()) words.push(walker.currentNode.nodeValue);
       return words.join(' ');
     },
-    /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
-    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden])')); },
-    /** The best place for Enter: a card whose heading holds the words, else one with a row that does, else one whose own words do, else one found by its search words only (page order breaks a tie). */
+    /** The rows of a card a search can light up: its heading, switches, sliders, choices, buttons and theme tiles. */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden]), #themePane > .gallery-tile')); },
+    /** The own name of search result `row`: a card's heading, a switch's or slider's bold words, a choice's label, a tile's or button's name. */
+    resultName(row) {
+      const name = row.matches('section, .settings-head') ? row.querySelector('h3') : row.querySelector(row.matches('.gallery-tile') ? '.gallery-name' : ':scope > span > b, :scope > span:first-child');   // (a tile's picture holds an "Aa" of its own)
+      return (name || row).textContent;
+    },
+    /** How well search result `row` fits `query` (settingsScore: its own name first, then its card's name, then its other words). */
+    resultScore(row, query) {
+      const card = row.closest('section') || row, head = card.querySelector('h3');
+      if (row === card || row.matches('.settings-head')) return settingsScore(query, { label: this.resultName(row), text: this.cardText(card) });
+      return settingsScore(query, { label: this.resultName(row), title: head ? head.textContent : '', text: row.textContent });
+    },
+    /** The best result for Enter: the one that fits the words best (resultScore: a whole word of a row's or card's own name before a hint that holds it; page order breaks a tie). */
     firstHit() {
       const query = byId('settingsSearch').value;
       let best = null, bestScore = 0;
-      this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
-        const head = card.querySelector('.settings-head'), row = card.querySelector('.is-hit:not(.settings-head)');
-        const score = head && settingsMatch(query, head.textContent) ? 4 : row ? 3 : settingsMatch(query, this.ownText(card)) ? 2 : 1;
-        if (score > bestScore) { bestScore = score; best = row || head || card; }
+      this.results.forEach(row => {
+        const score = this.resultScore(row, query);
+        if (score > bestScore) { bestScore = score; best = row; }
       });
       return best;
     },
@@ -519,7 +544,7 @@
         card.classList.toggle('is-filtered-out', !hit);
         if (hit && !card.hidden) found++;
         const rows = this.rowsOf(card);
-        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.matches('.gallery-tile') ? this.resultName(row) : row.textContent)));   // (a theme tile by its name: its picture's "Aa" is no word)
         if (!searching || !hit || card.hidden) return;
         const head = rows.find(row => row.matches('.settings-head')), foundRows = rows.filter(row => row !== head && row.classList.contains('is-hit') && !card.contains(row.closest('[hidden]')));   // (a row hidden inside the card is no result; the pages are not shown yet)
         if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
@@ -567,6 +592,8 @@
     useResult(row) {
       if (!row) return;
       const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
+      const main = row.matches('.settings-head') && row.querySelector('.head-switch input[type=checkbox]:not(:disabled)');
+      if (main) { this.undoBefore.set(main, this.valueOf(main)); main.click(); return; }   // (a card that is one switch: Enter turns it, the results stay)
       if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
       if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
       if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
@@ -615,6 +642,7 @@
     /** Draws the panel (when it is open) and the presenter view again. */
     redraw() {
       if (this.isOpen()) this.render();
+      if (this.isOpen() && byId('settingsSearch').value.trim()) this.search(byId('settingsSearch').value);   // (an Undo while searching: the rows drawn again stay the results)
       updatePresenterView();
     },
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */

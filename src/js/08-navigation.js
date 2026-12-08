@@ -188,6 +188,7 @@
     if (restore || showEndState) finishQuietly(scene, !restore);   // (Back, or back to a cue seen before: its entrances are done at once, nothing replays; Back keeps the slide's own glide in)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
+    viewerKeys.onSlide();     // a key hint that waited for a slide without its own key words (section 21b)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));

@@ -15,11 +15,16 @@
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
     { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer). */
+  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer);
+      null while the browser has not answered yet (the bar keeps the menu's place, unseen, so Help does not jump when it comes). */
   function aiMenuShown() {
     onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    return !!onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState);
+    if (onDeviceAI.checkedAt) return Object.values(onDeviceAI.states).some(aiUsableState);
+    if (!aiMenuShown.since) { aiMenuShown.since = Date.now(); setTimeout(() => editorCommands.drawMenubar(), AI_MENU_WAIT_MS + 50); }
+    return Date.now() - aiMenuShown.since < AI_MENU_WAIT_MS ? null : false;   // (a browser that never answers: the kept place goes after a few seconds)
   }
+  /** How long the menu bar keeps the AI menu's place while the browser has not answered (ms). */
+  const AI_MENU_WAIT_MS = 5000;
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });

@@ -5,7 +5,8 @@
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
      after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
-     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
+     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. A slide that names the keys itself (or whose words
+     the hint would cover) passes it on to the next slide. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
 
@@ -25,6 +26,7 @@
     ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
     hintElement: null,
+    hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
@@ -91,7 +93,7 @@
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
-      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; return; }   // (the slide says the keys itself, or the hint would cover its words: none now, maybe on a later visit)
+      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
       if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)
@@ -99,6 +101,12 @@
       document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
+    },
+    /** Another slide is shown: a hint that waited tries again once the slide has come in. */
+    onSlide() {
+      if (!this.hintWaits) return;
+      this.hintWaits = false;
+      setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {

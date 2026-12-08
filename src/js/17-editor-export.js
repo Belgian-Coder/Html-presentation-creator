@@ -30,7 +30,7 @@
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },
     /** Wires the choice inside `box` (markup from html()); options.left: the slides marked Skip are left out of the file;
-        options.extra(scenes): one more line under the list; options.onChange(picked). Returns { picked() }. */
+        options.extra(scenes): one more line under the list; options.onChange(picked); options.pictures: the list shows a small picture of each slide. Returns { picked() }. */
     bind(box, options) {
       const opts = options || {};
       const picked = () => {
@@ -42,12 +42,16 @@
         const route = choice === '' || choice === 'current' ? null : editorRoutes.routes()[Number(choice)];
         return { choice, backups, scenes, route, skipped: all.length - scenes.length };
       };
+      const pictures = new Map();   // (options.pictures: the still copies by model slide, made once per window)
       const draw = () => {
-        const now = picked();
+        const now = picked(), list = box.querySelector('.scope-list');
         box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
-        box.querySelector('.scope-list').innerHTML = now.scenes.map((scene, index) => '<li>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+        list.classList.toggle('has-pictures', !!opts.pictures);
+        list.innerHTML = now.scenes.map((scene, index) => '<li>' + (opts.pictures ? '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="scope-name"><b>' + (index + 1) + '</b> ' : '') +
+          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
-          (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + '</li>').join('');
+          (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
+        if (opts.pictures) this.fillPictures(list, now.scenes, pictures);
         const extra = [now.skipped ? ui('scope.skippedLeft', { count: now.skipped }) : '', opts.extra ? opts.extra(now) : ''].filter(Boolean).join(' ');
         box.querySelector('.scope-extra').textContent = extra;
         box.querySelector('.scope-extra').hidden = !extra;
@@ -63,6 +67,27 @@
       draw();
       return { picked, draw };
     },
+    /** Puts a small still picture of each of `scenes` into the rows of `list` (kept in `made` by slide), a few per idle moment, so a long talk never holds the window up. */
+    fillPictures(list, scenes, made) {
+      const rows = Array.from(list.children), assets = editor.modelAssets();
+      scaleThumbnailsNow(list);
+      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 30));
+      let at = 0;
+      const step = deadline => {
+        if (!list.isConnected) return;   // (the window closed, or the list was drawn again)
+        const filled = [];
+        for (; at < rows.length && (filled.length < 2 || deadline.timeRemaining() > 4); at++) {
+          const scene = scenes[at], stage = rows[at] && rows[at].querySelector('.editor-thumb-stage');
+          if (!stage || !rows[at].isConnected) return;
+          if (!made.has(scene)) made.set(scene, editorCanvas.stillCopyOf(scene, assets));
+          stage.replaceChildren(made.get(scene));
+          filled.push(rows[at]);
+        }
+        if (filled.length) scaleThumbnailsNow(filled);
+        if (at < rows.length) idle(step, { timeout: 300 });
+      };
+      idle(step, { timeout: 300 });
+    },
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
@@ -74,7 +99,7 @@
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button><button type="button" class="scope-shrink" hidden></button></div></div>';
+      grid.innerHTML = '<div class="reading-box scope-slides-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="scope-shrink" hidden></button><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save'), shrink = box.querySelector('.scope-shrink');
       box.querySelector('.editor-note').textContent = ui('scope.introSlides');
       go.textContent = ui('scope.saveSlides');
@@ -87,7 +112,7 @@
         const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
         const bytes = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }).length : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
-      }, onChange: picked => { go.disabled = !picked.scenes.length; } });
+      }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
       go.addEventListener('click', () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;

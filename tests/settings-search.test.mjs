@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { settingsMatch } = load(['foldSearchText', 'settingsMatch']);
+const { settingsMatch, settingsScore } = load(['foldSearchText', 'settingsMatch', 'settingsScore']);
 
 test('settingsMatch: every typed word must be in the text, in any order', () => {
   assert.equal(settingsMatch('second screen', 'connect projector second screen teleprompter'), true);
@@ -31,4 +31,34 @@ test('settingsMatch: curly and straight quotes, dashes and commas count the same
   assert.equal(settingsMatch("partage d'écran", 'partage d\u2019écran teams zoom'), true);
   assert.equal(settingsMatch('qr code', 'QR-code'), true);
   assert.equal(settingsMatch('stream, obs', 'broadcast overlay stream obs'), true);
+});
+
+test('settingsScore: a whole word of the row\'s own name beats a hint that holds the word', () => {
+  const tile = settingsScore('light', { label: 'Light', title: 'Theme' });
+  const captions = settingsScore('light', { label: 'Listen to me (live captions)', title: 'Live captions', text: 'Listen to me (live captions) The presenter view lights up the note line you are saying' });
+  const look = settingsScore('light', { label: 'Presenter view in the colours of the slides', title: 'Theme', text: 'Off: the presenter view keeps its own calm dark look, also with a light theme' });
+  assert.equal(tile, 7);
+  assert.equal(look, 2);
+  assert.equal(captions, 1);
+  assert.ok(tile > look && look > captions);
+});
+
+test('settingsScore: the card\'s name ranks between the row\'s own name and its hint', () => {
+  assert.equal(settingsScore('calm', { label: 'Calm motion', text: 'calm motion reduce animation' }), 6);
+  assert.equal(settingsScore('spotlight', { label: 'Spotlight' }), 7);   // (the card named just so beats one that also holds the word)
+  assert.equal(settingsScore('spotlight', { label: 'Stream Deck and Logitech Spotlight' }), 6);
+  assert.equal(settingsScore('calm', { label: 'Presenter view in the colours of the slides', title: 'Theme', text: 'keeps its own calm dark look' }), 2);
+  assert.equal(settingsScore('clicker', { label: 'Clicker' }), 7);
+  assert.equal(settingsScore('click', { label: 'Clicker' }), 5);
+  assert.equal(settingsScore('clicker', { label: 'Start the check', title: 'Tech check', text: 'press your clicker' }), 2);
+  assert.equal(settingsScore('captions', { label: 'Size', title: 'Live captions' }), 4);
+  assert.equal(settingsScore('capt', { label: 'Size', title: 'Live captions' }), 3);
+});
+
+test('settingsScore: words spread over name and hint still count, no match is 0, accents and case left out', () => {
+  assert.equal(settingsScore('presenter dark', { label: 'Presenter view in the colours of the slides', text: 'its own calm dark look' }), 1);
+  assert.equal(settingsScore('phone', { label: 'Microphone' }), 0);
+  assert.equal(settingsScore('', { label: 'Light' }), 0);
+  assert.equal(settingsScore('SOMBRE', { label: 'Sombre' }), 7);
+  assert.equal(settingsScore('theme clair', { label: 'Clair', title: 'Thème' }), 1);
 });

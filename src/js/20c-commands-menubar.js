@@ -4,13 +4,14 @@
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
-    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it); drawn again only when that changes. */
+    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it; null: not known yet, its place is kept unseen); drawn again only when that changes. */
     drawMenubar() {
       const bar = editor.element.querySelector('.editor-menubar');
-      const shown = MENUS.filter(menu => !menu[3] || menu[3]());
-      if (bar.dataset.menus === shown.map(menu => menu[0]).join()) return;
-      bar.dataset.menus = shown.map(menu => menu[0]).join();
-      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      const shown = MENUS.map(menu => [menu, menu[3] ? menu[3]() : true]).filter(([, show]) => show || show === null), key = shown.map(([menu, show]) => menu[0] + (show ? '' : '?')).join();
+      if (bar.dataset.menus === key) return;
+      bar.dataset.menus = key;
+      bar.innerHTML = shown.map(([[id, label], show]) => (show ? '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>'
+        : '<span class="editor-menubar-slot" aria-hidden="true">' + escapeHtml(ui(label)) + '</span>')).join('');
       bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
@@ -41,9 +42,10 @@
       if (!command || this.isLeftOut(row)) return '';
       const [, label, keys, , needs, hint] = command;   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
-      const state = this.checked(row);
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+      const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+        (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {

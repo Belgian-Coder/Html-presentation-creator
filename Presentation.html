@@ -3988,6 +3988,23 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-xs)/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
 
 
+.control-tip { position: fixed; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-surface, #111) 94%, var(--color-text)); color: var(--color-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .28); font: 500 .8rem/1.3 var(--font-body); white-space: nowrap; pointer-events: none; animation: control-tip-in .12s ease-out; }
+.control-tip[hidden] { display: none; }
+.control-tip kbd { min-width: 1.4em; padding: 0 6px 1px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; background: color-mix(in srgb, var(--color-text) 8%, transparent); font: 600 .74rem/1.5 var(--font-mono); text-align: center; }
+.control-tip.has-key { padding-right: 6px; }
+@keyframes control-tip-in { from { opacity: 0; translate: 0 3px; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .control-tip { animation: none; } }
+.talk-end-card { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 24px; border-radius: 18px;
+  border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 14px 40px rgb(0 0 0 / .3); font: 600 1.35rem/1.3 var(--font-body); color: var(--color-text); white-space: nowrap; opacity: 0; pointer-events: none; }
+.talk-end-card > span { display: flex; gap: 10px; }
+.talk-end-card button { min-height: 48px; padding: 8px 20px; border-radius: 999px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 1.1rem/1 var(--font-body); cursor: pointer; }
+.talk-end-card button:first-child { border-color: transparent; background: var(--color-accent); color: var(--color-background); }
+.talk-end-card button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.talk-end-card button:first-child:hover { background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text)); }
+.talk-end-card button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
+.talk-end.is-open:not(.is-closing) .talk-end-card { opacity: 1; pointer-events: auto; transition: opacity .5s var(--ease-out) 1.6s; }   /* (after the grid has zoomed out) */
+.talk-end.is-fading.is-open:not(.is-closing) .talk-end-card { transition-delay: .9s; }
 /* ==== Review copy (js 22b reviewMode): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
 .review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); color: var(--color-text); font: var(--fs-md)/1.2 var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .review-badge { padding: 2px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
@@ -4645,6 +4662,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop); pointer-events: none;
   font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; --ui-shift: 4px; animation: ui-in var(--motion-base) var(--ease-out); }
 .presenter-time-tip[hidden] { display: none; }
+.presenter-drawer:not(.is-hover-off, .is-open, .is-focused):hover { transition: transform var(--duration-fast) var(--ease-out) .4s, box-shadow 0s .4s; }   /* (the edge drawers: a mouse resting on the tab opens it after 0.4 s, a drifting one opens nothing; a click or a key at once) */
+.presenter-top .presenter-time-tip { position: fixed; bottom: auto; z-index: 30; max-width: min(420px, calc(100vw - 16px)); --ui-shift: -4px; }   /* (js showTip: under the bar, out of the card, never over the pace line) */
 .presenter-time-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--color-text); }
 .presenter-time-tip span { flex: none; font-variant-numeric: tabular-nums; }
 
@@ -4678,6 +4697,11 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
 .presenter-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .presenter-summary-title { font-weight: 600; color: var(--color-text); }
+.presenter-summary-verdict { flex-basis: 100%; font-size: 1.4rem; font-weight: 700; line-height: 1.2; color: var(--color-text); }   /* (one line: On time, 1:18 over) */
+.presenter-summary-verdict[data-status="behind"] { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
+.presenter-summary-chart li.is-skipped { opacity: .6; }
+.presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
 .presenter-summary-pace { font-size: var(--fs-md); font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
 .presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-save .ic { width: 16px; height: 16px; }
@@ -4693,7 +4717,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-summary-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
 .presenter-summary-bars { display: grid; gap: 3px; }
 .presenter-summary-bars i { display: block; height: 6px; min-width: 2px; border-radius: 3px; width: calc(var(--share, 0) * 100%); transform-origin: left; }
-.presenter-summary-bars .is-real { background: var(--color-teal); animation: summary-grow .7s var(--ease-out) both; animation-delay: calc(min(var(--row, 0), 12) * 50ms); }   /* (row by row) */
+.presenter-summary-bars .is-real { background: var(--color-teal); animation: summary-grow .7s var(--ease-out) both; animation-delay: calc(150ms + min(var(--row, 0), 12) * 90ms); }   /* (row by row, after the verdict) */
 .presenter-summary-chart [data-status="on-time"] .is-real { background: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
 .presenter-summary-chart [data-status="behind"] .is-real { background: var(--color-accent); }
 .presenter-summary-chart [data-status="well-behind"] .is-real { background: var(--color-rose); }
@@ -5318,6 +5342,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-nav button.is-attention::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-rose, #e5484d); }   /* (a page with something that needs you, e.g. a download) */
 .settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
 .settings-nav-dot[hidden] { display: none; }
+.settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
+.settings-card .settings-nav button > span { min-width: 0; white-space: nowrap; }
+.settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 8px 2px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
@@ -5350,6 +5377,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card:focus { outline: none; }   /* (a touch screen opens Settings with the focus on the dialog itself: no ring) */
 /* the foot of a page: what its one Reset puts back, and the button */
 .settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
+.settings-page-foot[hidden] { display: none; }   /* (a copy without the presenter view: no Reset of the talk's times) */
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: var(--fs-md); }
 /* a search: the rows that hold the words light up; a jump (Enter, a chip, Connect) lights up its row a moment */
 .settings-card .is-hit { border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); }
@@ -6683,6 +6711,11 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .scope-box .editor-check { margin: 0; }
 .scope-count { margin: 4px 0 0; font-weight: 600; }
 .scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: var(--fs-md); display: grid; gap: 2px; }
+.scope-list.has-pictures { padding: 2px; list-style: none; max-height: min(300px, 40vh); grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px 8px; }   /* (Save a copy with the slides only: a small picture of each slide) */
+.scope-list.has-pictures li { display: grid; gap: 4px; min-width: 0; }
+.scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, .8rem); }
+.scope-name b { color: var(--color-text-muted); font-weight: 600; }
+.scope-slides-box > .editor-buttons { justify-content: flex-end; }   /* (the main button bottom right, where a window's Save is) */
 .scope-tag { font-size: var(--fs-xs); padding: 0 6px; border: 1px solid currentColor; border-radius: var(--r-pill); color: var(--color-text-muted); }
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: var(--fs-md); }
@@ -7113,6 +7146,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
+.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
+.editor-menubar-slot { visibility: hidden; padding: 5px 10px; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
 /* ==== Translations window: review (machine-translated, changed, glossary) ==== */
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
@@ -8784,12 +8819,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
       <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s · Presentatorweergave · <span class='highlight'>Editor</span>" data-tr-fr="Diapositives · Mode présentateur · <span class='highlight'>Éditeur</span>">Slides · Presenter view · <span class="highlight">Editor</span></div>
-      <p class="subtitle reveal" style="--order:6" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
+      <p class="subtitle reveal" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 02 · three-in-one ==================== -->
-  <section class="scene" data-name="three-in-one" data-title="Four sides of one file" data-tr-nl="Vier kanten van één bestand" data-tr-fr="Quatre faces d’un fichier" data-estimate="45">
+  <section class="scene" data-name="three-in-one" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="45">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat er in het bestand zit" data-tr-fr="Ce que contient le fichier">What is inside the file</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>vier kanten</span>" data-tr-fr="Un fichier, <span class='highlight'>quatre faces</span>">One file, <span class="highlight">four sides</span></h2>
@@ -8800,8 +8835,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="fx-cube-stage">
           <div class="fx-cube-box">
             <div class="fx-cube-face"><b data-tr-nl="Dia’s" data-tr-fr="Diapositives">Slides</b><span data-tr-nl="Die bewegen, offline." data-tr-fr="Qui bougent, hors ligne.">That move, offline.</span></div>
-            <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="En een klok: druk op P." data-tr-fr="Et un minuteur : appuyez sur P.">And a timer: press P.</span></div>
-            <div class="fx-cube-face"><b data-tr-fr="Éditeur">Editor</b><span data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
+            <div class="fx-cube-face"><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-needs="presenter" data-tr-nl="En een klok: druk op P." data-tr-fr="Et un minuteur : appuyez sur P.">And a timer: press P.</span></div>
+            <div class="fx-cube-face"><b data-tr-fr="Éditeur">Editor</b><span data-needs="editor" data-tr-nl="Ingebouwd: druk op E." data-tr-fr="Intégré : appuyez sur E.">Built in: press E.</span></div>
             <div class="fx-cube-face"><b data-tr-nl="Eén bestand" data-tr-fr="Un fichier">One file</b><span data-tr-nl="Niets te installeren." data-tr-fr="Rien à installer.">Nothing to install.</span></div>
           </div>
         </div>
@@ -8811,7 +8846,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Eén bestand, drie gereedschappen: de dia’s die je ziet, een presentatorweergave voor jou en een editor om alles aan te passen. En niets te installeren.</p><p>Klik drie keer: de kubus draait bij elke klik naar de volgende kant.</p>" data-tr-fr="<p>Un fichier, trois outils : les diapositives que vous voyez, un mode présentateur pour vous et un éditeur pour tout modifier. Et rien à installer.</p><p>Cliquez trois fois : le cube tourne vers la face suivante à chaque clic.</p>"><p>One file, three tools: the slides you see, a presenter view for you and an editor to change everything. And nothing to install.</p><p>Click three times: the cube turns to the next side at each click.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 03 · agenda ==================== -->
-  <section class="scene" data-name="agenda" data-title="Agenda" data-tr-nl="Agenda" data-tr-fr="Programme" data-estimate="20">
+  <section class="scene" data-name="agenda" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="20">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Agenda · klik op een hoofdstuk" data-tr-fr="Programme · cliquez sur un chapitre">Agenda · click a chapter</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Drie dingen <span class='highlight'>om te proberen</span>" data-tr-fr="Trois choses <span class='highlight'>à essayer</span>">Three things <span class="highlight">to try</span></h2>
@@ -8832,12 +8867,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Eerst wat je publiek ziet: getallen, grafieken en tekst die op jouw klik bewegen. Elke dia hier is een layout die je met + Dia toevoegt.</p><p>Druk op →.</p>" data-tr-fr="<p>D’abord ce que voit votre public : des nombres, des graphiques et du texte qui bougent à votre clic. Chaque diapositive ici est une mise en page à ajouter avec + Slide.</p><p>Appuyez sur →.</p>"><p>First what your audience sees: numbers, charts and words that move on your click. Every slide here is a layout you add with + Slide.</p><p>Press →.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 05 · numbers ==================== -->
-  <section class="scene" data-name="numbers" data-title="Key numbers" data-tr-nl="Kerncijfers" data-tr-fr="Chiffres clés" data-estimate="35">
+  <section class="scene" data-name="numbers" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="35">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="In dit ene bestand" data-tr-fr="Dans ce seul fichier">In this one file</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="De cijfers" data-tr-fr="Les chiffres">The numbers</h2>
       <div class="stats">
-        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="97">97</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
+        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="98">98</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
         <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="10">10</span></div><div class="stat-label" data-tr-nl="thema’s, licht en donker" data-tr-fr="thèmes, clairs et sombres">themes, light and dark</div></div>
         <div class="stat reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="8">8</span></div><div class="stat-label" data-tr-nl="extra vensters, zoals een teleprompter" data-tr-fr="fenêtres en plus, dont un prompteur">extra windows, such as a teleprompter</div></div>
         <div class="stat reveal" style="--order:5"><div class="stat-value"><span class="count-up" data-to="3">3</span></div><div class="stat-label" data-tr-nl="talen voor het publiek" data-tr-fr="langues pour le public">languages for the audience</div></div>
@@ -8849,7 +8884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Vierennegentig layouts, tien thema’s en acht extra vensters, en toch maar één bestand dat je mailt of op een stick zet.</p><p>De oranje sleutelcijfers lichten op als ze landen. Druk op S en kies bij Weergave een ander thema: de hele presentatie volgt.</p>" data-tr-fr="<p>Quatre-vingt-quatorze mises en page, dix thèmes et huit fenêtres en plus, et pourtant un seul fichier à envoyer par mail ou à mettre sur une clé.</p><p>Les chiffres clés orange s’allument en arrivant. Appuyez sur S et choisissez un autre thème sous Apparence : toute la présentation suit.</p>"><p>Ninety-four layouts, ten themes and eight extra windows, yet only one file that you mail or put on a stick.</p><p>The amber key figures light up as they land. Press S and pick another theme under Look: the whole talk follows.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 06 · every-word ==================== -->
-  <section class="scene" data-name="every-word" data-title="Words that land" data-tr-nl="Woorden die landen" data-tr-fr="Des mots qui frappent" data-estimate="20">
+  <section class="scene" data-name="every-word" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="20">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Teksteffecten" data-tr-fr="Effets de texte">Text effects</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Woorden die <span class='highlight'>raken</span>" data-tr-fr="Des mots qui <span class='highlight'>frappent</span>">Words that <span class="highlight">hit</span></h2>
@@ -8858,7 +8893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Zeg de zin niet hardop: laat hem binnenkomen. Elk woord slaat in en het sleutelwoord gloeit.</p><p>Geen klik nodig. Druk op ← en → om het opnieuw te zien.</p>" data-tr-fr="<p>Ne lisez pas la phrase à voix haute : laissez-la arriver. Chaque mot frappe et le mot clé brille.</p><p>Aucun clic nécessaire. Appuyez sur ← puis → pour la revoir.</p>"><p>Do not read the line aloud: let it land. Each word hits and the key word glows.</p><p>No click needed. Press ← and → to see it again.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 07 · what-if ==================== -->
-  <section class="scene" data-name="what-if" data-title="What if" data-tr-nl="Wat als" data-tr-fr="Et si" data-estimate="60">
+  <section class="scene" data-name="what-if" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="60">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat als · sleep de schuif" data-tr-fr="Et si · faites glisser le curseur">What if · drag the slider</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="26 dia’s: <span class='highlight'>hoe lang duurt je talk?</span>" data-tr-fr="26 diapositives : <span class='highlight'>quelle durée ?</span>">26 slides: <span class="highlight">how long is your talk?</span></h2>
@@ -8884,7 +8919,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Een model dat je live laat bewegen: hoeveel seconden per dia geef je, en wat blijft er over voor vragen? Rekenen op het podium, zonder Excel.</p><p>Sleep de schuif of klik op een voorinstelling; elke klik van de dia zet de volgende, zodat een clicker het ook kan.</p>" data-tr-fr="<p>Un modèle que vous faites bouger en direct : combien de secondes par diapositive, et que reste-t-il pour les questions ? Calculer sur scène, sans Excel.</p><p>Faites glisser le curseur ou cliquez sur un préréglage ; chaque clic de la diapositive passe au suivant, une télécommande le peut aussi.</p>"><p>A model you move live: how many seconds per slide, and what is left for questions? Sums on stage, without Excel.</p><p>Drag the slider or click a preset; each click of the slide sets the next one, so a clicker can drive it too.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 08 · race ==================== -->
-  <section class="scene" data-name="race" data-title="Charts that tell a story" data-tr-nl="Grafieken met een verhaal" data-tr-fr="Des graphiques qui racontent" data-estimate="50">
+  <section class="scene" data-name="race" data-title="More to see" data-tr-nl="Meer om te zien" data-tr-fr="Encore à voir" data-estimate="50">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Grafieken · één jaar per klik" data-tr-fr="Graphiques · une année par clic">Charts · one year per click</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Wie haalt <span class='highlight'>wie in</span>?" data-tr-fr="Qui <span class='highlight'>dépasse</span> qui ?">Who <span class="highlight">overtakes</span> whom?</h2>
@@ -8903,7 +8938,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Een grafiek die het verhaal vertelt: elk jaar schuiven de balken en wisselen de rijen van plaats. De opmerkingen verschijnen precies op het moment dat het telt.</p><p>Klik vier keer, één jaar per klik. In de editor plak je je eigen cijfers uit Excel.</p>" data-tr-fr="<p>Un graphique qui raconte l’histoire : chaque année, les barres bougent et les lignes changent de place. Les notes arrivent au moment qui compte.</p><p>Cliquez quatre fois, une année par clic. Dans l’éditeur, collez vos propres chiffres depuis Excel.</p>"><p>A chart that tells the story: each year the bars move and the rows change places. The notes pop in at the moment that matters.</p><p>Click four times, one year per click. In the editor, paste your own numbers from Excel.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 09 · every-screen ==================== -->
-  <section class="scene" data-name="every-screen" data-title="Every screen" data-tr-nl="Elk scherm" data-tr-fr="Tous les écrans" data-estimate="30">
+  <section class="scene" data-name="every-screen" data-title="More to see" data-tr-nl="Meer om te zien" data-tr-fr="Encore à voir" data-estimate="30">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Laptop, tablet, telefoon" data-tr-fr="Ordinateur, tablette, téléphone">Laptop, tablet, phone</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Hetzelfde bestand, <span class='highlight'>elk scherm</span>" data-tr-fr="Le même fichier, <span class='highlight'>tous les écrans</span>">Same file, <span class="highlight">every screen</span></h2>
@@ -8929,13 +8964,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Stuur het bestand naar je publiek: op een telefoon die rechtop staat, vult de dia de breedte en staan de woorden er groot onder. Niets te installeren, ook daar niet.</p><p>Klik één keer om de telefoon naar voren te halen.</p>" data-tr-fr="<p>Envoyez le fichier à votre public : sur un téléphone tenu droit, la diapositive occupe la largeur et ses mots s’affichent en grand en dessous. Rien à installer, là non plus.</p><p>Cliquez une fois pour faire avancer le téléphone.</p>"><p>Send the file to your audience: on a phone held upright, the slide fills the width and its words show large below it. Nothing to install there either.</p><p>Click once to bring the phone forward.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 10 · process ==================== -->
-  <section class="scene" data-name="process" data-title="Make it yours" data-tr-nl="Maak het van jou" data-tr-fr="Faites-en la vôtre" data-estimate="40">
+  <section class="scene" data-name="process" data-title="More to see" data-tr-nl="Meer om te zien" data-tr-fr="Encore à voir" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0" data-tr-nl="De editor · druk op E" data-tr-fr="L’éditeur · appuyez sur E">The editor · press E</div>
+      <div class="eyebrow reveal" style="--order:0" data-needs="editor" data-tr-nl="De editor · druk op E" data-tr-fr="L’éditeur · appuyez sur E">The editor · press E</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Een dia aanpassen in <span class='highlight'>vier stappen</span>" data-tr-fr="Modifier une diapositive en <span class='highlight'>quatre étapes</span>">Change a slide in <span class="highlight">four steps</span></h2>
       <ol class="process-steps">
         <li data-reveal-step="1"><b data-tr-nl="Druk op E" data-tr-fr="Appuyez sur E">Press E</b><span data-tr-nl="De editor opent op deze dia" data-tr-fr="L’éditeur s’ouvre sur cette diapositive">The editor opens on this slide</span></li>
-        <li data-reveal-step="2"><b>+ Slide</b><span data-tr-nl="Kies een van 97 layouts" data-tr-fr="Choisissez parmi 97 mises en page">Pick one of 97 layouts</span></li>
+        <li data-reveal-step="2"><b>+ Slide</b><span data-tr-nl="Kies een van 98 layouts" data-tr-fr="Choisissez parmi 98 mises en page">Pick one of 98 layouts</span></li>
         <li data-reveal-step="3"><b data-tr-nl="Typ eroverheen" data-tr-fr="Tapez par-dessus">Type over the words</b><span data-tr-nl="Of sleep er een foto op" data-tr-fr="Ou déposez-y une photo">Or drop a picture on it</span></li>
         <li data-reveal-step="4"><b>Ctrl+S</b><span data-tr-nl="Bewaart in hetzelfde bestand" data-tr-fr="Enregistre dans le même fichier">Saves into the same file</span></li>
       </ol>
@@ -8953,7 +8988,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>De editor gebruikt de AI die in Chrome en Edge zit: teksten inkorten, notities schrijven, de presentatie vertalen. Niets verlaat de computer.</p><p>Klik één keer: het oude woord wordt doorgestreept. In de editor: Slide › Languages › Translate the whole deck.</p>" data-tr-fr="<p>L’éditeur utilise l’IA intégrée à Chrome et Edge : raccourcir un texte, rédiger les notes, traduire la présentation. Rien ne quitte l’ordinateur.</p><p>Cliquez une fois : l’ancien mot est barré. Dans l’éditeur : Slide › Languages › Translate the whole deck.</p>"><p>The editor uses the AI built into Chrome and Edge: shorten a text, draft notes, translate the deck. Nothing leaves the computer.</p><p>Click once: the old word is struck out. In the editor: Slide › Languages › Translate the whole deck.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 12 · quiz ==================== -->
-  <section class="scene" data-name="quiz" data-title="Quiz" data-tr-nl="Quiz" data-tr-fr="Quiz" data-estimate="40">
+  <section class="scene" data-name="quiz" data-title="AI on your computer" data-tr-nl="AI op je computer" data-tr-fr="L’IA sur votre ordinateur" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Snelle quiz · handen omhoog" data-tr-fr="Petit quiz · levez la main">Quick quiz · hands up</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Hoeveel bestanden heeft deze demo <span class='highlight'>nodig</span>?" data-tr-fr="De combien de fichiers cette démo a-t-elle <span class='highlight'>besoin</span> ?">How many files does this demo <span class="highlight">need</span>?</h2>
@@ -8974,9 +9009,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Hier neemt een tweede spreker over: de presentatorweergave toont wie spreekt en hoeveel tijd die heeft. Nu: wat jij ziet terwijl het publiek de dia’s ziet.</p><p>Druk op P om de presentatorweergave te openen en kijk naar het sprekersvak.</p>" data-tr-fr="<p>Ici, un deuxième orateur prend le relais : le mode présentateur indique qui parle et combien de temps il lui reste. Maintenant : ce que vous voyez pendant que le public voit les diapositives.</p><p>Appuyez sur P pour ouvrir le mode présentateur et regardez la case de l’orateur.</p>"><p>A second speaker takes over here: the presenter view shows who speaks and how much time they have. Now: what you see while the audience sees the slides.</p><p>Press P to open the presenter view and look at the speaker box.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 14 · cockpit ==================== -->
-  <section class="scene" data-name="cockpit" data-title="The presenter view" data-tr-nl="De presentatorweergave" data-tr-fr="Le mode présentateur" data-estimate="45">
+  <section class="scene" data-name="cockpit" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="45">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presentatorweergave · druk op P" data-tr-fr="Mode présentateur · appuyez sur P">Presenter view · press P</div>
+      <div class="eyebrow reveal" style="--order:0" data-needs="presenter" data-tr-nl="Presentatorweergave · druk op P" data-tr-fr="Mode présentateur · appuyez sur P">Presenter view · press P</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Alles wat jij ziet, <span class='highlight'>en zij niet</span>" data-tr-fr="Tout ce que vous voyez, <span class='highlight'>et pas eux</span>">All you see, <span class="highlight">and they don’t</span></h2>
       <div class="cards cols-4 has-frame draw-icons"><svg class="context-frame" aria-hidden="true"><rect pathLength="1"/></svg>
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h6"/></svg></div><b data-tr-nl="Notities" data-tr-fr="Notes">Notes</b><span data-tr-nl="De zin van deze klik licht op" data-tr-fr="La phrase de ce clic s’allume">The line of this click lights up</span></div>
@@ -8988,7 +9023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Dit zie jij en het publiek niet: je notities, de klok, je tempo tegenover het plan en wat er hierna komt.</p><p>Druk op P. Met een projector zet Chrome of Edge de dia’s daar voor je.</p>" data-tr-fr="<p>Ceci, c’est pour vous et pas pour le public : vos notes, le minuteur, votre rythme par rapport au plan et la suite.</p><p>Appuyez sur P. Avec un projecteur, Chrome ou Edge y affiche les diapositives pour vous.</p>"><p>This is for you, not for the audience: your notes, the timer, your pace against the plan and what comes next.</p><p>Press P. With a projector, Chrome or Edge puts the slides there for you.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 15 · coach ==================== -->
-  <section class="scene" data-name="coach" data-title="Rehearse with a coach" data-tr-nl="Oefenen met een coach" data-tr-fr="Répéter avec un coach" data-estimate="40">
+  <section class="scene" data-name="coach" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presenter Coach · tijdens het oefenen" data-tr-fr="Presenter Coach · pendant la répétition">Presenter Coach · while you rehearse</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Een coach die <span class='highlight'>meeluistert</span>" data-tr-fr="Un coach qui <span class='highlight'>écoute</span>">A coach that <span class="highlight">listens</span></h2>
@@ -9004,7 +9039,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Oefen met de coach aan: je computer herkent je spraak en telt alleen. Er gaat niets naar buiten en de woorden worden niet bewaard.</p><p>Klik vier keer. In de presentatorweergave: Meer › Coach mij, daarna een oefenronde starten.</p>" data-tr-fr="<p>Répétez avec le coach : votre ordinateur reconnaît votre voix et ne garde que les comptes. Rien ne sort, les mots ne sont pas gardés.</p><p>Cliquez quatre fois. Dans le mode présentateur : Plus › Me coacher, puis lancez une répétition.</p>"><p>Rehearse with the coach on: your computer recognises your speech and keeps only the counts. Nothing leaves it and the words are not kept.</p><p>Click four times. In the presenter view: More › Coach me, then start a rehearsal.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 16 · captions ==================== -->
-  <section class="scene" data-name="captions" data-title="Live captions" data-tr-nl="Live ondertitels" data-tr-fr="Sous-titres en direct" data-estimate="40">
+  <section class="scene" data-name="captions" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Live ondertitels · vertaald terwijl je spreekt" data-tr-fr="Sous-titres en direct · traduits pendant que vous parlez">Live captions · translated as you speak</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Jij spreekt, <span class='highlight'>de zaal leest mee</span>" data-tr-fr="Vous parlez, <span class='highlight'>la salle lit</span>">You speak, <span class="highlight">the room reads along</span></h2>
@@ -9018,7 +9053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Live ondertitels zetten je woorden op het scherm, en in Chrome of Edge ook vertaald in tot twee talen. Waar de browser het kan, gebeurt dat op je eigen computer.</p><p>Klik drie keer. Echt aanzetten: druk op S, dan Stem en ondertitels › Live ondertitels.</p>" data-tr-fr="<p>Les sous-titres en direct affichent vos paroles à l’écran et, dans Chrome ou Edge, les traduisent en deux langues au plus. Quand le navigateur le peut, tout se fait sur votre ordinateur.</p><p>Cliquez trois fois. Pour les activer : appuyez sur S, puis Voix et sous-titres › Sous-titres en direct.</p>"><p>Live captions put your words on the screen, and in Chrome or Edge also translated into up to two languages. When the browser can, it all happens on your own computer.</p><p>Click three times. To turn them on: press S, then Voice and captions › Live captions.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 17 · languages ==================== -->
-  <section class="scene" data-name="languages" data-title="Three languages" data-tr-nl="Drie talen" data-tr-fr="Trois langues" data-estimate="35">
+  <section class="scene" data-name="languages" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="35">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Instellingen › Taal van de dia’s" data-tr-fr="Réglages › Langue des diapositives">Settings › Language of the slides</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén talk, <span class='highlight'>drie talen</span>" data-tr-fr="Une présentation, <span class='highlight'>trois langues</span>">One talk, <span class="highlight">three languages</span></h2>
@@ -9031,7 +9066,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Deze demo zit in het Engels, Nederlands en Frans in hetzelfde bestand. Elke vertaling hangt aan haar eigen tekst, dus een gekopieerde dia neemt haar vertalingen mee.</p><p>Druk op S, dan Presentatie › Taal van de dia’s, en kies een andere taal: de pagina laadt opnieuw en het publieksvenster volgt.</p>" data-tr-fr="<p>Cette démo est en anglais, en néerlandais et en français dans le même fichier. Chaque traduction est attachée à son texte : une diapositive copiée emporte ses traductions.</p><p>Appuyez sur S, puis Présentation › Langue des diapositives, et choisissez une autre langue : la page se recharge et la fenêtre du public suit.</p>"><p>This demo is in English, Dutch and French in the same file. Each translation sits on its own text, so a copied slide takes its translations along.</p><p>Press S, then Talk › Language of the slides, and pick another language: the page reloads and the audience window follows.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 18 · poll ==================== -->
-  <section class="scene" data-name="poll" data-title="Poll" data-tr-nl="Peiling" data-tr-fr="Sondage" data-estimate="40">
+  <section class="scene" data-name="poll" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Peiling · handen omhoog" data-tr-fr="Sondage · levez la main">Poll · hands up</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Waarmee presenteer je <span class='highlight'>vandaag</span>?" data-tr-fr="Avec quoi présentez-vous <span class='highlight'>aujourd’hui</span> ?">What do you present with <span class="highlight">today</span>?</h2>
@@ -9061,7 +9096,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Alles wat je in de zaal nodig hebt, zonder extra software: je telefoon als afstandsbediening, een laserpunt, een pen en een spotlicht. Het publieksvenster toont het mee.</p><p>Houd Ctrl ingedrukt en beweeg de muis, druk dan op D en teken een lijn, en op L voor het spotlicht. Esc zet alles uit.</p>" data-tr-fr="<p>Tout ce qu’il faut dans la salle, sans autre logiciel : votre téléphone en télécommande, un pointeur laser, un stylo et un projecteur. La fenêtre du public les montre aussi.</p><p>Maintenez Ctrl et bougez la souris, appuyez ensuite sur D et tracez un trait, puis sur L pour le projecteur. Échap arrête tout.</p>"><p>All you need in the room, with no other software: your phone as a remote, a laser pointer, a pen and a spotlight. The audience window shows them too.</p><p>Hold Ctrl and move the mouse, then press D and draw a line, and L for the spotlight. Esc turns it off.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 20 · versions ==================== -->
-  <section class="scene" data-name="versions" data-title="Talk versions" data-tr-nl="Versies van de talk" data-tr-fr="Versions de la présentation" data-estimate="35">
+  <section class="scene" data-name="versions" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="35">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Instellingen › Tijd › Versie van de presentatie" data-tr-fr="Réglages › Temps › Version de la présentation">Settings › Time › Talk version</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>elke lengte</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les durées</span>">One file, <span class="highlight">any length</span></h2>
@@ -9085,7 +9120,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>De eerste spreker komt terug. Na de talk wil iedereen de dia’s: als kopie, in PowerPoint, als post of als video.</p><p>Druk op →.</p>" data-tr-fr="<p>Le premier orateur revient. Après la présentation, chacun veut les diapositives : en copie, dans PowerPoint, en publication ou en vidéo.</p><p>Appuyez sur →.</p>"><p>The first speaker is back. After the talk everyone wants the slides: as a copy, in PowerPoint, as a post or as a video.</p><p>Press →.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 22 · share ==================== -->
-  <section class="scene" data-name="share" data-title="Share and export" data-tr-nl="Delen en exporteren" data-tr-fr="Partager et exporter" data-estimate="45">
+  <section class="scene" data-name="share" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="45">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0">File › Share and export…</div>
       <h2 class="reveal" style="--order:1; --split-stagger: 50ms" data-split="letter" data-split-effect="typewriter" data-tr-nl="Eén kaart <span class='highlight'>per doel</span>" data-tr-fr="Une carte <span class='highlight'>par objectif</span>">One card <span class="highlight">per goal</span></h2>
@@ -9101,7 +9136,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Na de talk wil iedereen iets anders: een kopie om te bekijken, opmerkingen, PowerPoint, een post of een video. Het zit allemaal achter één menu-item.</p><p>Druk op E en open File › Share and export… om de kaarten te zien. Esc sluit het venster.</p>" data-tr-fr="<p>Après la présentation, chacun veut autre chose : une copie à regarder, des remarques, PowerPoint, une publication ou une vidéo. Tout est derrière une seule entrée de menu.</p><p>Appuyez sur E et ouvrez File › Share and export… pour voir les cartes. Échap ferme la fenêtre.</p>"><p>After the talk everyone wants something else: a copy to watch, comments, PowerPoint, a post or a video. It is all behind one menu item.</p><p>Press E and open File › Share and export… to see the cards. Esc closes the window.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 23 · compare ==================== -->
-  <section class="scene" data-name="compare" data-title="Review" data-tr-nl="Nalezen" data-tr-fr="Relecture" data-estimate="35">
+  <section class="scene" data-name="compare" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="35">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Opmerkingen verzamelen" data-tr-fr="Recueillir les remarques">Collecting feedback</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Nalezen, <span class='highlight'>zonder mailchaos</span>" data-tr-fr="Relire <span class='highlight'>sans chaos d’e-mails</span>">Review <span class="highlight">without mail chaos</span></h2>
@@ -9113,7 +9148,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Stuur een kopie om na te lezen: wie ze opent, klikt op een tekst en schrijft een opmerking. Jij importeert het bestand en elke opmerking staat bij haar dia.</p><p>Klik één keer voor de kolom Nu. In de editor: File › Save a copy › Save a copy for review…</p>" data-tr-fr="<p>Envoyez une copie à relire : la personne qui l’ouvre clique sur un texte et écrit une remarque. Vous importez le fichier et chaque remarque se place sur sa diapositive.</p><p>Cliquez une fois pour la colonne Maintenant. Dans l’éditeur : File › Save a copy › Save a copy for review…</p>"><p>Send a review copy: whoever opens it clicks a text and writes a comment. You import the file and each comment sits on its slide.</p><p>Click once for the Now column. In the editor: File › Save a copy › Save a copy for review…</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 24 · myth-fact ==================== -->
-  <section class="scene" data-name="myth-fact" data-title="Myth and fact" data-tr-nl="Fabel en feit" data-tr-fr="Mythe et réalité" data-estimate="40">
+  <section class="scene" data-name="myth-fact" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Fabel of feit?" data-tr-fr="Mythe ou réalité ?">Myth or fact?</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Wat mensen <span class='highlight'>denken</span>" data-tr-fr="Ce que l’on <span class='highlight'>croit</span>">What people <span class="highlight">think</span></h2>
@@ -9127,12 +9162,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Twee dingen die mensen vaak denken. Lees de bewering, streep ze door en geef het feit.</p><p>Klik vier keer: doorstrepen, feit, doorstrepen, feit.</p>" data-tr-fr="<p>Deux idées reçues fréquentes. Lisez l’affirmation, barrez-la et donnez la réalité.</p><p>Cliquez quatre fois : barrer, réalité, barrer, réalité.</p>"><p>Two things people often think. Read the belief, cross it out and give the fact.</p><p>Click four times: cross out, fact, cross out, fact.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 25 · next ==================== -->
-  <section class="scene" data-name="next" data-title="Your turn" data-tr-nl="Jouw beurt" data-tr-fr="À vous" data-estimate="40">
+  <section class="scene" data-name="next" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="40">
     <div class="content wide">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Nu jij" data-tr-fr="À vous de jouer">Now you</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Maak er <span class='highlight'>je eigen talk</span> van" data-tr-fr="Faites-en <span class='highlight'>votre présentation</span>">Make it <span class="highlight">your own talk</span></h2>
       <ul class="big-list">
-        <li class="reveal" style="--order:2"><span data-tr-nl="Druk op E om deze demo te bewerken" data-tr-fr="Appuyez sur E pour modifier cette démo">Press E to edit this demo</span></li>
+        <li class="reveal" style="--order:2" data-needs="editor"><span data-tr-nl="Druk op E om deze demo te bewerken" data-tr-fr="Appuyez sur E pour modifier cette démo">Press E to edit this demo</span></li>
         <li class="reveal" style="--order:3"><span data-tr-nl="File › New presentation… voor je eigen talk" data-tr-fr="File › New presentation… pour votre présentation">File › New presentation… for your own talk</span></li>
         <li class="reveal" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
       </ul>
@@ -9141,13 +9176,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 26 · thanks ==================== -->
-  <section class="scene" data-name="thanks" data-title="Thank you" data-tr-nl="Bedankt" data-tr-fr="Merci" data-estimate="30">
+  <section class="scene" data-name="thanks" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="30">
     <div class="content wide closing thanks-contact">
       <div>
         <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
         <h1 class="drop-in-words" aria-label="Thank you" data-tr-nl="<span style='--order:0'>Dank</span> <span class='highlight' style='--order:1'>je</span>" data-tr-fr="<span class='highlight' style='--order:0'>Merci</span>"><span style="--order:0">Thank</span> <span class="highlight" style="--order:1">you</span></h1>
         <p class="subtitle reveal" style="--order:2" data-tr-nl="Vragen?" data-tr-fr="Des questions ?">Questions?</p>
-        <p class="contact-mail reveal" style="--order:3" data-tr-nl="Druk op E en maak het van jou" data-tr-fr="Appuyez sur E et faites-en la vôtre">Press E and make it yours</p>
+        <p class="contact-mail reveal" style="--order:3" data-needs="editor" data-tr-nl="Druk op E en maak het van jou" data-tr-fr="Appuyez sur E et faites-en la vôtre">Press E and make it yours</p>
       </div>
       <figure class="thanks-qr reveal" style="--order:4">
         <div class="qr-code" data-qr="https://belgian-coder.github.io/Html-presentation-creator/Presentation.html" data-edit-attr="data-qr"></div>
@@ -11193,9 +11228,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="route.note"></p>
         <div class="settings-actions">
           <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
+          <button id="btnEditorRoutes" data-ui="route.openEditor" hidden></button>
         </div>
       </section>
-      <section id="timesSection" data-keywords="settings.kw.times">
+      <section id="timesSection" data-presenter-tool data-keywords="settings.kw.times">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
         <div class="settings-actions talk-length">
@@ -11248,7 +11284,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
+      <div class="settings-page-foot" data-presenter-tool><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
       </div>
       <div class="settings-page" data-page="devices" hidden>
       <!-- PRESENTER-ONLY-START -->
@@ -11263,7 +11299,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section id="clickerSection" data-keywords="settings.kw.clicker">
+      <section id="clickerSection" data-presenter-tool data-keywords="settings.kw.clicker">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -11277,7 +11313,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
-      <section data-keywords="settings.kw.projector">
+      <section data-presenter-tool data-keywords="settings.kw.projector">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
@@ -11332,7 +11368,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
         <div class="settings-actions"><button type="button" id="btnTranscripts" data-ui="subs.open"></button></div>
       </section>
-      <section id="voiceNextSection" data-keywords="settings.kw.voiceNext">
+      <section id="voiceNextSection" data-presenter-tool data-keywords="settings.kw.voiceNext">
         <h3 data-ui="settings.voiceNextHeading"></h3>
         <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input class="text-field" type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label></div>
@@ -11748,6 +11784,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.lastSlide": "Last slide",
   "presenter.lastBackupSlide": "Last backup slide",
   "presenter.endOfPresentation": "End of the presentation",
+  "end.restart": "Start over",
+  "end.print": "Print / PDF",
+  "end.reading": "Reading view",
   "presenter.endOfTalk": "Talk ended",
   "presenter.talkTime": "Talk time: {time}",
   "presenter.talkTimeOfPlan": "{time} of {plan}",
@@ -11809,7 +11848,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "summary.chapter": "Chapter",
   "summary.slide": "Slide",
   "summary.difference": "Difference",
-  "summary.notShown": "not shown",
+  "summary.notShown": "skipped",
+  "summary.onTime": "On time",
+  "summary.shownCount": "{shown} of {total} chapters shown",
   "keys.title": "Keys",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
@@ -11939,6 +11980,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "print.noNotes": "No notes.",
   "print.credits": "Picture credits",
   "toast.scriptError": "A slide script failed (details in the console, F12). Next and Back keep working.",
+  "toast.noEditor": "This copy is for viewing only: it has no editor.",
+  "toast.noPresenter": "This copy is for viewing only: it has no presenter view.",
   "toast.animationsOn": "Animations on",
   "toast.animationsOff": "Animations off (Windows setting)",
   "toast.animationsOffAtStart": "Animations are off in the Windows settings. Press M to turn them on for this presentation.",
@@ -12712,6 +12755,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "prompter.nothingHere": "Nothing to say at this click.",
   "prompter.help": "Space, Enter or PageDown: pause or resume · Up, Down: move · + and −: size · [ and ]: side margins · M: mirror · A: auto or manual speed · , and .: speed · Home: start over",
   "cmd.showPack": "Save a show pack…",
+  "cmd.showPackHint": "For someone who presents for you: talk, print copy and cue sheet",
   "editor.pack.title": "Save a show pack",
   "editor.pack.intro": "One matched set for someone who presents for you: the talk with your notes, a print copy, the cue sheet, the media checklist and a README. Choose the talk version, then how to save it.",
   "editor.pack.how": "Save as",
@@ -13149,7 +13193,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationNotesYes": "Include the notes",
   "editor.narrationNotesNo": "Leave the notes out",
   "cmd.narratedCopy": "Save a narrated copy…",
-  "cmd.narratedCopyHint": "Plays by itself, with sound",
+  "cmd.narratedCopyHint": "For viewers on their own: plays by itself, with sound",
   "narrated.button": "Play narrated",
   "narrated.tooltip": "Play each slide's narration; click steps and slide changes follow the recording",
   "narrated.heading": "Narrated presenting",
@@ -13289,7 +13333,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "ai.colState": "State",
   "ai.privacy": "Private: the texts and pictures you give the AI stay on this computer. Nothing is sent to Google, Microsoft or anyone else.",
   "ai.sizeNote": "The first download is a few gigabytes and can take several minutes. The browser downloads it once and shares it with every website. It needs a recent desktop computer: about 20 GB of free disk space, and a graphics card with 4 GB of memory (Chrome) or 3 GB (Edge), or 16 GB of memory.",
-  "ai.noneHere": "This browser has no on-device AI. Use a recent Chrome or Edge on a desktop computer; some parts still need a setting in chrome://flags or edge://flags (see the user guide).",
+  "ai.noneHere": "This browser has no on-device AI. It needs a recent Chrome or Edge on a desktop computer (not a phone or tablet), about 22 GB of free disk space, and a graphics card with 4 GB of memory or 16 GB of memory. Some parts still need a setting in chrome://flags or edge://flags; in Edge, also turn on Settings › Copilot and AI › On-device AI.",
   "ai.checkAgain": "Check again",
   "ai.downloaded": "{name} is ready.",
   "ai.failed": "The on-device AI could not do this: {reason}",
@@ -13387,6 +13431,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.restored": "Comment restored.",
   "review.by": "by {name}",
   "cmd.reviewCopy": "Save a copy for review…",
+  "cmd.reviewCopyHint": "For reviewers: they add comments you can import",
   "editor.reviewCopyNext": "Review copy saved. Send it to reviewers. Import their comments file with File › Import review comments…",
   "editor.reviewCopySaveFile": "Review copy saved. Save this file too, so their comments land in the right places. Then send the copy to reviewers and import their comments file with File › Import review comments…",
   "editor.reviewCopySaveNow": "Save this file",
@@ -13605,7 +13650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.aiNotesPlaceholder": "Paste notes, a text or an email here…",
   "editor.aiNotesGo": "Make an outline",
   "editor.aiCancel": "Stop",
-  "editor.aiNoApi": "This browser has no built-in AI here. It works in recent Chrome and Edge on a computer that meets their rules (see the user guide, AI on this computer).",
+  "editor.aiNoApi": "This browser has no built-in AI here. It works in a recent Chrome or Edge on a desktop computer with about 22 GB of free disk space and a strong graphics card. AI › On-device AI… shows what this browser has and what it still needs.",
   "editor.aiUnavailable": "The built-in AI cannot run on this computer now: too little memory or disk space, or it is turned off in the browser.",
   "editor.aiDownload": "The browser first downloads its AI model, once. This can take a few minutes.",
   "editor.aiDownloading": "Downloading the AI model: {percent}%",
@@ -14705,7 +14750,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.languageAdd": "Add a language of the slides…",
   "cmd.languageNext": "Show the next language of the slides",
   "cmd.saveOneLanguage": "Save one language…",
-  "cmd.saveOneLanguageHint": "A copy with only that language",
+  "cmd.saveOneLanguageHint": "For readers of one language: only that language",
   "lang.heading": "Language of the slides",
   "lang.note": "Shows the slide texts, titles and speaker notes in this language. The presenter view and the audience window follow. A text without a translation stays in the original language.",
   "lang.choose": "Language",
@@ -14940,6 +14985,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.saveLockGaveUp": "The file did not answer for a minute: the save you cancelled may still land. Saving is possible again; check the file.",
   "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
+  "route.openEditor": "Open Talk versions in the editor",
   "route.note": "Present a shorter or another version of the talk (made in the editor: All slides › Talk versions). Next and Back, the counter, the times, the presenter view and the print follow it; the other slides stay in the slide lists.",
   "route.label": "Version",
   "route.fullTalk": "Full talk",
@@ -15139,7 +15185,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyRestoreVersion": "Restore an earlier version",
   "cmd.saveAs": "Save as new file…",
   "cmd.exportClean": "Save a view-only copy with notes…",
-  "cmd.exportCleanHint": "No editor; keeps the presenter view and the speaker notes. For you or a co-presenter, not for the audience",
+  "cmd.exportCleanHint": "For a co-presenter: presenter view and notes, no editor",
   "cmd.new": "New presentation…",
   "cmd.play": "Present from this slide",
   "cmd.settings": "Theme and settings",
@@ -15756,9 +15802,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.keyHue": "Hue (°)",
   "editor.quickFlash": "Flash",
   "cmd.exportNoPresenter": "Save a copy without the presenter view…",
-  "cmd.exportNoPresenterHint": "Keeps the speaker notes",
+  "cmd.exportNoPresenterHint": "For a colleague who edits: editor and notes, no presenter view",
   "cmd.exportSlidesOnly": "Save a copy with the slides only…",
-  "cmd.exportSlidesOnlyHint": "For the audience: no editor, no presenter view, no speaker notes",
+  "cmd.exportSlidesOnlyHint": "For the audience: the slides only, no notes",
   "editor.blockDiamond": "Diamond",
   "editor.blockHexagon": "Hexagon",
   "editor.blockHeart": "Heart",
@@ -17833,7 +17879,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.chapter": "Hoofdstuk",
 "summary.slide": "Dia",
 "summary.difference": "Verschil",
-"summary.notShown": "niet getoond",
+"summary.notShown": "overgeslagen",
+"summary.onTime": "Op tijd",
+"summary.shownCount": "{shown} van {total} hoofdstukken getoond",
 "keys.title": "Toetsen",
 "keys.hint": "K, ? of de toetsenbordknop houdt het open",
 "keys.lastKey": "Laatste toets:",
@@ -17882,6 +17930,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "print.noNotes": "Geen notities.",
 "print.credits": "Beeldbronnen",
 "toast.scriptError": "Een script van een dia liep fout (details in de console, F12). Volgende en Terug blijven werken.",
+"toast.noEditor": "Deze kopie is alleen om te bekijken: er zit geen editor in.",
+"toast.noPresenter": "Deze kopie is alleen om te bekijken: er zit geen presentatorweergave in.",
 "toast.animationsOn": "Animaties aan",
 "toast.animationsOff": "Animaties uit (instelling van Windows)",
 "toast.animationsOffAtStart": "Animaties staan uit in de instellingen van Windows. Druk op M om ze aan te zetten voor deze presentatie.",
@@ -17914,7 +17964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.nowLabel": "Wat nu aan staat",
 "settings.nowTalk": "Duur",
 "settings.nowVersion": "Versie",
-"settings.nowLanguage": "Dia’s in",
+"settings.nowLanguage": "Dia’s in het",
 "settings.nowCaptions": "Ondertitels",
 "settings.nowTheme": "Thema",
 "settings.nowKept": "Deze browser",
@@ -18466,6 +18516,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.hold": "Wachtscherm voor het publiek; nog eens: terug naar de dia",
 "chart.negativeNotShown": "negatief: niet getoond",
 "route.heading": "Versie van de presentatie",
+"route.openEditor": "Talk versions openen in de editor",
 "route.note": "Presenteer een kortere of andere versie (gemaakt in de editor: All slides › Talk versions). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
 "route.label": "Versie",
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
@@ -18919,6 +18970,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clockTooltip": "Klok",
 "presenter.countdownTooltip": "Geplande tijd over: totaal van de tijdsplanning min de timer",
 "presenter.endOfPresentation": "Einde van de presentatie",
+"end.restart": "Opnieuw beginnen",
+"end.print": "Afdrukken / pdf",
+"end.reading": "Leesweergave",
 "presenter.endOfTalk": "Voordracht afgelopen",
 "presenter.exitButton": "Sluiten (Esc)",
 "presenter.holdShort": "Wachten",
@@ -19724,7 +19778,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.chapter": "Chapitre",
 "summary.slide": "Diapositive",
 "summary.difference": "Écart",
-"summary.notShown": "pas montré",
+"summary.notShown": "sauté",
+"summary.onTime": "Dans les temps",
+"summary.shownCount": "{shown} chapitres montrés sur {total}",
 "keys.title": "Touches",
 "keys.hint": "K, ? ou le bouton clavier le garde ouvert",
 "keys.lastKey": "Dernière touche :",
@@ -19733,7 +19789,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.blank": "Écran noir",
 "keys.white": "Écran blanc",
 "keys.laser": "Pointeur laser : maintenez Ctrl et bougez la souris, ou Ctrl+L pour le garder",
-"keys.stop": "Arrêter le dessin, le spot, le zoom ou le laser",
+"keys.stop": "Arrêter le dessin, le faisceau, le zoom ou le laser",
 "presenter.blackButton": "Noir",
 "presenter.blackTooltip": "Écran noir pour le public (B)",
 "presenter.whiteButton": "Écran blanc",
@@ -19746,11 +19802,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.breakLabel": "Pause",
 "presenter.breakMinutes": "{n} min",
 "presenter.breakEnd": "Terminer la pause maintenant",
-"keys.spotlight": "Spot",
+"keys.spotlight": "Faisceau",
 "keys.zoom": "Zoom",
-"keys.bigger": "Spot ou zoom plus grand",
-"keys.smaller": "Spot ou zoom plus petit",
-"keys.exitPresenter": "Arrêter le spot ou le zoom ; puis quitter cette vue",
+"keys.bigger": "Faisceau ou zoom plus grand",
+"keys.smaller": "Faisceau ou zoom plus petit",
+"keys.exitPresenter": "Arrêter le faisceau ou le zoom ; puis quitter cette vue",
 "keys.chapters": "Chapitres",
 "keys.keyList": "Cette liste de touches",
 "keys.slideGrid": "Toutes les diapositives en images",
@@ -19762,7 +19818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.first": "Première diapositive",
 "keys.last": "Dernière diapositive",
 "keys.motion": "Animations activées / désactivées (seulement si Windows réduit les animations)",
-"keys.wheel": "Taille du spot ou du zoom",
+"keys.wheel": "Taille du faisceau ou du zoom",
 "keys.mouseWheel": "molette de la souris",
 "slides.title": "Diapositives",
 "slides.hint": "G ou le bouton Diapositives le garde ouvert · cliquez sur une diapositive pour y aller",
@@ -19773,6 +19829,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "print.noNotes": "Pas de notes.",
 "print.credits": "Crédits des images",
 "toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Retour fonctionnent toujours.",
+"toast.noEditor": "Cette copie sert uniquement à regarder : elle n’a pas d’éditeur.",
+"toast.noPresenter": "Cette copie sert uniquement à regarder : elle n’a pas de mode présentateur.",
 "toast.animationsOn": "Animations activées",
 "toast.animationsOff": "Animations désactivées (réglage de Windows)",
 "toast.animationsOffAtStart": "Les animations sont désactivées dans les réglages de Windows. Appuyez sur M pour les activer pour cette présentation.",
@@ -19816,7 +19874,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateKeeping": "Conservée",
 "settings.searchTry": "Vouliez-vous dire :",
 "settings.searchEditor": "Le contenu des diapositives, comme un logo, les transitions ou un quiz, se modifie dans l’éditeur (E).",
-"settings.talkReset": "Les durées des diapositives et de la présentation sont revenues à celles du fichier.",
+"settings.talkReset": "Les durées des diapositives et de l’exposé sont revenues à celles du fichier.",
 "settings.moreTalk": "Présentation commentée et mode stand",
 "settings.moreDevices": "Téléphone, appareils, vue lecture",
 "settings.moreVoice": "Rythme et place des sous-titres",
@@ -19843,12 +19901,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.searchCount": "{count} trouvé(s). Choisissez avec les flèches, Entrée l’utilise.",
 "settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
 "settings.resetDevicesHint": "Oublie les touches de télécommande apprises.",
-"settings.resetLookHint": "Remet le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier.",
+"settings.resetLookHint": "Remet le thème, les couleurs, le faisceau et le mouvement calme comme dans le fichier.",
 "settings.resetVoice": "Réinitialiser voix et sous-titres",
 "settings.resetVoiceHint": "Remet la langue, la pause, la place, la taille, les lignes et les traductions des sous-titres comme au départ.",
 "settings.voiceReset": "Les sous-titres sont revenus à leurs réglages de départ.",
 "settings.undoChanged": "{name} : {value}",
-"confirm.resetLook": "Remettre le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier ?",
+"confirm.resetLook": "Remettre le thème, les couleurs, le faisceau et le mouvement calme comme dans le fichier ?",
 "settings.keptHeading": "Gardé dans ce navigateur",
 "settings.transcriptHeading": "Transcription",
 "settings.voiceNextHeading": "Diapositive suivante à la voix",
@@ -19873,7 +19931,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.kw.print": "imprimer pdf document papier conduite notes blanc",
 "settings.kw.booth": "stand kiosque boucle automatique défilement salon autoplay",
 "settings.kw.narrated": "narration commentaire voix off leçon lecture automatique",
-"settings.kw.spotlight": "spot pointeur laser surligner souris assombrir",
+"settings.kw.spotlight": "faisceau spot pointeur laser surligner souris assombrir",
 "settings.kw.devices": "appareils stream deck logitech spotlight usb bluetooth boutons",
 "settings.kw.remote": "téléphone télécommande qr code smartphone portable mobile associer jumeler wifi sans fil",
 "settings.kw.projector": "vérification du projecteur contraste résolution lisibilité couleurs",
@@ -19909,7 +19967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.resetColours": "Rétablir les couleurs",
 "settings.timesHeading": "Durée de l’exposé",
 "settings.timesNote": "La vue présentateur indique avec ce plan si vous êtes en avance ou en retard.",
-"settings.talkMinutes": "Durée de la présentation (minutes)",
+"settings.talkMinutes": "Durée de l’exposé (minutes)",
 "settings.totalOf": "Total {time} sur {talk}",
 "settings.totalOver": "Total {time} sur {talk} · {diff} de trop",
 "settings.totalLeft": "Total {time} sur {talk} · {diff} de marge",
@@ -19937,8 +19995,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTheme": "Exporter le thème",
 "settings.import": "Importer un fichier…",
 "settings.importNote": "Un plan de temps, un fichier de temps réels, un thème ou un fichier de textes.",
-"settings.spotlightHeading": "Spot",
-"settings.spotlightNote": "L active et désactive le spot. Pendant qu’il est visible, la molette ou les touches + et − agrandissent ou réduisent le cercle ; la taille ci-dessous est celle du départ. Enregistré dans ce navigateur.",
+"settings.spotlightHeading": "Faisceau",
+"settings.spotlightNote": "L active et désactive le faisceau. Pendant qu’il est visible, la molette ou les touches + et − agrandissent ou réduisent le cercle ; la taille ci-dessous est celle du départ. Enregistré dans ce navigateur.",
 "settings.spotlightSize": "Taille du cercle",
 "settings.spotlightSizeHint": "La taille du cercle quand il apparaît.",
 "settings.spotlightDimHint": "À quel point le reste de la diapositive s’assombrit.",
@@ -20357,6 +20415,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.hold": "Écran d’attente pour le public ; à nouveau : retour à la diapositive",
 "chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
+"route.openEditor": "Ouvrir Talk versions dans l’éditeur",
 "route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur : All slides › Talk versions). Suivante et Retour, le compteur, les temps, le mode présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
 "route.label": "Version",
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
@@ -20535,7 +20594,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "source.and": " et ",
 "source.colours": "thème ou couleurs",
 "source.slideTimes": "{count} temps de diapositive",
-"source.spotlight": "réglages du spot",
+"source.spotlight": "réglages du faisceau",
 "source.texts": "{count} textes modifiés",
 "theme.pickerLabel": "Sélecteur de couleur",
 "theme.pickerArea": "Saturation et luminosité : utilisez les flèches",
@@ -20810,6 +20869,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.clockTooltip": "Horloge",
 "presenter.countdownTooltip": "Temps prévu restant : total du plan de temps moins le minuteur",
 "presenter.endOfPresentation": "Fin de la présentation",
+"end.restart": "Recommencer",
+"end.print": "Imprimer / PDF",
+"end.reading": "Vue lecture",
 "presenter.endOfTalk": "Exposé terminé",
 "presenter.exitButton": "Quitter (Échap)",
 "presenter.holdShort": "Attente",
@@ -20859,9 +20921,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.sheetClose": "Fermer",
 "presenter.sideLabel": "Outils du présentateur",
 "presenter.spotlightButton": "Faisceau",
-"presenter.spotlightTooltip": "Spot (L) suit la souris sur la diapositive ; molette ou + / − : taille",
+"presenter.spotlightTooltip": "Faisceau (L) suit la souris sur la diapositive ; molette ou + / − : taille",
 "presenter.start": "Lancer",
-"presenter.talkTime": "Durée de la présentation : {time}",
+"presenter.talkTime": "Durée de l’exposé : {time}",
 "presenter.talkTimeOfPlan": "{time} sur {plan}",
 "presenter.timerTooltip": "Temps écoulé (cliquez pour mettre en pause)",
 "presenter.windowTitle": "Présentateur",
@@ -21345,7 +21407,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "remote.lastSlide": "(la dernière diapositive)",
 "remote.clicks": "Clic {number} sur {count}",
 "remote.noNotes": "Pas de notes pour cette diapositive.",
-"remote.pointerHint": "Touchez et glissez : le spot suit votre doigt sur la diapositive",
+"remote.pointerHint": "Touchez et glissez : le faisceau suit votre doigt sur la diapositive",
 "remote.back": "Précédente",
 "remote.next": "Suivante",
 "remote.black": "Écran noir",
@@ -21393,7 +21455,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "devices.action.back": "Précédente",
 "devices.action.blank": "Écran noir",
 "devices.action.timer": "Minuteur",
-"devices.action.spotlight": "Spot",
+"devices.action.spotlight": "Faisceau",
 "devices.action.zoom": "Loupe",
 "devices.action.pointer": "Point laser",
 "devices.action.preview": "Clic suivant",
@@ -22774,14 +22836,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function windowOverPage() {
     return openWindows().length > 0;
   }
-  /** Puts a message raised inside a window above that window: over its card when there is room, else under it, else at the foot of the page (never over its head or buttons in the middle). */
+  /** Puts a message raised inside a window above that window: over its card when there is room, else under it, else inside the card just above its bottom edge
+      (Settings filling a 1366 x 768 screen: never astride the edge, nor over its head or buttons in the middle). */
   function placeToastOver(toast, open) {
     toast.classList.add('is-over-window');
     const card = open.matches('.editor-dialog, .settings-panel, .draft-ask') && open.firstElementChild ? open.firstElementChild : open;
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
-    else { toast.style.top = 'auto'; toast.style.bottom = gap + 'px'; }
+    else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - 2 * gap))) + 'px';
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
   function fadeOut(element) {
@@ -35346,6 +35409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (restore || showEndState) finishQuietly(scene, !restore);   // (Back, or back to a cue seen before: its entrances are done at once, nothing replays; Back keeps the slide's own glide in)
     selfRunning.schedule();   // a slide that moves on by itself (below)
     readAloud.onSlide();      // Read aloud of the slide stops on another slide (section 16c)
+    viewerKeys.onSlide();     // a key hint that waited for a slide without its own key words (section 21b)
     narratedPlay.onSlide();   // Play narrated: this slide's sound and click times (section 16)
     narratedLesson.onSlide();   // a narrated copy: the quiz of this slide waits for its answer, the progress is kept
     runSafely('morph', () => slideMorph.play(scene, morphPlaces));
@@ -35901,8 +35965,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      lit, the others dim. Calm motion or reduced motion fade it in instead (the background first, then the grid). Back or Esc (and Left
      while the lit tile has the keyboard; Up moves into the grid) zooms back into the lit slide (or fades out); a press on a tile zooms into that slide and goes there (Q&A). Another Next does nothing.
      The still pictures are made ahead, in idle moments, once the last slide is on show. The other window follows (message `talkend`).
-     Never in the editor, booth mode, a narrated copy, a loop or a slide that moves on by itself: they end their own way. Made at run
-     time, never saved. */
+     Never in the editor, booth mode, a narrated copy, a loop or a slide that moves on by itself: they end their own way. A copy for
+     viewing (no editor, no presenter view) also shows a small end card under the grid: Start over, Print / PDF, Reading view. Made at
+     run time, never saved. */
 
   /** True when slide `index` is the last slide of the talk: not a backup slide, and Next has no slide to go to (skipped ones passed over). */
   function endsTheTalk(index) { return index >= 0 && index < mainSlideCount && nextSlideIndex(index) < 0; }
@@ -35935,6 +36000,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
+    CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
+
+    /** True when the end shows the viewer's card: a copy without the editor and the presenter view, in its own window (not the audience or an extra window). */
+    hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
+    /** The end card: the end in words and three buttons (Start over, Print / PDF, Reading view). */
+    cardElement() {
+      const card = document.createElement('div');
+      card.className = 'talk-end-card';
+      card.innerHTML = '<b>' + escapeHtml(ui('presenter.endOfPresentation')) + '</b><span>' + [['restart', 'end.restart'], ['print', 'end.print'], ['reading', 'end.reading']]
+        .map(([what, key]) => '<button type="button" data-end="' + what + '">' + escapeHtml(ui(key)) + '</button>').join('') + '</span>';
+      card.addEventListener('click', event => {
+        const button = event.target.closest('button[data-end]');
+        if (!button) return;
+        if (button.dataset.end === 'restart') goToSlide(firstSlideOfTalk());   // (the grid goes at once: goToSlide closes it)
+        else if (button.dataset.end === 'print') { this.close(true); printSlides(false); }
+        else readingView.openWindow();
+      });
+      return card;
+    },
 
     /** Next with nothing left on the slide: true when Next is taken here (the end opened, or it is open already). */
     takeNext(automatic) {
@@ -35949,7 +36033,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const order = [];
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
-      if (!this.built || this.built.key !== key) this.built = { key, order, layout: endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height, this.GAP), tiles: [] };
+      if (!this.built || this.built.key !== key) this.built = { key, order, layout: endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), this.GAP), tiles: [] };
       return this.built;
     },
     /** Makes the missing tiles while `more()` says there is time. */
@@ -35996,6 +36080,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         grid.className = 'talk-end-grid';
         grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
         view.appendChild(grid);
+        if (this.hasCard()) view.appendChild(this.cardElement());
         stage.appendChild(view);
       }
       const built = this.tiles(), grid = view.firstChild;
@@ -37426,12 +37511,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
-      openPresenterView();
+      if (hasPresenterView()) openPresenterView(); else if (!event.repeat) showToast(ui('toast.noPresenter'));   // (a copy without it: say so, never nothing)
       return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {
       event.preventDefault();
-      if (hasEditor()) editor.open();
+      if (hasEditor()) editor.open(); else showToast(ui('toast.noEditor'));
       return true;
     }
     if (isKey(event, 'settings') && !sync.isAudience) {
@@ -37617,6 +37702,69 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.addEventListener('touchend', event => touchView.end(event), { capture: true });
     document.addEventListener('touchcancel', event => touchView.end(event), { capture: true });
   }
+  /* ---- Tips of the controls bar ----
+     The pointer (a mouse, not a finger) resting on a bar button, or the keyboard on it, shows a small tip above it after a short
+     wait: the button's name and the key that does the same. The button's own slow tooltip (title) waits meanwhile. Made at run
+     time, never saved. */
+  const controlTips = {
+    WAIT_MS: 250,
+    KEY_OF: { btnPrevious: 'back', btnNext: 'next', btnCaptions: 'mediaCaptions', btnPen: 'pen', btnPresenter: 'presenter', btnEditor: 'editor', btnSettings: 'settings', btnFullscreen: 'fullscreen' },
+    element: null,
+    button: null,
+    timer: 0,
+
+    /** The words of the tip of `button`: its name and its first key as a keycap (none for a button without a key); a name that ends in its key ("Settings (S)",
+        "Draw (D; H: highlighter)") drops it there, as the keycap says it. */
+    html(button) {
+      const action = this.KEY_OF[button.id], key = action ? keyLabel(KEYS[action][0]) : '';
+      let name = button.getAttribute('aria-label') || button.dataset.tipTitle || button.getAttribute('title') || button.textContent.trim();
+      const tail = key && /^(.*?)\s*\(([^()]*)\)$/.exec(name);
+      if (tail && tail[2] === key) name = tail[1];
+      else if (tail && tail[2].startsWith(key + ';')) name = tail[1] + ' (' + tail[2].slice(key.length + 1).trim() + ')';
+      return '<span>' + escapeHtml(name) + '</span>' + (key ? '<kbd>' + escapeHtml(key) + '</kbd>' : '');
+    },
+    /** Shows the tip over `button` (above it, kept inside the window). */
+    show(button) {
+      if (!button.isConnected || button.hidden || !button.closest('.controls')) return;
+      if (!this.element) {
+        this.element = document.createElement('div');
+        this.element.className = 'control-tip';
+        this.element.setAttribute('aria-hidden', 'true');   // (the button's own name is what a screen reader says)
+        deck.appendChild(this.element);
+      }
+      this.button = button;
+      if (button.hasAttribute('title')) { button.dataset.tipTitle = button.getAttribute('title'); button.removeAttribute('title'); }   // (no second, slow tip under it)
+      this.element.innerHTML = this.html(button);
+      this.element.classList.toggle('has-key', !!this.KEY_OF[button.id]);
+      this.element.hidden = false;
+      const box = button.getBoundingClientRect(), tip = this.element.getBoundingClientRect();
+      this.element.style.left = Math.round(Math.max(6, Math.min(innerWidth - tip.width - 6, box.left + box.width / 2 - tip.width / 2))) + 'px';
+      this.element.style.top = Math.round(Math.max(6, box.top - tip.height - 8)) + 'px';
+    },
+    /** Takes the tip away and gives the button its own title back. */
+    hide() {
+      clearTimeout(this.timer);
+      if (this.button && this.button.dataset.tipTitle !== undefined) { this.button.setAttribute('title', this.button.dataset.tipTitle); delete this.button.dataset.tipTitle; }
+      this.button = null;
+      if (this.element) this.element.hidden = true;
+    },
+    /** Wires the bar: a mouse resting on a button or the keyboard on it shows the tip; leaving, a press or a key takes it away. */
+    setUp() {
+      const bar = document.querySelector('.controls');
+      if (!bar) return;
+      const later = button => { clearTimeout(this.timer); this.timer = setTimeout(() => this.show(button), this.WAIT_MS); };
+      bar.addEventListener('pointerover', event => {
+        const button = event.target.closest('.controls > button');
+        if (!button || event.pointerType === 'touch' || button === this.button) return;
+        this.hide();
+        later(button);
+      });
+      bar.addEventListener('pointerout', event => { if (!bar.contains(event.relatedTarget) || !event.relatedTarget.closest('.controls > button')) this.hide(); });
+      bar.addEventListener('focusin', event => { const button = event.target.closest('.controls > button'); if (button && button.matches(':focus-visible')) { this.hide(); later(button); } });
+      bar.addEventListener('focusout', () => this.hide());
+      ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (this.button || this.timer) this.hide(); }, true));
+    },
+  };
   /* ===========================================================================
      10. TIME PLAN, TIMER AND STILL COPIES (always in the file)
      The time plan (seconds per slide, Settings), the presenter's timer and the
@@ -39805,7 +39953,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
     if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
-    else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs)[1]);   // (the talk is over: the same words as the end picture, never a running estimate)
+    else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
@@ -39987,9 +40135,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** The talk's total time `ms` against the plan: ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
-  function talkTimeText(ms) {
-    const plan = paceTracker.plannedTotalMs(), time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
+  /** The talk's total time `ms` against `plan` (ms; the whole plan unless an ended talk passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 ahead"] (only the time when there is no plan). */
+  function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
+    const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
     return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('pace.onSchedule') : ui(off > 0 ? 'pace.behind' : 'pace.ahead', { amount: formatMinutesSeconds(Math.abs(off) / 1000) })];
@@ -40008,7 +40156,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
     if (index < 0) {
-      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
+      const text = talkEnd.element ? talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs()) : [ui(isBackupSlide(state.currentIndex) ? 'presenter.lastBackupSlide' : 'presenter.endOfPresentation')];
       box.innerHTML = '<div class="presenter-preview-end"><b>' + text.map(escapeHtml).join('</b><span>') + (text.length > 1 ? '</span>' : '</b>') + '</div>';
       return;
     }
@@ -40104,7 +40252,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
     const { text, over: isOverTime } = countdownText(leftMs);
-    const plan = paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
+    const plan = talkEnd.element ? talkSummary.shownPlanMs() : paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
     const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
@@ -41237,10 +41385,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      what the presenter's timer counted on them (paceTracker). Three parts read them:
      - chapterTimeBar: the thin bar along the bottom of the time card, one segment per chapter as wide as its plan, each filling in
        the colour of its pace; the chapter on show breathes softly. Hover or the keyboard (Tab, then the arrows) names a chapter.
-     - upNextStrip: the next three slides as small still pictures in the free room of the side column, chapter starts marked;
+     - upNextStrip: the three slides after the one the Next picture shows, as small still pictures in the free room of the side column, chapter starts marked;
        it hides itself when the column has no room. Its pictures are kept by slide, so Next makes only the new last one.
-     - talkSummary: when the talk ended (the closing grid), the Next picture's box shows planned against real time per chapter,
-       and Save report writes them as a small HTML file.
+     - talkSummary: when the talk ended (the closing grid), the Next picture's box shows a one-line verdict and planned against real
+       time per chapter (the bars grow in one after another), and Save report writes them as a small HTML file. Chapters never shown
+       (End, a jump) are marked skipped and left out of the verdict: they are no time saved.
      Run time only: nothing of it is saved in the file. */
 
   /** The chapters of `order` (slide indexes in talk order): the runs of slides in a row with the same title (`titleAt(index)`). [{ title, indexes }] */
@@ -41272,6 +41421,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!chapter.usedMs) return ui('timebar.planned', { planned: formatMinutesSeconds(chapter.plannedMs / 1000) });
     const off = chapterOffWords(chapter);
     return ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) + (off ? ' · ' + off : '');
+  }
+
+  /** True for a chapter the talk showed (the timer counted a second or more on it); the others were skipped (End, a jump, a version). */
+  function chapterShown(chapter) { return chapter.usedMs >= 1000; }
+  /** The plan an ended talk is held against, in ms: the planned time of the `parts` ({ plannedMs, usedMs }: slides or chapters) it showed, `minMs` or more on each
+      (a part skipped by End or a jump is no time saved); `whole` when none was shown. */
+  function shownPlanOf(parts, whole, minMs = 1000) {
+    const shown = parts.filter(part => part.usedMs >= minMs);
+    return shown.length ? shown.reduce((sum, part) => sum + part.plannedMs, 0) : whole;
   }
 
   /** The chapters the time plan counts now, in talk order: [{ title, indexes, plannedMs, usedMs, where, fill, status }]. From the slide
@@ -41323,7 +41481,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
-    /** The tip over segment `at`: the chapter's title and its time, above its middle (kept inside the card). */
+    /** The tip of segment `at`: the chapter's title and its time, under the bar at its middle (kept inside the window), never over the pace line above the bar. */
     showTip(panel, at) {
       const chapter = this.chapters[at], segment = panel.querySelector('.presenter-time-bar').children[at], tip = panel.querySelector('.presenter-time-tip');
       if (!chapter || !segment) { this.hideTip(panel); return; }
@@ -41331,9 +41489,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const html = '<b>' + escapeHtml(chapter.title) + '</b><span>' + escapeHtml(chapterTimeWords(chapter)) + '</span>';
       if (tip.innerHTML !== html) tip.innerHTML = html;
       tip.hidden = false;
-      const card = panel.querySelector('.presenter-top').getBoundingClientRect(), box = segment.getBoundingClientRect();
-      const left = Math.max(8, Math.min(card.width - tip.offsetWidth - 8, box.left - card.left + box.width / 2 - tip.offsetWidth / 2));
+      const box = segment.getBoundingClientRect(), bar = segment.parentElement.getBoundingClientRect();
+      const left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left + box.width / 2 - tip.offsetWidth / 2));
       tip.style.left = Math.round(left) + 'px';
+      tip.style.top = Math.round(Math.min(innerHeight - tip.offsetHeight - 8, bar.bottom + 6)) + 'px';
     },
     hideTip(panel) { this.pointed = -1; panel.querySelector('.presenter-time-tip').hidden = true; },
     /** Wires hover, focus and the arrow keys of the bar (once per presenter view). */
@@ -41367,10 +41526,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     room: false,        // the column has room for the strip (a ResizeObserver says so)
     pending: false,
 
-    /** The slides it shows: the next ones of the talk after the slide on show. */
+    from: -1,           // the slide the Next picture shows (the strip starts after it)
+    /** The slides it shows: the next ones of the talk after the one the Next picture shows (this slide while it has a click left, else the next one), never that picture again. */
     indexes() {
-      const list = [];
-      for (let index = nextSlideIndex(state.currentIndex); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      const current = state.currentIndex, list = [];
+      this.from = state.step < stepsOf(scenes[current]) ? current : nextSlideIndex(current);
+      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
       return list;
     },
     /** Forgets the pictures (the slides' texts or pictures changed). */
@@ -41387,7 +41548,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
       const row = strip.querySelector('.presenter-upnext-row');
       row.innerHTML = list.map((index, at) => {
-        const starts = titleAt(index) !== titleAt(at ? list[at - 1] : state.currentIndex);   // (a new chapter starts here)
+        const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '" aria-label="' +
           escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + titleOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
@@ -41455,14 +41616,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const chapters = plannedChapters();
       return chapters.some(chapter => chapter.usedMs >= 1000) ? chapters : null;
     },
-    /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale. */
+    shown: chapterShown,
+    /** The plan of the slides the talk showed, in ms (shownPlanOf: a slide passed through quickly counts, one jumped over does not); the whole plan before anything was shown. */
+    shownPlanMs() {
+      const slides = plannedChapters().flatMap(chapter => chapter.indexes).map(index => ({ plannedMs: timePlan.durationMs(index), usedMs: presenterTimer.initialized ? paceTracker.spentOn(index) : 0 }));
+      return shownPlanOf(slides, paceTracker.plannedTotalMs(), 1);
+    },
+    /** The one-line verdict of the talk as it ended: "On time", "1:18 over" or "2:05 under", held against the shown chapters' plan; [words, pace status]. */
+    verdict() {
+      const plan = this.shownPlanMs(), off = talkEnd.talkMs - plan, status = paceTracker.status(off);
+      if (!plan) return ['', ''];
+      if (status === 'on-time') return [ui('summary.onTime'), status];
+      return [ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+    },
+    /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
       const scale = Math.max(1, ...chapters.map(chapter => Math.max(chapter.plannedMs, chapter.usedMs)));
       return '<ol class="presenter-summary-chart">' + chapters.map((chapter, at) => {
         const planned = formatMinutesSeconds(chapter.plannedMs / 1000), used = formatMinutesSeconds(Math.floor(chapter.usedMs / 1000));
-        return '<li data-status="' + (chapter.usedMs ? chapter.status : 'idle') + '" style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
-          '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (chapter.usedMs / scale).toFixed(3) + '"></i></span>' +
-          '<span class="presenter-summary-time">' + escapeHtml(chapter.usedMs ? ui('timebar.used', { used, planned }) : ui('timebar.planned', { planned })) + '</span></li>';
+        const shown = this.shown(chapter);
+        return '<li data-status="' + (shown ? chapter.status : 'idle') + '"' + (shown ? '' : ' class="is-skipped"') + ' style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
+          '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (shown ? chapter.usedMs / scale : 0).toFixed(3) + '"></i></span>' +
+          '<span class="presenter-summary-time">' + escapeHtml(shown ? ui('timebar.used', { used, planned }) : ui('summary.notShown')) + '</span></li>';
       }).join('') + '</ol>';
     },
     /** Shows the summary in the Next picture's box; false when there is nothing to show (the timer never ran). */
@@ -41477,10 +41652,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         summary.addEventListener('click', event => { if (event.target.closest('.presenter-summary-save')) { event.target.closest('button').blur(); this.save(); } });
         box.appendChild(summary);
       }
-      const pace = talkTimeText(talkEnd.talkMs);
+      const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
-      summary.innerHTML = '<header class="presenter-summary-head"><span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + '</span>' +
-        (pace[1] ? '<span class="presenter-summary-pace">' + escapeHtml(pace[1]) + '</span>' : '') +
+      summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
+        '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters);
@@ -41499,9 +41674,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     save() {
       const chapters = this.chapters();
       if (!chapters) return;
-      const pace = talkTimeText(talkEnd.talkMs), now = new Date(), title = shownTitle();
+      const pace = talkTimeText(talkEnd.talkMs, this.shownPlanMs()), now = new Date(), title = shownTitle();
       const rows = chapters.map(chapter => '<tr><th scope="row">' + escapeHtml(chapter.title) + '</th><td>' + formatMinutesSeconds(chapter.plannedMs / 1000) + '</td><td>' +
-        (chapter.usedMs ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(chapter.usedMs ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
+        (this.shown(chapter) ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(this.shown(chapter) ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
       const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + escapeHtml(titleOf(scenes[index])) + '</td><td>' +
         formatMinutesSeconds(timePlan.durationMs(index) / 1000) + '</td><td>' + (paceTracker.spentOn(index) >= 1000 ? formatMinutesSeconds(Math.floor(paceTracker.spentOn(index) / 1000)) : '–') + '</td></tr>').join('');
       const head = cells => '<tr>' + cells.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('') + '</tr>';
@@ -41514,7 +41689,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '.is-planned{background:#d5dde0}.is-real{background:#2a9d8f}[data-status=behind] .is-real{background:#d99a1e}[data-status=well-behind] .is-real{background:#cf5b48}[data-status=idle] .is-real{background:transparent}' +
         '.presenter-summary-time{color:#5a6b70;font-size:.9rem;white-space:nowrap}.legend{display:flex;gap:16px;margin:16px 0 10px;font-size:.85rem;color:#5a6b70}.legend span::before{content:"";display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:6px}' +
         '.legend .is-planned{background:none}.legend .is-planned::before{background:#d5dde0}.legend .is-real{background:none}.legend .is-real::before{background:#2a9d8f}</style></head><body>' +
-        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(ui('summary.reportTitle') + ' · ' + formatDay(now) + ' · ' + pace.join(' · ')) + '</p>' +
+        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml([ui('summary.reportTitle'), formatDay(now)].concat(pace).join(' · ')) + '</p>' +
         '<h2>' + escapeHtml(ui('summary.title')) + '</h2><div class="legend"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' + this.chartHtml(chapters) +
         '<h2>' + escapeHtml(ui('summary.chapter')) + '</h2><table>' + head([ui('summary.chapter'), ui('summary.planned'), ui('summary.real'), ui('summary.difference')]) + rows + '</table>' +
         '<h2>' + escapeHtml(ui('summary.slide')) + '</h2><table>' + head(['#', ui('summary.slide'), ui('summary.planned'), ui('summary.real')]) + slides + '</table></body></html>\n';
@@ -41527,7 +41702,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      11. PRESENTER VIEW DRAWERS
      Four drawers hide at the edges of the presenter view. Chapters (C, right
      edge) and Texts (T, left edge, section 14) show a small icon tab: a drawer
-     slides in while the mouse is over its tab. Slides (G, left) and Keys (K or
+     slides in while the mouse rests on its tab (after 0.4 s: a mouse that drifts
+     by opens nothing) or at once on a click. Slides (G, left) and Keys (K or
      ?, right) open from the top bar of the side column. A key or a button keeps
      a drawer open; only one drawer stays open at a time.
      =========================================================================== */
@@ -41566,7 +41742,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Keyboard access: a closed drawer is one Tab stop, its tab (Enter or Space opens it); what is inside is inert until it shows
-     (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by hovering, as before. ---- */
+     (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by resting on its tab, or by a click. ---- */
   const drawerAccess = {
     wasOpen: new WeakMap(),   // drawer -> kept open at the last sync
     /** A new presenter view: every drawer follows its state from now on. */
@@ -41580,7 +41756,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         drawer.addEventListener('pointerleave', () => requestAnimationFrame(() => this.sync(drawer)));
         drawer.addEventListener('focusin', () => this.sync(drawer));
         drawer.addEventListener('focusout', () => setTimeout(() => this.sync(drawer)));
-        drawer.querySelector('.presenter-drawer-tab').addEventListener('click', event => { if (event.detail === 0) this.toggle(drawer); });   // (a keyboard press: a mouse opens it by hovering)
+        drawer.querySelector('.presenter-drawer-tab').addEventListener('click', () => this.toggle(drawer));   // (a click or a key keeps it open at once; a mouse resting on the tab opens it after a short wait: css presenter-glance)
       });
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
@@ -47224,6 +47400,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['new', 'json', 'deckAnimations'],
     ['new', 'empty', 'deckCustomJs'],   // (the presentation's own program belongs to the old deck: its slides' scripts go with their slides)
     ['view', 'remove', 'template#slideTemplates'],
+    ['view', 'remove', '[data-needs="editor"]'],   // (a line about the editor, "Press E to edit": a copy without the editor has no E)
+    ['noPresenter', 'remove', '[data-needs="presenter"]'],   // (a line about the presenter view, "press P": a copy without it has no P)
     ['slidesOnly', 'remove', '.speaker-notes'],
     ['noInk', 'remove', 'svg[data-ink]'],   // (drawings kept from a talk: a copy for review leaves them out unless it is made With drawings)
     ['view', 'texts', 'editor. cmd. fx.set. fx.hint.'],   // (shared texts, like the chart kinds of the reading view, have other keys)
@@ -47390,7 +47568,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
-  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk', () => hasPresenterView()], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
   /** The text of the chosen option of the select `id` ('' when there is none). */
@@ -47420,6 +47598,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function settingsMatch(query, text) {
     const folded = ' ' + foldSearchText(text);
     return foldSearchText(query).split(' ').filter(Boolean).every(word => folded.includes(' ' + word));
+  }
+  /** How well a search result fits `query`, 0 to 7: the row's own name (`label`) is just the words typed 7; every word a whole word of it 6, the start of one 5; of its card's name (`title`) 4 or 3; of its other words (`text`: a hint, a description) 2 or 1; spread over them 1. */
+  function settingsScore(query, { label = '', title = '', text = '' } = {}) {
+    const words = foldSearchText(query).split(' ').filter(Boolean);
+    if (!words.length) return 0;
+    const fit = source => { const folded = ' ' + foldSearchText(source) + ' '; return Math.min(...words.map(word => (folded.includes(' ' + word + ' ') ? 2 : folded.includes(' ' + word) ? 1 : 0))); };
+    const own = fit(label), card = fit(title), rest = fit(text);
+    if (own === 2 && foldSearchText(label) === words.join(' ')) return 7;
+    if (own) return 4 + own;
+    if (card) return 2 + card;
+    if (rest) return rest;
+    return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
   }
   const settingsPanel = {
     element: byId('settingsPanel'),
@@ -47496,6 +47686,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.buildThemePane();
       this.buildColorPickers();
       colorPicker.build();
+      if (!hasPresenterView()) this.element.querySelectorAll('[data-presenter-tool]').forEach(card => { card.hidden = true; });   // (a copy for viewing: no talk length, clicker, projector check or voice Next; they are the presenter's tools)
       this.buildEstimateFields();
       byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
@@ -47513,6 +47704,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.onClick('btnResetVoice', () => this.resetVoice());
       this.wireUndo();
       byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
+      if (hasEditor()) { byId('btnEditorRoutes').hidden = false; byId('btnEditorRoutes').addEventListener('click', () => { this.close(true); editor.showTalkVersions(); }); }   // (talk versions are made in the editor: one press there)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
       let pressStartedOutside = false;
@@ -47779,6 +47971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = byId('settingsSections'), searching = list.classList.contains('is-searching');
       byId('modelsSection').hidden = !byId('settingsModels').childElementCount;   // (On-device models: shown once the list is drawn into it)
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
+      byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
         const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
         button.hidden = !shown.length;
@@ -47838,16 +48031,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       while (walker.nextNode()) words.push(walker.currentNode.nodeValue);
       return words.join(' ');
     },
-    /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
-    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden])')); },
-    /** The best place for Enter: a card whose heading holds the words, else one with a row that does, else one whose own words do, else one found by its search words only (page order breaks a tie). */
+    /** The rows of a card a search can light up: its heading, switches, sliders, choices, buttons and theme tiles. */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden]), #themePane > .gallery-tile')); },
+    /** The own name of search result `row`: a card's heading, a switch's or slider's bold words, a choice's label, a tile's or button's name. */
+    resultName(row) {
+      const name = row.matches('section, .settings-head') ? row.querySelector('h3') : row.querySelector(row.matches('.gallery-tile') ? '.gallery-name' : ':scope > span > b, :scope > span:first-child');   // (a tile's picture holds an "Aa" of its own)
+      return (name || row).textContent;
+    },
+    /** How well search result `row` fits `query` (settingsScore: its own name first, then its card's name, then its other words). */
+    resultScore(row, query) {
+      const card = row.closest('section') || row, head = card.querySelector('h3');
+      if (row === card || row.matches('.settings-head')) return settingsScore(query, { label: this.resultName(row), text: this.cardText(card) });
+      return settingsScore(query, { label: this.resultName(row), title: head ? head.textContent : '', text: row.textContent });
+    },
+    /** The best result for Enter: the one that fits the words best (resultScore: a whole word of a row's or card's own name before a hint that holds it; page order breaks a tie). */
     firstHit() {
       const query = byId('settingsSearch').value;
       let best = null, bestScore = 0;
-      this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
-        const head = card.querySelector('.settings-head'), row = card.querySelector('.is-hit:not(.settings-head)');
-        const score = head && settingsMatch(query, head.textContent) ? 4 : row ? 3 : settingsMatch(query, this.ownText(card)) ? 2 : 1;
-        if (score > bestScore) { bestScore = score; best = row || head || card; }
+      this.results.forEach(row => {
+        const score = this.resultScore(row, query);
+        if (score > bestScore) { bestScore = score; best = row; }
       });
       return best;
     },
@@ -47879,7 +48082,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         card.classList.toggle('is-filtered-out', !hit);
         if (hit && !card.hidden) found++;
         const rows = this.rowsOf(card);
-        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.matches('.gallery-tile') ? this.resultName(row) : row.textContent)));   // (a theme tile by its name: its picture's "Aa" is no word)
         if (!searching || !hit || card.hidden) return;
         const head = rows.find(row => row.matches('.settings-head')), foundRows = rows.filter(row => row !== head && row.classList.contains('is-hit') && !card.contains(row.closest('[hidden]')));   // (a row hidden inside the card is no result; the pages are not shown yet)
         if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
@@ -47927,6 +48130,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     useResult(row) {
       if (!row) return;
       const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
+      const main = row.matches('.settings-head') && row.querySelector('.head-switch input[type=checkbox]:not(:disabled)');
+      if (main) { this.undoBefore.set(main, this.valueOf(main)); main.click(); return; }   // (a card that is one switch: Enter turns it, the results stay)
       if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
       if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
       if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
@@ -47975,6 +48180,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws the panel (when it is open) and the presenter view again. */
     redraw() {
       if (this.isOpen()) this.render();
+      if (this.isOpen() && byId('settingsSearch').value.trim()) this.search(byId('settingsSearch').value);   // (an Undo while searching: the rows drawn again stay the results)
       updatePresenterView();
     },
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
@@ -48058,7 +48264,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const before = this.themeState();
         await keep(value);
         this.render();
-        byId(id).querySelector('.is-current')?.focus();
+        const query = byId('settingsSearch').value;
+        if (query.trim()) this.search(query);   // (chosen from the search with Enter: the tiles were drawn again, the results stay and the keyboard stays in the field)
+        else byId(id).querySelector('.is-current')?.focus();
         this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
@@ -59096,6 +59304,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (head.closest('.editor-card') || head).scrollIntoView({ block: 'start' });
       head.querySelector('.editor-section-toggle').focus({ preventScroll: true });
     },
+    /** Opens the editor (when it is closed) and its Talk versions window: Settings › Talk version sends people here. */
+    async showTalkVersions() {
+      if (!this.isOpen()) await this.open();
+      editorRoutes.open();
+    },
     SECTION_ICONS: { 'editor.sectionText': 'type', 'editor.sectionStyle': 'palette', 'editor.sectionLayout': 'move', 'editor.sectionAppear': 'eye', 'editor.sectionAdvanced': 'sliders', 'editor.sectionImage': 'image', 'editor.sectionVideo': 'play', 'editor.sectionSound': 'play',
       'editor.sectionLesson': 'check', 'editor.sectionNarrated': 'volume', 'editor.sectionChart': 'chart', 'editor.sectionTable': 'table', 'editor.sectionList': 'list',   // (the Element tab's sections; kinds not listed show 'deck')
       'editor.sectionSlideLayout': 'layoutTemplate', 'editor.sectionSlideTiming': 'timer', 'editor.sectionSlideTalk': 'mic', 'editor.sectionTheme': 'palette', 'editor.sectionFonts': 'type', 'editor.sectionDeckPlay': 'play',
@@ -63020,7 +63233,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p class="scope-count" aria-live="polite"></p><ol class="scope-list"></ol><p class="editor-note scope-extra"></p></fieldset>';
     },
     /** Wires the choice inside `box` (markup from html()); options.left: the slides marked Skip are left out of the file;
-        options.extra(scenes): one more line under the list; options.onChange(picked). Returns { picked() }. */
+        options.extra(scenes): one more line under the list; options.onChange(picked); options.pictures: the list shows a small picture of each slide. Returns { picked() }. */
     bind(box, options) {
       const opts = options || {};
       const picked = () => {
@@ -63032,12 +63245,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const route = choice === '' || choice === 'current' ? null : editorRoutes.routes()[Number(choice)];
         return { choice, backups, scenes, route, skipped: all.length - scenes.length };
       };
+      const pictures = new Map();   // (options.pictures: the still copies by model slide, made once per window)
       const draw = () => {
-        const now = picked();
+        const now = picked(), list = box.querySelector('.scope-list');
         box.querySelector('.scope-count').textContent = now.scenes.length ? ui('scope.count', { count: now.scenes.length }) : ui('scope.empty');
-        box.querySelector('.scope-list').innerHTML = now.scenes.map((scene, index) => '<li>' + escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
+        list.classList.toggle('has-pictures', !!opts.pictures);
+        list.innerHTML = now.scenes.map((scene, index) => '<li>' + (opts.pictures ? '<span class="editor-thumb still-slide" aria-hidden="true"><span class="editor-thumb-stage"></span></span><span class="scope-name"><b>' + (index + 1) + '</b> ' : '') +
+          escapeHtml(scene.getAttribute('data-title') || scene.getAttribute('data-name')) +
           (scene.hasAttribute('data-backup') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.backupTag')) + '</span>' : '') +
-          (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + '</li>').join('');
+          (scene.hasAttribute('data-skip') ? ' <span class="scope-tag">' + escapeHtml(ui('scope.skipTag')) + '</span>' : '') + (opts.pictures ? '</span>' : '') + '</li>').join('');
+        if (opts.pictures) this.fillPictures(list, now.scenes, pictures);
         const extra = [now.skipped ? ui('scope.skippedLeft', { count: now.skipped }) : '', opts.extra ? opts.extra(now) : ''].filter(Boolean).join(' ');
         box.querySelector('.scope-extra').textContent = extra;
         box.querySelector('.scope-extra').hidden = !extra;
@@ -63053,6 +63270,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       draw();
       return { picked, draw };
     },
+    /** Puts a small still picture of each of `scenes` into the rows of `list` (kept in `made` by slide), a few per idle moment, so a long talk never holds the window up. */
+    fillPictures(list, scenes, made) {
+      const rows = Array.from(list.children), assets = editor.modelAssets();
+      scaleThumbnailsNow(list);
+      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 30));
+      let at = 0;
+      const step = deadline => {
+        if (!list.isConnected) return;   // (the window closed, or the list was drawn again)
+        const filled = [];
+        for (; at < rows.length && (filled.length < 2 || deadline.timeRemaining() > 4); at++) {
+          const scene = scenes[at], stage = rows[at] && rows[at].querySelector('.editor-thumb-stage');
+          if (!stage || !rows[at].isConnected) return;
+          if (!made.has(scene)) made.set(scene, editorCanvas.stillCopyOf(scene, assets));
+          stage.replaceChildren(made.get(scene));
+          filled.push(rows[at]);
+        }
+        if (filled.length) scaleThumbnailsNow(filled);
+        if (at < rows.length) idle(step, { timeout: 300 });
+      };
+      idle(step, { timeout: 300 });
+    },
     /** The pictures, videos and sounds a shared copy of these slides keeps, of all the files: counted on the copy itself (no editor), as saving makes it. */
     mediaKept(scenes) {
       const assets = editor.modelAssets(), used = new Set(assetRefsOf(editor.buildCopy({ withoutEditor: true, scope: { names: scenes.map(scene => scene.getAttribute('data-name')) } }).copy).map(ref => ref.name));
@@ -63064,7 +63302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCanvas.finishTyping();
       const dialog = editor.openDialog(ui('scope.titleSlides'), { icon: 'copy' });
       const grid = dialog.querySelector('.editor-template-grid');
-      grid.innerHTML = '<div class="reading-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="is-primary scope-save"></button><button type="button" class="scope-shrink" hidden></button></div></div>';
+      grid.innerHTML = '<div class="reading-box scope-slides-box"><p class="editor-note is-tip"></p>' + this.html() + '<div class="editor-buttons"><button type="button" class="scope-shrink" hidden></button><button type="button" class="is-primary scope-save"></button></div></div>';
       const box = grid.querySelector('.reading-box'), go = box.querySelector('.scope-save'), shrink = box.querySelector('.scope-shrink');
       box.querySelector('.editor-note').textContent = ui('scope.introSlides');
       go.textContent = ui('scope.saveSlides');
@@ -63077,7 +63315,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const names = picked.scenes.map(scene => scene.getAttribute('data-name'));   // (the copy's size: the file as Save the copy writes it)
         const bytes = picked.scenes.length ? editor.serialize({ withoutEditor: true, withoutPresenter: true, withoutNotes: true, scope: { names } }).length : 0;
         return (media.total ? ui('scope.media', { kept: media.kept, total: media.total, size: mediaInventory.megabytes(media.size) }) : '') + (bytes ? ' ' + ui('scope.fileSize', { size: mediaInventory.megabytes(bytes) }) : '') + (cut ? ' ' + ui('scope.linksCut', { count: cut }) : '');
-      }, onChange: picked => { go.disabled = !picked.scenes.length; } });
+      }, onChange: picked => { go.disabled = !picked.scenes.length; }, pictures: true });
       go.addEventListener('click', () => {
         const picked = scope.picked();
         if (!picked.scenes.length) return;
@@ -85136,7 +85374,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // the operator window for the production cues
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // the broadcast overlay
     ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // one window of cards for the commands below
-    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],
+    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open(), '', 'cmd.showPackHint'],
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // the Tech check
     ['connect', 'cmd.connect', '', () => openConnect()],   // › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
@@ -85148,7 +85386,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],
     ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy(), '', 'cmd.narratedCopyHint'],
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],
-    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],
+    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy(), '', 'cmd.reviewCopyHint'],
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
     ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
     ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],
@@ -85272,6 +85510,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
+  /** The commands whose hint shows as a second line under their name (File › Save a copy: who each copy is for). */
+  const MENU_HINT_LINES = ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language'];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
     ['theme-colours', 'cmd.themeColours', '', { action: 'theme-settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
@@ -85893,13 +86133,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /* ======== MENU BAR ======== */
 
-    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it); drawn again only when that changes. */
+    /** The menu bar's buttons: the menus of MENUS that show (a menu's 4th item, a function, may hide it; null: not known yet, its place is kept unseen); drawn again only when that changes. */
     drawMenubar() {
       const bar = editor.element.querySelector('.editor-menubar');
-      const shown = MENUS.filter(menu => !menu[3] || menu[3]());
-      if (bar.dataset.menus === shown.map(menu => menu[0]).join()) return;
-      bar.dataset.menus = shown.map(menu => menu[0]).join();
-      bar.innerHTML = shown.map(([id, label]) => '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>').join('');
+      const shown = MENUS.map(menu => [menu, menu[3] ? menu[3]() : true]).filter(([, show]) => show || show === null), key = shown.map(([menu, show]) => menu[0] + (show ? '' : '?')).join();
+      if (bar.dataset.menus === key) return;
+      bar.dataset.menus = key;
+      bar.innerHTML = shown.map(([[id, label], show]) => (show ? '<button role="menuitem" aria-haspopup="true" aria-expanded="false" id="editorMenu-' + id + '" data-menu-id="' + id + '">' + escapeHtml(ui(label)) + '</button>'
+        : '<span class="editor-menubar-slot" aria-hidden="true">' + escapeHtml(ui(label)) + '</span>')).join('');
       bar.querySelectorAll('[data-menu-id]').forEach((button, at) => { button.tabIndex = at ? -1 : 0; });   // (one Tab stop for the whole bar)
     },
     /** A command by its id: [id, label key, keys, run, needs, hint key], from the menus' COMMANDS or the few extra ones (find, pin, timeline). */
@@ -85930,9 +86171,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!command || this.isLeftOut(row)) return '';
       const [, label, keys, , needs, hint] = command;   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
-      const state = this.checked(row);
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
+      const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+        (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
     toggleSubmenu(head, open = head.getAttribute('aria-expanded') !== 'true') {
@@ -86965,11 +87207,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
     { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer). */
+  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer);
+      null while the browser has not answered yet (the bar keeps the menu's place, unseen, so Help does not jump when it comes). */
   function aiMenuShown() {
     onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    return !!onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState);
+    if (onDeviceAI.checkedAt) return Object.values(onDeviceAI.states).some(aiUsableState);
+    if (!aiMenuShown.since) { aiMenuShown.since = Date.now(); setTimeout(() => editorCommands.drawMenubar(), AI_MENU_WAIT_MS + 50); }
+    return Date.now() - aiMenuShown.since < AI_MENU_WAIT_MS ? null : false;   // (a browser that never answers: the kept place goes after a few seconds)
   }
+  /** How long the menu bar keeps the AI menu's place while the browser has not answered (ms). */
+  const AI_MENU_WAIT_MS = 5000;
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
@@ -92623,7 +92870,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      21b. KEYS FOR A VIEWER
      Someone who opens a copy without the editor sees a small hint at the bottom once (the arrows, F, ?): it fades by itself
      after a few seconds, or at the first key or click, and is not shown again for this deck in this browser. A file with the
-     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
+     editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. A slide that names the keys itself (or whose words
+     the hint would cover) passes it on to the next slide. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
 
@@ -92643,6 +92891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
     hintElement: null,
+    hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
@@ -92709,7 +92958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
-      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; return; }   // (the slide says the keys itself, or the hint would cover its words: none now, maybe on a later visit)
+      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
       if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)
@@ -92717,6 +92966,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)
       document.addEventListener('keydown', dismiss, { once: true });
       document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
+    },
+    /** Another slide is shown: a hint that waited tries again once the slide has come in. */
+    onSlide() {
+      if (!this.hintWaits) return;
+      this.hintWaits = false;
+      setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);
     },
     /** The hint goes (it fades); a hint not on screen: nothing. */
     dismissHint() {
@@ -93109,6 +93364,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settingsPanel.build();
     listenToInput();
     buildChapterBar();
+    controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window

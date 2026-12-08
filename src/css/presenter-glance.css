@@ -19,6 +19,8 @@
   border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop); pointer-events: none;
   font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; --ui-shift: 4px; animation: ui-in var(--motion-base) var(--ease-out); }
 .presenter-time-tip[hidden] { display: none; }
+.presenter-drawer:not(.is-hover-off, .is-open, .is-focused):hover { transition: transform var(--duration-fast) var(--ease-out) .4s, box-shadow 0s .4s; }   /* (the edge drawers: a mouse resting on the tab opens it after 0.4 s, a drifting one opens nothing; a click or a key at once) */
+.presenter-top .presenter-time-tip { position: fixed; bottom: auto; z-index: 30; max-width: min(420px, calc(100vw - 16px)); --ui-shift: -4px; }   /* (js showTip: under the bar, out of the card, never over the pace line) */
 .presenter-time-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--color-text); }
 .presenter-time-tip span { flex: none; font-variant-numeric: tabular-nums; }
 
@@ -52,6 +54,11 @@
   border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
 .presenter-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .presenter-summary-title { font-weight: 600; color: var(--color-text); }
+.presenter-summary-verdict { flex-basis: 100%; font-size: 1.4rem; font-weight: 700; line-height: 1.2; color: var(--color-text); }   /* (one line: On time, 1:18 over) */
+.presenter-summary-verdict[data-status="behind"] { color: var(--color-accent-text, var(--color-accent)); }
+.presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
+.presenter-summary-chart li.is-skipped { opacity: .6; }
+.presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
 .presenter-summary-pace { font-size: var(--fs-md); font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
 .presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-save .ic { width: 16px; height: 16px; }
@@ -67,7 +74,7 @@
 .presenter-summary-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
 .presenter-summary-bars { display: grid; gap: 3px; }
 .presenter-summary-bars i { display: block; height: 6px; min-width: 2px; border-radius: 3px; width: calc(var(--share, 0) * 100%); transform-origin: left; }
-.presenter-summary-bars .is-real { background: var(--color-teal); animation: summary-grow .7s var(--ease-out) both; animation-delay: calc(min(var(--row, 0), 12) * 50ms); }   /* (row by row) */
+.presenter-summary-bars .is-real { background: var(--color-teal); animation: summary-grow .7s var(--ease-out) both; animation-delay: calc(150ms + min(var(--row, 0), 12) * 90ms); }   /* (row by row, after the verdict) */
 .presenter-summary-chart [data-status="on-time"] .is-real { background: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
 .presenter-summary-chart [data-status="behind"] .is-real { background: var(--color-accent); }
 .presenter-summary-chart [data-status="well-behind"] .is-real { background: var(--color-rose); }
