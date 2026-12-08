@@ -455,6 +455,7 @@
     markSheet() {
       const box = this.box, sheet = !!box && !box.hidden && innerWidth < 600 && (!box.classList.contains('is-prompt') || !!box.querySelector('.lesson-choices'));
       deck.classList.toggle('has-lesson-sheet', sheet);
+      deck.classList.toggle('has-lesson-choices', sheet && !!box.querySelector('.lesson-choices'));   // (the slide's own answer cards step back while the big ones show)
     },
     /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },

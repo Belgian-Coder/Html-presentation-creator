@@ -189,7 +189,7 @@
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
-      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default both true)
       screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
       shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },
