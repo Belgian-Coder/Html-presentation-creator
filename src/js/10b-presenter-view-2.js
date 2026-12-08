@@ -95,7 +95,7 @@
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
       item('hold', '', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
-      item('camera', '', true) + item('captions', '', true) + item('offline') + '</div>';
+      item('camera', '', true) + item('captions') + item('offline') + '</div>';
   }
 
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */

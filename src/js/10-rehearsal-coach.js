@@ -13,6 +13,10 @@
   // An ordinary word (so, dus, du coup...) counts only when it stands alone between pauses: a phrase of the recognition, or between signs, of just that word.
   // ("mm" alone is not one: millimetres.)
   const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{3,}|e+r+m+)$/;
+  // Hesitations as one language's recognition writes them (Chrome writes a Flemish "eh" as "iha"); whole words only.
+  const COACH_HESITATION_WORDS = { nl: ['iha'] };
+  /** True when `word` (lower case) is a hesitation: COACH_HESITATION in any language, or one of COACH_HESITATION_WORDS of `language`. */
+  function coachHesitation(word, language) { return COACH_HESITATION.test(word) || (COACH_HESITATION_WORDS[captionBase(language || '')] || []).includes(word); }
   const COACH_FILLERS = {
     nl: ['dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je', 'nou'],
     fr: ['ben', 'bah', 'bon', 'du coup', 'en fait', 'voila', 'genre', 'quoi'],
@@ -27,20 +31,20 @@
     const found = {}, alone = COACH_FILLERS[captionBase(language)] || [], add = word => { found[word] = (found[word] || 0) + 1; };
     String(text || '').split(/[\n,.;:!?…]+/).forEach(phrase => {
       const rest = [];
-      coachWords(phrase).forEach(word => { if (COACH_HESITATION.test(word)) add(word.replace(/(.)\1+/g, '$1')); else rest.push(word); });   // ("ehhm" -> "ehm")
+      coachWords(phrase).forEach(word => { if (coachHesitation(word, language)) add(word.replace(/(.)\1+/g, '$1')); else rest.push(word); });   // ("ehhm" -> "ehm")
       const said = rest.join(' ');
       if (alone.includes(said)) add(said);
     });
     return found;
   }
-  /** A spoken text without its hesitations (um, euh, ehm: COACH_HESITATION, in any language), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
-  function withoutFillers(text) {
+  /** A spoken text without its hesitations (um, euh, ehm: coachHesitation, in any language, and those of `language`), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
+  function withoutFillers(text, language) {
     const kept = [];
     let capital = false;   // (a hesitation that started a sentence: the next word takes its capital, "Euh, bonjour" -> "Bonjour")
     const tokens = String(text || '').split(/\s+/).filter(Boolean);
     tokens.forEach((token, at) => {
       const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token), phrase = found && /^eh$/i.test(found[2]) && !found[3] && /^(bien|oui|non|ben|voil[aà]|quoi)\b/i.test(tokens[at + 1] || '');   // (French "eh bien", "eh oui": words, not a hesitation)
-      if (!found || phrase || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
+      if (!found || phrase || !coachHesitation(found[2].toLowerCase(), language)) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
       if (/^\p{Lu}/u.test(found[2]) && (!kept.length || /[.!?…]$/.test(kept[kept.length - 1]))) capital = true;
       const end = found[3].replace(/[,;:]/g, '');   // (a full stop, ? or ! after it ends the words before it)
       if (end && kept.length && !/[.!?…]$/.test(kept[kept.length - 1])) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
@@ -48,10 +52,10 @@
     return kept.join(' ');
   }
   /** The caption line heard without hesitations: the final words and the interim ones, but the interim's last word as it is (a word still
-      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. */
-  function withoutFillersHeard(finalText, interim, keep) {
+      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. `language`: the one spoken. */
+  function withoutFillersHeard(finalText, interim, keep, language) {
     const words = String(interim || '').trim().split(/\s+/).filter(Boolean), last = words.pop() || '';
-    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' ')), last, keep);
+    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' '), language), last, keep);
   }
   /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
   function coachWpm(words, ms, pauseMs) {

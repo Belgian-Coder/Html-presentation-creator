@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionRoll', 'captionWordsKept', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -252,4 +252,35 @@ test('round 194: a long caption line loses whole recognised phrases, never half 
   assert.deepEqual(plain(segments), ['die we vorig jaar hebben gehaald', 'en wat we daarvan leren']);
   assert.deepEqual(plain(h.captionSegments(['een heel lange zin van veel meer dan vier woorden'], '', 4)), ['een heel lange zin van veel meer dan vier woorden']);   // (the last phrase always stays)
   assert.deepEqual(plain(h.captionSegments([], '  ', 4)), []);
+});
+
+test('captionRoll: the box rolls up in whole pieces, never a word at each new word', () => {
+  const words = n => Array.from({ length: n }, (_, i) => 'w' + i).join(' ');
+  let roll = h.captionRoll(words(10), null, 18, 6);
+  assert.equal(roll.start, 0);
+  roll = h.captionRoll(words(18), roll, 18, 6);
+  assert.equal(roll.start, 0);
+  roll = h.captionRoll(words(19), roll, 18, 6);
+  assert.equal(roll.start, 6);   // (one word too many: a whole row of 6 goes)
+  assert.equal(roll.text.split(' ')[0], 'w6');
+  for (let n = 20; n <= 24; n++) { roll = h.captionRoll(words(n), roll, 18, 6); assert.equal(roll.start, 6); }   // (the next words do not move the first one)
+  roll = h.captionRoll(words(25), roll, 18, 6);
+  assert.equal(roll.start, 12);
+});
+test('captionRoll: prefers a sentence start, and finds its first word again when the line lost words at its front', () => {
+  const text = 'one two three four. five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen';
+  const roll = h.captionRoll(text, { start: 0, anchor: 'one two three' }, 18, 6);
+  assert.equal(roll.text.split(' ')[0], 'five');
+  const later = h.captionRoll(text.split(' ').slice(2).join(' '), roll, 18, 6);   // (the oldest phrase of the line went)
+  assert.equal(later.text, roll.text);
+  assert.equal(h.captionRoll('', null, 18, 6).text, '');
+  const reworded = h.captionRoll('Today I would like to talk about our new energy plan', { start: 6, anchor: 'want to talk', count: 6 }, 18, 6);   // (a new translation: its first words are not found again)
+  assert.equal(reworded.start, 5);   // (as many words as before at least)
+});
+test('captionWordsKept: words that stay, words gone at the front, new words', () => {
+  assert.deepEqual(plain(h.captionWordsKept(['a', 'b', 'c'], ['a', 'b', 'c', 'd'])), { drop: 0, keep: 3 });
+  assert.deepEqual(plain(h.captionWordsKept(['a', 'b', 'c'], ['a', 'b', 'x', 'd'])), { drop: 0, keep: 2 });   // (the last word was revised)
+  assert.deepEqual(plain(h.captionWordsKept(['a', 'b', 'c', 'd'], ['c', 'd', 'e'])), { drop: 2, keep: 2 });   // (a roll-up)
+  assert.deepEqual(plain(h.captionWordsKept(['a', 'b'], ['x', 'y'])), { drop: 2, keep: 0 });
+  assert.deepEqual(plain(h.captionWordsKept([], ['x'])), { drop: 0, keep: 0 });
 });

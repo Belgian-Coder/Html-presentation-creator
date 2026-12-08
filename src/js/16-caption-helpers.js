@@ -48,6 +48,36 @@
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
     return words.slice(-keep).join(' ');
   }
+  /** The part of a growing caption line the box shows, rolled up in whole pieces: the words from the same first word as last time (`previous`:
+      { start, anchor } or null, found again by its first words when the line lost words at its front), and when more than `max` words would
+      show, the first words go `step` at a time, or up to the start of a sentence: the box changes a row at a time, never a word at each new word.
+      Returns { text, start, anchor, count (words shown) }. */
+  function captionRoll(text, previous, max, step) {
+    const words = String(text || '').split(/\s+/).filter(Boolean), key = word => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const anchorOf = at => words.slice(at, at + 3).map(key).join(' ');
+    let start = 0;
+    if (previous && previous.anchor) {
+      const found = words.map((word, at) => at).filter(at => anchorOf(at) === previous.anchor).sort((a, b) => Math.abs(a - previous.start) - Math.abs(b - previous.start))[0];
+      start = found !== undefined ? found : Math.max(0, Math.min(previous.start || 0, words.length - (previous.count || max)));   // (its first words were said again otherwise, e.g. a new translation: at least as many words as before, never later than before)
+    }
+    if (words.length - start > max) {
+      const need = words.length - max, sentence = words.findIndex((word, at) => at >= need && at <= need + step && at > 0 && /[.!?…]$/.test(words[at - 1]));
+      start = sentence >= 0 ? sentence : Math.min(words.length - 1, start + Math.ceil((need - start) / step) * step);
+    }
+    return { text: words.slice(start).join(' '), start, anchor: anchorOf(start), count: words.length - start };
+  }
+  /** How the words on show become `next` (both lists of words): { drop (words gone at the front, a roll-up), keep (words after them that stay) };
+      the rest of the old words go and the rest of `next` is new (it fades in). */
+  function captionWordsKept(old, next) {
+    let best = { drop: old.length, keep: 0 };
+    for (let drop = 0; drop < old.length; drop++) {
+      let keep = 0;
+      while (drop + keep < old.length && keep < next.length && old[drop + keep] === next[keep]) keep++;
+      if (keep > best.keep) best = { drop, keep };
+      if (drop + keep === old.length && keep) break;   // (all the old words that remain are still there: the earliest such cut)
+    }
+    return best.keep ? best : { drop: old.length, keep: 0 };
+  }
   /** The lines a caption box shows: the original (labelled by `lang`, left out when empty), then each translation ("…" while it is still the spoken words); `only` keeps one
       language (a code, falling back to the original when that one is not there yet) or every translation ('translated': never the original). */
   function captionLines(text, lang, lines, only) {

@@ -1,5 +1,5 @@
 //@ Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript.
-//@ uses: editor, transcriptKeeper, transcriptVisits, transcriptForSlide, transcriptTextIn, mergeTranscriptLines, mediaCaptions, addAsset, writeAssetsOf, hasOwn, parseJsonOr, deckLanguages, editorLanguages, captionBase, showToast, editorUi (from 17-editor-core, 16-transcript-keeper, 16-transcript-helpers, 07-components-media, 15-images, 03-helpers, 04b-languages, 17-editor-languages, 16-caption-helpers, 03c-interface, 04-texts)
+//@ uses: editor, exportStem, transcriptKeeper, transcriptVisits, transcriptForSlide, transcriptTextIn, mergeTranscriptLines, mediaCaptions, addAsset, writeAssetsOf, hasOwn, parseJsonOr, deckLanguages, editorLanguages, captionBase, showToast, editorUi (from 17-editor-core, 16-transcript-keeper, 16-transcript-helpers, 07-components-media, 15-images, 03-helpers, 04b-languages, 17-editor-languages, 16-caption-helpers, 03c-interface, 04-texts)
 //@ where: editor-only
   /* ---- The editor's part of Keep a transcript ----
      The Transcripts window (transcriptKeeper.openList, shared) shows two more buttons in the editor: Keep in the file (or Remove from the file) writes
@@ -9,6 +9,8 @@
   const editorTranscripts = {
     /** The editor's #deck. */
     holder() { return editor.model.getElementById('deck'); },
+    /** The start of the exported files' names: the one of every export (exportStem). */
+    stem() { return exportStem(); },
     /** The transcripts kept in the editor's file, as written. */
     list() { const list = parseJsonOr(this.holder().getAttribute('data-transcripts'), []); return Array.isArray(list) ? list : []; },
     /** Runs `work()` on the model as ONE undo step named `labelKey`; false when the model is busy. */

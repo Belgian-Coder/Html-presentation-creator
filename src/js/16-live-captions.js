@@ -15,22 +15,47 @@
       dot.className = 'cap-listening';
       dot.setAttribute('aria-hidden', 'true');
       element.replaceChildren(dot);
+      delete element.dataset.capRows;
       return;
     }
-    if (!element.classList.contains('has-lines')) { element.textContent = list.length ? list[0].text : ''; return; }
-    element.replaceChildren(...list.map(line => {
-      const row = document.createElement('div');
-      row.className = 'cap-line' + (line.original ? '' : ' is-translated');
-      row.lang = line.lang;
-      const tag = document.createElement('span');
-      tag.className = 'cap-lang';
-      tag.textContent = line.lang.toUpperCase();
-      const words = document.createElement('span');
-      words.className = 'cap-text';
-      words.textContent = line.text;
-      row.append(tag, words);
-      return row;
-    }));
+    const labelled = element.classList.contains('has-lines'), rows = labelled ? list : list.slice(0, 1);
+    const kind = line => (labelled ? 'cap-line' + (line.original ? '' : ' is-translated') + ':' + line.lang : 'plain');
+    if (element.dataset.capRows !== rows.map(kind).join('|')) {   // (other languages or a new layout: the rows are made again; else only their words change)
+      element.dataset.capRows = rows.map(kind).join('|');
+      element.replaceChildren(...rows.map(line => {
+        const words = document.createElement('span');
+        words.className = 'cap-text';
+        if (!labelled) return words;
+        const row = document.createElement('div');
+        row.className = 'cap-line' + (line.original ? '' : ' is-translated');
+        row.lang = line.lang;
+        const tag = document.createElement('span');
+        tag.className = 'cap-lang';
+        tag.textContent = line.lang.toUpperCase();
+        row.append(tag, words);
+        return row;
+      }));
+    }
+    element.querySelectorAll('.cap-text').forEach((words, i) => paintCaptionWords(words, rows[i].text));
+  }
+  /** Puts a caption's words into `box` one span per word: the words that stay are left alone, the new ones fade in (CSS .cap-w.is-new);
+      words gone at the front (a roll-up) go without the others moving. */
+  function paintCaptionWords(box, text) {
+    let holder = box.firstElementChild;
+    if (!holder) { holder = document.createElement('span'); holder.className = 'cap-words'; box.appendChild(holder); }
+    const spans = [...holder.querySelectorAll('.cap-w')], next = String(text || '').split(/\s+/).filter(Boolean);
+    if (holder.childNodes.length !== spans.length * 2 - (spans.length ? 1 : 0)) { holder.replaceChildren(); spans.length = 0; }   // (something else was put there: made again)
+    const { drop, keep } = captionWordsKept(spans.map(span => span.textContent), next);
+    const gone = node => { const space = node.previousSibling || node.nextSibling; if (space && space.nodeType === 3) space.remove(); node.remove(); };
+    spans.slice(drop + keep).forEach(gone);
+    spans.slice(0, drop).forEach(gone);
+    next.slice(keep).forEach(word => {
+      if (holder.firstChild) holder.appendChild(document.createTextNode(' '));
+      const span = document.createElement('span');
+      span.className = 'cap-w is-new';
+      span.textContent = word;
+      holder.appendChild(span);
+    });
   }
 
   /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from),
@@ -55,6 +80,7 @@
     recognition: null,
     on: false,            // the presenter wants captions
     hideTimer: null,
+    bandRoom: 0,          // the height of the band the bar was put in (a bar that grows taller is placed again)
     finalText: '',
     segments: [],         // the final phrases of the line (finalText is them joined)
     shown: '',            // the line heard so far (the original words; what shows of them is captionView's choice)
@@ -73,6 +99,10 @@
     lastError: '',        // the last error of the recognition that runs ('aborted': the browser stopped it)
     track: null,          // the chosen microphone's track, given to the recognition (microphone.forSpeech)
     trackStream: null,
+    startToken: 0,        // changes at every start and stop (a start that waits ends when it changed)
+    starting: false,
+    lineNo: 0,            // counts the caption lines (a new line may take a new place: display)
+    rolls: {},            // per language, the first word the box shows of the line ({ start, anchor }: captionRoll)
 
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
@@ -105,6 +135,7 @@
       const language = this.language();
       if (!this.canRunLocally()) { this.checkedFor = language; this.answers = []; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
       const { best, blocked, answers } = await onDeviceLocale(this.Recognition(), language);
+      if (this.language() !== language) return this.machine.local;   // (the language changed while the browser answered: this answer is for the old one)
       this.answers = answers;
       this.locale = best ? best.locale : modelLanguageTag(language) || language;
       this.checkedFor = language;
@@ -164,12 +195,14 @@
       if (key) showToast(ui(key, { language }), null, action || null);
     },
 
-    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. */
+    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. Each start has a
+        token that stop() changes: a start that was stopped (or started again) while it waited ends there and lets its microphone go. */
     async start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
+      const token = ++this.startToken;
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
-      if (this.on) return;
+      if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
       this.starting = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
@@ -177,7 +210,8 @@
       this.newLine();
       this.watchConnection();
       captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
-      try { await this.takeMicrophone(); } finally { this.starting = false; }
+      try { await this.takeMicrophone(token); } finally { if (token === this.startToken) this.starting = false; }
+      if (token !== this.startToken) return;   // (stopped, or stopped and started again, while the microphone opened: that one goes on)
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
@@ -185,6 +219,8 @@
     /** Stops the live captions and lets the microphone go. */
     stop() {
       this.on = false;
+      this.startToken++;   // (a start still waiting ends where it is)
+      this.starting = false;
       transcriptKeeper.listening(false);   // (the line being heard is kept first)
       this.feed({ type: 'stop' });
       this.quiet();
@@ -194,13 +230,15 @@
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach listens itself again)
       if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
-    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
-    async takeMicrophone() {
+    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input);
+        a stream that comes after a stop (the start's `token` changed) is let go at once. */
+    async takeMicrophone(token = this.startToken) {
       this.dropMicrophone();
       if (!microphone.forSpeech()) return;
       const stream = await microphone.open();
       if (!stream) return;
-      if (!this.on) { releaseMicrophone(stream); return; }
+      if (!this.on || token !== this.startToken) { releaseMicrophone(stream); return; }
+      this.dropMicrophone();   // (another call's stream that came in meanwhile)
       this.trackStream = stream;
       this.track = stream.getAudioTracks()[0] || null;
     },
@@ -208,8 +246,9 @@
     /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
     async useMicrophone() {
       if (!this.on) return;
-      await this.takeMicrophone();
-      if (this.on && this.recognition) this.listen();
+      const token = this.startToken;
+      await this.takeMicrophone(token);
+      if (this.on && token === this.startToken && this.recognition) this.listen();
     },
     /** The browser says the connection went or came back. */
     watchConnection() {
@@ -259,7 +298,7 @@
         if (!this.lineAt) this.lineAt = this.heardAt;
         this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
         this.finalText = this.segments.join(' ');
-        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
         runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
         runSafely('captions', () => this.show(line));
         heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
@@ -283,13 +322,22 @@
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; this.lineNo++; this.rolls = {}; captionTranslation.reset(); },
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
-    only() { return this.saved().translatedOnly && captionTranslation.ready().length ? 'translated' : ''; },   // (no translation ready, e.g. a download that is stuck: the spoken words show)
+    only() { return this.saved().translatedOnly && captionTranslation.supported() && captionTranslation.targets().length ? 'translated' : ''; },   // (no translation ready yet, e.g. still downloading: the quiet dot, never the spoken words)
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
     placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
+    /** The caption size chosen in Settings › Live captions: 's', 'm' (default) or 'l'. */
+    sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
+    /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
+    rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
+    /** The part of `text` (in language `lang`) the box shows: rolled up in whole pieces (captionRoll), never a word at a time. */
+    rolled(lang, text) {
+      const roll = this.rolls[lang] = captionRoll(text, this.rolls[lang], CONFIG.captions.showWords, CONFIG.captions.rollWords);
+      return roll.text;
+    },
     /** Shows the line heard (with its translations, as captionView pairs them) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
@@ -300,7 +348,8 @@
       const view = captionView({ text, pair, targets: captionTranslation.ready().length, only, age, waitMs: CONFIG.captions.pairWaitMs, behind: !!pair && this.shownAt > pair.at });
       this.shownAt = !text ? 0 : view.text === text ? this.heardAt : pair && view.text === pair.source ? pair.at : this.shownAt;
       if (!transcriptKeeper.shown()) { this.clear(); return; }   // (Show captions on the slide is off: heard, translated and kept, never shown)
-      const caption = { text: mergeCaptionWords('', view.text, showWords), lang, lines: view.lines.map(line => ({ lang: line.lang, text: mergeCaptionWords('', line.text, showWords) })), only, listening: view.listening, place: this.placeChoice() };
+      const caption = { text: this.rolled('', view.text), lang, lines: view.lines.map(line => ({ lang: line.lang, text: this.rolled(line.lang, line.text) })), only, listening: view.listening, place: this.placeChoice(),
+        line: this.lineNo, size: this.sizeChoice(), rows: this.rowsChoice(), langs: (only === 'translated' ? 0 : 1) + captionTranslation.ready().length };
       this.cleared = false;
       this.display(caption);
       sendToPeer('caption', caption);
@@ -315,12 +364,18 @@
       this.display(null);
       sendToPeer('caption', {});
     },
-    /** The words again with new translations (a translation arrived after them). */
-    resend() { if (this.on && this.shown) this.show(this.shown); },
+    /** The words again with new translations (a translation arrived after them, a choice changed): only while they are on show or were
+        heard less than CONFIG.captions.hideAfterMs ago (an old line never comes back, e.g. at the end of a download). */
+    resend() {
+      const bar = stage.querySelector('.live-captions'), fresh = performance.now() - this.heardAt < CONFIG.captions.hideAfterMs;
+      if (this.on && this.shown && (fresh || (bar && bar.classList.contains('is-shown')))) this.show(this.shown);
+    },
     /** Puts a caption in the bar of this window (also for a message from the other window). caption: { text (the original, '' none), hold (a
-        narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place }. */
+        narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place,
+        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l'), rows (1 or 2 per language, 0 no limit: a narration's),
+        langs (how many languages may show: the place keeps room for them) }. */
     display(caption) {
-      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom' } = caption || {};
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size = 'm', rows = 0, langs = 1 } = caption || {};
       readingView.caption(caption || {});   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
@@ -328,19 +383,35 @@
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
+      const wasShown = bar.classList.contains('is-shown'), look = String(size) + String(rows);
+      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.size = size; bar.dataset.rows = rows; }
       paintCaption(bar, text, lang, lines, only, listening);
-      const shown = !!(text || (lines && lines.length) || listening);
+      const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
-      if (shown) this.place(bar, place);
+      deck.classList.toggle('has-live-captions', shown);   // (the key hint pill steps aside)
+      if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
-      if (shown && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+      if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
     },
-    /** Puts the bar over the slide at the chosen place, or in the window's empty band above or below the slide when it fits there (captionSpot). */
-    place(bar, place) {
+    /** True when the bar sits in a band and grew taller than that band (a translation came under it): it is placed again. */
+    outgrown(bar) { return /^band/.test(bar.dataset.spot || '') && bar.offsetHeight > this.bandRoom; },
+    /** Puts the bar over the slide at the chosen place, or in the window's empty band above or below the slide when it fits there (captionSpot),
+        with room for `langs` languages of the chosen rows. In a band the words are set larger (the slide's scale makes them tiny on a phone or a 4:3 screen). */
+    place(bar, place, langs = 1) {
       const box = stage.getBoundingClientRect(), outer = (stage.parentElement || document.body).getBoundingClientRect();
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
       const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
-      bar.dataset.spot = captionSpot(place, free, bar.offsetHeight, room);
+      const font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) * scale;   // (the words' size on screen at the slide's scale)
+      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight)));
+      bar.style.setProperty('--cap-zoom', String(Math.min(3, Math.max(1, wanted / (font || wanted)))));
+      bar.dataset.spot = place === 'top' ? 'band-top' : 'band-bottom';
+      bar.classList.add('is-measuring');   // (each language at its full rows: the box at its tallest)
+      const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
+      bar.classList.remove('is-measuring');
+      const spot = captionSpot(place, free, height, room);
+      if (!/^band/.test(spot)) bar.style.removeProperty('--cap-zoom');
+      bar.dataset.spot = spot;
+      this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };

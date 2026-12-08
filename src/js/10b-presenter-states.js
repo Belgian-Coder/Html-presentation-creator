@@ -20,8 +20,7 @@
       hold: () => audienceHold.toggle(),
       rehearse: () => { if (rehearsals.rehearsing) rehearsals.toggle(); },
       camera: () => liveCamera.toggle(),
-      captions: () => liveCaptions.stop(),
-    },
+    },   // (live captions: Stop is in the presenter view's captions row)
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
       this.lastKey = null;
