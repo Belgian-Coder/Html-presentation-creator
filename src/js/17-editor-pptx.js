@@ -1,7 +1,7 @@
-//@ Section 17: pptxExport (File › Export › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
+//@ Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML).
 //@ uses: notesWithoutSamples, editor, editorCanvas, editorLanguages, readingText, exportScope, slidePictures, zipWriter, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 13-copy-policy, 17-editor-core, 18-editor-canvas, 17-editor-languages, 16c-reading-text, 17-editor-export, 17-editor-outline-pictures-2, 04-texts, 13-files-import)
 //@ where: editor-only
-  /* ---- File › Export › PowerPoint (.pptx)… ----
+  /* ---- File › Share and export… › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
      with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
      Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the

@@ -421,6 +421,7 @@
       const MORE_ICONS = { redo: 'redo', find: 'search', close: 'close', download: 'download' };
       if (this.closeMore()) return;
       editorCommands.closeMenu();
+      editorHelp.closeNew();   // (the What's new card makes room for the sheet)
       const element = editor.element;
       const rows = [];
       if (element.classList.contains('is-narrow')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);

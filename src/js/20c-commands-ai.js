@@ -3,8 +3,8 @@
 //@ where: editor-only
   /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
-     and once the browser has answered, when none of its APIs can run on this device):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API;
+     when none of its APIs can run on this device, its place stays empty so the bar never shifts):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -19,12 +19,8 @@
       null while the browser has not answered yet (the bar keeps the menu's place, unseen, so Help does not jump when it comes). */
   function aiMenuShown() {
     onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    if (onDeviceAI.checkedAt) return Object.values(onDeviceAI.states).some(aiUsableState);
-    if (!aiMenuShown.since) { aiMenuShown.since = Date.now(); setTimeout(() => editorCommands.drawMenubar(), AI_MENU_WAIT_MS + 50); }
-    return Date.now() - aiMenuShown.since < AI_MENU_WAIT_MS ? null : false;   // (a browser that never answers: the kept place goes after a few seconds)
+    return onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState) ? true : null;   // (null: the place stays, unseen, for good: Help and Undo never move)
   }
-  /** How long the menu bar keeps the AI menu's place while the browser has not answered (ms). */
-  const AI_MENU_WAIT_MS = 5000;
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });

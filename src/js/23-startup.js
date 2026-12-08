@@ -6,7 +6,7 @@
      =========================================================================== */
   function init() {
     setUpErrorReporting();
-    // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
+    // a copy the editor opened for File › Share and export… as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
@@ -105,7 +105,7 @@
     });
   }
 
-  /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
+  /** A copy the editor opened for printing (File › Share and export… as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
     const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
     if (stem && kind) document.title = stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind);   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")

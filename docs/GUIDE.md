@@ -782,7 +782,7 @@ Tips for single layouts:
 |---|---|
 | ![Uncertainty chart](layout-uncertainty.png) | ![Decision tree](layout-decision-tree.png) |
 
-**In the reading version.** *File › Export › Save a reading version…* lists the presets of a what-if and every row of an uncertainty chart as tables.
+**In the reading version.** *File › Share and export… › Save a reading version…* lists the presets of a what-if and every row of an uncertainty chart as tables.
 
 ## 11. Timing, talk versions and rehearsals
 
@@ -853,7 +853,7 @@ Tips for single layouts:
 **Play narrated.** *File › Play narrated* (opens a new tab), the **Play narrated** button in the presenter view, or *Settings › Talk › Narrated and booth play › Narrated presenting › Play narrated*. It plays each slide's narration, shows its click steps at the recorded times and moves on when the narration ends. A slide without narration waits for its planned time, or 5 seconds. Clips go quiet while the voice speaks.
 - **Keys.** **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
 
-**Narrated copy.** *File › Save a copy › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk. The Start screen says how long it takes, how many slides and quizzes it has.
+**Narrated copy.** *File › Share and export… › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk. The Start screen says how long it takes, how many slides and quizzes it has.
 - **Player.** A mouse move or a tap shows the controls bar: play / pause, the slide bar with its chapters, **CC** for the captions and the speed (**1×**, **1.25×**, **1.5×**).
 - **Stopped.** **Esc** stops the narration; **Space** or **▶** plays it again from the slide on screen.
 
@@ -917,7 +917,7 @@ Tips for single layouts:
 
 **Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The presenter view follows too: its time card, cues, More list and drawers speak Dutch or French. The editor stays in English. Any other language shows these texts in English.
 
-**Save one language.** *File › Save a copy › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable. The two get different names: `talk-nl.html` (editable) and `talk-nl-view.html` (view only).
+**Save one language.** *File › Share and export… › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable. The two get different names: `talk-nl.html` (editable) and `talk-nl-view.html` (view only).
 - **Tab title.** The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading.
 - **Untranslated text** is marked with its original language, so a screen reader does not read it in the new one. Interface parts the page makes (check row, toasts, lesson and narration boxes) say they are English.
 
@@ -930,7 +930,7 @@ Tips for single layouts:
 
 **Comments.** *Edit › Add a comment to the selected element* keeps a private comment on an element. Review comments from others arrive in the same field. Each comment shows as an avatar pin on the slide. The **Comments** tab lists them as threads (this slide or all), with Reply, Resolve and Reopen. A click shows the element with a pulse.
 
-**Copy for review.** *File › Save a copy › Save a copy for review…* (or the *Get feedback* card of *File › Share and export…*) makes `<name>-review.html`. It is for someone who should read the talk and comment on it.
+**Copy for review.** *File › Share and export… › Save a copy for review…* (or the *Get feedback* card of *File › Share and export…*) makes `<name>-review.html`. It is for someone who should read the talk and comment on it.
 - **What it holds.** It opens as the slides are presented, with a small bar: **Comments** and **Download my comments**. It has no editor, no presenter view, no speaker notes and no data tables. Kept drawings stay out unless you choose **With drawings**.
 - **Commenting.** The reviewer types a name once, then writes a short comment on a slide. A click on the slide pins it to the line or picture there (a click on one word pins it to its heading or paragraph). The pin sits at that element's top right corner, beside the words. The comment window sits beside the slide when there is room, else under it.
 - **Without a mouse.** **Pick an element** makes the parts of the slide Tab stops. Tab or arrow keys move, **Enter** pins the comment, **Esc** stops.
@@ -982,7 +982,7 @@ The cards:
 
 ![File menu](editor-file-menu.png)
 
-**Copies without the editor.** *File › Save a copy* (a second line under each entry says who it is for):
+**Copies without the editor.** *File › Share and export…* (each card says who the copy is for):
 
 | Entry | You get |
 |---|---|
@@ -992,7 +992,7 @@ The cards:
 
 Keep the file with the editor for yourself. Copies without the editor also leave out data tables, reusable blocks and the marks that link slides to them. The numbers stay on the slides.
 
-**Print and PDF.** *File › Export › Print or save as PDF…* (**Ctrl+P**), or *Settings › Sharing and print › Print, handout and PDF*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on.
+**Print and PDF.** *File › Share and export… › Print or save as PDF…* (**Ctrl+P**), or *Settings › Sharing and print › Print, handout and PDF*. In the print window choose **Save as PDF** as the printer and leave *Background graphics* on.
 - **Pages.** Every slide prints finished, one slide to a 16:9 page without margins. The handout and notes keep A4.
 - **Browser print.** The browser's own Print prints the same slide pages, never the screen with its controls.
 - **Print on white** (in the same place) prints a dark theme in light colours on white paper and saves ink. It is on by default for the handout, off for slides.
@@ -1000,34 +1000,34 @@ Keep the file with the editor for yourself. Copies without the editor also leave
 | Button | Result |
 |---|---|
 | Slides | One slide per page, landscape |
-| Handout with notes | One slide per page with its notes below, portrait (*File › Export › Print a handout with notes…*) |
-| Handout with writing lines | For students or the audience: two slides a page with empty lines to write on, never the notes (*File › Export › Print a handout with writing lines…*). A copy without the editor or presenter view has this button too |
+| Handout with notes | One slide per page with its notes below, portrait (*File › Share and export… › Print a handout with notes…*) |
+| Handout with writing lines | For students or the audience: two slides a page with empty lines to write on, never the notes (*File › Share and export… › Print a handout with writing lines…*). A copy without the editor or presenter view has this button too |
 
 | Handout page | Slides page |
 |---|---|
 | ![Handout page](handout-page.png) | ![Slides page](slides-page.png) |
 
-**Cue sheet.** *File › Export › Print a cue sheet…* or *Settings › Sharing and print › Print, handout and PDF › Print a cue sheet…*. A compact printout without slide pictures, several slides a page.
+**Cue sheet.** *File › Share and export… › Print a cue sheet…* or *Settings › Sharing and print › Print, handout and PDF › Print a cue sheet…*. A compact printout without slide pictures, several slides a page.
 - **Per slide:** its number and title, what each click does, the notes, the planned time and when it should be done. That is the clock time when you fill in a *Start time*, else time since the start.
 - **Options.** *With small pictures* adds a picture column. It follows the chosen talk version. Production cues are listed too.
 
-**Reading version.** *File › Export › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. Choose first which slides go in.
+**Reading version.** *File › Share and export… › Save a reading version…* makes `<name>-reading.html`: the slides as one plain page for screen readers, reading and print. Choose first which slides go in.
 - **What it holds.** Headings, the texts in order, every picture with its description and the numbers of each chart as a table. A video or sound gets its *Transcript*. Tick *Include the speaker notes* to add them.
 - **Limits noted.** Each slide ends with a short note about what a reading page cannot show (a video, a drawing without a description, a picture not in the file).
 
-**Slides as pictures.** *File › Export › Save slides as pictures (PNG)…* saves PNG pictures of the whole talk (the first choice), one version or the selected slide, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K).
+**Slides as pictures.** *File › Share and export… › Save slides as pictures (PNG)…* saves PNG pictures of the whole talk (the first choice), one version or the selected slide, without controls. Sizes are 1920 × 1080 or 3840 × 2160 (4K).
 - **Choices.** The finished state (after the last click) or the start (before the first click). One zip or separate files.
 - **Offline.** Pictures are drawn offline with the slide's own fonts. A video shows as its poster or a black box. Closing the window stops the run.
 
-**PowerPoint.** *File › Export › PowerPoint (.pptx)…* saves the whole talk (the first choice), one version or the selected slide as a PowerPoint file, made offline.
+**PowerPoint.** *File › Share and export… › PowerPoint (.pptx)…* saves the whole talk (the first choice), one version or the selected slide as a PowerPoint file, made offline.
 - **Each slide** is one 1920 × 1080 picture of its finished state. Its title (its heading, with a big number before it) shows in PowerPoint's outline and slide list. A slide that is mostly a photo is saved as a JPEG, so the file stays small. **Include the speaker notes** (off each time the window opens, since the file often goes to a client) adds them as PowerPoint notes, in the language the editor shows. A starter's example tips never go in.
 - **Limits.** The slides are pictures, so their text cannot be edited, and clicks, animations and videos do not play. Closing the window stops the run.
 
-**Carousel.** *File › Export › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. **The slide on the page:** *Zoom in on its words and pictures* (the default) leaves out the slide's empty edges, so the text is as large as the page allows; *The whole 16:9 slide* fits the full slide. The theme's background fills the rest, with an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
+**Carousel.** *File › Share and export… › Carousel (square or portrait)…* puts the chosen slides on square 1:1 (1080 × 1080) or portrait 4:5 (1080 × 1350) pages, for a LinkedIn or Instagram post. **The slide on the page:** *Zoom in on its words and pictures* (the default) leaves out the slide's empty edges, so the text is as large as the page allows; *The whole 16:9 slide* fits the full slide. The theme's background fills the rest, with an optional page number such as "3/10". Save it as one PDF file, as PNG pictures in a zip, or both. Instagram and LinkedIn take at most 20 pages in one post: with more slides the window says so, and it starts on the first talk version that fits.
 
 ### Export as video
 
-*File › Export › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
+*File › Share and export… › Export as video…* (or the *Video* card of *File › Share and export…*) records the talk as a video file, for YouTube, a course or a mail.
 
 1. Choose the size (1080p or 720p), the file type and the time per slide. The window shows how long the video will be and about how big.
 2. Press *Open the recording tab*. A new tab opens with your slides as they are now (also unsaved changes).
@@ -1050,7 +1050,7 @@ Limits:
 
 ### Record a take
 
-*File › Export › Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
+*File › Share and export… › Record a take…* records you presenting: your voice, your clicks and a round camera picture, as one video file. Use it for a course, an absent colleague or a pitch sent by mail.
 
 1. Choose the size, the file type and the corner of the camera bubble (or no camera). Press *Open the recording tab*.
 2. In the new tab, pick your microphone and press *Start recording*. Choose *This tab* when the browser asks, then allow the microphone and the camera.
@@ -1064,7 +1064,7 @@ Nothing is uploaded. The take stays in this browser (IndexedDB) until you save o
 
 ### Show pack and settings
 
-**Show pack.** *File › Save a copy › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
+**Show pack.** *File › Share and export… › Save a show pack…* (or the *Present elsewhere* card) writes one matched set for a backup operator, named `<deck>-<version>-<date>-…`:
 - the talk with your notes (`…-talk-with-notes.html`: view only, with the presenter view and speaker notes; for the presenter, not the audience);
 - a print copy (open it and choose *Save as PDF*; it needs the talk next to it);
 - the cue sheet;
