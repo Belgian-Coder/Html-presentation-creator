@@ -197,7 +197,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
-.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
+.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Share and export: who each copy is for, js MENU_HINT_LINES) */
 .editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
 .editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
 

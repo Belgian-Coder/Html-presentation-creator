@@ -1,7 +1,7 @@
-//@ Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes).
+//@ Section 17: readingVersion, File › Share and export… › Reading version (one long accessible page of the talk: texts, tables, pictures, notes).
 //@ uses: notesWithoutSamples, editor, exportScope, editorCanvas, editorLanguages, deckLanguages, readingText, scenes, currentFileName, escapeHtml, formatChartNumber, ui, pictureCreditsOf, creditHtml (from 13-copy-policy, 17-editor-core, 17-editor-export, 18-editor-canvas, 17-editor-languages, 04b-languages, 16c-reading-text, 02-state, 03-helpers, 07-chart-helpers, 04-texts)
 //@ where: editor-only
-  /** File › Save a reading version…: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
+  /** File › Share and export… › Reading version: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
     // effects that only move or decorate their words: their words are read, no name in front

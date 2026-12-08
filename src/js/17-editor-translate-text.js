@@ -225,7 +225,7 @@
   }
 
   /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count).
-      `withTargets` false: the older fingerprint without where links and pictures point (files saved before round 194 carry it). */
+      `withTargets` false: the older fingerprint without where links and pictures point (older saved files carry it). */
   function translationHash(html, withTargets = true) {
     const target = rest => !withTargets ? '' : (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
     const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g, (all, slash, name, rest) => '<' + slash + name.toLowerCase() + target(rest) + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();

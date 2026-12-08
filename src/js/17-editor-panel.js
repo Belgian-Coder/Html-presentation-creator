@@ -12,7 +12,7 @@
         '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
       return template.content.firstElementChild;
     },
-    /** File › Insert slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this
+    /** Slide › More ways to add › Slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this
         program (its .html) is read here, in this browser; its slides show as pictures, you click the ones you want, and
         they come in after this slide with their pictures, sounds and animations. One undo step. A look written for that
         file's own slides (CSS or code by slide name) does not come along: the dialog says so. */

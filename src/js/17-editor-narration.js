@@ -6,7 +6,7 @@
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
-     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
+     kept as data-narration-captions. Each change is ONE undo step. File › Share and export… › Narrated copy writes the self-running copy.
      Spoken by the computer: words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
      voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays.
      Languages: when the deck has languages, a switch at the top picks the language the window works on; every change then

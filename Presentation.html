@@ -7380,7 +7380,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (max-width: 640px) { .new-how-pick { grid-template-columns: 112px minmax(0, 1fr); } .new-how-pick .editor-field { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
-.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
+.editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Share and export: who each copy is for, js MENU_HINT_LINES) */
 .editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
 .editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
 
@@ -58923,7 +58923,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
-    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
+    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Share and export… › Handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
       const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
         { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
@@ -58931,7 +58931,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else showToast(ui('editor.exportPdfNote'));
     },
 
-    /** File › Print a cue sheet…: the talk version, an optional start time and the picture column; then the cue sheet of
+    /** File › Share and export… › Cue sheet: the talk version, an optional start time and the picture column; then the cue sheet of
         the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
     printCueSheet() {
       editorCanvas.finishTyping();
@@ -59970,7 +59970,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
       return template.content.firstElementChild;
     },
-    /** File › Insert slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this
+    /** Slide › More ways to add › Slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this
         program (its .html) is read here, in this browser; its slides show as pictures, you click the ones you want, and
         they come in after this slide with their pictures, sounds and animations. One undo step. A look written for that
         file's own slides (CSS or code by slide name) does not come along: the dialog says so. */
@@ -62300,7 +62300,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
-  /* ---- File › Save slides as pictures… ----
+  /* ---- File › Share and export… › Pictures ----
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
      put in a 1600 x 900 box of the page, its markup goes into an SVG image (a foreignObject) together with the page's own CSS
@@ -62578,7 +62578,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
 
-  /* ---- File › Save a reading version… ----
+  /* ---- File › Share and export… › Reading version ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
      in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
      the headings on it), its texts in reading order, lists as lists, tables with headers, pictures scaled down with their
@@ -64455,7 +64455,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /* ---- File › Save a show pack… ----
+  /* ---- File › Share and export… › Show pack ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
      date) and saved as one zip (zipWriter, the store-only writer) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)
@@ -64636,7 +64636,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
-  /** File › Save a reading version…: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
+  /** File › Share and export… › Reading version: the talk as one plain page to read (texts, tables, pictures, optionally the notes). */
   const readingVersion = {
     PICTURE_MAX: 960,   // the longest side of an embedded picture, in pixels
     // effects that only move or decorate their words: their words are read, no name in front
@@ -67007,7 +67007,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Record), play it, delete it, or use an audio file instead. The sound is kept in the ASSETS block like a sound on a slide; the
      slide names it in data-narration and its length in data-narration-length. While you record, Next click (or the Right arrow key)
      marks the moment a click step appears: data-narration-steps="1.2,4.8". Captions: a WebVTT or SubRip file (Add captions file…),
-     kept as data-narration-captions. Each change is ONE undo step. File › Save a narrated copy… writes the self-running copy.
+     kept as data-narration-captions. Each change is ONE undo step. File › Share and export… › Narrated copy writes the self-running copy.
      Spoken by the computer: words for the browser's voice (data-narration-tts, "@2 " lines from the notes' click steps) and a
      voice name (data-narration-voice); a browser cannot record its own voice to a file, so the words are said live when the copy plays.
      Languages: when the deck has languages, a switch at the top picks the language the window works on; every change then
@@ -67645,7 +67645,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
     hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
-    /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
+    /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
@@ -70099,7 +70099,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count).
-      `withTargets` false: the older fingerprint without where links and pictures point (files saved before round 194 carry it). */
+      `withTargets` false: the older fingerprint without where links and pictures point (older saved files carry it). */
   function translationHash(html, withTargets = true) {
     const target = rest => !withTargets ? '' : (rest.match(/\s(?:href|src|data-asset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || []).map(pair => ' ' + pair.trim().replace(/\s*=\s*['"]?/, '=').replace(/['"]$/, '')).join('');   // (where a link or picture points: a translation keeps its own copy)
     const text = String(html).replace(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g, (all, slash, name, rest) => '<' + slash + name.toLowerCase() + target(rest) + '>').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
@@ -78707,7 +78707,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     write(element, source) {
       const result = latexToMathml(source);
       element.setAttribute('data-formula', source);
-      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader: round 190 wrote them)
+      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader)
       element.removeAttribute('aria-label');
       element.setAttribute('data-no-edit', '');
       element.innerHTML = result.html;
@@ -86870,7 +86870,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
-  /** The commands whose hint shows as a second line under their name (File › Save a copy: who each copy is for). */
+  /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
   const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
     'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart',
