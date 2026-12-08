@@ -8,6 +8,7 @@
    the screen; .is-narrow: two columns of layouts, the top bar in signs only. .has-keyboard: the editor above the keyboard. */
 .editor .editor-compact-button { display: none; }
 .editor-scrim { display: none; }
+.editor.has-coach-dock .editor-scrim { pointer-events: none; }   /* (the tour's open slide list: a tap beside it reaches the slide) */
 .editor.is-touch { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }   /* (no page zoom with two fingers or a double-tap: the canvas zooms itself, js 20f) */
 .editor.is-touch :is(input, textarea, select, [contenteditable="true"]) { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .editor-hold-ring, .editor-zoom-chip { display: none; }

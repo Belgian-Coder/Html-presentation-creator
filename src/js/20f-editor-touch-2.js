@@ -49,7 +49,7 @@
       this.endPress();
       if (press.long) { event.preventDefault(); this.swallowClicksUntil = Date.now() + 400; return; }   // the menu is open (the lift picks nothing in it)
       if (event.type === 'touchcancel') return;
-      if (press.moved || event.timeStamp - press.time > this.holdMs) return;   // a drag: it moved or drew a box
+      if (press.moved) return;   // a drag: it moved or drew a box (a long hold is press.long above; the time is not measured, a busy page can delay the lift and a late tap is still a tap)
       const target = press.target, scene = editorCanvas.scene;
       if (!scene || !target.isConnected || !(scene.contains(target) || target.matches('.editor-canvas, .editor-canvas-scroll, .editor-stage-box'))) return;
       const active = document.activeElement;

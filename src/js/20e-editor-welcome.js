@@ -33,7 +33,7 @@
     },
     /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
-      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || !!editor.element.querySelector('[role="menu"]:not([hidden])');   // (a window or menu already open counts as started too)
+      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || Array.from(editor.element.querySelectorAll('[role="menu"]')).some(menu => menu.getClientRects().length > 0);   // (a window or menu on screen counts as started too)
       this.stopExpecting();
       this.started = false;
       let seen = true;
@@ -112,6 +112,11 @@
       window.addEventListener('resize', onResize);
       if (!index) setTimeout(onResize, 400);   // (the slide list slides open first)
       this.coach = { ring, bubble, onResize };
+      if (this.openedDock && editorTouch.drawers.left) {   // (a drawer on a touch screen: a tap beside it goes to what is under the finger and closes the drawer, never a first tap lost on the dimming layer)
+        editor.element.classList.add('has-coach-dock');
+        this.coach.outside = event => { if (!event.target.closest('.editor-slides, .editor-coach')) editorTouch.closeDock('left'); };
+        window.addEventListener('pointerdown', this.coach.outside, true);
+      }
       if (this.openedDock) {   // (the slide list it opened is closed by hand: on to the next mark, never a bubble pointing at nothing)
         const dock = editorCommands.dockOf('left');
         this.coach.watch = new MutationObserver(() => { if (!dock.classList.contains('is-open')) { this.openedDock = false; this.showCoach(index + 1); } });
@@ -158,6 +163,8 @@
       if (this.openedDock) { this.openedDock = false; editorCommands.closeDock('left'); }
       if (this.coach.bubble.contains(document.activeElement)) setTimeout(() => { if (!this.coach && !this.layer) this.focusSlide(); });
       window.removeEventListener('resize', this.coach.onResize);
+      if (this.coach.outside) window.removeEventListener('pointerdown', this.coach.outside, true);
+      editor.element.classList.remove('has-coach-dock');
       this.coach.ring.remove();
       this.coach.bubble.remove();
       this.coach = null;
