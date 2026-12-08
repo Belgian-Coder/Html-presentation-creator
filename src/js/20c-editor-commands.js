@@ -1,5 +1,5 @@
 //@ Section 20c: COMMANDS table (every action of Find an action, the menus and the bars).
-//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow (from 17-editor-core, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 19c-blocks, 09-controls-modal, 07-components-agenda-morph)
+//@ uses: editor, editorCommands, designIdeas, deck, root, editorLayers, clamp, agenda, editorBlocks, modalWindow, liveCaptions (from 17-editor-core, 17-editor-design-ideas, 20c-commands-menus, 02-state, 20-editor-extras, 03-helpers, 07-components-media, 19c-blocks, 09-controls-modal, 07-components-agenda-morph)
 //@ where: editor-only
   /* ===========================================================================
      20c. EDITOR COMMANDS: find any action, the bar over the selection, number
@@ -173,6 +173,8 @@
     ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
     ['record-take', 'cmd.recordTake', '', () => takeExport.open(), '', 'cmd.newTabHint'],
     ['export-transcript', 'cmd.exportTranscript', '', () => transcriptKeeper.exportLatest(), '', 'cmd.exportTranscriptHint'],   // every language of the latest transcript as .vtt and .srt in one zip (16-transcript-keeper)
+    ['caption-smaller', 'cmd.captionSmaller', '', () => liveCaptions.stepSize(-1)],   // the live captions one size smaller (the same as the [ key and the A- button on the caption box)
+    ['caption-bigger', 'cmd.captionBigger', '', () => liveCaptions.stepSize(1)],
     ['transcripts', 'cmd.transcripts', '', () => transcriptKeeper.openList()],   // Transcripts…: view, search, edit, delete, export, keep in the file, narration captions
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
     ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],

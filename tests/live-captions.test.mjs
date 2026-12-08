@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionRoll', 'captionWordsKept', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
+const h = load(['captionBase', 'captionDefaultLanguage', 'modelLanguageTag', 'captionLocales', 'bestCaptionLocale', 'captionTargetChoices', 'captionTargets', 'mergeCaptionWords', 'captionRoll', 'captionWordsKept', 'captionSegments', 'captionPaused', 'captionLines', 'captionPairLines', 'captionView', 'captionSpot', 'CAPTION_SCALES', 'captionSizeOf', 'captionSizeStep', 'captionBlockedNotice', 'captionModeError', 'captionMode', 'captionStatusKey', 'captionNetKind', 'captionRetryMs', 'downloadFailure', 'downloadStep', 'downloadNoteKey', 'downloadNeedsRetry']);
 /** Runs events through captionMode from `state`; returns every step's { mode, restart, notice } and the last state. */
 function run(state, events) {
   const steps = [];
@@ -283,4 +283,22 @@ test('captionWordsKept: words that stay, words gone at the front, new words', ()
   assert.deepEqual(plain(h.captionWordsKept(['a', 'b', 'c', 'd'], ['c', 'd', 'e'])), { drop: 2, keep: 2 });   // (a roll-up)
   assert.deepEqual(plain(h.captionWordsKept(['a', 'b'], ['x', 'y'])), { drop: 2, keep: 0 });
   assert.deepEqual(plain(h.captionWordsKept([], ['x'])), { drop: 0, keep: 0 });
+});
+
+test('captionSizeOf: s, m, l and xl are kept, anything else is m', () => {
+  for (const size of ['s', 'm', 'l', 'xl']) assert.equal(h.captionSizeOf(size), size);
+  for (const bad of [undefined, null, '', 'xxl', 'L', 3, 'constructor']) assert.equal(h.captionSizeOf(bad), 'm');
+});
+test('captionSizeStep: one step smaller or bigger, never past the ends, an unknown size counts as m', () => {
+  assert.equal(h.captionSizeStep('m', 1), 'l');
+  assert.equal(h.captionSizeStep('l', 1), 'xl');
+  assert.equal(h.captionSizeStep('xl', 1), 'xl');
+  assert.equal(h.captionSizeStep('m', -1), 's');
+  assert.equal(h.captionSizeStep('s', -1), 's');
+  assert.equal(h.captionSizeStep('nonsense', 1), 'l');
+  assert.equal(h.captionSizeStep(undefined, -1), 's');
+});
+test('CAPTION_SCALES: each step is clearly bigger than the one before', () => {
+  const scales = Object.values(plain(h.CAPTION_SCALES));
+  for (let i = 1; i < scales.length; i++) assert.ok(scales[i] / scales[i - 1] >= 1.25);
 });

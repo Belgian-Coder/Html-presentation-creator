@@ -1,5 +1,5 @@
 //@ Section 12c: broadcastOverlay (lower thirds), per-kind window rows. Closes the PRESENTER-ONLY block.
-//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state, paintCaption (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync, 16-live-captions)
+//@ uses: DECK_ID, deck, storage, extraWindows, speakers, titleOf, scenes, productionCues, postToWindow, state, paintCaption, applyCaptionScale (from 02-state, 03-helpers, 12c-extra-windows, 10-speakers-cues, 05-sync, 16-live-captions)
 //@ where: presenter-only
   /* ---- The broadcast overlay (js 12c broadcastOverlay) ----
      More › Broadcast overlay… (?view=overlay): a window made to be captured (OBS and others: window or browser capture) that shows
@@ -190,7 +190,8 @@
     /** A line of live captions with its translations, as the presenting window paired them (`caption` message; empty clears it); it goes by itself after a silence. */
     caption(caption) {
       if (!this.box) return;
-      const { text = '', lines = [], lang = '', only = '', listening = false } = caption || {};
+      const { text = '', lines = [], lang = '', only = '', listening = false, size } = caption || {};
+      if (size) applyCaptionScale(size);   // (the presenting window's caption size)
       const bar = this.box.querySelector('.ov-caption'), shown = this.wantCaptions && !!(text || (lines && lines.length) || listening);
       paintCaption(bar, shown ? text : '', lang, shown ? lines : [], only, shown && listening);
       bar.hidden = !shown;

@@ -1,5 +1,5 @@
 //@ Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js.
-//@ uses: CONFIG, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core, 21b-viewer-keys, 23-startup)
+//@ uses: CONFIG, byId, deck, state, storage, escapeHtml, hasEditor, hasPresenterView, editorIsOpen, presenterHint, trapTab, ui, motion, sync, mediaKey, mediaCaptions, goToSlide, goNext, goBack, talkEnd, isBlank, isWhite, setBlank, pointerTools, ink, toggleFullscreen, toggleForcedMotion, presenter, talkRoutes, talkLength, firstSlideOfTalk, lastSlideOfTalk, printSlides, updatePresenterView, openPresenterView, closePresenterView, closePresenterMore, presenterMoreKey, presenterSearchKey, holdAudience, audienceIsHeld, escapeKeepsHold, presenterFieldKey, techCheckKey, presenterView, chapterDrawer, keysDrawer, showLastKey, textsDrawer, slidesDrawer, qaPreview, settingsPanel, projectorCheck, textEditor, narratedPlay, audienceNotebook, editor, viewerKeys, init, liveCaptions (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-components-media, 08-navigation, 08-talk-end, 09-controls-bar, 10-timer, 10-talk-routes, 10-stills-print, 10-presenter-bridges, 10b-presenter-more, 11-presenter-drawers, 11b-private-preview, 13-settings-panel, 13-projector-check, 14-texts, 16-booth-captions, 16c-notebook, 17-editor-core, 21b-viewer-keys, 23-startup)
 //@ where: shared
   /* ---- Keyboard and presenter remotes ----
      Remotes (e.g. Logitech Spotlight) send arrows or PageDown/PageUp. */
@@ -38,6 +38,8 @@
     zoom: ['z', 'Z'],
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
+    captionSmaller: ['['],               // the live captions one size smaller (while they show; also the A- button on the caption box)
+    captionBigger: [']'],                // the live captions one size bigger (while they show; also the A+ button)
     goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
@@ -356,6 +358,8 @@
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
+    else if (isKey(event, 'captionBigger') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(1);
+    else if (isKey(event, 'captionSmaller') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(-1);
     else if (isKey(event, 'bigger')) pointerTools.resize(1);
     else if (isKey(event, 'smaller')) pointerTools.resize(-1);
     else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();

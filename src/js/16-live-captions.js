@@ -1,20 +1,22 @@
 //@ Section 16: liveCaptions, speech recognition shown as captions under the slide (Settings › Live captions), on this computer when it can, through the server when it must.
-//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionSegments, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, withoutFillersHeard, voiceFollow, transcriptKeeper, captionLanguageLabel, speechModelApi, modelAnswerState, modelLanguageTag (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper, 16-model-helpers)
+//@ uses: CONFIG, stage, deck, storage, showToast, runSafely, downloadWatch, captionRetryMs, stopWhenOffline, isOffline, ui, sync, sendToPeer, settingsPanel, readingView, captionMode, captionSegments, captionLocales, bestCaptionLocale, captionBase, captionDefaultLanguage, captionLines, captionView, captionSpot, captionPaused, mergeCaptionWords, captionTranslation, captionControls, microphone, releaseMicrophone, rehearsalCoach, withoutFillersHeard, voiceFollow, transcriptKeeper, captionLanguageLabel, speechModelApi, modelAnswerState, modelLanguageTag, CAPTION_SCALES, captionSizeOf, captionSizeStep (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 13-settings-panel, 16c-reading-view, 16-caption-helpers, 16-caption-translation, 16-microphone, 10-rehearsal-coach, 16-voice-follow, 16-transcript-keeper, 16-model-helpers)
 //@ where: shared
   /* ---- Live captions ----
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
      Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
      server moves to this computer at once, keeping the line. Nothing is sent anywhere by this page: the browser does the recognition. */
+  /** Sets the one caption size of this window (--caption-scale on the page: the caption box, the overlay's line, the reading view's line and a narration's box read it). */
+  function applyCaptionScale(size) { document.documentElement.style.setProperty('--caption-scale', String(CAPTION_SCALES[captionSizeOf(size)])); }
   /** Puts a caption (and its translations, each labelled by language, each under the original) into `element`; `only` (a language code, or
       'translated') keeps those; `listening` with nothing to show puts a quiet dot (words heard, their translation still coming). */
   function paintCaption(element, text, lang, lines, only, listening) {
-    const list = captionLines(text, lang, lines, only);
+    const list = captionLines(text, lang, lines, only), keptTools = Array.from(element.querySelectorAll(':scope > .cap-tools'));   // (the size buttons stay when the words are drawn again)
     element.classList.toggle('has-lines', list.length > 1 || (list.length === 1 && !list[0].original));
     if (!list.length && listening) {
       const dot = document.createElement('span');
       dot.className = 'cap-listening';
       dot.setAttribute('aria-hidden', 'true');
-      element.replaceChildren(dot);
+      element.replaceChildren(dot, ...keptTools);
       delete element.dataset.capRows;
       return;
     }
@@ -34,7 +36,7 @@
         tag.textContent = line.lang.toUpperCase();
         row.append(tag, words);
         return row;
-      }));
+      }), ...keptTools);
     }
     element.querySelectorAll('.cap-text').forEach((words, i) => paintCaptionWords(words, rows[i].text));
   }
@@ -334,8 +336,19 @@
     only() { return this.saved().translatedOnly && captionTranslation.supported() && captionTranslation.targets().length ? 'translated' : ''; },   // (no translation ready yet, e.g. still downloading: the quiet dot, never the spoken words)
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
     placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
-    /** The caption size chosen in Settings › Live captions: 's', 'm' (default) or 'l'. */
-    sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
+    /** The caption size chosen in Settings › Live captions or with the buttons and keys: 's', 'm' (default), 'l' or 'xl'. */
+    sizeChoice() { return captionSizeOf(this.saved().size); },
+    /** Takes the caption size one step smaller (-1) or bigger (1): saved, sent on, shown in the box and Settings, and said in a small toast. */
+    stepSize(direction) { this.setSize(captionSizeStep(this.sizeChoice(), direction)); },
+    /** Keeps the caption size (s, m, l or xl) from the buttons, the keys or Settings; every caption box follows. */
+    setSize(size) {
+      const next = captionSizeOf(size), name = ui('settings.captionsSize' + next.toUpperCase());
+      this.save({ size: next }); applyCaptionScale(next); this.resend();
+      const select = byId('captionsSize'); if (select) select.value = next;
+      showToast(ui('toast.captionSize', { size: name }));
+    },
+    /** True while captions are on or on show (the keys for the size work then). */
+    showing() { return this.on || deck.classList.contains('has-live-captions'); },
     /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
     rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
     /** The choices Settings › Voice and captions puts back with its Reset (the transcript and the spoken Next stay as they are). */
@@ -396,19 +409,21 @@
     },
     /** Puts a caption in the bar of this window (also for a message from the other window). caption: { text (the original, '' none), hold (a
         narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place,
-        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l'), rows (1 or 2 per language, 0 no limit: a narration's),
+        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l', 'xl'), rows (1 or 2 per language, 0 no limit: a narration's),
         langs (how many languages may show: the place keeps room for them) }. */
     display(caption) {
-      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size = 'm', rows = 0, langs = 1 } = caption || {};
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size, rows = 0, langs = 1 } = caption || {};
+      if (size) applyCaptionScale(size);   // (a message from the presenting window: this window follows its size)
       readingView.caption(caption || {});   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
+        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => { bar.classList.add('is-tools'); clearTimeout(this.toolsTimer); this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), 4000); }); }   // (a tap shows the size buttons for a moment)
         stage.appendChild(bar);
       }
-      const wasShown = bar.classList.contains('is-shown'), look = String(size) + String(rows);
-      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.size = size; bar.dataset.rows = rows; }
+      const wasShown = bar.classList.contains('is-shown'), look = String(size || '') + String(rows);
+      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.rows = rows; }
       paintCaption(bar, text, lang, lines, only, listening);
       const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
@@ -416,6 +431,23 @@
       if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
       if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+    },
+    /** The small A- and A+ buttons of the caption box (shown on hover, focus or a tap; run-time only: the box is never saved). */
+    sizeTools() {
+      const tools = document.createElement('span');
+      tools.className = 'cap-tools';
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', ui('captions.sizeTools'));
+      [['\u2212', -1, 'captions.smaller'], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'A' + mark;
+        button.setAttribute('aria-label', ui(key));
+        button.title = ui(key);
+        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step); });
+        tools.append(button);
+      });
+      return tools;
     },
     /** True when the bar sits in a band and grew taller than that band (a translation came under it): it is placed again. */
     outgrown(bar) { return /^band/.test(bar.dataset.spot || '') && bar.offsetHeight > this.bandRoom; },
@@ -426,9 +458,9 @@
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
       const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
-      const font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) * scale;   // (the words' size on screen at the slide's scale)
-      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight)));
-      bar.style.setProperty('--cap-zoom', String(Math.min(3, Math.max(1, wanted / (font || wanted)))));
+      const capScale = parseFloat(document.documentElement.style.getPropertyValue('--caption-scale')) || 1, font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) / capScale * scale;   // (the words' size on screen at the slide's scale)
+      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight))) * capScale;   // (in a band the words are set to a size on screen, times the chosen size)
+      bar.style.setProperty('--cap-zoom', String(Math.min(3 * capScale, Math.max(1, wanted / (font || wanted)))));
       bar.dataset.spot = place === 'top' ? 'band-top' : 'band-bottom';
       bar.classList.add('is-measuring');   // (each language at its full rows: the box at its tallest)
       const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
@@ -439,3 +471,4 @@
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };
+  applyCaptionScale(liveCaptions.sizeChoice());   // (this window's size, at start: a narration's caption box reads it too)
