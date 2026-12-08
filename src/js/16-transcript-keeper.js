@@ -1,5 +1,5 @@
 //@ Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text).
-//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, authorUi, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles, outputStem (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers, 03d-zip)
+//@ uses: CONFIG, DECK_ID, deck, scenes, state, sync, presenter, presenterTimer, talkEnd, currentScene, titleOf, shownTitle, fileStem, escapeHtml, ui, authorUi, showToast, askToConfirm, markInterface, downloadFile, openIdb, idbRun, parseJsonOr, editorIsOpen, settingsPanel, byId, LANGUAGE_NAMES, liveCaptions, withoutFillers, captionTranslation, captionBase, subtitleCues, subtitleVtt, subtitleSrt, transcriptPlainText, transcriptLanguages, transcriptForTake, transcriptClock, mergeTranscriptLines, zipTextFiles, outputStem (from 10-rehearsal-coach, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 04b-languages, 05-sync, 08-talk-end, 10-timer, 13-files-import, 13-settings-panel, 16-live-captions, 16-caption-translation, 16-caption-helpers, 16-transcript-helpers, 03d-zip)
 //@ where: shared
   /* ---- Keep a transcript (Settings › Live captions › Keep a transcript; off by default) ----
      While the live captions listen (shown on the slide or hidden: Show captions on the slide), each line heard is kept when it ends (a pause,
@@ -18,7 +18,7 @@
     dbPromise: null,
     dialog: null,
     view: { id: '', code: '', query: '', format: 'vtt' },
-    editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
+    editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), stem() (exportStem), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
     rendered: '',
 
     /** True when the transcript is wanted (Settings). */
@@ -108,21 +108,23 @@
       if (!session) return;
       const now = Math.max(0, Date.now() - session.at);
       session.ended = false;
-      if (!this.line) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
+      const fresh = !this.line;
+      if (fresh) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
       this.line.interim = String(interim || '').trim();
       this.line.end = now;
+      if (fresh) this.render();   // (the row counts the line being heard too)
       if (!String(added || '').trim()) return;
       this.line.text = (this.line.text + ' ' + added).replace(/\s+/g, ' ').trim();
-      if (session.ready) this.write(session, this.record(session, this.line, this.line.text));   // (the final words so far, at once: a reload keeps them)
+      const record = this.record(session, this.line, this.line.text);
+      if (session.ready && record.text) this.write(session, record);   // (the final words so far, at once: a reload keeps them)
     },
     /** The line being heard ends (a pause, a new slide, Stop): it is written to the store at once, then again with its translations (the promise: when they are). */
     cut() {
       const line = this.line, session = this.session;
       this.line = null;
       if (!line || !session) return Promise.resolve();
-      const text = (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim();
-      if (!text) return Promise.resolve();
-      const record = this.record(session, line, text);
+      const record = this.record(session, line, (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim());
+      if (!record.text) { this.render(); return Promise.resolve(); }   // (nothing but um and euh)
       session.seq++;
       session.ms = Math.max(session.ms, record.end);
       this.write(session, record);
@@ -141,8 +143,16 @@
         if (Object.keys(record.tr).length) this.write(session, record);
       });
     },
-    /** The record of a line under the next number (its end at least as long as its words take to say). */
-    record(session, line, text) { return { id: session.id, seq: session.seq, start: line.start, end: Math.max(line.end, line.start + text.length * 60), name: line.name, step: line.step, text, tr: {} }; },
+    /** The record of a line under the next number (its end at least as long as its words take to say); without um and euh when the captions leave them out (Settings). */
+    record(session, line, said) {
+      const text = liveCaptions.hidesFillers() ? withoutFillers(said, liveCaptions.language()) : said;
+      return { id: session.id, seq: session.seq, start: line.start, end: Math.max(line.end, line.start + text.length * 60), name: line.name, step: line.step, text, tr: {} };
+    },
+    /** A transcript's entry in the Transcripts list: its date, length and number of lines. */
+    sessionText(entry) {
+      const count = entry.count || (entry.lines || []).length;
+      return authorUi(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
+    },
     /** Writes a line (in order with the other writes of its transcript). */
     write(session, record) {
       const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
@@ -221,8 +231,12 @@
     },
 
     /* ---- Export ---- */
-    /** The start of the files' names: the talk's title made safe (fileStem). */
-    stem(item) { return outputStem(fileStem(item && item.title ? item.title : shownTitle()), 'subtitles'); },
+    /** The start of the files' names: the file's name, as every export of the editor starts (exportStem), else the file's own name, else the talk's title, made safe (fileStem). */
+    stem(item) {
+      if (this.editorHooks && editorIsOpen()) return outputStem(this.editorHooks.stem(), 'subtitles');
+      const own = decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '');
+      return outputStem(fileStem(own, 60) || fileStem(item && item.title ? item.title : shownTitle()), 'subtitles');
+    },
     /** The name of a language. */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** The text of one file of a transcript: `format` vtt, srt or txt, in language `code`. */
@@ -292,7 +306,7 @@
       session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
       if (session.ready) this.journal(session);
       this.render();
-      showToast(authorUi('subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
+      showToast(authorUi(count === 1 ? 'subs.endedOne' : 'subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
     },
     /** The presenter view's transcript row (after the captions row): the microphone mark, the lines kept, Transcripts… and Export subtitles…. */
     setUpPanel(panel) {
@@ -316,14 +330,14 @@
       if (settingsPanel.isOpen()) this.renderSettings();
       const row = presenter.panel && presenter.panel.querySelector('.presenter-transcript-row');
       if (!row) return;
-      const count = this.session ? this.session.seq : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
+      const count = this.session ? this.session.seq + (this.line ? 1 : 0) : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
       const key = [listening, this.shown(), count, !!talkEnd.element].join('|');
       if (key === this.rendered) return;
       this.rendered = key;
       row.hidden = !listening && !(talkEnd.element && count);
       const mic = row.querySelector('.transcript-mic');
       mic.classList.toggle('is-on', liveCaptions.on);
-      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi('subs.lines', { count }) : ''].filter(Boolean).join(' · ');
+      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi(count === 1 ? 'subs.linesOne' : 'subs.lines', { count }) : ''].filter(Boolean).join(' · ');
       row.querySelector('.transcript-export').hidden = !count;
     },
 
@@ -399,7 +413,7 @@
       if (!list.some(item => item.id === this.view.id)) this.view.id = this.session && list.some(item => item.id === this.session.id) ? this.session.id : (list[list.length - 1] || {}).id || '';
       const item = this.item = list.find(entry => entry.id === this.view.id) || null;
       const sessions = dialog.querySelector('.tx-session');
-      sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(authorUi('subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count: entry.count || (entry.lines || []).length }) +
+      sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(this.sessionText(entry) +
         (entry.partial ? ' · ' + authorUi('subs.unfinished') : '') + (entry.file ? ' · ' + authorUi('subs.inFile') : '')) + '</option>').join('');
       sessions.value = this.view.id;
       this.lines = item ? await this.linesOf(item) : [];
@@ -427,6 +441,6 @@
         const words = !code || code === item.lang ? line.text : (line.tr || {})[code] || '', time = transcriptClock(line.start);
         return head + '<li class="tx-line"><span class="tx-time">' + time + '</span><textarea rows="2" data-seq="' + line.seq + '" aria-label="' + escapeHtml(authorUi('subs.lineLabel', { time })) + '"' + (code !== item.lang ? ' lang="' + escapeHtml(code) + '"' : '') + '>' + escapeHtml(words) + '</textarea></li>';
       }).join('');
-      status.textContent = this.lines.length ? authorUi('subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
+      status.textContent = this.lines.length ? authorUi(this.lines.length === 1 ? 'subs.statusOne' : 'subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
     },
   };

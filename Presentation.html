@@ -3925,14 +3925,27 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* live captions: a box over the slide (inside the stage, so it scales with it) with a dark backdrop that keeps it readable on any slide; the
    slide never shrinks for it. Settings › Live captions › Place puts it at the bottom or the top; when the window has an empty band above or
    below the slide, high enough for the box, it sits there instead (js 16 liveCaptions.place: data-spot) */
-.live-captions { position: absolute; left: 50%; bottom: 8px; z-index: 7; max-width: 1360px; transform: translateX(-50%); padding: 8px 24px; border-radius: 14px;
-  background: rgba(0, 0, 0, .78); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: 1.8rem; line-height: 1.25; text-align: center;
+.live-captions { position: absolute; left: 50%; bottom: 8px; z-index: 7; box-sizing: border-box; width: max-content; max-width: min(1360px, 92%); transform: translateX(-50%); padding: .28em .83em; border-radius: .5em;
+  background: rgba(0, 0, 0, .78); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: calc(1.8rem * var(--cap-size, 1) * var(--cap-zoom, 1)); line-height: 1.25; text-align: center;
   opacity: 0; transition: opacity var(--duration-fast) ease, translate var(--duration-medium) var(--ease-in-out); pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
+.live-captions[data-size="s"] { --cap-size: .8; }
+.live-captions[data-size="l"] { --cap-size: 1.3; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
 .deck:not(.is-idle) .live-captions[data-spot="bottom"], .deck:not(.is-idle) .live-captions:not([data-spot]) { translate: 0 -72px; }   /* (above the controls bar while it shows) */
+.deck.has-live-captions .fullscreen-hint { visibility: hidden; }   /* (the key hint pill never covers the captions) */
+/* each language keeps its last 1 or 2 rows (Settings › Caption timing and place): the words sit at the foot of their box, older rows go out at the top */
+.live-captions .cap-text { display: block; }
+.live-captions:is([data-rows="1"], [data-rows="2"]) .cap-text { display: flex; flex-direction: column; justify-content: flex-end; max-height: calc(var(--cap-rows) * 1.25em); overflow: hidden; }
+.live-captions[data-rows="1"] { --cap-rows: 1; }
+.live-captions[data-rows="2"] { --cap-rows: 2; }
+.live-captions.is-measuring .cap-text { min-height: calc(var(--cap-rows, 2) * 1.25em); }
+.live-captions .cap-line { align-items: center; }
+.cap-w.is-new { animation: cap-word .25s ease-out both; }
+@keyframes cap-word { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cap-w.is-new { animation: none; } }
 .cap-listening { display: block; width: .5em; height: .5em; margin: .15em auto; border-radius: 50%; background: currentColor; opacity: .5; animation: cap-listen 1.4s ease-in-out infinite; }
 @keyframes cap-listen { 50% { opacity: .15; scale: .7; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .cap-listening { animation: none; } }
@@ -4613,6 +4626,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .presenter-stage-row button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-stage-row button:hover { border-color: var(--color-accent); }
+.presenter-stage-row button[hidden] { display: none; }   /* (all: unset above drops the hidden rule) */
 .presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 /* the two windows of the presenter (More: Second window, Tech check) share one dialog: a blurred scrim, a card with a header bar, and the same buttons */
 :is(.second-window, .tech-check) { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }
@@ -8703,7 +8717,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="fx-msg them" data-reveal-step="3"><span class="fx-avatar" data-check-quiet>FR</span><p class="fx-bubble" lang="fr">Bienvenue ! Tout ceci tient dans un seul fichier.</p></div>
       </div>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Live ondertitels zetten je woorden op het scherm, en in Chrome of Edge ook vertaald in tot twee talen. Waar de browser het kan, gebeurt dat op je eigen computer.</p><p>Klik drie keer. Echt aanzetten: druk op S, dan Lezen en toegankelijkheid › Spraak › Live ondertitels tonen.</p>" data-tr-fr="<p>Les sous-titres en direct affichent vos paroles à l’écran et, dans Chrome ou Edge, les traduisent en deux langues au plus. Quand le navigateur le peut, tout se fait sur votre ordinateur.</p><p>Cliquez trois fois. Pour les activer : appuyez sur S, puis Lecture et accessibilité › Parole › Afficher les sous-titres en direct.</p>"><p>Live captions put your words on the screen, and in Chrome or Edge also translated into up to two languages. When the browser can, it all happens on your own computer.</p><p>Click three times. To turn them on: press S, then Reading and access › Speech › Show live captions.</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Live ondertitels zetten je woorden op het scherm, en in Chrome of Edge ook vertaald in tot twee talen. Waar de browser het kan, gebeurt dat op je eigen computer.</p><p>Klik drie keer. Echt aanzetten: druk op S, dan Stem en ondertitels › Live ondertitels.</p>" data-tr-fr="<p>Les sous-titres en direct affichent vos paroles à l’écran et, dans Chrome ou Edge, les traduisent en deux langues au plus. Quand le navigateur le peut, tout se fait sur votre ordinateur.</p><p>Cliquez trois fois. Pour les activer : appuyez sur S, puis Voix et sous-titres › Sous-titres en direct.</p>"><p>Live captions put your words on the screen, and in Chrome or Edge also translated into up to two languages. When the browser can, it all happens on your own computer.</p><p>Click three times. To turn them on: press S, then Voice and captions › Live captions.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 17 · languages ==================== -->
   <section class="scene" data-name="languages" data-title="Three languages" data-tr-nl="Drie talen" data-tr-fr="Trois langues" data-estimate="35">
@@ -11040,7 +11054,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-keywords="settings.kw.captionsLook">
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label></div>
+        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
         <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
       </section>
@@ -11932,6 +11948,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsPlaceHint": "The slide keeps its full size: the captions lie over it, or in the empty band above or below it when the window has one.",
   "settings.captionsNoFillers": "Hide um and uh",
   "settings.captionsNoFillersHint": "Hesitations such as um, uh, euh and ehm are left out of the captions and their translations. The Presenter Coach still counts them.",
+  "settings.captionsSize": "Caption size",
+  "settings.captionsSizeS": "Small",
+  "settings.captionsSizeM": "Medium",
+  "settings.captionsSizeL": "Large",
+  "settings.captionsRows": "Rows per language",
+  "settings.captionsRows1": "1 row",
+  "settings.captionsRows2": "2 rows",
   "settings.captionsTranslatedOnly": "Show only the translation",
   "settings.captionsShow": "Show captions on the slide",
   "settings.captionsShowHint": "Off: your words are still heard, translated and kept, but nothing shows.",
@@ -11944,6 +11967,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "subs.empty": "No transcript yet. Turn on Keep a transcript in Settings, then present.",
   "subs.session": "Transcript",
   "subs.sessionItem": "{date}, {length}, {count} lines",
+  "subs.sessionItemOne": "{date}, {length}, 1 line",
   "subs.unfinished": "unfinished",
   "subs.inFile": "in the file",
   "subs.language": "Language",
@@ -11957,6 +11981,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "subs.delete": "Delete",
   "subs.confirmDelete": "Delete this transcript from this browser?",
   "subs.status": "{shown} of {count} lines",
+  "subs.statusOne": "{shown} of 1 line",
   "subs.saved": "Subtitles saved: {name}",
   "subs.nothing": "This transcript has no lines yet.",
   "subs.lineLabel": "Line at {time}",
@@ -11964,7 +11989,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "subs.listening": "Microphone on · captions hidden",
   "subs.listeningShown": "Microphone on",
   "subs.lines": "{count} lines kept",
+  "subs.linesOne": "1 line kept",
   "subs.ended": "The talk is over. Its transcript has {count} lines.",
+  "subs.endedOne": "The talk is over. Its transcript has 1 line.",
   "subs.resumed": "The transcript goes on where it stopped.",
   "subs.takeFound": "Your transcript gives this take subtitles ({languages}).",
   "subs.takeSave": "Save subtitles",
@@ -12021,6 +12048,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "mic.back": "{name} is back and in use again.",
   "mic.missing": "{name} is not connected: the default microphone is used.",
   "captions.translatedTo": "translated: {list}",
+  "captions.trDownloading": "{code} downloading {percent}%",
+  "captions.trNeedsClick": "{code} needs a click",
+  "captions.trPreparing": "{code} getting ready",
+  "captions.trStuck": "{code} download stuck",
+  "captions.trFailed": "{code} did not download",
   "captions.notice.switched": "No internet: captions go on, on this computer.",
   "captions.notice.notInstalled": "No internet, and {language} is not downloaded for offline use. Captions pause until the connection is back.",
   "captions.notice.noOffline": "No internet: captions pause. This browser cannot recognise {language} on this computer.",
@@ -12048,6 +12080,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "download.retryName": "Try again: download {name}",
   "download.now": "Download",
   "download.translations": "Get translations ({list})",
+  "download.translationNext": "Get translation ({code})",
   "download.failedToast": "{name} could not be downloaded. The browser downloads it through its own connection: a company network or proxy may block it.",
   "models.heading": "On-device models",
   "models.intro": "What this browser says about each model it can run on this computer, per language. Download gets a model now: the browser downloads it once, then it works offline.",
@@ -17626,6 +17659,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsPlaceHint": "De dia blijft even groot: de ondertitels liggen erover, of in de lege strook erboven of eronder als je venster die heeft.",
 "settings.captionsNoFillers": "Eh en ehm verbergen",
 "settings.captionsNoFillersHint": "Aarzelingen zoals eh, ehm, uh en euh blijven uit de ondertitels en hun vertalingen. De coach telt ze nog bij het oefenen.",
+"settings.captionsSize": "Grootte van de ondertitels",
+"settings.captionsSizeS": "Klein",
+"settings.captionsSizeM": "Normaal",
+"settings.captionsSizeL": "Groot",
+"settings.captionsRows": "Regels per taal",
+"settings.captionsRows1": "1 regel",
+"settings.captionsRows2": "2 regels",
 "settings.captionsTranslatedOnly": "Alleen de vertaling tonen",
 "settings.captionsShow": "Ondertitels op de dia tonen",
 "settings.captionsShowHint": "Uit: je woorden worden nog gehoord, vertaald en bewaard, maar er verschijnt niets.",
@@ -17634,10 +17674,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.open": "Transcripten…",
 "subs.title": "Transcripten",
 "subs.close": "Sluiten",
-"subs.privacy": "Transcripties blijven alleen in deze browser. De spraakherkenning kan de onlinedienst van je browser gebruiken.",
+"subs.privacy": "Transcripten blijven alleen in deze browser. De spraakherkenning kan de onlinedienst van je browser gebruiken.",
 "subs.empty": "Nog geen transcript. Zet Een transcript bijhouden aan in Instellingen en presenteer dan.",
 "subs.session": "Transcript",
 "subs.sessionItem": "{date}, {length}, {count} zinnen",
+"subs.sessionItemOne": "{date}, {length}, 1 zin",
 "subs.unfinished": "onvoltooid",
 "subs.inFile": "in het bestand",
 "subs.language": "Taal",
@@ -17651,6 +17692,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.delete": "Verwijderen",
 "subs.confirmDelete": "Dit transcript uit deze browser verwijderen?",
 "subs.status": "{shown} van {count} zinnen",
+"subs.statusOne": "{shown} van 1 zin",
 "subs.saved": "Ondertitels bewaard: {name}",
 "subs.nothing": "Dit transcript heeft nog geen zinnen.",
 "subs.lineLabel": "Zin op {time}",
@@ -17658,7 +17700,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.listening": "Microfoon aan · ondertitels verborgen",
 "subs.listeningShown": "Microfoon aan",
 "subs.lines": "{count} zinnen bewaard",
+"subs.linesOne": "1 zin bewaard",
 "subs.ended": "De presentatie is voorbij. Het transcript heeft {count} zinnen.",
+"subs.endedOne": "De presentatie is voorbij. Het transcript heeft 1 zin.",
 "subs.resumed": "Het transcript gaat verder waar het stopte.",
 "subs.takeFound": "Je transcript geeft deze opname ondertitels ({languages}).",
 "subs.takeSave": "Ondertitels bewaren",
@@ -17683,6 +17727,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.rowLabel": "Live ondertitels",
 "captions.stop": "Stoppen",
 "captions.translatedTo": "vertaald: {list}",
+"captions.trDownloading": "{code} wordt gedownload ({percent}%)",
+"captions.trNeedsClick": "{code} wacht op een klik",
+"captions.trPreparing": "{code} wordt klaargezet",
+"captions.trStuck": "{code} download zit vast",
+"captions.trFailed": "{code} niet gedownload",
 "captions.notice.switched": "Geen internet: de ondertitels gaan door, op deze computer.",
 "captions.notice.notInstalled": "Geen internet, en {language} is niet gedownload voor offline gebruik. De ondertitels pauzeren tot de verbinding terug is.",
 "captions.notice.noOffline": "Geen internet: de ondertitels pauzeren. Deze browser kan {language} niet op deze computer herkennen.",
@@ -17710,6 +17759,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.retryName": "Opnieuw proberen: {name} downloaden",
 "download.now": "Downloaden",
 "download.translations": "Vertalingen ophalen ({list})",
+"download.translationNext": "Vertaling ophalen ({code})",
 "download.failedToast": "{name} kon niet gedownload worden. De browser downloadt via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren.",
 "models.heading": "Modellen op deze computer",
 "models.intro": "Wat deze browser zegt over elk model dat hij op deze computer kan draaien, per taal. Met Downloaden haal je een model nu op: de browser downloadt het één keer, daarna werkt het offline.",
@@ -18442,7 +18492,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "states.rehearse": "Oefenen loopt",
 "states.coach": "Coach luistert",
 "states.camera": "Camera aan",
-"states.captions": "Live ondertiteling",
+"states.captions": "Live ondertitels",
 "states.offline": "Offline",
 "states.stop": "Stoppen",
 "states.stopTip": "Stoppen: {what}",
@@ -19410,6 +19460,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsPlaceHint": "La diapositive garde toute sa taille : les sous-titres s’affichent par-dessus, ou dans la bande vide au-dessus ou en dessous quand votre fenêtre en a une.",
 "settings.captionsNoFillers": "Masquer les euh",
 "settings.captionsNoFillersHint": "Les hésitations comme euh, eh, ehm et hmm sont retirées des sous-titres et de leurs traductions. Le coach les compte toujours pendant les répétitions.",
+"settings.captionsSize": "Taille des sous-titres",
+"settings.captionsSizeS": "Petite",
+"settings.captionsSizeM": "Moyenne",
+"settings.captionsSizeL": "Grande",
+"settings.captionsRows": "Lignes par langue",
+"settings.captionsRows1": "1 ligne",
+"settings.captionsRows2": "2 lignes",
 "settings.captionsTranslatedOnly": "Afficher seulement la traduction",
 "settings.captionsShow": "Afficher les sous-titres sur la diapositive",
 "settings.captionsShowHint": "Désactivé : vos mots sont toujours entendus, traduits et conservés, mais rien ne s’affiche.",
@@ -19422,6 +19479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.empty": "Pas encore de transcription. Activez Conserver une transcription dans les Paramètres, puis présentez.",
 "subs.session": "Transcription",
 "subs.sessionItem": "{date}, {length}, {count} lignes",
+"subs.sessionItemOne": "{date}, {length}, 1 ligne",
 "subs.unfinished": "inachevée",
 "subs.inFile": "dans le fichier",
 "subs.language": "Langue",
@@ -19435,6 +19493,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.delete": "Supprimer",
 "subs.confirmDelete": "Supprimer cette transcription de ce navigateur ?",
 "subs.status": "{shown} lignes sur {count}",
+"subs.statusOne": "{shown} ligne sur 1",
 "subs.saved": "Sous-titres enregistrés : {name}",
 "subs.nothing": "Cette transcription n’a pas encore de lignes.",
 "subs.lineLabel": "Ligne à {time}",
@@ -19442,7 +19501,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.listening": "Micro activé · sous-titres masqués",
 "subs.listeningShown": "Micro activé",
 "subs.lines": "{count} lignes conservées",
+"subs.linesOne": "1 ligne conservée",
 "subs.ended": "La présentation est terminée. Sa transcription compte {count} lignes.",
+"subs.endedOne": "La présentation est terminée. Sa transcription compte 1 ligne.",
 "subs.resumed": "La transcription reprend là où elle s’était arrêtée.",
 "subs.takeFound": "Votre transcription donne des sous-titres à cette prise ({languages}).",
 "subs.takeSave": "Enregistrer les sous-titres",
@@ -19467,6 +19528,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "captions.rowLabel": "Sous-titres en direct",
 "captions.stop": "Arrêter",
 "captions.translatedTo": "traduits : {list}",
+"captions.trDownloading": "{code} en téléchargement ({percent} %)",
+"captions.trNeedsClick": "{code} attend un clic",
+"captions.trPreparing": "{code} en préparation",
+"captions.trStuck": "téléchargement de {code} bloqué",
+"captions.trFailed": "{code} non téléchargé",
 "captions.notice.switched": "Pas d’internet : les sous-titres continuent, sur cet ordinateur.",
 "captions.notice.notInstalled": "Pas d’internet, et {language} n’est pas téléchargé pour l’usage hors ligne. Les sous-titres sont en pause jusqu’au retour de la connexion.",
 "captions.notice.noOffline": "Pas d’internet : les sous-titres sont en pause. Ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
@@ -19494,6 +19560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.retryName": "Réessayer : télécharger {name}",
 "download.now": "Télécharger",
 "download.translations": "Obtenir les traductions ({list})",
+"download.translationNext": "Obtenir la traduction ({code})",
 "download.failedToast": "{name} n’a pas pu être téléchargé. Le navigateur télécharge par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer.",
 "models.heading": "Modèles sur cet ordinateur",
 "models.intro": "Ce que ce navigateur dit de chaque modèle qu’il peut faire tourner sur cet ordinateur, par langue. Télécharger récupère un modèle maintenant : le navigateur le télécharge une fois, puis il fonctionne hors ligne.",
@@ -21056,7 +21123,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     captions: {                                       // optional live captions (Settings)
       languages: [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }, { code: 'fr-BE', label: 'Français' }],
-      showWords: 18,                                  // the caption bar shows the last words spoken
+      showWords: 18,                                  // the caption bar shows at most this many of the last words spoken,
+      rollWords: 6,                                   // and when more come, the first ones go this many at a time (a row, or up to a sentence's start: captionRoll)
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
       newLineAfterMs: 2000,                           // words after a pause this long start a new line (the old words go; Settings can change it)
@@ -38108,6 +38176,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   // An ordinary word (so, dus, du coup...) counts only when it stands alone between pauses: a phrase of the recognition, or between signs, of just that word.
   // ("mm" alone is not one: millimetres.)
   const COACH_HESITATION = /^(?:u+[hm]+|e+h+m*|e+u+h+|h+e+u+|h+m+|m{3,}|e+r+m+)$/;
+  // Hesitations as one language's recognition writes them (Chrome writes a Flemish "eh" as "iha"); whole words only.
+  const COACH_HESITATION_WORDS = { nl: ['iha'] };
+  /** True when `word` (lower case) is a hesitation: COACH_HESITATION in any language, or one of COACH_HESITATION_WORDS of `language`. */
+  function coachHesitation(word, language) { return COACH_HESITATION.test(word) || (COACH_HESITATION_WORDS[captionBase(language || '')] || []).includes(word); }
   const COACH_FILLERS = {
     nl: ['dus', 'eigenlijk', 'zeg maar', 'gewoon', 'weet je', 'nou'],
     fr: ['ben', 'bah', 'bon', 'du coup', 'en fait', 'voila', 'genre', 'quoi'],
@@ -38122,20 +38194,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const found = {}, alone = COACH_FILLERS[captionBase(language)] || [], add = word => { found[word] = (found[word] || 0) + 1; };
     String(text || '').split(/[\n,.;:!?…]+/).forEach(phrase => {
       const rest = [];
-      coachWords(phrase).forEach(word => { if (COACH_HESITATION.test(word)) add(word.replace(/(.)\1+/g, '$1')); else rest.push(word); });   // ("ehhm" -> "ehm")
+      coachWords(phrase).forEach(word => { if (coachHesitation(word, language)) add(word.replace(/(.)\1+/g, '$1')); else rest.push(word); });   // ("ehhm" -> "ehm")
       const said = rest.join(' ');
       if (alone.includes(said)) add(said);
     });
     return found;
   }
-  /** A spoken text without its hesitations (um, euh, ehm: COACH_HESITATION, in any language), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
-  function withoutFillers(text) {
+  /** A spoken text without its hesitations (um, euh, ehm: coachHesitation, in any language, and those of `language`), for captions that leave them out; a sign after one stays ("d’économies, euh, en moyenne." -> "d’économies, en moyenne."). */
+  function withoutFillers(text, language) {
     const kept = [];
     let capital = false;   // (a hesitation that started a sentence: the next word takes its capital, "Euh, bonjour" -> "Bonjour")
     const tokens = String(text || '').split(/\s+/).filter(Boolean);
     tokens.forEach((token, at) => {
       const found = /^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u.exec(token), phrase = found && /^eh$/i.test(found[2]) && !found[3] && /^(bien|oui|non|ben|voil[aà]|quoi)\b/i.test(tokens[at + 1] || '');   // (French "eh bien", "eh oui": words, not a hesitation)
-      if (!found || phrase || !COACH_HESITATION.test(found[2].toLowerCase())) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
+      if (!found || phrase || !coachHesitation(found[2].toLowerCase(), language)) { kept.push(capital ? token.replace(/\p{L}/u, letter => letter.toUpperCase()) : token); capital = false; return; }
       if (/^\p{Lu}/u.test(found[2]) && (!kept.length || /[.!?…]$/.test(kept[kept.length - 1]))) capital = true;
       const end = found[3].replace(/[,;:]/g, '');   // (a full stop, ? or ! after it ends the words before it)
       if (end && kept.length && !/[.!?…]$/.test(kept[kept.length - 1])) kept[kept.length - 1] = kept[kept.length - 1].replace(/[,;:]$/, '') + end;
@@ -38143,10 +38215,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return kept.join(' ');
   }
   /** The caption line heard without hesitations: the final words and the interim ones, but the interim's last word as it is (a word still
-      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. */
-  function withoutFillersHeard(finalText, interim, keep) {
+      being spoken, "eh" that becomes "eerste": taken out and back it would flicker); the last `keep` words. `language`: the one spoken. */
+  function withoutFillersHeard(finalText, interim, keep, language) {
     const words = String(interim || '').trim().split(/\s+/).filter(Boolean), last = words.pop() || '';
-    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' ')), last, keep);
+    return mergeCaptionWords(withoutFillers(String(finalText || '') + ' ' + words.join(' '), language), last, keep);
   }
   /** Words a minute: `words` over `ms` less the long pauses `pauseMs` (at least a second); 0 when nothing was said. */
   function coachWpm(words, ms, pauseMs) {
@@ -39604,7 +39676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
       item('hold', '', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
-      item('camera', '', true) + item('captions', '', true) + item('offline') + '</div>';
+      item('camera', '', true) + item('captions') + item('offline') + '</div>';
   }
 
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */
@@ -40303,8 +40375,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hold: () => audienceHold.toggle(),
       rehearse: () => { if (rehearsals.rehearsing) rehearsals.toggle(); },
       camera: () => liveCamera.toggle(),
-      captions: () => liveCaptions.stop(),
-    },
+    },   // (live captions: Stop is in the presenter view's captions row)
     /** Wires the Stop buttons (once per presenter view) and draws the strip from scratch. */
     setUp(panel) {
       this.lastKey = null;
@@ -49451,6 +49522,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const words = (String(previous || '') + ' ' + String(addition || '')).trim().split(/\s+/).filter(Boolean);
     return words.slice(-keep).join(' ');
   }
+  /** The part of a growing caption line the box shows, rolled up in whole pieces: the words from the same first word as last time (`previous`:
+      { start, anchor } or null, found again by its first words when the line lost words at its front), and when more than `max` words would
+      show, the first words go `step` at a time, or up to the start of a sentence: the box changes a row at a time, never a word at each new word.
+      Returns { text, start, anchor }. */
+  function captionRoll(text, previous, max, step) {
+    const words = String(text || '').split(/\s+/).filter(Boolean), key = word => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const anchorOf = at => words.slice(at, at + 3).map(key).join(' ');
+    let start = 0;
+    if (previous && previous.anchor) {
+      const found = words.map((word, at) => at).filter(at => anchorOf(at) === previous.anchor).sort((a, b) => Math.abs(a - previous.start) - Math.abs(b - previous.start))[0];
+      start = found !== undefined ? found : Math.min(previous.start || 0, Math.max(0, words.length - max));
+    }
+    if (words.length - start > max) {
+      const need = words.length - max, sentence = words.findIndex((word, at) => at >= need && at <= need + step && at > 0 && /[.!?…]$/.test(words[at - 1]));
+      start = sentence >= 0 ? sentence : Math.min(words.length - 1, start + Math.ceil((need - start) / step) * step);
+    }
+    return { text: words.slice(start).join(' '), start, anchor: anchorOf(start) };
+  }
+  /** How the words on show become `next` (both lists of words): { drop (words gone at the front, a roll-up), keep (words after them that stay) };
+      the rest of the old words go and the rest of `next` is new (it fades in). */
+  function captionWordsKept(old, next) {
+    let best = { drop: old.length, keep: 0 };
+    for (let drop = 0; drop < old.length; drop++) {
+      let keep = 0;
+      while (drop + keep < old.length && keep < next.length && old[drop + keep] === next[keep]) keep++;
+      if (keep > best.keep) best = { drop, keep };
+      if (drop + keep === old.length && keep) break;   // (all the old words that remain are still there: the earliest such cut)
+    }
+    return best.keep ? best : { drop: old.length, keep: 0 };
+  }
   /** The lines a caption box shows: the original (labelled by `lang`, left out when empty), then each translation ("…" while it is still the spoken words); `only` keeps one
       language (a code, falling back to the original when that one is not there yet) or every translation ('translated': never the original). */
   function captionLines(text, lang, lines, only) {
@@ -50083,22 +50184,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       dot.className = 'cap-listening';
       dot.setAttribute('aria-hidden', 'true');
       element.replaceChildren(dot);
+      delete element.dataset.capRows;
       return;
     }
-    if (!element.classList.contains('has-lines')) { element.textContent = list.length ? list[0].text : ''; return; }
-    element.replaceChildren(...list.map(line => {
-      const row = document.createElement('div');
-      row.className = 'cap-line' + (line.original ? '' : ' is-translated');
-      row.lang = line.lang;
-      const tag = document.createElement('span');
-      tag.className = 'cap-lang';
-      tag.textContent = line.lang.toUpperCase();
-      const words = document.createElement('span');
-      words.className = 'cap-text';
-      words.textContent = line.text;
-      row.append(tag, words);
-      return row;
-    }));
+    const labelled = element.classList.contains('has-lines'), rows = labelled ? list : list.slice(0, 1);
+    const kind = line => (labelled ? 'cap-line' + (line.original ? '' : ' is-translated') + ':' + line.lang : 'plain');
+    if (element.dataset.capRows !== rows.map(kind).join('|')) {   // (other languages or a new layout: the rows are made again; else only their words change)
+      element.dataset.capRows = rows.map(kind).join('|');
+      element.replaceChildren(...rows.map(line => {
+        const words = document.createElement('span');
+        words.className = 'cap-text';
+        if (!labelled) return words;
+        const row = document.createElement('div');
+        row.className = 'cap-line' + (line.original ? '' : ' is-translated');
+        row.lang = line.lang;
+        const tag = document.createElement('span');
+        tag.className = 'cap-lang';
+        tag.textContent = line.lang.toUpperCase();
+        row.append(tag, words);
+        return row;
+      }));
+    }
+    element.querySelectorAll('.cap-text').forEach((words, i) => paintCaptionWords(words, rows[i].text));
+  }
+  /** Puts a caption's words into `box` one span per word: the words that stay are left alone, the new ones fade in (CSS .cap-w.is-new);
+      words gone at the front (a roll-up) go without the others moving. */
+  function paintCaptionWords(box, text) {
+    let holder = box.firstElementChild;
+    if (!holder) { holder = document.createElement('span'); holder.className = 'cap-words'; box.appendChild(holder); }
+    const spans = [...holder.querySelectorAll('.cap-w')], next = String(text || '').split(/\s+/).filter(Boolean);
+    if (holder.childNodes.length !== spans.length * 2 - (spans.length ? 1 : 0)) { holder.replaceChildren(); spans.length = 0; }   // (something else was put there: made again)
+    const { drop, keep } = captionWordsKept(spans.map(span => span.textContent), next);
+    const gone = node => { const space = node.previousSibling || node.nextSibling; if (space && space.nodeType === 3) space.remove(); node.remove(); };
+    spans.slice(drop + keep).forEach(gone);
+    spans.slice(0, drop).forEach(gone);
+    next.slice(keep).forEach(word => {
+      if (holder.firstChild) holder.appendChild(document.createTextNode(' '));
+      const span = document.createElement('span');
+      span.className = 'cap-w is-new';
+      span.textContent = word;
+      holder.appendChild(span);
+    });
   }
 
   /** The best locale of `language` for recognition on this computer: { best: { locale, state } or null, blocked (a file page the browser will not ask from),
@@ -50123,6 +50249,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     recognition: null,
     on: false,            // the presenter wants captions
     hideTimer: null,
+    bandRoom: 0,          // the height of the band the bar was put in (a bar that grows taller is placed again)
     finalText: '',
     segments: [],         // the final phrases of the line (finalText is them joined)
     shown: '',            // the line heard so far (the original words; what shows of them is captionView's choice)
@@ -50141,6 +50268,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lastError: '',        // the last error of the recognition that runs ('aborted': the browser stopped it)
     track: null,          // the chosen microphone's track, given to the recognition (microphone.forSpeech)
     trackStream: null,
+    startToken: 0,        // changes at every start and stop (a start that waits ends when it changed)
+    starting: false,
+    lineNo: 0,            // counts the caption lines (a new line may take a new place: display)
+    rolls: {},            // per language, the first word the box shows of the line ({ start, anchor }: captionRoll)
 
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
@@ -50173,6 +50304,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const language = this.language();
       if (!this.canRunLocally()) { this.checkedFor = language; this.answers = []; this.feed({ type: 'local', local: 'unsupported' }); return this.machine.local; }
       const { best, blocked, answers } = await onDeviceLocale(this.Recognition(), language);
+      if (this.language() !== language) return this.machine.local;   // (the language changed while the browser answered: this answer is for the old one)
       this.answers = answers;
       this.locale = best ? best.locale : modelLanguageTag(language) || language;
       this.checkedFor = language;
@@ -50232,12 +50364,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (key) showToast(ui(key, { language }), null, action || null);
     },
 
-    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. */
+    /** Starts listening and showing what is said as captions (never in the audience window); on this computer first. Each start has a
+        token that stop() changes: a start that was stopped (or started again) while it waited ends there and lets its microphone go. */
     async start() {
       if (this.on || sync.isAudience) return;
       if (!this.isSupported()) { showToast(ui('toast.captionsUnsupported')); return; }
+      const token = ++this.startToken;
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
-      if (this.on) return;
+      if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
       this.starting = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
@@ -50245,7 +50379,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.newLine();
       this.watchConnection();
       captionTranslation.check();   // (the chosen languages get their translators, also when Settings was not opened)
-      try { await this.takeMicrophone(); } finally { this.starting = false; }
+      try { await this.takeMicrophone(token); } finally { if (token === this.startToken) this.starting = false; }
+      if (token !== this.startToken) return;   // (stopped, or stopped and started again, while the microphone opened: that one goes on)
       if (!this.on) { this.dropMicrophone(); return; }
       this.feed({ type: 'start', online: !isOffline(), local: this.machine.local });
       if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
@@ -50253,6 +50388,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Stops the live captions and lets the microphone go. */
     stop() {
       this.on = false;
+      this.startToken++;   // (a start still waiting ends where it is)
+      this.starting = false;
       transcriptKeeper.listening(false);   // (the line being heard is kept first)
       this.feed({ type: 'stop' });
       this.quiet();
@@ -50262,13 +50399,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach listens itself again)
       if (settingsPanel.isOpen()) settingsPanel.renderBoothAndCaptions();   // (only the captions card: the panel is not drawn again)
     },
-    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input). */
-    async takeMicrophone() {
+    /** Opens the chosen microphone for the recognition when the browser takes a track (else it listens to the system's default input);
+        a stream that comes after a stop (the start's `token` changed) is let go at once. */
+    async takeMicrophone(token = this.startToken) {
       this.dropMicrophone();
       if (!microphone.forSpeech()) return;
       const stream = await microphone.open();
       if (!stream) return;
-      if (!this.on) { releaseMicrophone(stream); return; }
+      if (!this.on || token !== this.startToken) { releaseMicrophone(stream); return; }
+      this.dropMicrophone();   // (another call's stream that came in meanwhile)
       this.trackStream = stream;
       this.track = stream.getAudioTracks()[0] || null;
     },
@@ -50276,8 +50415,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
     async useMicrophone() {
       if (!this.on) return;
-      await this.takeMicrophone();
-      if (this.on && this.recognition) this.listen();
+      const token = this.startToken;
+      await this.takeMicrophone(token);
+      if (this.on && token === this.startToken && this.recognition) this.listen();
     },
     /** The browser says the connection went or came back. */
     watchConnection() {
@@ -50327,7 +50467,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!this.lineAt) this.lineAt = this.heardAt;
         this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
         this.finalText = this.segments.join(' ');
-        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
         runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
         runSafely('captions', () => this.show(line));
         heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
@@ -50351,13 +50491,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The silence (ms) after which the next words start a new line: chosen in Settings, else CONFIG.captions.newLineAfterMs. */
     pauseMs() { const saved = Number(this.saved().pauseMs); return saved >= 500 ? saved : CONFIG.captions.newLineAfterMs; },
     /** Forgets the words on show (and their translations): the next words start a new line. */
-    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; captionTranslation.reset(); },
+    newLine() { transcriptKeeper.cut(); this.segments = []; this.finalText = ''; this.lineAt = 0; this.shownAt = 0; this.lineNo++; this.rolls = {}; captionTranslation.reset(); },
     /** True when the captions leave out hesitations such as um and euh (Settings › Live captions › Hide um and euh). */
     hidesFillers() { return !!this.saved().noFillers; },
     /** 'translated' when the presenter chose to show only the translations (Settings › Live captions), else ''. */
-    only() { return this.saved().translatedOnly && captionTranslation.ready().length ? 'translated' : ''; },   // (no translation ready, e.g. a download that is stuck: the spoken words show)
+    only() { return this.saved().translatedOnly && captionTranslation.supported() && captionTranslation.targets().length ? 'translated' : ''; },   // (no translation ready yet, e.g. still downloading: the quiet dot, never the spoken words)
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
     placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
+    /** The caption size chosen in Settings › Live captions: 's', 'm' (default) or 'l'. */
+    sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
+    /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
+    rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
+    /** The part of `text` (in language `lang`) the box shows: rolled up in whole pieces (captionRoll), never a word at a time. */
+    rolled(lang, text) {
+      const roll = this.rolls[lang] = captionRoll(text, this.rolls[lang], CONFIG.captions.showWords, CONFIG.captions.rollWords);
+      return roll.text;
+    },
     /** Shows the line heard (with its translations, as captionView pairs them) here and in the other windows; it disappears after a moment of silence. */
     show(text) {
       this.shown = text;
@@ -50368,7 +50517,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const view = captionView({ text, pair, targets: captionTranslation.ready().length, only, age, waitMs: CONFIG.captions.pairWaitMs, behind: !!pair && this.shownAt > pair.at });
       this.shownAt = !text ? 0 : view.text === text ? this.heardAt : pair && view.text === pair.source ? pair.at : this.shownAt;
       if (!transcriptKeeper.shown()) { this.clear(); return; }   // (Show captions on the slide is off: heard, translated and kept, never shown)
-      const caption = { text: mergeCaptionWords('', view.text, showWords), lang, lines: view.lines.map(line => ({ lang: line.lang, text: mergeCaptionWords('', line.text, showWords) })), only, listening: view.listening, place: this.placeChoice() };
+      const caption = { text: this.rolled('', view.text), lang, lines: view.lines.map(line => ({ lang: line.lang, text: this.rolled(line.lang, line.text) })), only, listening: view.listening, place: this.placeChoice(),
+        line: this.lineNo, size: this.sizeChoice(), rows: this.rowsChoice(), langs: (only === 'translated' ? 0 : 1) + captionTranslation.ready().length };
       this.cleared = false;
       this.display(caption);
       sendToPeer('caption', caption);
@@ -50383,12 +50533,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.display(null);
       sendToPeer('caption', {});
     },
-    /** The words again with new translations (a translation arrived after them). */
-    resend() { if (this.on && this.shown) this.show(this.shown); },
+    /** The words again with new translations (a translation arrived after them, a choice changed): only while they are on show or were
+        heard less than CONFIG.captions.hideAfterMs ago (an old line never comes back, e.g. at the end of a download). */
+    resend() {
+      const bar = stage.querySelector('.live-captions'), fresh = performance.now() - this.heardAt < CONFIG.captions.hideAfterMs;
+      if (this.on && this.shown && (fresh || (bar && bar.classList.contains('is-shown')))) this.show(this.shown);
+    },
     /** Puts a caption in the bar of this window (also for a message from the other window). caption: { text (the original, '' none), hold (a
-        narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place }. */
+        narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place,
+        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l'), rows (1 or 2 per language, 0 no limit: a narration's),
+        langs (how many languages may show: the place keeps room for them) }. */
     display(caption) {
-      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom' } = caption || {};
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size = 'm', rows = 0, langs = 1 } = caption || {};
       readingView.caption(caption || {});   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
@@ -50396,20 +50552,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bar.className = 'live-captions';
         stage.appendChild(bar);
       }
+      const wasShown = bar.classList.contains('is-shown'), look = String(size) + String(rows);
+      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.size = size; bar.dataset.rows = rows; }
       paintCaption(bar, text, lang, lines, only, listening);
-      const shown = !!(text || (lines && lines.length) || listening);
+      const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
-      if (shown) this.place(bar, place);
+      deck.classList.toggle('has-live-captions', shown);   // (the key hint pill steps aside)
+      if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
-      if (shown && !hold) this.hideTimer = setTimeout(() => bar.classList.remove('is-shown'), CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+      if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
     },
-    /** Puts the bar over the slide at the chosen place, or in the window's empty band above or below the slide when it fits there (captionSpot). */
-    place(bar, place) {
+    /** True when the bar sits in a band and grew taller than that band (a translation came under it): it is placed again. */
+    outgrown(bar) { return /^band/.test(bar.dataset.spot || '') && bar.offsetHeight > this.bandRoom; },
+    /** Puts the bar over the slide at the chosen place, or in the window's empty band above or below the slide when it fits there (captionSpot),
+        with room for `langs` languages of the chosen rows. In a band the words are set larger (the slide's scale makes them tiny on a phone or a 4:3 screen). */
+    place(bar, place, langs = 1) {
       const box = stage.getBoundingClientRect(), outer = (stage.parentElement || document.body).getBoundingClientRect();
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
       const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
-      bar.dataset.spot = captionSpot(place, free, bar.offsetHeight, room);
+      const font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) * scale;   // (the words' size on screen at the slide's scale)
+      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight)));
+      bar.style.setProperty('--cap-zoom', String(Math.min(3, Math.max(1, wanted / (font || wanted)))));
+      bar.dataset.spot = place === 'top' ? 'band-top' : 'band-bottom';
+      bar.classList.add('is-measuring');   // (each language at its full rows: the box at its tallest)
+      const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
+      bar.classList.remove('is-measuring');
+      const spot = captionSpot(place, free, height, room);
+      if (!/^band/.test(spot)) bar.style.removeProperty('--cap-zoom');
+      bar.dataset.spot = spot;
+      this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
@@ -50527,21 +50699,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Makes the translator of every chosen language that has none: at once when the browser says it is on this computer, else at the
         next click or key press (the browser says "downloadable" for every pair this page has not used yet, also a downloaded one, and
-        makes it only after a click: a chosen language is never left out). */
+        makes it only after a click: a chosen language is never left out). Within a click every pair is tried at once: a downloaded one
+        needs no download, and the browser starts ONE real download per click (the one it refuses waits for the next click). */
     warm() {
-      let clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions: it starts ONE download)
+      const clicked = !!(navigator.userActivation && navigator.userActivation.isActive);   // (a click just now, e.g. on Live captions)
       this.targets().forEach(code => {
         const item = this.item(code);
         if (item.translator || item.pending || downloadWatch.needsRetry('tr-' + code)) return;   // (a stuck or failed download waits for Try again: never retried at every key press)
         if (item.state === 'available') this.prepare(code);
         else if (['downloadable', 'downloading', 'unknown'].includes(item.state)) {
-          if (clicked) { clicked = false; this.prepare(code); }
+          if (clicked) this.prepare(code);
           else { item.waiting = true; this.armClick(); }
         }
       });
     },
-    /** Waits for the next click or key press anywhere, then makes the first translator that waits for one (the browser starts one download
-        per click: the next language waits for the next click, and the captions card and presenter view say so with its Download button). */
+    /** Waits for the next click or key press anywhere, then makes every translator that waits for one (the browser starts one download
+        per click: a language it refuses waits for the next click, and the captions card and presenter view say so with its Download button). */
     armClick() {
       if (this.armed) return;
       this.armed = true;
@@ -50549,8 +50722,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.type === 'keydown' && /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape)$/.test(event.key)) return;   // (these keys let the browser start nothing)
         this.armed = false;
         ['pointerdown', 'keydown'].forEach(type => document.removeEventListener(type, run, true));
-        const next = this.targets().find(code => this.item(code).waiting);
-        if (next) this.prepare(next);
+        this.targets().filter(code => this.item(code).waiting).forEach(code => this.prepare(code));
         if (this.targets().some(code => this.item(code).waiting)) this.armClick();
         captionControls.render();
       };
@@ -50564,7 +50736,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!['available', 'downloadable', 'downloading', 'unknown'].includes(item.state) && !again) return Promise.resolve();
       item.waiting = false;
       const downloading = item.state !== 'available', id = 'tr-' + code;
-      const watch = downloading ? downloadWatch.begin(id, () => { captionControls.render(); liveCaptions.resend(); }) : null;
+      const watch = downloading ? downloadWatch.begin(id, () => captionControls.render()) : null;   // (its progress redraws the state only: never the captions, an old line would come back)
       let created;
       try {
         created = this.api().create({ sourceLanguage: from, targetLanguage: code, signal: watch ? watch.signal : undefined, monitor(monitor) { if (watch) watch.monitor(monitor); } });
@@ -50698,16 +50870,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return !item.translator && (item.waiting || downloadWatch.needsRetry('tr-' + code) || (item.state === 'downloading' && !item.pending));
       }) : [];
     },
-    /** The presenter view's download button: the speech language first, else the translations that need a click. */
+    /** The presenter view's download button: the speech language first (while it downloads, the translations that need a click), else the
+        translations that need a click (one left: the button names it). */
     presenterLabel() {
-      const speech = this.downloadLabel();
-      if (speech) return speech;
-      const codes = this.translationsToGet();
-      return codes.length ? ui('download.translations', { list: codes.map(code => code.toUpperCase()).join(', ') }) : '';
+      const speech = this.downloadLabel(), codes = this.translationsToGet();
+      if (speech && !(this.speechBusy() && codes.length)) return speech;
+      if (!codes.length) return '';
+      return codes.length === 1 ? ui('download.translationNext', { code: codes[0].toUpperCase() }) : ui('download.translations', { list: codes.map(code => code.toUpperCase()).join(', ') });
     },
-    /** A press on Download or Try again: everything that waits starts now, inside the click (the browser needs one), never after an await. */
+    /** A press on Download or Try again: everything that waits starts now, inside the click (the browser needs one), never after an await;
+        a speech download that runs is left alone (a press never starts it again). */
     downloadAll() {
-      if (this.downloadLabel()) liveCaptions.install();
+      if (this.downloadLabel() && !this.speechBusy()) liveCaptions.install();
       this.translationsToGet().forEach(code => captionTranslation.prepare(code, true));
     },
     /** Wires the Settings parts once (the language boxes are drawn again on every render). */
@@ -50715,6 +50889,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
+      byId('captionsSize').addEventListener('change', event => { liveCaptions.save({ size: event.target.value }); liveCaptions.resend(); });   // (Caption timing and place: S, M, L)
+      byId('captionsRows').addEventListener('change', event => { liveCaptions.save({ rows: Number(event.target.value) }); liveCaptions.resend(); });   // (1 or 2 rows per language)
       voiceFollow.wireSettings();   // the spoken Next (16-voice-follow)
       const targets = byId('captionsTargets');
       targets.addEventListener('change', event => {
@@ -50736,7 +50912,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const state = byId('captionsState');
       if (!state) return;
       state.hidden = !liveCaptions.isSupported();
-      state.textContent = this.stateText();
+      const text = this.stateText();
+      if (state.textContent !== text) state.textContent = text;   // (a status line: a screen reader hears it again at each write)
       state.dataset.mode = liveCaptions.machine.mode;
       const detail = byId('captionsDetail'), said = liveCaptions.isSupported() ? this.detailText() : '';
       detail.hidden = !said;
@@ -50746,6 +50923,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       download.textContent = label;
       download.disabled = this.speechBusy();
       byId('captionsOn').checked = liveCaptions.on;
+      byId('captionsSize').value = liveCaptions.sizeChoice();
+      byId('captionsRows').value = String(liveCaptions.rowsChoice());
       setInternetBadge(byId('captionsOn').nextElementSibling.firstElementChild, captionNetKind(liveCaptions.machine));   // (on the words "Live captions")
       voiceFollow.renderSettings();
       this.renderTargets();
@@ -50794,18 +50973,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
       this.renderPresenter();
     },
-    /** Shows the live-caption row of the presenter view while captions are on (a language being made shows with "…", a stuck or failed one with "!"). */
+    /** A translation language in the presenter view's row: "EN" when it works, else what it waits for ("FR downloading 40%", "FR needs a click"). */
+    targetText(code) {
+      const item = captionTranslation.item(code), name = code.toUpperCase(), watched = downloadWatch.state('tr-' + code);
+      if (item.translator) return name;
+      if (downloadWatch.needsRetry('tr-' + code)) return ui(watched.phase === 'stalled' ? 'captions.trStuck' : 'captions.trFailed', { code: name });
+      if (watched && watched.phase === 'downloading') return ui('captions.trDownloading', { code: name, percent: Math.round(watched.share * 100) });
+      if (item.pending) return ui('captions.trPreparing', { code: name });
+      return ui('captions.trNeedsClick', { code: name });
+    },
+    /** Shows the live-caption row of the presenter view while captions are on (each translation language with its state in words). */
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;
       row.hidden = !liveCaptions.on;
       if (row.hidden) return;
       const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');
-      const mark = code => (captionTranslation.item(code).translator ? '' : downloadWatch.needsRetry('tr-' + code) ? '!' : '…');
-      const stuck = targets.filter(code => downloadWatch.needsRetry('tr-' + code));
       const state = row.querySelector('.presenter-captions-state');
-      state.textContent = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => code.toUpperCase() + mark(code)).join(', ') }) : '') +
-        (stuck.length ? ' ' + downloadWatch.note('tr-' + stuck[0]) : '');
+      const text = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => this.targetText(code)).join(', ') }) : '');
+      if (state.textContent !== text) state.textContent = text;   // (a status line: written only when it changes)
       state.dataset.mode = liveCaptions.machine.mode;
       state.title = this.detailText();   // (what the browser itself said, e.g. "Chrome says: unavailable for nl-BE")
       setInternetBadge(row.querySelector('.presenter-prompter-label'), captionNetKind(liveCaptions.machine));
@@ -51133,7 +51319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     dbPromise: null,
     dialog: null,
     view: { id: '', code: '', query: '', format: 'vtt' },
-    editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
+    editorHooks: null,    // set by the editor (20e-editor-transcript): { holder() (the editor's #deck), stem() (exportStem), tools(box, item, lines, redraw) (Keep in the file, Captions for the narration) }
     rendered: '',
 
     /** True when the transcript is wanted (Settings). */
@@ -51223,21 +51409,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!session) return;
       const now = Math.max(0, Date.now() - session.at);
       session.ended = false;
-      if (!this.line) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
+      const fresh = !this.line;
+      if (fresh) { this.tick(); this.line = Object.assign({ text: '', interim: '', start: now, end: now }, this.place()); }
       this.line.interim = String(interim || '').trim();
       this.line.end = now;
+      if (fresh) this.render();   // (the row counts the line being heard too)
       if (!String(added || '').trim()) return;
       this.line.text = (this.line.text + ' ' + added).replace(/\s+/g, ' ').trim();
-      if (session.ready) this.write(session, this.record(session, this.line, this.line.text));   // (the final words so far, at once: a reload keeps them)
+      const record = this.record(session, this.line, this.line.text);
+      if (session.ready && record.text) this.write(session, record);   // (the final words so far, at once: a reload keeps them)
     },
     /** The line being heard ends (a pause, a new slide, Stop): it is written to the store at once, then again with its translations (the promise: when they are). */
     cut() {
       const line = this.line, session = this.session;
       this.line = null;
       if (!line || !session) return Promise.resolve();
-      const text = (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim();
-      if (!text) return Promise.resolve();
-      const record = this.record(session, line, text);
+      const record = this.record(session, line, (line.text + ' ' + line.interim).replace(/\s+/g, ' ').trim());
+      if (!record.text) { this.render(); return Promise.resolve(); }   // (nothing but um and euh)
       session.seq++;
       session.ms = Math.max(session.ms, record.end);
       this.write(session, record);
@@ -51256,8 +51444,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (Object.keys(record.tr).length) this.write(session, record);
       });
     },
-    /** The record of a line under the next number (its end at least as long as its words take to say). */
-    record(session, line, text) { return { id: session.id, seq: session.seq, start: line.start, end: Math.max(line.end, line.start + text.length * 60), name: line.name, step: line.step, text, tr: {} }; },
+    /** The record of a line under the next number (its end at least as long as its words take to say); without um and euh when the captions leave them out (Settings). */
+    record(session, line, said) {
+      const text = liveCaptions.hidesFillers() ? withoutFillers(said, liveCaptions.language()) : said;
+      return { id: session.id, seq: session.seq, start: line.start, end: Math.max(line.end, line.start + text.length * 60), name: line.name, step: line.step, text, tr: {} };
+    },
+    /** A transcript's entry in the Transcripts list: its date, length and number of lines. */
+    sessionText(entry) {
+      const count = entry.count || (entry.lines || []).length;
+      return authorUi(count === 1 ? 'subs.sessionItemOne' : 'subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count });
+    },
     /** Writes a line (in order with the other writes of its transcript). */
     write(session, record) {
       const copy = Object.assign({}, record, { tr: Object.assign({}, record.tr) });
@@ -51336,8 +51532,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /* ---- Export ---- */
-    /** The start of the files' names: the talk's title made safe (fileStem). */
-    stem(item) { return outputStem(fileStem(item && item.title ? item.title : shownTitle()), 'subtitles'); },
+    /** The start of the files' names: the file's name, as every export of the editor starts (exportStem), else the file's own name, else the talk's title, made safe (fileStem). */
+    stem(item) {
+      if (this.editorHooks && editorIsOpen()) return outputStem(this.editorHooks.stem(), 'subtitles');
+      const own = decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '');
+      return outputStem(fileStem(own, 60) || fileStem(item && item.title ? item.title : shownTitle()), 'subtitles');
+    },
     /** The name of a language. */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
     /** The text of one file of a transcript: `format` vtt, srt or txt, in language `code`. */
@@ -51407,7 +51607,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       session.ended = true;   // (the talk is over: the transcript is no longer unfinished, until new words are heard)
       if (session.ready) this.journal(session);
       this.render();
-      showToast(authorUi('subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
+      showToast(authorUi(count === 1 ? 'subs.endedOne' : 'subs.ended', { count }), null, { label: authorUi('subs.export'), run: () => this.exportLatest() });
     },
     /** The presenter view's transcript row (after the captions row): the microphone mark, the lines kept, Transcripts… and Export subtitles…. */
     setUpPanel(panel) {
@@ -51431,14 +51631,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (settingsPanel.isOpen()) this.renderSettings();
       const row = presenter.panel && presenter.panel.querySelector('.presenter-transcript-row');
       if (!row) return;
-      const count = this.session ? this.session.seq : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
+      const count = this.session ? this.session.seq + (this.line ? 1 : 0) : 0, listening = liveCaptions.on && (!!this.session || !this.shown());
       const key = [listening, this.shown(), count, !!talkEnd.element].join('|');
       if (key === this.rendered) return;
       this.rendered = key;
       row.hidden = !listening && !(talkEnd.element && count);
       const mic = row.querySelector('.transcript-mic');
       mic.classList.toggle('is-on', liveCaptions.on);
-      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi('subs.lines', { count }) : ''].filter(Boolean).join(' · ');
+      mic.lastChild.textContent = [liveCaptions.on ? ui(this.shown() ? 'subs.listeningShown' : 'subs.listening') : '', this.session ? authorUi(count === 1 ? 'subs.linesOne' : 'subs.lines', { count }) : ''].filter(Boolean).join(' · ');
       row.querySelector('.transcript-export').hidden = !count;
     },
 
@@ -51514,7 +51714,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!list.some(item => item.id === this.view.id)) this.view.id = this.session && list.some(item => item.id === this.session.id) ? this.session.id : (list[list.length - 1] || {}).id || '';
       const item = this.item = list.find(entry => entry.id === this.view.id) || null;
       const sessions = dialog.querySelector('.tx-session');
-      sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(authorUi('subs.sessionItem', { date: new Date(entry.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }), length: transcriptClock(entry.ms), count: entry.count || (entry.lines || []).length }) +
+      sessions.innerHTML = list.slice().reverse().map(entry => '<option value="' + escapeHtml(entry.id) + '">' + escapeHtml(this.sessionText(entry) +
         (entry.partial ? ' · ' + authorUi('subs.unfinished') : '') + (entry.file ? ' · ' + authorUi('subs.inFile') : '')) + '</option>').join('');
       sessions.value = this.view.id;
       this.lines = item ? await this.linesOf(item) : [];
@@ -51542,7 +51742,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const words = !code || code === item.lang ? line.text : (line.tr || {})[code] || '', time = transcriptClock(line.start);
         return head + '<li class="tx-line"><span class="tx-time">' + time + '</span><textarea rows="2" data-seq="' + line.seq + '" aria-label="' + escapeHtml(authorUi('subs.lineLabel', { time })) + '"' + (code !== item.lang ? ' lang="' + escapeHtml(code) + '"' : '') + '>' + escapeHtml(words) + '</textarea></li>';
       }).join('');
-      status.textContent = this.lines.length ? authorUi('subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
+      status.textContent = this.lines.length ? authorUi(this.lines.length === 1 ? 'subs.statusOne' : 'subs.status', { shown: shown.length, count: this.lines.length }) : authorUi('subs.nothing');
     },
   };
   /* ---- The slides follow your voice ----
@@ -88239,6 +88439,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const editorTranscripts = {
     /** The editor's #deck. */
     holder() { return editor.model.getElementById('deck'); },
+    /** The start of the exported files' names: the one of every export (exportStem). */
+    stem() { return exportStem(); },
     /** The transcripts kept in the editor's file, as written. */
     list() { const list = parseJsonOr(this.holder().getAttribute('data-transcripts'), []); return Array.isArray(list) ? list : []; },
     /** Runs `work()` on the model as ONE undo step named `labelKey`; false when the model is busy. */

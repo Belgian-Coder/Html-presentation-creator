@@ -125,6 +125,7 @@
 .presenter-stage-notes-label { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--color-text-muted); }
 .presenter-stage-row button { all: unset; cursor: pointer; font-size: .85rem; padding: 3px 8px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .presenter-stage-row button:hover { border-color: var(--color-accent); }
+.presenter-stage-row button[hidden] { display: none; }   /* (all: unset above drops the hidden rule) */
 .presenter-stage-row button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 /* the two windows of the presenter (More: Second window, Tech check) share one dialog: a blurred scrim, a card with a header bar, and the same buttons */
 :is(.second-window, .tech-check) { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }

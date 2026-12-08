@@ -107,7 +107,8 @@
     },
     captions: {                                       // optional live captions (Settings)
       languages: [{ code: 'en-US', label: 'English' }, { code: 'nl-BE', label: 'Nederlands' }, { code: 'fr-BE', label: 'Français' }],
-      showWords: 18,                                  // the caption bar shows the last words spoken
+      showWords: 18,                                  // the caption bar shows at most this many of the last words spoken,
+      rollWords: 6,                                   // and when more come, the first ones go this many at a time (a row, or up to a sentence's start: captionRoll)
       keepWords: 40,
       hideAfterMs: 4000,                              // the bar hides after this much silence
       newLineAfterMs: 2000,                           // words after a pause this long start a new line (the old words go; Settings can change it)

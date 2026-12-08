@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const h = load(['captionBase', 'COACH_HESITATION', 'COACH_FILLERS', 'coachWords', 'coachFillers', 'coachWpm', 'coachPace', 'coachOverlap', 'coachFillerList']);
+const h = load(['captionBase', 'COACH_HESITATION', 'COACH_HESITATION_WORDS', 'coachHesitation', 'COACH_FILLERS', 'coachWords', 'coachFillers', 'coachWpm', 'coachPace', 'coachOverlap', 'coachFillerList']);
 
 test('words: lower case, no accents or signs, apostrophes kept', () => {
   assert.deepEqual(plain(h.coachWords('Voilà, l’idée! En 2026...')), ['voila', "l'idee", 'en', '2026']);
@@ -19,6 +19,8 @@ test('hesitations always count; ordinary filler words only alone between pauses'
   assert.deepEqual(plain(h.coachFillers('Het ligt er niet aan, hem en hum', 'nl')), {});   // (er, hem, hum are words)
   assert.deepEqual(plain(h.coachFillers('Ähm also', 'de')), {});
   assert.deepEqual(plain(h.coachFillers('', 'en')), {});
+  assert.deepEqual(plain(h.coachFillers('goedemorgen iha vandaag', 'nl-BE')), { iha: 1 });   // (Chrome's Flemish "eh")
+  assert.deepEqual(plain(h.coachFillers('goedemorgen iha vandaag', 'fr')), {});
   assert.equal(h.coachFillerList({ dus: 1, eh: 3 }), 'eh 3, dus 1');
   assert.equal(h.coachFillerList({}), '');
 });

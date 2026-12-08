@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './helpers.mjs';
 
-const { withoutFillers, withoutFillersHeard } = load(['COACH_HESITATION', 'withoutFillers', 'mergeCaptionWords', 'withoutFillersHeard']);
+const { withoutFillers, withoutFillersHeard } = load(['captionBase', 'COACH_HESITATION', 'COACH_HESITATION_WORDS', 'coachHesitation', 'withoutFillers', 'mergeCaptionWords', 'withoutFillersHeard']);
 
 test('withoutFillers: hesitations go, a full stop or question mark after one stays', () => {
   assert.equal(withoutFillers('Douze virgule cinq pour cent d’économies, euh, en moyenne.'), 'Douze virgule cinq pour cent d’économies, en moyenne.');
@@ -33,4 +33,11 @@ test('round 194: the interim\'s last word is never taken out (a word still being
   assert.equal(withoutFillersHeard('we hebben ehm', 'vorig eh', 30), 'we hebben vorig eh');
   assert.equal(withoutFillersHeard('we hebben ehm', 'vorig eh jaar', 30), 'we hebben vorig jaar');
   assert.equal(withoutFillersHeard('a b c', 'uh d', 3), 'b c d');
+});
+
+test('withoutFillers: a Flemish "eh" written "iha" goes in Dutch only, as a whole word', () => {
+  assert.equal(withoutFillers('Goedemorgen iedereen iha vandaag', 'nl-BE'), 'Goedemorgen iedereen vandaag');
+  assert.equal(withoutFillers('Goedemorgen iedereen iha vandaag', 'en'), 'Goedemorgen iedereen iha vandaag');
+  assert.equal(withoutFillers('de ihara vandaag', 'nl'), 'de ihara vandaag');
+  assert.equal(withoutFillersHeard('we hebben iha', 'vorig jaar', 30, 'nl-BE'), 'we hebben vorig jaar');
 });
