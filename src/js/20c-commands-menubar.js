@@ -1,6 +1,6 @@
 //@ Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar.
 //@ inside: const editorCommands = { ... } (from 20c-commands-menus)
-//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
+//@ uses: editor, editorCanvas, deck, escapeHtml, state, scenes, editorTouch, editorTools, showToast, internetBadge, COMMAND_INTERNET, setPlainText, menuRowsHtml, MENUS, MENU_SHORT_LABELS, editorLayers (from 17-editor-core, 18-editor-canvas, 02-state, 03-helpers, 20f-editor-touch, 19-tools-animations-2, 03c-interface, 20c-commands-menus, 20c-editor-commands, 20c-commands-menu-table)
 //@ where: editor-only
     /* ======== MENU BAR ======== */
 
@@ -25,6 +25,13 @@
       };
       return extra[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
     },
+    /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
+    liveLabel(id) {
+      const element = editorCanvas.selected;
+      if (id !== 'free' && id !== 'lock') return '';
+      if (!element) return id === 'free' ? 'editor.menuFree' : 'editor.menuLock';
+      return id === 'free' ? (editorCanvas.isFree(element) ? 'editor.menuFixed' : 'editor.menuFree') : (editorLayers.isLocked(element) ? 'editor.menuUnlock' : 'editor.menuLock');
+    },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
       return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
@@ -40,11 +47,11 @@
       }
       const command = this.commandById(row);
       if (!command || this.isLeftOut(row)) return '';
-      const [, label, keys, , needs, hint] = command;   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
+      const [, label, keys, , needs, hint] = command, short = this.liveLabel(row) || MENU_SHORT_LABELS[row] || label;   // (short: the row's own word; the full sentence is its tooltip)   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(MENU_SHORT_LABELS[row] || label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
@@ -63,6 +70,7 @@
     /** Opens the menu `id` of the menu bar under its button. */
     openMenu(id) {
       this.closeMenu();
+      editorHelp.closeNew();   // (the What's new card makes room for a menu)
       const entry = MENUS.find(menu => menu[0] === id);
       const button = editor.element.querySelector('.editor-menubar [data-menu-id="' + id + '"]');
       if (!entry || !button) return;

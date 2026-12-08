@@ -174,7 +174,7 @@
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
     },
 
-    /** File › Export as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
+    /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();

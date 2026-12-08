@@ -15,11 +15,9 @@
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'export-pptx', 'save-pictures', 'export-video', 'print-handout', 'print-lines', 'print-cues', 'reading-version', 'export-carousel', 'record-take', 'export-transcript', 'transcripts']],
+    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'versions', 'new', '-',
       ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', '-',
-      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
+      'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
@@ -36,7 +34,7 @@
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
       ['menu.subTalk', ['slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
       ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']],
-      ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']], '-', 'tab-slide']],   // (kept drawings change the open file: not under Save a copy)
+      ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']]]],   // (kept drawings change the open file: not under Save a copy)
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
     ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable', 'reusable-blocks']], '-',
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
@@ -50,7 +48,9 @@
   /** The commands whose hint shows as a second line under their name (File › Save a copy: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
   const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
-    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart' };
+    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart',
+    'add-slide': 'menu.rowAddSlide', 'duplicate-slide': 'menu.rowDuplicate', 'delete-slide': 'menu.rowDelete', 'duplicate-glide': 'menu.rowGlide', 'import-slides': 'menu.rowImportSlides', 'outline-slides': 'menu.rowOutline', 'change-layout': 'menu.rowLayout', 'design-ideas': 'menu.rowDesignIdeas', 'reset-layout': 'menu.rowResetLayout', 'slide-background': 'menu.rowBackground', 'slide-notes': 'menu.rowNotes', 'slide-transition': 'menu.rowTransition', 'preview-transition': 'menu.rowPreviewTransition', 'slide-up': 'menu.rowUp', 'slide-down': 'menu.rowDown', 'slide-move-to': 'menu.rowMoveTo', 'overview': 'menu.rowOverview', 'slide-time': 'menu.rowTime', 'narration': 'menu.rowNarration', 'slide-advance': 'menu.rowAdvance', 'slide-skip': 'menu.rowSkip', 'slide-backup': 'menu.rowBackup', 'slide-speaker': 'menu.rowSpeaker', 'slide-cues': 'menu.rowCues', 'talk-versions': 'menu.rowTalkVersions', 'remove-kept-ink-slide': 'menu.rowInkSlide', 'remove-kept-ink': 'menu.rowInkAll', 'translations': 'menu.rowTranslations', 'language-add': 'menu.rowLanguageAdd', 'data-tables': 'menu.rowDataTables',
+    'group': 'menu.rowGroup', 'ungroup': 'menu.rowUngroup', 'make-reusable': 'menu.rowMakeReusable', 'update-reusable': 'menu.rowUpdateReusable', 'detach-reusable': 'menu.rowDetachReusable', 'to-front': 'menu.rowToFront', 'layer-forward': 'menu.rowLayerForward', 'layer-back': 'menu.rowLayerBack', 'to-back': 'menu.rowToBack', 'line-up-left': 'menu.rowAlignLeft', 'line-up-centre': 'menu.rowAlignCentre', 'line-up-right': 'menu.rowAlignRight', 'line-up-top': 'menu.rowAlignTop', 'line-up-middle': 'menu.rowAlignMiddle', 'line-up-bottom': 'menu.rowAlignBottom', 'spread-across': 'menu.rowSpreadAcross', 'spread-down': 'menu.rowSpreadDown', 'same-width': 'menu.rowSameWidth', 'same-height': 'menu.rowSameHeight', 'arrange-grid': 'menu.rowGrid', 'flip-x': 'menu.rowFlipX', 'flip-y': 'menu.rowFlipY' };
   const MENU_HINT_LINES = ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language'];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [

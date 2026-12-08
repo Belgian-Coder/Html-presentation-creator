@@ -296,6 +296,7 @@
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      editorHelp.closeNew();   // (so does the What's new card)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
@@ -308,9 +309,12 @@
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
-      button.setAttribute('data-ui', options && options.done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel');   // the overview and the keys change nothing to cancel; a window of choices that each act at once (Share and export) closes
-      button.textContent = ui(button.getAttribute('data-ui'));
-      button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
+      const done = !!(options && options.done), key = done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel';   // (a window of choices that each act at once (Share and export) closes; the overview and the keys change nothing to cancel)
+      button.removeAttribute('data-ui'); button.removeAttribute('data-ui-aria-label'); button.removeAttribute('data-ui-title'); button.removeAttribute('aria-label'); button.removeAttribute('title');
+      if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
+      else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
+      button.classList.toggle('is-close', !done);
+      button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)

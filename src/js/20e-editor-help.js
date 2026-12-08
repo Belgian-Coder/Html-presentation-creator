@@ -69,8 +69,9 @@
       card.setAttribute('aria-labelledby', 'helpNewTitle');
       card.innerHTML = '<h3 id="helpNewTitle">' + escapeHtml(ui('editor.whatsNewTitle')) + '</h3><p>' + escapeHtml(ui('editor.newIntro')) + '</p><ul>' +
         WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
-        '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
+        '<div class="help-new-foot"><button type="button" class="help-new-all">' + escapeHtml(ui('editor.newSeeAll', { count: WHATS_NEW.length })) + '</button><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
       card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
+      card.querySelector('.help-new-all').addEventListener('click', event => { card.classList.add('is-all'); event.currentTarget.hidden = true; });   // (the top three first; the rest on request)
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
       editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)

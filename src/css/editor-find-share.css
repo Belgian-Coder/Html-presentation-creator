@@ -126,6 +126,9 @@
 /* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
 .editor-dialog-head { gap: 10px; justify-content: flex-start; }
 .editor-dialog-head h2 { flex: 1; min-width: 0; }
+.editor .editor-dialog-head button.is-close { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }   /* (the one × in the corner of every window: text buttons are for the main action, Done) */
+.editor .editor-dialog-head button.is-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.editor-dialog-head button.is-close .ic { width: 18px; height: 18px; }
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-dialog-icon[hidden] { display: none; }
 .editor-dialog-icon .ic { width: 20px; height: 20px; }
@@ -195,4 +198,5 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 .editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
-.editor-menubar-slot { visibility: hidden; padding: 5px 10px; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
+.editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
+.editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */

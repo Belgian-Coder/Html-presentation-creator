@@ -179,11 +179,14 @@
 .help-new ul { display: grid; gap: 10px; max-height: calc(100vh - 260px); overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }   /* (a long list scrolls on a short screen) */
 .help-new li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: var(--fs-md); line-height: 1.4; }
 .help-new li .ic { width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
+.help-new:not(.is-all) li:nth-child(n+4) { display: none; }
+.editor .help-new-all { border-color: transparent; background: transparent; color: var(--color-accent-text, var(--color-accent)); }
 .help-new li b { color: var(--color-text); }
 .help-new-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); }
-@media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
+@media (max-width: 700px) { .help-new { right: 0; left: 0; width: auto; bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 55%; overflow-y: auto; }   /* (a bottom sheet) */
+   .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-elevated); }   /* (Insert stays in view while you scroll the slides) */
 .editor-import-note { grid-column: 1 / -1; margin: 0; }

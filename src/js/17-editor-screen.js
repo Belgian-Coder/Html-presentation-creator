@@ -9,7 +9,7 @@
       element.className = 'editor';
       element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
-          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
+          '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button></div><div class="editor-template-grid"></div></div></div>';
       deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
       // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
       new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });

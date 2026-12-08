@@ -6643,11 +6643,14 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .help-new ul { display: grid; gap: 10px; max-height: calc(100vh - 260px); overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }   /* (a long list scrolls on a short screen) */
 .help-new li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: var(--fs-md); line-height: 1.4; }
 .help-new li .ic { width: 20px; height: 20px; color: var(--color-accent-text, var(--color-accent)); }
+.help-new:not(.is-all) li:nth-child(n+4) { display: none; }
+.editor .help-new-all { border-color: transparent; background: transparent; color: var(--color-accent-text, var(--color-accent)); }
 .help-new li b { color: var(--color-text); }
 .help-new-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
 .editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); }
-@media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
+@media (max-width: 700px) { .help-new { right: 0; left: 0; width: auto; bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 55%; overflow-y: auto; }   /* (a bottom sheet) */
+   .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
 .editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-elevated); }   /* (Insert stays in view while you scroll the slides) */
 .editor-import-note { grid-column: 1 / -1; margin: 0; }
@@ -7279,6 +7282,9 @@ audio.capedit-player { background: none; max-height: none; }
 /* Window headers and empty lists: a picture badge before the title; an empty window shows its picture */
 .editor-dialog-head { gap: 10px; justify-content: flex-start; }
 .editor-dialog-head h2 { flex: 1; min-width: 0; }
+.editor .editor-dialog-head button.is-close { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }   /* (the one × in the corner of every window: text buttons are for the main action, Done) */
+.editor .editor-dialog-head button.is-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.editor-dialog-head button.is-close .ic { width: 18px; height: 18px; }
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-dialog-icon[hidden] { display: none; }
 .editor-dialog-icon .ic { width: 20px; height: 20px; }
@@ -7348,7 +7354,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .editor-template-grid button.new-how-card { transition: none; translate: none; } }
 .is-starters .editor-thumb-stage { color: var(--deck-text); }   /* (a starter drawn in another theme: its words follow that theme, not the editor's own text colour) */
 .editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
-.editor-menubar-slot { visibility: hidden; padding: 5px 10px; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
+.editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
+.editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
 /* ==== Translations window: review (machine-translated, changed, glossary) ==== */
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
@@ -7923,7 +7930,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-panel-body.is-cards .editor-section-head::before { content: none; }
 .editor-panel-body.is-cards :is(.editor-section-head, .anim-pace > summary)::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out); }
 .editor-panel-body.is-cards :is(.editor-section-head[data-folded], .anim-pace:not([open]) > summary)::after { rotate: -45deg; translate: -30% -50%; }
-.editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
+.editor-card > .editor-section { padding: 8px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; }
 .editor-panel-body.is-cards .editor-check > span { flex: 1 1 auto; min-width: 0; font-size: var(--fs-md); line-height: 1.4; }   /* (a long label wraps and the row grows: two switches never overlap) */
@@ -8553,6 +8560,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
+.editor.is-compact .editor-bar button[data-action] { box-sizing: border-box; min-width: 42px; padding-inline: 0; justify-content: center; }   /* (the same width for every icon: even spacing, left Slides, Undo, +; right Play, Save, Menu, Panel) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; }
 .editor.is-compact .editor-compact-button { flex: none; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
@@ -9363,7 +9371,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="compare-column after" data-reveal-step="1"><h3 data-tr-nl="Nu" data-tr-fr="Maintenant">Now</h3><ul><li data-tr-nl="Eén kopie om na te lezen, met een balk voor opmerkingen" data-tr-fr="Une copie à relire, avec une barre de remarques">One review copy with a comment bar</li><li data-tr-nl="Importeer ze: elke opmerking landt op haar plek" data-tr-fr="Importez-les : chaque remarque arrive à sa place">Import them: each comment lands in its place</li></ul></div>
       </div>
     </div>
-    <aside class="speaker-notes" data-tr-nl="<p>Stuur een kopie om na te lezen: wie ze opent, klikt op een tekst en schrijft een opmerking. Jij importeert het bestand en elke opmerking staat bij haar dia.</p><p>Klik één keer voor de kolom Nu. In de editor: File › Save a copy › Save a copy for review…</p>" data-tr-fr="<p>Envoyez une copie à relire : la personne qui l’ouvre clique sur un texte et écrit une remarque. Vous importez le fichier et chaque remarque se place sur sa diapositive.</p><p>Cliquez une fois pour la colonne Maintenant. Dans l’éditeur : File › Save a copy › Save a copy for review…</p>"><p>Send a review copy: whoever opens it clicks a text and writes a comment. You import the file and each comment sits on its slide.</p><p>Click once for the Now column. In the editor: File › Save a copy › Save a copy for review…</p></aside>
+    <aside class="speaker-notes" data-tr-nl="<p>Stuur een kopie om na te lezen: wie ze opent, klikt op een tekst en schrijft een opmerking. Jij importeert het bestand en elke opmerking staat bij haar dia.</p><p>Klik één keer voor de kolom Nu. In de editor: File › Share and export… › Save a copy for review…</p>" data-tr-fr="<p>Envoyez une copie à relire : la personne qui l’ouvre clique sur un texte et écrit une remarque. Vous importez le fichier et chaque remarque se place sur sa diapositive.</p><p>Cliquez une fois pour la colonne Maintenant. Dans l’éditeur : File › Share and export… › Save a copy for review…</p>"><p>Send a review copy: whoever opens it clicks a text and writes a comment. You import the file and each comment sits on its slide.</p><p>Click once for the Now column. In the editor: File › Share and export… › Save a copy for review…</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 24 · myth-fact ==================== -->
   <section class="scene" data-name="myth-fact" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="40">
@@ -14479,7 +14487,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.historyOutdentPoint": "Outdent point",
   "editor.arrowsLayoutHint": "This part sits in the layout: Ctrl+↑/↓ changes its order. Place freely (Element tab) lets the arrows move it.",
   "menu.file": "File",
-  "menu.subCopy": "Save a copy",
   "cmd.shareExport": "Share and export…",
   "share.title": "Share and export",
   "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change, except as the Get feedback card says.",
@@ -14543,7 +14550,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.colleague.text": "A copy that opens in the editor, so they can keep working on it.",
   "share.colleague.full": "Full copy",
   "share.colleague.noPresenter": "Without presenter view",
-  "menu.subExport": "Export",
   "menu.subImport": "Import",
   "menu.subWindows": "Windows",
   "menu.secText": "Text",
@@ -14590,9 +14596,61 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.rowImage": "Image",
   "menu.rowVideo": "Video…",
   "menu.rowSound": "Sound or background music…",
-  "menu.rowIcon": "Icon (a symbol in a round badge)",
+  "menu.rowIcon": "Icon",
   "menu.rowTable": "Table",
   "menu.rowChart": "Chart",
+  "menu.rowAddSlide": "Add slide",
+  "menu.rowDuplicate": "Duplicate",
+  "menu.rowDelete": "Delete",
+  "menu.rowGlide": "Duplicate to glide",
+  "menu.rowImportSlides": "Slides from a file…",
+  "menu.rowOutline": "Slides from an outline…",
+  "menu.rowLayout": "Layout…",
+  "menu.rowDesignIdeas": "Design ideas…",
+  "menu.rowResetLayout": "Reset layout",
+  "menu.rowBackground": "Background…",
+  "menu.rowNotes": "Speaker notes…",
+  "menu.rowTransition": "Transition…",
+  "menu.rowPreviewTransition": "Preview transition",
+  "menu.rowUp": "Move up",
+  "menu.rowDown": "Move down",
+  "menu.rowMoveTo": "Move to…",
+  "menu.rowOverview": "Overview",
+  "menu.rowTime": "Planned time…",
+  "menu.rowNarration": "Narration…",
+  "menu.rowAdvance": "Advance by itself…",
+  "menu.rowSkip": "Hide slide",
+  "menu.rowBackup": "Backup slide",
+  "menu.rowSpeaker": "Speaker…",
+  "menu.rowCues": "Production cues…",
+  "menu.rowTalkVersions": "Talk versions…",
+  "menu.rowInkSlide": "Remove from this slide",
+  "menu.rowInkAll": "Remove from all slides",
+  "menu.rowTranslations": "Translations…",
+  "menu.rowLanguageAdd": "Add a language…",
+  "menu.rowDataTables": "Data tables…",
+  "menu.rowGroup": "Group",
+  "menu.rowUngroup": "Ungroup",
+  "menu.rowMakeReusable": "Make reusable",
+  "menu.rowUpdateReusable": "Update all uses",
+  "menu.rowDetachReusable": "Detach",
+  "menu.rowToFront": "To the front",
+  "menu.rowLayerForward": "Forward one layer",
+  "menu.rowLayerBack": "Back one layer",
+  "menu.rowToBack": "To the back",
+  "menu.rowAlignLeft": "Left",
+  "menu.rowAlignCentre": "Centre",
+  "menu.rowAlignRight": "Right",
+  "menu.rowAlignTop": "Top",
+  "menu.rowAlignMiddle": "Middle",
+  "menu.rowAlignBottom": "Bottom",
+  "menu.rowSpreadAcross": "Spread across",
+  "menu.rowSpreadDown": "Spread down",
+  "menu.rowSameWidth": "Same width",
+  "menu.rowSameHeight": "Same height",
+  "menu.rowGrid": "Grid",
+  "menu.rowFlipX": "Flip left-right",
+  "menu.rowFlipY": "Flip up-down",
   "menu.slide": "Slide",
   "menu.arrange": "Arrange",
   "menu.view": "View",
@@ -17443,11 +17501,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.newVoice": "The slides follow your voice.",
   "editor.newVoiceText": "While live captions run, your note line lights up and the teleprompter follows your words.",
   "editor.newExport": "PowerPoint and carousel.",
-  "editor.newExportText": "File › Export saves the talk as a PowerPoint file, or as square or portrait pages for LinkedIn and Instagram.",
+  "editor.newExportText": "File › Share and export… saves the talk as a PowerPoint file, or as square or portrait pages for LinkedIn and Instagram.",
   "editor.newTake": "Record a take.",
-  "editor.newTakeText": "File › Export › Record a take… records you presenting: your voice, your clicks and a round camera picture.",
+  "editor.newTakeText": "File › Share and export… › Record a take… records you presenting: your voice, your clicks and a round camera picture.",
   "editor.newTour": "Take the tour",
   "editor.newOk": "Got it",
+  "editor.newSeeAll": "See all {count}",
   "hint.move": "move",
   "hint.fullscreen": "full screen",
   "hint.allKeys": "all keys",
@@ -58804,7 +58863,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else showToast(ui('editor.playOpened'));   // (nothing changes here: say where it went and how to come back)
     },
 
-    /** File › Export as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
+    /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
@@ -59228,7 +59287,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.className = 'editor';
       element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
-          '<button data-action="close-dialog" data-ui="editor.cancel"></button></div><div class="editor-template-grid"></div></div></div>';
+          '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button></div><div class="editor-template-grid"></div></div></div>';
       deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
       // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
       new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -60137,6 +60196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      editorHelp.closeNew();   // (so does the What's new card)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
@@ -60149,9 +60209,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       badge.innerHTML = options && options.icon ? uiIcon(options.icon) : '';
       badge.hidden = !(options && options.icon);
       const button = dialog.querySelector('[data-action="close-dialog"]');
-      button.setAttribute('data-ui', options && options.done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel');   // the overview and the keys change nothing to cancel; a window of choices that each act at once (Share and export) closes
-      button.textContent = ui(button.getAttribute('data-ui'));
-      button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
+      const done = !!(options && options.done), key = done ? 'editor.done' : options && options.close ? 'editor.closeButton' : 'editor.cancel';   // (a window of choices that each act at once (Share and export) closes; the overview and the keys change nothing to cancel)
+      button.removeAttribute('data-ui'); button.removeAttribute('data-ui-aria-label'); button.removeAttribute('data-ui-title'); button.removeAttribute('aria-label'); button.removeAttribute('title');
+      if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
+      else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
+      button.classList.toggle('is-close', !done);
+      button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
@@ -63178,7 +63241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene) editor.select(scene);
     },
   };
-  /* ---- File › Export › PowerPoint (.pptx)… ----
+  /* ---- File › Share and export… › PowerPoint (.pptx)… ----
      A PowerPoint file made offline, without a library: each slide is one picture at its last click (slidePictures draws it, 1920 x 1080),
      with the slide's title in the title placeholder (behind the picture: PowerPoint's outline and its slide list read it) and, only when
      Include the speaker notes is ticked (off at every opening: the file usually goes to a client), the notes as real notes (never a starter's example tip), all in the language the editor shows. The package is the smallest one PowerPoint opens (pptxParts below), written with the
@@ -86717,11 +86780,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
-    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
-      ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'export-pptx', 'save-pictures', 'export-video', 'print-handout', 'print-lines', 'print-cues', 'reading-version', 'export-carousel', 'record-take', 'export-transcript', 'transcripts']],
+    ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'versions', 'new', '-',
       ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', '-',
-      'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
+      'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
     ['insert', 'menu.insert', [{ heading: 'menu.secText' }, 'insert-heading', 'insert-text', 'insert-list', 'insert-columns', 'insert-quote', 'insert-textbox',
@@ -86738,7 +86799,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['menu.subOrder', ['slide-up', 'slide-down', 'slide-move-to', 'overview']],
       ['menu.subTalk', ['slide-time', 'narration', 'rehearsals', 'slide-advance', 'slide-skip', 'slide-backup', 'slide-speaker', 'slide-cues', 'talk-versions']],
       ['menu.subLanguages', ['translations', 'language-add', 'ai-translate']], ['menu.subLinksData', ['link-map', 'data-tables']],
-      ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']], '-', 'tab-slide']],   // (kept drawings change the open file: not under Save a copy)
+      ['menu.subInk', ['keep-ink', 'remove-kept-ink-slide', 'remove-kept-ink']]]],   // (kept drawings change the open file: not under Save a copy)
     ['animate', 'menu.animate', ['animate-quick', 'draw-path', 'morph-pair', '-', 'copy-appear', 'paste-appear', '-', 'play-slide', 'record', '-', 'tab-animations']],
     ['arrange', 'menu.arrange', ['group', 'ungroup', ['menu.subReusable', ['make-reusable', 'update-reusable', 'detach-reusable', 'reusable-blocks']], '-',
       ['menu.subLayer', ['to-front', 'layer-forward', 'layer-back', 'to-back']],
@@ -86752,7 +86813,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The commands whose hint shows as a second line under their name (File › Save a copy: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
   const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
-    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart' };
+    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart',
+    'add-slide': 'menu.rowAddSlide', 'duplicate-slide': 'menu.rowDuplicate', 'delete-slide': 'menu.rowDelete', 'duplicate-glide': 'menu.rowGlide', 'import-slides': 'menu.rowImportSlides', 'outline-slides': 'menu.rowOutline', 'change-layout': 'menu.rowLayout', 'design-ideas': 'menu.rowDesignIdeas', 'reset-layout': 'menu.rowResetLayout', 'slide-background': 'menu.rowBackground', 'slide-notes': 'menu.rowNotes', 'slide-transition': 'menu.rowTransition', 'preview-transition': 'menu.rowPreviewTransition', 'slide-up': 'menu.rowUp', 'slide-down': 'menu.rowDown', 'slide-move-to': 'menu.rowMoveTo', 'overview': 'menu.rowOverview', 'slide-time': 'menu.rowTime', 'narration': 'menu.rowNarration', 'slide-advance': 'menu.rowAdvance', 'slide-skip': 'menu.rowSkip', 'slide-backup': 'menu.rowBackup', 'slide-speaker': 'menu.rowSpeaker', 'slide-cues': 'menu.rowCues', 'talk-versions': 'menu.rowTalkVersions', 'remove-kept-ink-slide': 'menu.rowInkSlide', 'remove-kept-ink': 'menu.rowInkAll', 'translations': 'menu.rowTranslations', 'language-add': 'menu.rowLanguageAdd', 'data-tables': 'menu.rowDataTables',
+    'group': 'menu.rowGroup', 'ungroup': 'menu.rowUngroup', 'make-reusable': 'menu.rowMakeReusable', 'update-reusable': 'menu.rowUpdateReusable', 'detach-reusable': 'menu.rowDetachReusable', 'to-front': 'menu.rowToFront', 'layer-forward': 'menu.rowLayerForward', 'layer-back': 'menu.rowLayerBack', 'to-back': 'menu.rowToBack', 'line-up-left': 'menu.rowAlignLeft', 'line-up-centre': 'menu.rowAlignCentre', 'line-up-right': 'menu.rowAlignRight', 'line-up-top': 'menu.rowAlignTop', 'line-up-middle': 'menu.rowAlignMiddle', 'line-up-bottom': 'menu.rowAlignBottom', 'spread-across': 'menu.rowSpreadAcross', 'spread-down': 'menu.rowSpreadDown', 'same-width': 'menu.rowSameWidth', 'same-height': 'menu.rowSameHeight', 'arrange-grid': 'menu.rowGrid', 'flip-x': 'menu.rowFlipX', 'flip-y': 'menu.rowFlipY' };
   const MENU_HINT_LINES = ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language'];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
@@ -86848,7 +86911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const COMMAND_INTERNET = {};
   /** One icon per submenu row of the menus (key of its heading → UI_ICONS name). */
   const SUBMENU_ICONS = {
-    'menu.subCopy': 'copy', 'menu.subExport': 'download', 'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
+    'menu.subImport': 'upload', 'menu.subWindows': 'panel', 'menu.subFit': 'fullscreen', 'menu.subMoreText': 'text', 'menu.subMoreMedia': 'image', 'menu.subBlocks': 'deck', 'menu.subShapes': 'shapes',
     'menu.subMoreStyles': 'heading', 'menu.subAlignText': 'alignLeft', 'menu.subLists': 'list', 'menu.subAddMore': 'plus', 'menu.subOrder': 'arrowUp', 'menu.subTalk': 'mic', 'menu.subLanguages': 'globe', 'menu.subLinksData': 'link', 'menu.subInk': 'pen', 'menu.subReusable': 'package',
     'menu.subLayer': 'layers', 'menu.subAlign': 'alignCenter', 'menu.subSpread': 'move', 'menu.subMoreView': 'eye', 'menu.subGuides': 'guideV', 'menu.subTabs': 'layers',
   };
@@ -87396,6 +87459,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       return extra[id] || COMMANDS.find(command => command[0] === id) || MENU_ONLY.find(command => command[0] === id);
     },
+    /** The label of a row that names what it does now (Place freely or Back into the layout, Lock or Unlock), or '' for any other row. */
+    liveLabel(id) {
+      const element = editorCanvas.selected;
+      if (id !== 'free' && id !== 'lock') return '';
+      if (!element) return id === 'free' ? 'editor.menuFree' : 'editor.menuLock';
+      return id === 'free' ? (editorCanvas.isFree(element) ? 'editor.menuFixed' : 'editor.menuFree') : (editorLayers.isLocked(element) ? 'editor.menuUnlock' : 'editor.menuLock');
+    },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
       return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
@@ -87411,11 +87481,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const command = this.commandById(row);
       if (!command || this.isLeftOut(row)) return '';
-      const [, label, keys, , needs, hint] = command;   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
+      const [, label, keys, , needs, hint] = command, short = this.liveLabel(row) || MENU_SHORT_LABELS[row] || label;   // (short: the row's own word; the full sentence is its tooltip)   // (hint: a key for what the label leaves out, as a tooltip and aria-description)
       const reason = this.blockedReason(needs);
       const state = this.checked(row), line = hint && MENU_HINT_LINES.includes(row);   // (a copy's hint says who it is for: a second line, not a tooltip)
-      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
-        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(MENU_SHORT_LABELS[row] || label)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
+      return '<button role="' + (state === undefined ? 'menuitem' : 'menuitemcheckbox') + '" data-command="' + row + '"' + (state !== undefined ? ' aria-checked="' + state + '"' : '') + (reason ? ' aria-disabled="true" title="' + escapeHtml(reason) + '"' : hint && !line ? ' title="' + escapeHtml(ui(hint)) + '"' : short !== label ? ' title="' + escapeHtml(ui(label)) + '"' : '') + (hint ? ' aria-description="' + escapeHtml(ui(hint)) + '"' : '') + '>' +
+        (COMMAND_ICONS[row] ? uiIcon(COMMAND_ICONS[row]) : '<span class="menu-check">' + (state ? '✓' : '') + '</span>') + '<span class="menu-label">' + escapeHtml(ui(short)) + internetBadge(typeof COMMAND_INTERNET[row] === 'function' ? COMMAND_INTERNET[row]() : COMMAND_INTERNET[row], true) +
         (line ? '<small class="menu-hint" aria-hidden="true">' + escapeHtml(ui(hint)) + '</small>' : '') + '</span><kbd>' + escapeHtml(keyWords(keys || '')) + '</kbd></button>';
     },
     /** A submenu row opens or folds its rows (the other submenus fold). */
@@ -87434,6 +87504,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Opens the menu `id` of the menu bar under its button. */
     openMenu(id) {
       this.closeMenu();
+      editorHelp.closeNew();   // (the What's new card makes room for a menu)
       const entry = MENUS.find(menu => menu[0] === id);
       const button = editor.element.querySelector('.editor-menubar [data-menu-id="' + id + '"]');
       if (!entry || !button) return;
@@ -88439,8 +88510,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
-     and once the browser has answered, when none of its APIs can run on this device):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API;
+     when none of its APIs can run on this device, its place stays empty so the bar never shifts):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -88455,12 +88526,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       null while the browser has not answered yet (the bar keeps the menu's place, unseen, so Help does not jump when it comes). */
   function aiMenuShown() {
     onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    if (onDeviceAI.checkedAt) return Object.values(onDeviceAI.states).some(aiUsableState);
-    if (!aiMenuShown.since) { aiMenuShown.since = Date.now(); setTimeout(() => editorCommands.drawMenubar(), AI_MENU_WAIT_MS + 50); }
-    return Date.now() - aiMenuShown.since < AI_MENU_WAIT_MS ? null : false;   // (a browser that never answers: the kept place goes after a few seconds)
+    return onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState) ? true : null;   // (null: the place stays, unseen, for good: Help and Undo never move)
   }
-  /** How long the menu bar keeps the AI menu's place while the browser has not answered (ms). */
-  const AI_MENU_WAIT_MS = 5000;
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
@@ -90241,8 +90308,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.setAttribute('aria-labelledby', 'helpNewTitle');
       card.innerHTML = '<h3 id="helpNewTitle">' + escapeHtml(ui('editor.whatsNewTitle')) + '</h3><p>' + escapeHtml(ui('editor.newIntro')) + '</p><ul>' +
         WHATS_NEW.map(([icon, name]) => '<li>' + uiIcon(icon) + '<span><b>' + escapeHtml(ui('editor.new' + name)) + '</b> ' + escapeHtml(keyWords(ui('editor.new' + name + 'Text'))) + '</span></li>').join('') + '</ul>' +
-        '<div class="help-new-foot"><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
+        '<div class="help-new-foot"><button type="button" class="help-new-all">' + escapeHtml(ui('editor.newSeeAll', { count: WHATS_NEW.length })) + '</button><button type="button" class="help-new-tour">' + escapeHtml(ui('editor.newTour')) + '</button><button type="button" class="help-new-ok">' + escapeHtml(ui('editor.newOk')) + '</button></div>';
       card.querySelector('.help-new-ok').addEventListener('click', () => this.closeNew());
+      card.querySelector('.help-new-all').addEventListener('click', event => { card.classList.add('is-all'); event.currentTarget.hidden = true; });   // (the top three first; the rest on request)
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
       editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
@@ -90771,7 +90839,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
   function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
 
-  /* ---- The editor's side: File › Export as video… ---- */
+  /* ---- The editor's side: File › Share and export… as video… ---- */
   const videoExport = {
     choice: { height: 1080, format: 'auto', pace: 0 },   // what was chosen last, while the editor is open
 
@@ -92069,6 +92137,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const MORE_ICONS = { redo: 'redo', find: 'search', close: 'close', download: 'download' };
       if (this.closeMore()) return;
       editorCommands.closeMenu();
+      editorHelp.closeNew();   // (the What's new card makes room for the sheet)
       const element = editor.element;
       const rows = [];
       if (element.classList.contains('is-narrow')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);
@@ -94595,7 +94664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
   function init() {
     setUpErrorReporting();
-    // a copy the editor opened for File › Export as PDF (17 exportPdf): it prints itself once its slides are laid out
+    // a copy the editor opened for File › Share and export… as PDF (17 exportPdf): it prints itself once its slides are laid out
     // (#print-handout: the handout with the speaker notes, File › Print a handout)
     printFromAddress(location.hash);   // (read now: the first slide changes it)
     deckLanguages.init();          // the language of the slides (?lang= or Settings), before anything reads their texts and before the interface texts, which follow it (section 4b)
@@ -94694,7 +94763,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
-  /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
+  /** A copy the editor opened for printing (File › Share and export… as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
     const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
     if (stem && kind) document.title = stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind);   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")
