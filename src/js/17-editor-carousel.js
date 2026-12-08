@@ -1,5 +1,5 @@
 //@ Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf.
-//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, root, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-picture-name, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
+//@ uses: editor, editorCanvas, exportScope, slidePictures, zipWriter, numberedPictureName, canvasToBlob, root, shownTitle, currentFileName, downloadFile, showToast (from 03d-zip, 17-editor-picture-name, 17-editor-core, 18-editor-canvas, 17-editor-export, 17-editor-outline-pictures-2, 02-state, 04-texts, 13-files-import)
 //@ where: editor-only
   /* ---- Carousel (square or portrait pages) ----
      Each slide is drawn as a picture of its finished state (slidePictures). Zoom in (the default): the part of the slide with its words
@@ -76,9 +76,9 @@
       const zip = options.png && scenes.length > 1 ? zipWriter.start() : null, pages = [];
       const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async (scene, at) => {
         const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
-        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
+        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await canvasToBlob(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
         if (options.png) {
-          const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const png = await canvasToBlob(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
           else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
@@ -127,11 +127,6 @@
       context.imageSmoothingQuality = 'high';
       context.drawImage(canvas, 0, 0, width, height);
       return small;
-    },
-
-    /** A canvas as a blob of `type` (PNG, or JPEG at `quality`). */
-    encode(canvas, type, quality) {
-      return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
     },
   };
 

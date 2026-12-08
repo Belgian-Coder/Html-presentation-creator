@@ -428,9 +428,7 @@
     },
     /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
     previewSaved(html) {
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (!window.open(url, '_blank')) showToast(editorUi('toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
+      if (!this.openHtmlTab(html, '')) showToast(editorUi('toast.popupBlockedTab'));
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {

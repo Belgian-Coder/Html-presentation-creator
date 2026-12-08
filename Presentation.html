@@ -56440,7 +56440,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileStem() + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {
@@ -57441,6 +57441,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
+  /** This file's name without .html, e.g. "my-talk" (the start of the names of copies and versions). */
+  function currentFileStem() { return currentFileName().replace(/\.html?$/i, ''); }
+
+  /** A canvas as a blob of `type` (PNG by default, or JPEG at `quality`); fails with the "not drawn" message when the browser makes none. */
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
+  }
+
   /** The talk's title for every saved output (PowerPoint, reading version, show pack, carousel, video), in the language the editor shows: outputTitle of the model's title and first heading. */
   function editorTitle() {
     if (!editor.model) return shownTitle();
@@ -57456,7 +57464,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** exportStem without a talk version. */
   function deckStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
-    const own = currentFileName().replace(/\.html?$/i, '');
+    const own = currentFileStem();
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
@@ -58462,9 +58470,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
     previewSaved(html) {
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (!window.open(url, '_blank')) showToast(editorUi('toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
+      if (!this.openHtmlTab(html, '')) showToast(editorUi('toast.popupBlockedTab'));
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {
@@ -58907,7 +58913,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
     openPreviewTab(hash, options) {
-      const url = URL.createObjectURL(new Blob([this.serialize(Object.assign({ previewCopy: true }, options))], { type: 'text/html' }));
+      return this.openHtmlTab(this.serialize(Object.assign({ previewCopy: true }, options)), hash);
+    },
+    /** Opens `html` in a new tab at `hash`; its address is freed after a minute. Returns the new window (null when the browser blocks it). */
+    openHtmlTab(html, hash) {
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
@@ -62571,9 +62581,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        const encode = (type, quality) => new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
-        let blob = await encode('image/png');
-        if (smaller && blob.size > smaller.above) { const jpeg = await encode('image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
+        let blob = await canvasToBlob(canvas, 'image/png');
+        if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }
@@ -64217,9 +64226,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const zip = options.png && scenes.length > 1 ? zipWriter.start() : null, pages = [];
       const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async (scene, at) => {
         const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
-        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
+        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await canvasToBlob(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
         if (options.png) {
-          const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const png = await canvasToBlob(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
           else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
@@ -64268,11 +64277,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       context.imageSmoothingQuality = 'high';
       context.drawImage(canvas, 0, 0, width, height);
       return small;
-    },
-
-    /** A canvas as a blob of `type` (PNG, or JPEG at `quality`). */
-    encode(canvas, type, quality) {
-      return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
     },
   };
 

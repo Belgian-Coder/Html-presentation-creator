@@ -1,5 +1,5 @@
 //@ Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download).
-//@ uses: editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
+//@ uses: currentFileStem, editor, stage, showToast, deck, scenes, idbRun, runSafely, editorCanvas, formatDay, fileFingerprintSoon, pauseTask (from 17-editor-core, 02-state, 03c-interface, 03-helpers, 18-editor-canvas)
 //@ where: editor-only
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -154,7 +154,7 @@
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileStem() + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {

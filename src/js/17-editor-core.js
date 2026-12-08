@@ -107,6 +107,14 @@
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
+  /** This file's name without .html, e.g. "my-talk" (the start of the names of copies and versions). */
+  function currentFileStem() { return currentFileName().replace(/\.html?$/i, ''); }
+
+  /** A canvas as a blob of `type` (PNG by default, or JPEG at `quality`); fails with the "not drawn" message when the browser makes none. */
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
+  }
+
   /** The talk's title for every saved output (PowerPoint, reading version, show pack, carousel, video), in the language the editor shows: outputTitle of the model's title and first heading. */
   function editorTitle() {
     if (!editor.model) return shownTitle();
@@ -122,7 +130,7 @@
   /** exportStem without a talk version. */
   function deckStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
-    const own = currentFileName().replace(/\.html?$/i, '');
+    const own = currentFileStem();
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
