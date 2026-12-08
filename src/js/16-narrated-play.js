@@ -83,7 +83,7 @@
       this.fallbackSaid = !!fallback;
       showToast(ui(this.keyForDevice('narrated.playing')) + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
       const toast = deck.querySelector(':scope > .toast:last-of-type');
-      if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
+      if (toast) { toast.classList.add('is-low'); setTimeout(() => { if (toast.isConnected) fadeOut(toast); }, 3000); }   // (low, above the controls bar: never over the slide's eyebrow or title; gone after 3 s, so it never stays over an answer)
       if (typeof narratedLesson !== 'undefined' && narratedLesson.liftToast) narratedLesson.liftToast();   // (and above a quiz prompt)
       this.onSlide();
     },

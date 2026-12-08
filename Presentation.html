@@ -4117,14 +4117,14 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .talk-end.is-fading.is-open:not(.is-closing) .talk-end-hint { transition-delay: 1.2s; }
 .talk-end.is-long.has-hint .talk-end-grid { bottom: 64px; }   /* (the hint's room under a grid that scrolls: talkEnd.HINT_ROOM) */
 /* ==== Review copy (js 22b reviewMode): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
-.review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); color: var(--color-text); font: var(--fs-md)/1.2 var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-md); line-height: 1.2; font-family: var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .review-badge { padding: 2px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
-.review-bar button, .review-panel button { font: inherit; padding: 5px 12px; min-height: 30px; border-radius: var(--r-md); border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+.review-bar button, .review-panel button { font: inherit; padding: 5px 12px; min-height: calc(30px * var(--review-zoom, 1)); border-radius: var(--r-md); border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
 .review-bar button:hover, .review-panel button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .review-bar button:active, .review-panel button:active { scale: var(--press-scale); }
 .review-bar button:focus-visible, .review-panel button:focus-visible, .review-pin:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: var(--fs-md)/1.4 var(--font-body); box-shadow: var(--shadow-pop); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
+.review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(calc(340px * var(--review-zoom, 1)), calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font-size: var(--fs-md); line-height: 1.4; font-family: var(--font-body); box-shadow: var(--shadow-pop); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
 .review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: var(--review-panel-max, min(42%, 380px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
 .review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
@@ -4153,6 +4153,12 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
+.review-download .is-short { display: none; }
+/* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
+@media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
+@media (min-width: 2400px) { .review-bar, .review-panel { --review-zoom: 1.6; --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-md: 1.4rem; } .review-bar { top: 16px; right: 16px; } }
+/* a phone: the bar is one tidy row (the badge, Comments, a short Download) */
+@media (max-width: 600px) { .review-bar { left: 10px; flex-wrap: nowrap; gap: 4px; padding: 5px 6px; } .review-bar .review-badge { flex: none; padding: 2px 8px; } .review-bar .review-open { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } .review-bar button { white-space: nowrap; padding-inline: 10px; } .review-download .is-long { display: none; } .review-download .is-short { display: inline; } }
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
@@ -4259,6 +4265,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .lesson-progress-fill { height: 100%; width: 0; border-radius: var(--r-pill); background: var(--color-accent); box-shadow: 0 0 8px var(--color-accent); transition: width var(--duration-medium, .3s) var(--ease-out); }
 .deck.is-lesson .toast { top: 56px; }   /* (the first message starts under the progress pill and Transcript) */
 .deck > .toast.is-low { top: auto; bottom: 96px; }   /* (Playing with narration: low, above the controls bar, never over the slide's eyebrow; js narratedPlay.start) */
+@media (max-width: 600px) { .deck > .toast.is-low { top: 56px; bottom: auto; } }   /* (a phone: under the progress pill, never on the controls bar) */
 .lesson-progress-text { white-space: nowrap; color: var(--color-text-muted); }
 .lesson-progress-short, .lesson-restart-icon { display: none; }
 .lesson-progress.is-extra .lesson-progress-text { color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
@@ -5695,7 +5702,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-header h2 { font-size: var(--fs-lg); }
   .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
+  .settings-card { overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the header, the search and the tabs scroll away with the page, so the cards get the whole height) */
+  .settings-body { flex: none; min-height: auto; }
+  .settings-sections { overflow: visible; mask-image: none; }
 }
+@media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
 @media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
@@ -5712,7 +5723,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
-.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }
@@ -5931,6 +5942,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .models-table tr.is-first > * { border-top: 1px solid var(--color-line); }
 .models-table tbody th small, .models-table td small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: var(--fs-xs); }
 .models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.models-table:not(.show-details) :is(.models-raw, tbody th small) { display: none; }   /* (only the translated state: the browser's own names and answers come with Details) */
+.models-buttons button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
@@ -6091,7 +6104,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
 
-#settingsModels > .models-fold > summary { display: none; }   /* (the card's heading already says it; the list is always open) */
+.captions-sample { margin: 8px 0 0; padding: .35em .9em; border-radius: .5em; background: rgba(0, 0, 0, .78); color: #fff; text-align: center; font-size: calc(1rem * var(--caption-scale, 1)); line-height: 1.3; transition: font-size var(--duration-fast) var(--ease-out); }   /* (a sample caption: it grows and shrinks with the Size choice, the same --caption-scale as the real captions) */
 /* ---- Phone as remote: the pairing window on the laptop ---- */
 .phone-remote { position: absolute; inset: 0; z-index: 86; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / .55); font-family: var(--font-body); color: var(--color-text); }
 .phone-remote[hidden] { display: none; }
@@ -6225,6 +6238,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-pages:not(.is-handout) .print-slide { width: 100%; border-radius: 0; outline: none; }   /* (a slide page: the slide in the middle of the page) */
 .print-pages.is-handout .print-page { break-after: auto; margin-bottom: 8mm; }   /* (the handout: two slides a page when their notes are short; a page never splits) */
 .print-heading { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .3mm solid #111; font-family: var(--font-display); font-size: 14pt; font-weight: 700; line-height: 1.2; color: #111; }
+.print-heading small { margin-left: auto; font-family: var(--font-body); font-size: 9pt; font-weight: 400; color: #444; white-space: nowrap; }
 .print-heading b { flex: none; padding: .4mm 2.4mm; border-radius: 1.4mm; background: #111; color: #fff; font-family: var(--font-mono); font-size: 9pt; }
 .print-slide { position: relative; overflow: hidden; width: var(--print-width); height: calc(var(--print-width) * 9 / 16); background: var(--color-background); color: var(--color-text); border-radius: 2mm; outline: .25mm solid #c8c9d0; outline-offset: -.25mm; }   /* (an outline, not a shadow: it never prints on the page before) */
 /* zoom (not transform) so the page layout itself is page-sized and the browser never shrinks the whole print */
@@ -7365,7 +7379,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
-.share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (four choices or more: separate pills, so a wrapped row never sits inside one outline) */
+.share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
 .editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
 .share-facts .is-out span:focus { outline: none; }
@@ -11662,6 +11676,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
+        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
+        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
+        <p class="captions-sample" id="captionsSample" data-ui="settings.captionsSample"></p>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
         <details class="settings-fold captions-detail-fold"><summary data-ui="settings.captionsDetails"></summary><p class="settings-note captions-detail" id="captionsDetail" hidden></p></details>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
@@ -11699,17 +11718,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section id="modelsSection" data-keywords="settings.kw.models">
         <h3 data-ui="settings.modelsHeading"></h3>
         <p class="settings-note" data-ui="settings.modelsNote"></p>
-        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold" open><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
+        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.showList"></summary><div class="models-list" id="modelsList"></div></details></div>
       </section>
       <details class="settings-more">
         <summary data-ui="settings.moreVoice"></summary>
       <section data-keywords="settings.kw.captionsLook">
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
-        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
-          <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
-        <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
       </section>
       </details>
@@ -12683,6 +12698,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsNoFillersHint": "Hesitations such as um, uh, euh and ehm are left out of the captions and their translations. The Presenter Coach still counts them.",
   "settings.captionsSize": "Caption size",
   "settings.captionsSizeS": "Small",
+  "settings.captionsSample": "This is how your captions look.",
   "settings.captionsSizeM": "Medium",
   "settings.captionsSizeL": "Large",
   "settings.captionsSizeXL": "Extra large",
@@ -12824,11 +12840,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "download.translations": "Get translations ({list})",
   "download.translationNext": "Get translation ({code})",
   "download.failedToast": "{name} could not be downloaded. The browser downloads it through its own connection: a company network or proxy may block it.",
-  "models.heading": "On-device models",
   "models.intro": "What this browser says about each model it can run on this computer, per language. Download gets a model now: the browser downloads it once, then it works offline.",
   "models.browserLine": "{browser} {version} · asked at {time}",
   "models.asking": "Asking the browser…",
   "models.askAgain": "Ask again",
+  "models.details": "Details",
+  "models.showList": "Show the list",
   "models.colApi": "Model",
   "models.colFor": "For",
   "models.colState": "State",
@@ -13766,13 +13783,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.openSent": "Comments ({count}, sent)",
   "review.openTooltip": "Add a comment on this slide, or see the comments you wrote",
   "review.download": "Download my comments",
+  "review.downloadShort": "Download",
   "review.downloadTooltip": "Saves your comments as a small file to send back to the author",
   "review.panelTitle": "Slide {number}: your comments",
-  "review.nameLabel": "Your name",
-  "review.nameHint": "Asked once. It goes with each comment you write.",
-  "review.nameOk": "Continue",
+  "review.nameLabel": "Your name (optional)",
+  "review.nameOk": "Save",
   "review.reviewer": "You are {name}.",
   "review.changeName": "Change name",
+  "review.anonymous": "Your comments carry no name.",
+  "review.addName": "Add your name",
   "review.commentLabel": "Your comment",
   "review.commentPlaceholder": "e.g. Is this number right?",
   "review.pinHint": "Click the slide to pin the comment to a spot. Without a click it is for the whole slide.",
@@ -13788,7 +13807,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.wholeSlide": "whole slide",
   "review.pinLabel": "Comment {number}: {text}",
   "review.added": "Comment added.",
-  "review.noName": "Type your name first.",
   "review.empty": "Type a comment first.",
   "review.downloaded": "Saved {file}. Send it back to the author.",
   "review.nothing": "You have no comments to download yet.",
@@ -18612,6 +18630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillersHint": "Aarzelingen zoals eh, ehm, uh en euh blijven uit de ondertitels en hun vertalingen. De coach telt ze nog bij het oefenen.",
 "settings.captionsSize": "Grootte van de ondertitels",
 "settings.captionsSizeS": "Klein",
+"settings.captionsSample": "Zo zien je ondertitels eruit.",
 "settings.captionsSizeM": "Normaal",
 "settings.captionsSizeL": "Groot",
 "settings.captionsSizeXL": "Extra groot",
@@ -18721,11 +18740,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.translations": "Vertalingen ophalen ({list})",
 "download.translationNext": "Vertaling ophalen ({code})",
 "download.failedToast": "{name} kon niet gedownload worden. De browser downloadt via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren.",
-"models.heading": "Modellen op deze computer",
 "models.intro": "Wat deze browser zegt over elk model dat hij op deze computer kan draaien, per taal. Met Downloaden haal je een model nu op: de browser downloadt het één keer, daarna werkt het offline.",
 "models.browserLine": "{browser} {version} · gevraagd om {time}",
 "models.asking": "De browser wordt gevraagd…",
 "models.askAgain": "Opnieuw vragen",
+"models.details": "Details",
+"models.showList": "Toon de lijst",
 "models.colApi": "Model",
 "models.colFor": "Voor",
 "models.colState": "Stand",
@@ -18865,13 +18885,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.open": "Opmerkingen ({count})",
 "review.openTooltip": "Zet een opmerking bij deze dia, of bekijk de opmerkingen die je schreef",
 "review.download": "Mijn opmerkingen downloaden",
+"review.downloadShort": "Downloaden",
 "review.downloadTooltip": "Bewaart je opmerkingen als een klein bestand om terug te sturen naar de auteur",
 "review.panelTitle": "Dia {number}: je opmerkingen",
-"review.nameLabel": "Je naam",
-"review.nameHint": "Eén keer gevraagd. Hij staat bij elke opmerking die je schrijft.",
-"review.nameOk": "Verder",
+"review.nameLabel": "Je naam (niet verplicht)",
+"review.nameOk": "Bewaar",
 "review.reviewer": "Je bent {name}.",
 "review.changeName": "Naam wijzigen",
+"review.anonymous": "Je opmerkingen hebben geen naam.",
+"review.addName": "Naam toevoegen",
 "review.commentLabel": "Je opmerking",
 "review.commentPlaceholder": "bv. Klopt dit getal?",
 "review.pinHint": "Klik op de dia om de opmerking aan een plek te hangen. Zonder klik is ze voor de hele dia.",
@@ -18887,7 +18909,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.wholeSlide": "hele dia",
 "review.pinLabel": "Opmerking {number}: {text}",
 "review.added": "Opmerking toegevoegd.",
-"review.noName": "Typ eerst je naam.",
 "review.empty": "Typ eerst een opmerking.",
 "review.downloaded": "{file} bewaard. Stuur het terug naar de auteur.",
 "review.nothing": "Je hebt nog geen opmerkingen om te downloaden.",
@@ -20568,6 +20589,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillersHint": "Les hésitations comme euh, eh, ehm et hmm sont retirées des sous-titres et de leurs traductions. Le coach les compte toujours pendant les répétitions.",
 "settings.captionsSize": "Taille des sous-titres",
 "settings.captionsSizeS": "Petite",
+"settings.captionsSample": "Voilà à quoi ressemblent vos sous-titres.",
 "settings.captionsSizeM": "Moyenne",
 "settings.captionsSizeL": "Grande",
 "settings.captionsSizeXL": "Très grande",
@@ -20677,11 +20699,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "download.translations": "Obtenir les traductions ({list})",
 "download.translationNext": "Obtenir la traduction ({code})",
 "download.failedToast": "{name} n’a pas pu être téléchargé. Le navigateur télécharge par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer.",
-"models.heading": "Modèles sur cet ordinateur",
 "models.intro": "Ce que ce navigateur dit de chaque modèle qu’il peut faire tourner sur cet ordinateur, par langue. Télécharger récupère un modèle maintenant : le navigateur le télécharge une fois, puis il fonctionne hors ligne.",
 "models.browserLine": "{browser} {version} · demandé à {time}",
 "models.asking": "Question posée au navigateur…",
 "models.askAgain": "Redemander",
+"models.details": "Détails",
+"models.showList": "Afficher la liste",
 "models.colApi": "Modèle",
 "models.colFor": "Pour",
 "models.colState": "État",
@@ -20821,13 +20844,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.open": "Commentaires ({count})",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
 "review.download": "Télécharger mes commentaires",
+"review.downloadShort": "Télécharger",
 "review.downloadTooltip": "Enregistre vos commentaires dans un petit fichier à renvoyer à l’auteur",
 "review.panelTitle": "Diapositive {number} : vos commentaires",
-"review.nameLabel": "Votre nom",
-"review.nameHint": "Demandé une seule fois. Il accompagne chaque commentaire.",
-"review.nameOk": "Continuer",
+"review.nameLabel": "Votre nom (facultatif)",
+"review.nameOk": "Enregistrer",
 "review.reviewer": "Vous êtes {name}.",
 "review.changeName": "Changer de nom",
+"review.anonymous": "Vos commentaires n’ont pas de nom.",
+"review.addName": "Ajouter votre nom",
 "review.commentLabel": "Votre commentaire",
 "review.commentPlaceholder": "p. ex. Ce chiffre est-il juste ?",
 "review.pinHint": "Cliquez sur la diapositive pour attacher le commentaire à un endroit. Sans clic, il vaut pour toute la diapositive.",
@@ -20843,7 +20868,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.wholeSlide": "toute la diapositive",
 "review.pinLabel": "Commentaire {number} : {text}",
 "review.added": "Commentaire ajouté.",
-"review.noName": "Saisissez d’abord votre nom.",
 "review.empty": "Saisissez d’abord un commentaire.",
 "review.downloaded": "{file} enregistré. Renvoyez-le à l’auteur.",
 "review.nothing": "Vous n’avez encore aucun commentaire à télécharger.",
@@ -40659,7 +40683,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
-      if (withNotes) page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene)) + '</p>';
+      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(heading) + (chapter && chapter !== heading ? '<small>' + escapeHtml(chapter) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
       const slide = document.createElement('div');
       slide.className = 'print-slide still-slide';
       const printStage = document.createElement('div');
@@ -50940,7 +50964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.fallbackSaid = !!fallback;
       showToast(ui(this.keyForDevice('narrated.playing')) + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
       const toast = deck.querySelector(':scope > .toast:last-of-type');
-      if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
+      if (toast) { toast.classList.add('is-low'); setTimeout(() => { if (toast.isConnected) fadeOut(toast); }, 3000); }   // (low, above the controls bar: never over the slide's eyebrow or title; gone after 3 s, so it never stays over an answer)
       if (typeof narratedLesson !== 'undefined' && narratedLesson.liftToast) narratedLesson.liftToast();   // (and above a quiz prompt)
       this.onSlide();
     },
@@ -51722,11 +51746,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.drawChoices();
       this.liftToast();
     },
-    /** The low play note rises above the prompt or the sheet, so the two never overlap. */
+    /** The play note moves to the top (under the progress pill) while the prompt is up, so it never covers an answer or the prompt. */
     liftToast() {
       const toast = deck.querySelector(':scope > .toast.is-low'), box = this.box;
       if (!toast || !box || box.hidden || !box.classList.contains('is-prompt')) return;
-      toast.style.bottom = Math.round(window.innerHeight - box.getBoundingClientRect().top + 10) + 'px';
+      toast.style.bottom = 'auto';
+      toast.style.top = '56px';
     },
     /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
     drawChoices() {
@@ -53866,6 +53891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     asking: 0,         // counts the asks (an older one that ends late is dropped)
     askedAt: 0,
     sizes: {},         // row id -> bytes, when a download said its size
+    details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes). */
     languages() {
@@ -53929,6 +53955,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.dataset.wired = '1';
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
+          if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
           const button = event.target.closest('[data-model-get]');
           if (button) this.download(button.dataset.modelGet);
         });
@@ -53964,11 +53991,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
-        (this.rows.length ? '<table class="models-table"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button></div>';
+        (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
@@ -90883,7 +90910,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The editor has opened: the start screen, only the first time in this browser (no storage: never by itself) and not when the person has already begun (a key, a click, a change). */
     onOpen() {
-      const begun = this.started || editor.dirty;
+      const begun = this.started || editor.dirty || editor.element.classList.contains('has-dialog') || !!editor.element.querySelector('[role="menu"]:not([hidden])');   // (a window or menu already open counts as started too)
       this.stopExpecting();
       this.started = false;
       let seen = true;
@@ -91102,7 +91129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices' + (variants.length > 3 ? ' is-many' : '') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices is-many" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
@@ -94807,7 +94834,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      =========================================================================== */
   const reviewMode = {
     comments: [],        // the comments written in this browser: { id, slide, title, x, y, target, text, reviewer, at } (x, y: percent of the slide, or null)
-    reviewer: '',        // the name, asked once
+    reviewer: '',        // the name (optional: a comment without one is Anonymous)
+    naming: false,       // the name field is open (the person pressed Add your name)
     sent: new Set(),     // the ids of the comments that were in a downloaded file
     placing: null,       // the spot just clicked while the window is open: { x, y, target }
     draft: '',           // the comment being typed (kept when the window is drawn again)
@@ -94890,7 +94918,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
       this.bar.querySelector('.review-badge').textContent = ui('review.badge');
       const download = this.bar.querySelector('.review-download');
-      download.textContent = ui('review.download');
+      download.innerHTML = '<span class="is-long"></span><span class="is-short"></span>';   // (a phone shows the short word, so the bar stays one row)
+      download.querySelector('.is-long').textContent = ui('review.download');
+      download.querySelector('.is-short').textContent = ui('review.downloadShort');
       download.title = ui('review.downloadTooltip');
       download.addEventListener('click', () => this.download());
       this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
@@ -94934,7 +94964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
-      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = '340px'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
+      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = 'calc(340px * var(--review-zoom, 1))'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
       else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
       else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
@@ -95019,7 +95049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A click on the slide while the window is open: the spot (percent of the slide) and the element there. */
     onStagePointer(event) {
-      if (!this.isOpen() || !this.reviewer || event.target.closest('.review-pin')) return;
+      if (!this.isOpen() || event.target.closest('.review-pin')) return;
       const box = stage.getBoundingClientRect(), scene = currentScene();
       if (!scene || !box.width || !box.height) return;
       const x = Math.round((event.clientX - box.left) / box.width * 1000) / 10, y = Math.round((event.clientY - box.top) / box.height * 1000) / 10;
@@ -95048,16 +95078,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!button) return;
       if (button.classList.contains('review-close')) this.hide();
       else if (button.classList.contains('review-name-ok')) this.setName(this.panel.querySelector('.review-name-field').value);
-      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
+      else if (button.classList.contains('review-name-change')) { this.reviewer = ''; this.naming = true; this.refresh(); const field = this.panel.querySelector('.review-name-field'); if (field) { field.value = ''; field.focus(); } }
       else if (button.classList.contains('review-add')) this.add();
       else if (button.classList.contains('review-pick')) this.startPicking();
       else if (button.dataset.remove) this.remove(button.dataset.remove);
     },
-    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name asks again. */
+    /** Keeps the reviewer's name (one line, at most 40 characters); an empty name keeps the comments anonymous. */
     setName(value) {
       const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      if (!name) { showToast(ui('review.noName')); return; }
       this.reviewer = name;
+      this.naming = false;
       storage.write(this.storageKey('name'), name);
       this.refresh();
       const field = this.panel.querySelector('textarea');
@@ -95066,7 +95096,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A new comment on this slide (pinned where the slide was clicked, if it was). */
     add() {
       const text = this.cleanText(this.draft), scene = currentScene();
-      if (!this.reviewer) { showToast(ui('review.noName')); return; }
       if (!text || !scene) { showToast(ui('review.empty')); return; }
       const place = this.placing;
       this.comments.push({ id: this.newId(), slide: scene.dataset.name, title: scene.getAttribute('data-title') || scene.dataset.name, x: place ? place.x : null, y: place ? place.y : null, target: place ? place.target : null, text, reviewer: this.reviewer, at: new Date().toISOString() });   // (the name goes with each comment: two reviewers on one computer each sign their own)
@@ -95141,13 +95170,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawPanel(here) {
       const number = Math.max(0, scenes.indexOf(currentScene())) + 1;
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
-      const form = this.reviewer ?
+      const form =
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
         '<div><button type="button" class="review-add"' + (this.touch() ? '' : ' title="' + escapeHtml(ui('review.addKeys')) + '"') + '>' + escapeHtml(ui('review.add')) + (this.touch() ? '' : ' <kbd>Ctrl+Enter</kbd>') + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
         '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
-        '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
-        '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
-        '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';
+        (this.naming ? '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>' :
+          '<p>' + escapeHtml(this.reviewer ? ui('review.reviewer', { name: this.reviewer }) : ui('review.anonymous')) + ' <button type="button" class="review-name-change">' + escapeHtml(ui(this.reviewer ? 'review.changeName' : 'review.addName')) + '</button></p>');   // (the comment and Add first, the name last and optional: on a short phone screen they stay in view)
       this.panel.innerHTML = '<div class="review-panel-head"><b>' + escapeHtml(ui('review.panelTitle', { number })) + '</b><button type="button" class="review-close" aria-label="' + escapeHtml(ui('review.close')) + '">×</button></div>' + form +
         '<h4>' + escapeHtml(ui('review.thisSlide')) + '</h4>' +
         (here.length ? '<ul class="review-list">' + here.map((item, at) => '<li><b>' + (at + 1) + '</b><span>' + escapeHtml(item.text) + (item.reviewer && item.reviewer !== this.reviewer ? '<small>' + escapeHtml(ui('review.by', { name: item.reviewer })) + '</small>' : '') + '</span><button type="button" data-remove="' + escapeHtml(item.id) + '">' + escapeHtml(ui('review.delete')) + '</button>' +

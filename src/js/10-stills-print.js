@@ -139,7 +139,7 @@
       const scene = scenes[index];
       const page = document.createElement('section');
       page.className = 'print-page';
-      if (withNotes) page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(titleOf(scene)) + '</p>';
+      if (withNotes) { const heading = slideHeadingOf(scene), chapter = titleOf(scene); page.innerHTML = '<p class="print-heading"><b>' + escapeHtml(slideNumberText(index)) + '</b>' + escapeHtml(heading) + (chapter && chapter !== heading ? '<small>' + escapeHtml(chapter) + '</small>' : '') + '</p>'; }   // (the slide's own heading; its chapter as a small tag)
       const slide = document.createElement('div');
       slide.className = 'print-slide still-slide';
       const printStage = document.createElement('div');

@@ -65,4 +65,4 @@
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
 
-#settingsModels > .models-fold > summary { display: none; }   /* (the card's heading already says it; the list is always open) */
+.captions-sample { margin: 8px 0 0; padding: .35em .9em; border-radius: .5em; background: rgba(0, 0, 0, .78); color: #fff; text-align: center; font-size: calc(1rem * var(--caption-scale, 1)); line-height: 1.3; transition: font-size var(--duration-fast) var(--ease-out); }   /* (a sample caption: it grows and shrinks with the Size choice, the same --caption-scale as the real captions) */

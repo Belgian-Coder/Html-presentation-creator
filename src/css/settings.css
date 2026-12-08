@@ -153,7 +153,11 @@
   .settings-header h2 { font-size: var(--fs-lg); }
   .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
+  .settings-card { overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the header, the search and the tabs scroll away with the page, so the cards get the whole height) */
+  .settings-body { flex: none; min-height: auto; }
+  .settings-sections { overflow: visible; mask-image: none; }
 }
+@media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
 @media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
@@ -170,7 +174,7 @@
 .settings-fold > summary { margin-left: -12px; }
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
-.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone) */
+.theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }

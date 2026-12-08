@@ -125,6 +125,8 @@
 .models-table tr.is-first > * { border-top: 1px solid var(--color-line); }
 .models-table tbody th small, .models-table td small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: var(--fs-xs); }
 .models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.models-table:not(.show-details) :is(.models-raw, tbody th small) { display: none; }   /* (only the translated state: the browser's own names and answers come with Details) */
+.models-buttons button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
