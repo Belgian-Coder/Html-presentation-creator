@@ -145,11 +145,15 @@
     hideCursorTimer = setTimeout(() => deck.classList.add('is-cursor-hidden'), CONFIG.cursorHideAfterMs);
   }
 
-  /** A moving mouse shows the pointer, and near the bottom the controls bar; both hide again after a while. */
+  /** A moving mouse shows the pointer, and the controls bar near the bottom or after a deliberate move (not while pointing with the spotlight, laser or pen); both hide again after a while. */
   function setUpAutoHide() {
+    let moved = 0, lastMove = 0;
     document.addEventListener('mousemove', event => {
       showCursorBriefly();
-      if (event.clientY > window.innerHeight - CONFIG.controls.wakeZonePx) showControlsBriefly();
+      moved = (event.timeStamp - lastMove > 300 ? 0 : moved) + Math.abs(event.movementX) + Math.abs(event.movementY);
+      lastMove = event.timeStamp;
+      const pointing = stage.classList.contains('is-spotlight') || stage.classList.contains('is-laser') || stage.classList.contains('is-inking');
+      if (event.clientY > window.innerHeight - CONFIG.controls.wakeZonePx || (moved > CONFIG.controls.wakeMovePx && !pointing)) showControlsBriefly();
     }, { passive: true });
     showControlsBriefly();
     showCursorBriefly();

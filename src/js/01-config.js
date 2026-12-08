@@ -22,7 +22,7 @@
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
     pushMs: 600,                                      // transition Push: how long it takes (as css/04 --scene-push)
     pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
-    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone) shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
+    controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, wakeMovePx: 60, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone), or a deliberate move of wakeMovePx anywhere, shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
     swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
     countUp: {

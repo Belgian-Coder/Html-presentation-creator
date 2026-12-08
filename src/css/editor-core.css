@@ -46,9 +46,12 @@
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
 .editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }   /* the one primary look: an accent fill with the theme's ink */
 .editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
-/* Save fills only while there are unsaved changes (js renderStatus: .is-unsaved on the editor); saved, it is as quiet as the other buttons of the bar */
-.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"] { border-color: transparent; background: transparent; color: var(--color-text); font-weight: 500; }
-.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+/* the top bar: borderless ghost buttons (a neutral tint under the pointer), one filled primary: Save, and only while there are unsaved changes
+   (js renderStatus: .is-unsaved on the editor); saved, Save is as quiet as the others */
+.editor .editor-bar button:not(.is-primary) { border-color: transparent; background: transparent; }
+.editor .editor-bar button:not(.is-primary):hover:not(:disabled), .editor .editor-bar button[aria-expanded="true"] { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor:not(.is-unsaved, .is-compact) .editor-bar button.is-primary[data-action="save"] { border-color: transparent; background: transparent; color: var(--color-text); font-weight: 500; }
+.editor:not(.is-unsaved, .is-compact) .editor-bar button.is-primary[data-action="save"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: var(--fs-md); padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: var(--fs-md); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; box-sizing: border-box; width: 100%; }

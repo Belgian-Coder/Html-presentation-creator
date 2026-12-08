@@ -13,10 +13,22 @@
   box-shadow: var(--shadow-pop), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
 .controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { .controls button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
+@media (hover: hover) { .controls button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
 .controls button:active:not(:disabled) { scale: var(--press-scale); }
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
+/* a mouse on a wide screen: a compact pill in the middle (as Keynote and Pitch), round ghost buttons, the counter at the start of the right group;
+   the chapter bar is a thin glass line just above it (its segments still open their cards). A finger and a phone keep the full bar (44 px targets) */
+@media (min-width: 601px) and (pointer: fine) {
+  .controls { left: 0; right: 0; width: max-content; min-width: min(480px, calc(100% - 32px)); max-width: calc(100% - 32px); margin-inline: auto; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
+  .controls > button { border-radius: var(--r-pill); background: transparent; }
+  .controls .slide-counter { margin-left: auto; }
+  .controls .chapter-bar { position: absolute; left: 18px; right: 18px; bottom: calc(100% + 6px); height: 14px; gap: 3px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--color-surface) 50%, transparent); backdrop-filter: blur(12px); }
+  .controls .chapter-bar button::before { height: 3px; }
+  .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }
+  .slide-jump { left: 0; right: 0; margin-inline: auto; transform-origin: bottom center; }
+}
 .deck.is-idle .controls { opacity: 0; translate: 0 16px; pointer-events: none; transition: opacity var(--duration-medium) var(--ease-in-out), translate var(--duration-medium) var(--ease-in-out); }   /* (slower going than coming) */
 .deck.is-cursor-hidden { cursor: none; }
 
