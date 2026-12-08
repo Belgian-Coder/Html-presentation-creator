@@ -8,8 +8,8 @@
 .gallery-group { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; align-items: center; margin-bottom: 6px; }
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }
-.gallery-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.5); }   /* (an animation sample: the slide's px, made small) */
-.gallery-demo b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--r-lg); background: var(--color-accent); color: var(--on-accent); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
+.gallery-demo:not(.gallery-slide-now) b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.5); }   /* (an animation sample: the slide's px, made small) */
+.gallery-demo:not(.gallery-slide-now) b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--r-lg); background: var(--color-accent); color: var(--on-accent); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
 .gallery-text { display: grid; place-items: center; background: var(--color-background); color: var(--color-text); font-size: var(--fs-xl); }   /* a text style: its own look on a slide's background */
 .gallery-text > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .gallery-own { position: relative; display: grid; }

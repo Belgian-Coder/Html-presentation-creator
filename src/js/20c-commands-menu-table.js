@@ -1,4 +1,4 @@
-//@ Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF.
+//@ Section 20c: wordCount, MENUS (the menu bar), MENU_HINT_LINES, MENU_SHORT_LABELS, MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF.
 //@ where: editor-only
   /** The words on a slide (not its speaker notes): shown in the status bar, as Word and PowerPoint do. Text node by
       text node (no copy of the slide: this runs while you type and drag), so two blocks never run together into one word. */
@@ -48,6 +48,9 @@
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Save a copy: who each copy is for). */
+  /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
+  const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
+    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart' };
   const MENU_HINT_LINES = ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language'];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [

@@ -125,7 +125,7 @@
       langs.setAttribute('aria-label', ui('editor.newLanguage'));
       langs.innerHTML = '<span class="starter-themes-label"></span>';
       langs.firstChild.textContent = ui('editor.newLanguage');
-      ['nl', 'fr', 'en'].forEach(code => {
+      [this.starterLang].concat(['nl', 'fr', 'en'].filter(code => code !== this.starterLang)).forEach(code => {   // (the current language first, chosen)
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'starter-lang';

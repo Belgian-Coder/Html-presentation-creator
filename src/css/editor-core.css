@@ -51,8 +51,8 @@
    (js renderStatus: .is-unsaved on the editor); saved, Save is as quiet as the others */
 .editor .editor-bar button:not(.is-primary) { border-color: transparent; background: transparent; }
 .editor .editor-bar button:not(.is-primary):hover:not(:disabled), .editor .editor-bar button[aria-expanded="true"] { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.editor:not(.is-unsaved, .is-compact) .editor-bar button.is-primary[data-action="save"] { border-color: transparent; background: transparent; color: var(--color-text); font-weight: 500; }
-.editor:not(.is-unsaved, .is-compact) .editor-bar button.is-primary[data-action="save"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"] { border-color: transparent; background: transparent; color: var(--color-text); font-weight: 500; }
+.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: var(--fs-md); padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: var(--fs-md); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; box-sizing: border-box; width: 100%; }
@@ -179,6 +179,7 @@
 .editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+.editor-slide-list > li.is-selected { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the open row: a soft tint; its picture carries the one accent ring, the row's own ring is the keyboard's) */
 .editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }   /* (the open slide: accent is for what is chosen) */
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
 .editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }

@@ -307,7 +307,7 @@
       const going = this.slidePicks && this.slidePicks.size > 1 ? scenesBefore.filter(scene => this.slidePicks.has(scene.getAttribute('data-name'))) : [this.selected];
       if (going.length >= scenesBefore.length) { showToast(ui('editor.lastSlideStays')); return; }   // (a slide show keeps at least one slide: said, not silent)
       const index = scenesBefore.indexOf(going[0]);
-      const title = this.selected.getAttribute('data-title') || this.selected.getAttribute('data-name');
+      const title = editorLanguages.headingOf(this.selected);   // (what the slide list shows: its own heading)
       this.slidePicks = null;
       this.edit(() => { going.forEach(scene => this.detachSlide(scene)); editorRoutes.dropMissing(); }, { render: false });   // (their names leave the talk versions in the same step)
       this.select(this.modelScenes()[Math.min(index, this.modelScenes().length - 1)]);

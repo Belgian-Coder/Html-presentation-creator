@@ -340,7 +340,15 @@
     /** The slide list's caption: the slide's own heading in the language the canvas shows, else its title there, else its name. */
     headingOf(scene) {
       const heading = slideHeadingOf(scene, this.code());
-      return heading !== titleOf(scene) ? heading : this.titleOf(scene) || scene.getAttribute('data-name');
+      if (heading !== titleOf(scene)) return heading;
+      return this.firstTextOf(scene) || this.titleOf(scene) || scene.getAttribute('data-name');   // (a slide without a heading of its own: its first words, not the chapter's name, so two slides of a chapter differ)
+    },
+    /** The first words of a slide that has no heading (a line of text, not its notes, charts or run-time parts), cut at 60 characters; '' when it has none. */
+    firstTextOf(scene) {
+      if (Array.from(scene.querySelectorAll('h1, h2')).some(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'))) return '';
+      const line = Array.from(scene.querySelectorAll('p, li, b, h3, blockquote, .eyebrow, small')).find(element => !element.closest('.speaker-notes, .chart, table, nav, [data-fx-runtime], [hidden]') && element.textContent.trim());
+      const words = line ? line.textContent.replace(/\s+/g, ' ').trim() : '';
+      return words.length > 60 ? words.slice(0, 58).trim() + '…' : words;
     },
     /** The Slide tab's title field: the original, or the translation in another language. */
     writeTitle(scene, value) {
