@@ -549,7 +549,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ### The 97 layouts
 
-**Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
+**Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you. *Hero split* puts a big title beside a soft half of colour made from the theme’s own colours; it follows every theme.
 
 **Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 

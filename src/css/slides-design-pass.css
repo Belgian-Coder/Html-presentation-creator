@@ -144,3 +144,6 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @keyframes hero-mesh { to { transform: translate(-3%, 2%) scale(1.06) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.hero-split::before { animation: none; } }
 @media print { .scene.hero-split::before { animation: none; filter: none; } }
+/* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
+   teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.2); }
