@@ -230,6 +230,7 @@
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
 @media (max-width: 700px) and (pointer: fine) { .fullscreen-hint.is-keys { display: none; } }   /* (a small window, e.g. a page zoomed to 200%: the key hint would sit on the slide's words) */
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
+@media (pointer: fine) and (min-width: 1000px) { .fullscreen-hint.is-keys { left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: none; } }   /* (a desktop window: docked in the bottom corner, never between the slide's cards and the bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }

@@ -799,7 +799,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 @media print { .picture-popout { display: none; } }
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: center; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 @media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */
@@ -3808,7 +3808,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
    words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
    over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
 .scene.hero-art { isolation: isolate; }
-.scene.hero-art > .content { box-sizing: border-box; padding-right: 280px; }
+.scene.hero-art > .content { box-sizing: border-box; padding-right: 360px; }
 .scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
 .scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
     radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }
@@ -3948,12 +3948,12 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
   .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; min-width: 0; gap: 1px; }
   .controls .chapter-bar.is-dense { pointer-events: none; }   /* (segments of a few px are no target to aim at, WCAG 2.5.8: the counter's slide list, Back, Next and swipes go there) */
-  .controls .slide-counter { order: -1; min-width: 0; }
+  .controls .slide-counter { order: -1; min-width: 8ch; white-space: nowrap; }
   .controls > button { width: 44px; height: 44px; flex: none; }
   .controls #btnPen { margin-left: auto; }
   .toast { width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (as wide as its words, not a narrow column) */
 }
-.slide-counter { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.slide-counter { white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
@@ -4108,6 +4108,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
 @media (max-width: 700px) and (pointer: fine) { .fullscreen-hint.is-keys { display: none; } }   /* (a small window, e.g. a page zoomed to 200%: the key hint would sit on the slide's words) */
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
+@media (pointer: fine) and (min-width: 1000px) { .fullscreen-hint.is-keys { left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: none; } }   /* (a desktop window: docked in the bottom corner, never between the slide's cards and the bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
@@ -9362,7 +9363,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Wat als · sleep de schuif" data-tr-fr="Et si · faites glisser le curseur">What if · drag the slider</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="26 dia’s: <span class='highlight'>hoe lang duurt je talk?</span>" data-tr-fr="26 diapositives : <span class='highlight'>quelle durée ?</span>">26 slides: <span class="highlight">how long is your talk?</span></h2>
-      <div class="fx-what-if reveal" style="--order:2" data-model="seconds = 20..46 step 1 base 35; talk = 26 * seconds / 60; questions = 20 - talk; words = talk * 140" data-chart="talk">
+      <div class="fx-what-if reveal" style="--order:2" data-model="seconds = 20..44 step 1 base 35; talk = 26 * seconds / 60; questions = 20 - talk; words = talk * 140" data-chart="talk">
         <p class="wi-input"><b data-tr-nl="Seconden per dia" data-tr-fr="Secondes par diapositive">Seconds per slide</b><span>35 s</span></p>
         <ul>
           <li data-var="talk"><b data-tr-nl="Lengte van de talk" data-tr-fr="Durée de la présentation">Length of the talk</b><span>15 min</span></li>
@@ -9372,8 +9373,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <ol>
           <li><b data-tr-nl="Snel" data-tr-fr="Rapide">Quick</b><span>20 s</span></li>
           <li><b data-tr-nl="Rustig" data-tr-fr="Calme">Calm</b><span>35 s</span></li>
-          <li><b data-tr-nl="Met demo’s" data-tr-fr="Avec démos">With demos</b><span>45 s</span></li>
-          <li><b data-tr-nl="Het hele slot" data-tr-fr="Tout le créneau">The whole slot</b><span>46 s</span></li>
+          <li><b data-tr-nl="Met demo’s" data-tr-fr="Avec démos">With demos</b><span>40 s</span></li>
+          <li><b data-tr-nl="Bijna het hele slot" data-tr-fr="Presque tout le créneau">Almost the whole slot</b><span>44 s</span></li>
         </ol>
         <span data-reveal-step="1"></span>
         <span data-reveal-step="2"></span>
@@ -95226,6 +95227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
+      if (this.hintElement && isTouchScreen() && currentScene() && currentScene().querySelector(PHONE_PLAY)) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);

@@ -84,7 +84,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
    words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
    over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
 .scene.hero-art { isolation: isolate; }
-.scene.hero-art > .content { box-sizing: border-box; padding-right: 280px; }
+.scene.hero-art > .content { box-sizing: border-box; padding-right: 360px; }
 .scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
 .scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
     radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }
