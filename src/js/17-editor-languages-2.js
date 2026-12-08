@@ -1,6 +1,6 @@
 //@ Section 17: editorLanguages methods for the switcher, CSV and XLIFF, save one language, second half of 17-editor-languages.
 //@ inside: const editorLanguages = { ... } (from 17-editor-languages; the object ends here)
-//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
+//@ uses: editor, deckLanguages, showToast, LANGUAGE_NAMES, editorCanvas, deck, currentFileName, scenes, countUpMarks, translationMarks, translationReview, machineTranslation, frenchTypographyHtml, frenchTypography, splitFormatting, formattingChipLabels, joinFormatting (from 17-editor-core, 04b-languages, 03c-interface, 18-editor-canvas, 02-state, 05c-count-ups, 17-editor-translate-run, 17-editor-translate-review, 17-editor-translate-text, 17-editor-typography)
 //@ where: editor-only
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
     use(code) {
@@ -232,7 +232,7 @@
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
         line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -271,6 +271,7 @@
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
+      this.chipField(line, row, translation);   // (a translation with formatting: its tags as chips)
       line.classList.toggle('is-missing', this.missing(row, this.target));
       line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
@@ -280,6 +281,73 @@
       field.lang = this.target;   // (the spelling check of the translation's language)
       translationReview.decorateRow(line, row);
       line.dataset.stamp = this.rowStamp(row);
+    },
+    /** The field of a row whose translation has formatting: the tags show as chips that cannot be typed into (the textarea hides and
+        keeps the HTML); other rows keep the textarea. Being typed in, the field is left alone. */
+    chipField(line, row, translation) {
+      const field = line.querySelector('textarea'), chips = row.kind === 'text' && translation !== null && this.INLINE_TAG_TEST.test(translation);
+      let box = line.querySelector('.trans-chips');
+      if (!chips && !box) return;
+      if (!box) box = this.makeChipField(field);
+      box.hidden = !chips;
+      field.hidden = chips;
+      box.classList.toggle('trans-field', chips);
+      field.classList.toggle('trans-field', !chips);
+      if (!chips || (box === document.activeElement && box.value !== box.dataset.shown) || box.dataset.shown === translation) return;
+      box.lang = this.target;
+      box.parts = splitFormatting(translation);
+      const labels = formattingChipLabels(box.parts);
+      box.replaceChildren(...box.parts.map((part, at) => {
+        if (!part.tag) return document.createTextNode(this.htmlText(part.raw));
+        const chip = document.createElement('span');
+        chip.className = 'trans-tag';
+        chip.contentEditable = 'false';
+        chip.dataset.part = String(at);
+        chip.textContent = labels[at];
+        chip.title = part.raw;
+        return chip;
+      }));
+      box.dataset.shown = translation;
+    },
+    /** A piece of HTML as the text it shows ("&amp;" is "&"). */
+    htmlText(raw) { const box = document.createElement('textarea'); box.innerHTML = raw; return box.value; },
+    /** Makes the chip field after the textarea `field`: one line of text with chips; its value is its HTML (joinFormatting), written into the textarea when the keyboard leaves it. */
+    makeChipField(field) {
+      const box = document.createElement('div');
+      box.className = 'trans-chips';
+      box.setAttribute('role', 'textbox');
+      box.setAttribute('aria-label', field.getAttribute('aria-label') + ' · ' + ui('editor.transChipsHint'));
+      box.title = ui('editor.transChipsHint');
+      box.spellcheck = true;
+      box.contentEditable = 'plaintext-only';
+      if (box.contentEditable !== 'plaintext-only') box.contentEditable = 'true';   // (a browser without it: a paste is made plain below)
+      const tokens = () => {
+        const list = [], add = text => { const last = list[list.length - 1]; if (last && last.text !== undefined) last.text += text; else list.push({ text }); };
+        const walk = node => node.childNodes.forEach(child => {
+          if (child.nodeType === 3) add(child.nodeValue);
+          else if (child.dataset && child.dataset.part !== undefined) list.push({ part: Number(child.dataset.part) });
+          else if (child.nodeName === 'BR') add(' ');
+          else if (child.nodeType === 1) walk(child);
+        });
+        walk(box);
+        return list;
+      };
+      Object.defineProperty(box, 'value', { get: () => joinFormatting(box.parts || [], tokens(), raw => this.htmlText(raw)) });
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault(); });   // (one line, as on the slide)
+      box.addEventListener('paste', event => {
+        if (box.contentEditable === 'plaintext-only') return;
+        event.preventDefault();
+        document.execCommand('insertText', false, (event.clipboardData && event.clipboardData.getData('text/plain')) || '');
+      });
+      box.addEventListener('focusout', () => {
+        const value = box.value;
+        if (value === box.dataset.shown) return;
+        box.dataset.shown = value;
+        field.value = value;
+        field.dispatchEvent(new Event('change', { bubbles: true }));   // (the textarea's change: one undo step, as when it was typed there)
+      });
+      field.after(box);
+      return box;
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {

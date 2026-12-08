@@ -1,5 +1,5 @@
 //@ Section 16: narratedTranscript, the captions of every slide as a searchable list.
-//@ uses: deck, scenes, mainSlideCount, state, clamp, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages)
+//@ uses: deck, scenes, mainSlideCount, state, clamp, stepsOf, titleOf, ui, goToSlide, goToStep, narratedPlay, narratedLesson, fitStageToWindow, deckLanguages, languageNameInInterface (from 02-state, 03-helpers, 04-texts, 08-navigation, 16-booth-captions, 16-lesson-paths, 21-audience-window, 04b-languages)
 //@ where: shared
      the viewer never saw stay out of it otherwise; "@2 text" = the line belongs to click step 2). The search box filters the lines and
      marks the words found. A press on a line goes to that slide, shows the click steps that were showing at that moment
@@ -100,7 +100,7 @@
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {

@@ -157,9 +157,10 @@
       this.panel.hidden = true;
       this.makeRoom(false);
       this.placing = null;
-      this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
+      const open = this.bar.querySelector('.review-open');
+      open.setAttribute('aria-expanded', 'false');
       this.refresh();
-      deck.focus();
+      open.focus();   // (the keyboard goes back to the button that opened it)
     },
     /** Another slide: stops picking a place and draws its pins. */
     slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
@@ -182,7 +183,7 @@
       this.stopPicking();
       this.picking = list.map(element => [element, element.getAttribute('tabindex')]);
       list.forEach(element => { element.setAttribute('tabindex', '0'); element.setAttribute('data-review-pick', ''); });
-      showToast(ui('review.pickHint'));
+      showToast(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint'));
       list[0].focus();
     },
     /** Ends picking an element. */
@@ -226,7 +227,10 @@
         click.stopPropagation(); click.preventDefault();
       }, { capture: true, once: true });
       this.refresh();
+      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
+    /** True on a touch screen: the hints say tap, not click or Tab. */
+    touch() { return matchMedia('(pointer: coarse)').matches; },
     /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();
@@ -335,8 +339,8 @@
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
       const form = this.reviewer ?
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
-        '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
+        '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';

@@ -273,6 +273,26 @@
         box.querySelector('[data-ai="ask"]').disabled = true;
       });
     },
+    /** The model is not on this computer yet: asks in the window, with its size and the disk space it needs (the On-device AI window's words); true for Download. */
+    askDownload(box, signal) {
+      return new Promise(resolve => {
+        const ask = document.createElement('div');
+        ask.className = 'ai-download-ask';
+        ask.setAttribute('role', 'group');
+        ask.innerHTML = '<p><b></b></p><p class="editor-note"></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div>';
+        ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
+        ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
+        const [yes, no] = ask.querySelectorAll('button');
+        yes.textContent = ui('ai.download');
+        no.textContent = ui('editor.cancel');
+        const done = answer => { ask.remove(); resolve(answer); };
+        yes.addEventListener('click', () => done(true));
+        no.addEventListener('click', () => done(false));
+        signal.addEventListener('abort', () => done(false), { once: true });
+        box.querySelector('.ai-progress').after(ask);
+        yes.focus();
+      });
+    },
     /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
@@ -290,6 +310,11 @@
       try {
         say(ui('ai.working'));
         const language = await this.languageOf();
+        if (!this.base && ['downloadable', 'unknown'].includes(await onDeviceAI.check('prompt', language.ask))) {   // (a download of a few gigabytes: only when asked for)
+          say('');
+          if (!(await this.askDownload(box, signal))) return;
+          say(ui('ai.working'));
+        }
         const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
         const ctx = this.context(this.scope);
         session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;

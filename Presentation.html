@@ -3667,13 +3667,13 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .card, .stat, .agenda-item, .compare-column, .process-steps li, .fx-kanban .fx-lane { box-shadow: var(--card-shadow); }
 /* a card is lit from above (a soft sheen over its surface colour); the key figure glows in the accent; a chapter card lifts under the pointer */
 :root { --card-sheen: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 60%); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item, .compare-column, .process-steps li { background-image: var(--card-sheen); }   /* (not a card that lights up: its highlight colour is checked for contrast on its own) */
+.card:not([data-reveal-effect="highlight"].is-revealed), .stat, .agenda-item, .compare-column, .process-steps li { background-image: var(--card-sheen); }   /* (not a card lit up by its click: its highlight colour is checked for contrast on its own; before the click it looks like every card, so a quiz never gives its answer away) */
 .stat.key-figure { background-image: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%), var(--card-sheen); }
 .agenda-item:is(:hover, :focus-visible) { box-shadow: 0 22px 40px -22px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .06); }
 .fx-ranking .rank-row, .fx-decision-tree .node, .fx-multiples > ul > li, .fx-wheel .wheel-names li { box-shadow: var(--chip-shadow); }
 /* a process step: the same corner as every card, its top bar a little softer so the numbers keep the one accent */
 .process-steps li { border-radius: calc(18px * var(--radius-scale)); border-top-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-line)); }
-.card:not([data-reveal-effect="highlight"]), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before { border-color: var(--card-edge); }
+.card:not([data-reveal-effect="highlight"].is-revealed), .stat, .agenda-item:not(.is-visited, :hover, :focus-visible), .compare-column.before { border-color: var(--card-edge); }
 /* running text: a calm size under a heading, a line of 60 characters at most, no lone last word */
 .subtitle { font-size: 2rem; line-height: 1.4; max-width: var(--measure); text-wrap: pretty; }
 h1, h2 { line-height: 1.04; }
@@ -4045,6 +4045,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .deck.is-booth .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-booth:not(.is-presenter) { cursor: none; }   /* the presenter view keeps its pointer, to stop it */
 .deck.is-kiosk :is(#btnEditor, #btnPresenter, #btnSettings) { display: none; }   /* a kiosk (?booth=): visitors never reach the editor, the presenter view or the settings */
+/* the kiosk's Play / Pause (js boothMode.renderKiosk): paused, it says when the show resumes by itself */
+.controls #btnBooth { width: auto; min-width: 40px; grid-auto-flow: column; gap: 8px; padding-inline: 10px; }
+.controls #btnBooth .ic-play, .controls #btnBooth.is-paused .ic-pause { display: none; }
+.controls #btnBooth.is-paused .ic-play { display: block; }
+.controls #btnBooth.is-paused { color: var(--color-accent-text, var(--color-accent)); }
+.kiosk-resume { font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kiosk-resume:empty { display: none; }
 
 /* live captions: a box over the slide (inside the stage, so it scales with it) with a dark backdrop that keeps it readable on any slide; the
    slide never shrinks for it. Settings › Live captions › Place puts it at the bottom or the top; when the window has an empty band above or
@@ -4108,9 +4115,17 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .narrated-status::before { content: ""; box-sizing: border-box; width: .75em; height: .85em; border: solid var(--color-accent); border-width: 0 .26em; }
 .narrated-status[hidden] { display: none; }
 .controls #btnNarrated, .controls #btnNarrated .ic-play { display: none; }
-.deck.is-narrated .controls #btnNarrated { display: grid; color: var(--color-accent-text, var(--color-accent)); }
-.deck.is-narrated-paused .controls #btnNarrated .ic-play { display: block; }
-.deck.is-narrated-paused .controls #btnNarrated .ic-pause { display: none; }
+.deck:is(.is-narrated, [data-narrated]) .controls #btnNarrated { display: grid; color: var(--color-accent-text, var(--color-accent)); }   /* (a narrated copy keeps it after Esc: Play goes on) */
+.deck:is(.is-narrated-paused, [data-narrated]:not(.is-narrated)) .controls #btnNarrated .ic-play { display: block; }
+.deck:is(.is-narrated-paused, [data-narrated]:not(.is-narrated)) .controls #btnNarrated .ic-pause { display: none; }
+/* the mini player of a narrated copy (js narratedPlay.buildPlayer): CC and the speed beside ▶ */
+.controls :is(#btnNarratedCaptions, #btnNarratedSpeed) { width: auto; min-width: 40px; padding-inline: 8px; font: 700 .8rem/1 var(--font-mono); }
+.controls #btnNarratedCaptions[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
+/* the end of a lesson (js narratedLesson.showSummary): the Start screen's card, with the score */
+.narrated-start.lesson-summary { backdrop-filter: blur(2px); }   /* (the confetti behind it stays visible) */
+.lesson-summary .lesson-summary-score { color: var(--color-text); font-size: 1.6rem; font-weight: 700; }
+.lesson-summary-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lesson-summary-buttons button { margin-top: 0; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
 /* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript) ==== */
 .lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 14px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); color: var(--color-text); font-size: var(--fs-md); }
@@ -4135,12 +4150,17 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .lesson-feedback[hidden] { display: none; }
 .lesson-feedback.is-prompt { left: calc((100vw - var(--transcript-room, 0px)) / 2); top: auto; bottom: 84px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 6px 16px; border-radius: var(--r-lg); border-width: 1px; box-shadow: none; text-align: center; }   /* (low, in the room of the controls bar: never over the slide's eyebrow or question; one note, a held Next makes it longer) */
 .lesson-feedback:not(.is-prompt) { bottom: 84px; }
+/* a phone held upright: the quiz's answers again as big buttons under the small slide (js narratedLesson.drawChoices) */
+.lesson-choices { display: grid; gap: 8px; margin-top: 10px; text-align: start; }
+.lesson-choices button { display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: inherit; font-size: 1rem; text-align: start; cursor: pointer; }
+.lesson-choices button b { color: var(--color-accent-text, var(--color-accent)); }
+.lesson-choices button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .lesson-feedback.is-wrong { border-color: var(--color-rose); }
 .lesson-feedback b { font-family: var(--font-display); font-size: 1.3rem; }
 .lesson-feedback.is-right b { color: var(--color-accent-text, var(--color-accent)); }
 .lesson-feedback.is-wrong b { color: var(--color-rose); }
 .lesson-feedback p { margin: 0; font-size: 1.05rem; line-height: 1.4; }
-.lesson-feedback.is-prompt b, .lesson-feedback.is-prompt button, .lesson-feedback.is-prompt .lesson-more { display: none; }
+.lesson-feedback.is-prompt > b, .lesson-feedback.is-prompt > button, .lesson-feedback.is-prompt .lesson-more { display: none; }   /* (a phone's big answers, .lesson-choices, stay) */
 .lesson-feedback.is-prompt p { font-size: var(--fs-md); }
 @media (min-width: 700px) { .lesson-feedback:not(.is-prompt) { grid-template-columns: 1fr auto; column-gap: 24px; } .lesson-feedback:not(.is-prompt) > :not(button) { grid-column: 1; } .lesson-feedback .lesson-continue { grid-column: 2; grid-row: 1 / span 3; align-self: center; } }   /* (Continue beside the words: low enough to fit under the answers; js placeBox) */
 .lesson-continue { font: inherit; font-weight: 700; min-height: 40px; padding: 6px 28px; border-radius: var(--r-pill); border: 0; background: var(--color-accent); color: var(--on-accent); cursor: pointer; transition: var(--state-transition); }
@@ -5558,6 +5578,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-bar[data-run]:not(.is-picked) { opacity: .6; }
 .rehearsal-bar em small { margin-left: 6px; font-size: .9em; }
 .rehearsal-slide.is-flash { animation: rehearsal-flash 1.4s ease-out; }
+.rehearsal-later > summary { cursor: pointer; margin: 4px 0 8px; color: var(--color-text-muted); }   /* (the slides no run reached yet, folded) */
 @keyframes rehearsal-flash { 0% { box-shadow: 0 0 0 3px var(--color-accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .rehearsal-bar em { font-style: normal; text-align: right; }
 .rehearsal-picked { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); }
@@ -6848,6 +6869,7 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-steps, .narr-captions { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 .narr-steps:empty { display: none; }
 .narr-buttons { flex-wrap: wrap; }
+.narr-buttons[hidden], .narr .narr-play[hidden] { display: none; }   /* (while recording: nothing to press by mistake) */
 .narr-media-box { display: grid; gap: 12px; }
 .narr-media-box[hidden] { display: none; }
 /* spoken by the computer: the words, the voice, the voices on this device */
@@ -6866,6 +6888,9 @@ audio.capedit-player { background: none; max-height: none; }
 .narr-slide span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .narr-ask { grid-column: 1 / -1; display: grid; gap: 14px; }
 .narr-ask p { margin: 0; }
+.narr-notes-preview { margin: 0; padding: 8px 12px; list-style: none; display: grid; gap: 8px; max-height: 40vh; overflow: auto; border: 1px solid var(--color-line); border-radius: 8px; font-size: var(--fs-sm); }   /* (the notes that would go in the copy) */
+.narr-notes-preview li { display: grid; gap: 2px; }
+.narr-notes-preview span { color: var(--color-text-muted); }
 .editor.is-touch .narr .narr-nav button { width: 44px; height: 44px; min-height: 44px; }
 .narr-buttons button, .narr [data-narr="next-click"] { display: inline-flex; align-items: center; gap: 6px; }
 /* the studio: a big record button with a pulse, the clock, a live level meter */
@@ -7174,6 +7199,11 @@ html.is-reopening { background: var(--color-presenter-background); }
 /* a machine translation not checked yet, on the canvas only (the class is never saved: restoreFromCanvas takes it away) */
 .editor-canvas .is-machine-translated { text-decoration: underline dotted color-mix(in srgb, var(--color-teal) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: .18em; }
 .trans-model { align-self: center; font-size: var(--fs-xs); color: var(--color-text-muted); }
+/* a translation with formatting: its tags as chips that cannot be typed into (js editorLanguages.chipField) */
+.trans-row textarea[hidden], .trans-chips[hidden] { display: none; }
+.trans-chips { box-sizing: border-box; min-height: 2.6em; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: .92rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.trans-chips:focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (the look of the editor's other fields) */
+.trans-tag { display: inline-block; margin: 0 2px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-text); font: 600 .78em/1.5 var(--font-mono); vertical-align: 1px; user-select: none; cursor: default; }
 /* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
@@ -7209,6 +7239,10 @@ html.is-reopening { background: var(--color-presenter-background); }
 /* the AI assistant: what it works on, the rounds of its self-check, the actions to tick */
 .ai-scope { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
 .ai-scope legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.ai-scope label { display: inline-flex; align-items: center; gap: 6px; }   /* (the dot before its words, like every radio of the editor) */
+.ai-scope label input { flex: none; width: auto; min-width: 0; margin: 0; }
+.ai-download-ask { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--color-accent); border-radius: 8px; }   /* (the assistant asks before a download of a few gigabytes) */
+.ai-download-ask p { margin: 0; }
 .ai-log { margin: 0; padding-inline-start: 1.2em; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .ai-log:empty { display: none; }
 .ai-actions:empty { display: none; }
@@ -8042,6 +8076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .web-pictures .icon-picker-bar select { flex: none; width: auto; }
 .web-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 116px; align-content: start; gap: 8px; padding: 8px; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .web-results[aria-busy="true"] { opacity: .6; cursor: progress; }
+.web-results > .editor-empty { grid-column: 1 / -1; grid-row: 1 / span 3; align-content: center; }   /* (offline, no answer, nothing found: in the middle of the empty results) */
 .editor-template-grid .web-cell { position: relative; padding: 0; height: 116px; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .web-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .editor-template-grid .web-cell:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 8%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -12319,6 +12354,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "toast.imageReplaced": "Image replaced by {file}.",
   "toast.boothStarted": "Booth mode: the presentation plays by itself. Press any key or click to stop.",
   "toast.boothStopped": "Booth mode stopped.",
+  "booth.pause": "Pause the show",
+  "booth.play": "Play the show again",
+  "booth.resumesIn": "Resumes in {seconds} s",
   "toast.captionsUnsupported": "Live captions need Chrome or Edge.",
   "toast.captionsNoMicrophone": "Live captions stopped: the browser may not use the microphone. Allow it in the address bar, then switch captions on again.",
   "net.always": "Needs internet",
@@ -12831,6 +12869,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "lesson.startedOver": "Started over.",
   "lesson.resumeQuestion": "Continue where you left off? You were on slide {slide} of {total}.",
   "lesson.resume": "Continue where you left off",
+  "lesson.doneTitle": "You finished the lesson",
+  "lesson.doneScore": "{right} of {total} answers right",
+  "lesson.reviewWrongOne": "Look at my wrong answer again",
+  "lesson.reviewWrong": "Look at my {count} wrong answers again",
+  "lesson.close": "Close",
   "transcript.button": "Transcript",
   "transcript.tooltip": "Read and search what is said, slide by slide (T)",
   "transcript.title": "Transcript",
@@ -13080,6 +13123,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "tech.projectorNotFull": "not full screen yet",
   "review.pick": "Pick an element",
   "review.pickHint": "Tab or the arrow keys move between the parts of the slide. Enter pins the comment to the one in focus. Esc stops.",
+  "review.pickHintTouch": "Tap the part of the slide the comment is about.",
   "review.pickEmpty": "This slide has no part to pin to. The comment is for the whole slide.",
   "presenter.moreButton": "More",
   "presenter.moreTooltip": "Find, White screen, Reset; Set up, Rehearse, Connect, Settings",
@@ -13144,6 +13188,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.narrationNone": "No recording yet. Press the red button and speak.",
   "editor.narrationInfo": "Recorded: {length}.",
   "editor.narrationStepsInfo": "Click steps marked: {done} of {total} ({times}). Steps without a time are spread over the narration.",
+  "editor.narrationStepsNone": "Click steps marked: 0 of {total}. Steps without a time are spread over the narration.",
   "editor.narrationNoSteps": "This slide has no click steps.",
   "editor.narrationSeconds": "{seconds} s",
   "editor.narrationRecord": "Record",
@@ -13188,8 +13233,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.narration": "Narration of this slide…",
   "cmd.playNarrated": "Play narrated",
   "cmd.newTabHint": "Opens in a new tab",
-  "editor.narrationNotesAsk": "Slides with a narration but no captions: {count}. Put their speaker notes in the copy as the transcript? Anyone with the copy can read them.",
+  "editor.narrationNotesAsk": "{count} narrated slides have no captions. Their speaker notes can go in the copy as their written transcript, for anyone with the copy to read. Key hints for the presenter (\"Press → …\") stay out.",
   "editor.narrationNotesTitle": "Speaker notes in the copy",
+  "editor.narrationNotesAskOne": "1 narrated slide has no captions. Its speaker notes can go in the copy as its written transcript, for anyone with the copy to read. Key hints for the presenter (\"Press → …\") stay out.",
+  "editor.narrationNotesSlide": "Slide {number} · {title}",
+  "editor.narrationNotesPreview": "The notes that go in the copy",
   "editor.narrationNotesYes": "Include the notes",
   "editor.narrationNotesNo": "Leave the notes out",
   "cmd.narratedCopy": "Save a narrated copy…",
@@ -13200,12 +13248,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "narrated.note": "Plays the narration of each slide, shows its click steps at the recorded times and goes on when the narration ends. Space or ⏸ pauses; Esc or this switch stops it.",
   "narrated.start": "Start",
   "narrated.startNote": "This presentation plays by itself with narration. Turn your sound on, then press Start.",
+  "narrated.startNoteResume": "This presentation plays by itself with narration. Turn your sound on.",
   "narrated.playing": "Playing narrated. Space pauses, Esc stops.",
   "narrated.playingTouch": "Playing narrated. Tap ⏸ to pause; Settings › Play narrated stops it.",
   "narrated.paused": "Paused. Press Space to go on.",
   "narrated.pausedTouch": "Paused. Tap ▶ to go on.",
   "narrated.done": "End of the narrated presentation.",
   "narrated.stopped": "Narrated play stopped.",
+  "narrated.stoppedCopy": "Narration off. Press Space or ▶ to play it from this slide.",
+  "narrated.stoppedCopyTouch": "Narration off. Tap ▶ to play it from this slide.",
+  "narrated.captionsButton": "Captions of the narration (C)",
+  "narrated.speedButton": "Speed of the narration",
   "narrated.blocked": "The browser blocked the sound. Press Start to try again.",
   "narrated.none": "No slide has a narration.",
   "narrated.otherLanguage": "No narration in this language on this slide: you hear the original ({language}).",
@@ -13353,6 +13406,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "ai.stop": "Stop",
   "ai.working": "Working on it…",
   "ai.downloadingShare": "Downloading the model: {percent}% (only the first time)",
+  "ai.assistantDownloadAsk": "The assistant's AI model is not on this computer yet. Download it now?",
   "ai.done": "Done. Check it, then Accept.",
   "ai.empty": "The AI gave no text. Try again.",
   "ai.stopped": "Stopped.",
@@ -13414,6 +13468,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "review.commentPlaceholder": "e.g. Is this number right?",
   "review.pinHint": "Click the slide to pin the comment to a spot. Without a click it is for the whole slide.",
   "review.pinSet": "Pinned to the spot you clicked. Click again to move it.",
+  "review.pinHintTouch": "Tap the slide to pin the comment to a spot. Without a tap it is for the whole slide.",
+  "review.pinSetTouch": "Pinned to the spot you tapped. Tap again to move it.",
   "review.add": "Add comment",
   "review.close": "Close",
   "review.delete": "Delete",
@@ -13625,6 +13681,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.morphPlace": "{number} of {count}",
   "editor.transLostFormat": "Formatting lost",
   "editor.transLostFormatTip": "The original has bold, links or other formatting that this translation does not have.",
+  "editor.transChipsHint": "The chips are the formatting (b is bold, a is a link). Type around them, keeping the words of a pair between its two chips.",
   "editor.outlineInsertedOne": "1 slide added after the selected one (Ctrl+Z takes it out again).",
   "editor.outlineInserted": "{count} slides added after the selected one (Ctrl+Z takes them out again).",
   "editor.outlinePoints": "{count} points",
@@ -15079,9 +15136,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.runLine": "{when} · {kind} · {slides} slides · {time}",
   "rehearse.kindRehearsal": "rehearsal",
   "rehearse.kindRun": "run",
-  "rehearse.statusAhead": "ahead",
   "rehearse.statusOnTime": "on time",
-  "rehearse.statusBehind": "behind",
+  "rehearse.shorterThanPlan": "{time} shorter than planned",
+  "rehearse.longerThanPlan": "{time} longer than planned",
+  "rehearse.reachedOf": "({reached} of {total} slides)",
+  "rehearse.notReachedOne": "1 slide not rehearsed yet",
+  "rehearse.notReached": "{count} slides not rehearsed yet",
   "rehearse.totalLine": "of {plan} planned",
   "rehearse.compareWith": "Compare with",
   "rehearse.compareNone": "No comparison",
@@ -16518,6 +16578,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.iconOnlineAllow": "Search online",
   "editor.iconOnlineSearch": "Search",
   "editor.iconOnlineSearching": "Searching…",
+  "editor.typeWordFirst": "Type a word first.",
   "editor.iconOnlineOffline": "No internet connection, or the icon service did not answer. The built-in icons still work.",
   "editor.iconOnlineNone": "No icon found in the icon sets that may be used commercially.",
   "editor.iconOnlineBusy": "The icon service says too many requests. Wait a minute and search again.",
@@ -16542,6 +16603,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "web.count": "{count} pictures. Pick one with a click, or with the arrow keys and Enter.",
   "web.none": "No free picture found. Try other words, or the other service.",
   "web.offline": "No internet connection. Try again when you are online.",
+  "web.offlineTitle": "You are offline",
+  "web.failedTitle": "No answer",
   "web.failed": "The picture service did not answer. Try again, or try the other service.",
   "web.busy": "The picture service says too many requests. Wait a minute and search again.",
   "web.downloading": "Downloading the picture…",
@@ -18118,6 +18181,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "components.breakMinutes": "{minutes} min",
 "toast.boothStarted": "Standmodus: de presentatie speelt vanzelf. Druk op een toets of klik om te stoppen.",
 "toast.boothStopped": "Standmodus gestopt.",
+"booth.pause": "De show pauzeren",
+"booth.play": "De show weer afspelen",
+"booth.resumesIn": "Gaat verder over {seconds} s",
 "toast.captionsUnsupported": "Live ondertitels vragen Chrome of Edge.",
 "toast.captionsNoMicrophone": "Live ondertitels gestopt: de browser mag de microfoon niet gebruiken. Sta het toe in de adresbalk en zet de ondertitels opnieuw aan.",
 "net.always": "Internet nodig",
@@ -18334,6 +18400,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.startedOver": "Opnieuw begonnen.",
 "lesson.resumeQuestion": "Verdergaan waar je was? Je was bij dia {slide} van {total}.",
 "lesson.resume": "Verdergaan waar je was",
+"lesson.doneTitle": "Je hebt de les afgewerkt",
+"lesson.doneScore": "{right} van {total} antwoorden juist",
+"lesson.reviewWrongOne": "Mijn foute antwoord opnieuw bekijken",
+"lesson.reviewWrong": "Mijn {count} foute antwoorden opnieuw bekijken",
+"lesson.close": "Sluiten",
 "transcript.button": "Transcript",
 "transcript.tooltip": "Lees en doorzoek wat er gezegd wordt, dia per dia (T)",
 "transcript.title": "Transcript",
@@ -18348,6 +18419,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.otherLanguage": "(originele uitleg: {language})",
 "review.pick": "Kies een onderdeel",
 "review.pickHint": "Tab of de pijltoetsen gaan naar de delen van de dia. Enter hangt de opmerking aan het deel met de focus. Esc stopt.",
+"review.pickHintTouch": "Tik op het deel van de dia waar de opmerking over gaat.",
 "review.pickEmpty": "Deze dia heeft geen deel om aan te hangen. De opmerking is voor de hele dia.",
 "settings.calmHeading": "Rustige beweging",
 "settings.calmNote": "Stopt de versierende beweging die nooit eindigt (zweven, drijven, gloeien, vloeiende kleuren). Dingen verschijnen nog altijd na elkaar.",
@@ -18364,12 +18436,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "narrated.note": "Speelt de ingesproken uitleg van elke dia, toont de klikstappen op de opgenomen momenten en gaat verder als de uitleg stopt. Spatie of ⏸ pauzeert; Esc of deze schakelaar stopt.",
 "narrated.start": "Start",
 "narrated.startNote": "Deze presentatie speelt vanzelf, met ingesproken uitleg. Zet je geluid aan en druk dan op Start.",
+"narrated.startNoteResume": "Deze presentatie speelt vanzelf, met ingesproken uitleg. Zet je geluid aan.",
 "narrated.playing": "Speelt met stem. Spatie pauzeert, Esc stopt.",
 "narrated.playingTouch": "Speelt met stem. Tik op ⏸ om te pauzeren; Instellingen › Afspelen met stem stopt.",
 "narrated.paused": "Gepauzeerd. Druk op Spatie om verder te gaan.",
 "narrated.pausedTouch": "Gepauzeerd. Tik op ▶ om verder te gaan.",
 "narrated.done": "Einde van de presentatie met stem.",
 "narrated.stopped": "Afspelen met stem gestopt.",
+"narrated.stoppedCopy": "Ingesproken uitleg uit. Druk op Spatie of ▶ om vanaf deze dia verder te gaan.",
+"narrated.stoppedCopyTouch": "Ingesproken uitleg uit. Tik op ▶ om vanaf deze dia verder te gaan.",
+"narrated.captionsButton": "Ondertitels van de uitleg (C)",
+"narrated.speedButton": "Snelheid van de uitleg",
 "narrated.blocked": "De browser hield het geluid tegen. Druk op Start om het opnieuw te proberen.",
 "narrated.none": "Geen enkele dia heeft ingesproken uitleg.",
 "narrated.otherLanguage": "Geen uitleg in deze taal op deze dia: je hoort het origineel ({language}).",
@@ -18388,6 +18465,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.commentPlaceholder": "bv. Klopt dit getal?",
 "review.pinHint": "Klik op de dia om de opmerking aan een plek te hangen. Zonder klik is ze voor de hele dia.",
 "review.pinSet": "Vastgezet op de plek waar je klikte. Klik opnieuw om ze te verplaatsen.",
+"review.pinHintTouch": "Tik op de dia om de opmerking aan een plek te hangen. Zonder tik is ze voor de hele dia.",
+"review.pinSetTouch": "Vastgezet op de plek waar je tikte. Tik opnieuw om ze te verplaatsen.",
 "review.add": "Opmerking toevoegen",
 "review.close": "Sluiten",
 "review.delete": "Verwijderen",
@@ -19151,9 +19230,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.speakerPlan": "{name}: planning {plan}",
 "rehearse.startNow": "Repetitie starten",
 "rehearse.started": "Repetitie gestart: elke dia en klik wordt getimed. Druk opnieuw op Oefenen om te stoppen.",
-"rehearse.statusAhead": "voor",
-"rehearse.statusBehind": "achter",
 "rehearse.statusOnTime": "op tijd",
+"rehearse.shorterThanPlan": "{time} korter dan gepland",
+"rehearse.longerThanPlan": "{time} langer dan gepland",
+"rehearse.reachedOf": "({reached} van {total} dia’s)",
+"rehearse.notReachedOne": "1 dia nog niet gerepeteerd",
+"rehearse.notReached": "{count} dia’s nog niet gerepeteerd",
 "rehearse.summaryNoRuns": "planning {plan}",
 "rehearse.today": "Vandaag {time}",
 "rehearse.tooShort": "Repetitie gestopt. Ze was te kort om te bewaren.",
@@ -19875,7 +19957,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.searchTry": "Vouliez-vous dire :",
 "settings.searchEditor": "Le contenu des diapositives, comme un logo, les transitions ou un quiz, se modifie dans l’éditeur (E).",
 "settings.talkReset": "Les durées des diapositives et de l’exposé sont revenues à celles du fichier.",
-"settings.moreTalk": "Présentation commentée et mode stand",
+"settings.moreTalk": "Présentation narrée et mode stand",
 "settings.moreDevices": "Téléphone, appareils, vue lecture",
 "settings.moreVoice": "Rythme et place des sous-titres",
 "settings.resetTalk": "Réinitialiser les durées",
@@ -20017,6 +20099,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "components.breakMinutes": "{minutes} min",
 "toast.boothStarted": "Mode stand : la présentation défile toute seule. Appuyez sur une touche ou cliquez pour arrêter.",
 "toast.boothStopped": "Mode stand arrêté.",
+"booth.pause": "Mettre la présentation en pause",
+"booth.play": "Relancer la présentation",
+"booth.resumesIn": "Reprise dans {seconds} s",
 "toast.captionsUnsupported": "Les sous-titres en direct demandent Chrome ou Edge.",
 "toast.captionsNoMicrophone": "Sous-titres en direct arrêtés : le navigateur ne peut pas utiliser le micro. Autorisez-le dans la barre d’adresse, puis réactivez les sous-titres.",
 "net.always": "Internet requis",
@@ -20233,6 +20318,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.startedOver": "Recommencé.",
 "lesson.resumeQuestion": "Reprendre là où vous en étiez ? Vous étiez à la diapositive {slide} sur {total}.",
 "lesson.resume": "Reprendre là où vous en étiez",
+"lesson.doneTitle": "Vous avez terminé la leçon",
+"lesson.doneScore": "{right} bonnes réponses sur {total}",
+"lesson.reviewWrongOne": "Revoir ma mauvaise réponse",
+"lesson.reviewWrong": "Revoir mes {count} mauvaises réponses",
+"lesson.close": "Fermer",
 "transcript.button": "Transcription",
 "transcript.tooltip": "Lire et chercher ce qui est dit, diapositive par diapositive (T)",
 "transcript.title": "Transcription",
@@ -20244,9 +20334,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.noMatches": "Aucune ligne ne correspond.",
 "transcript.empty": "Cette présentation n’a pas de transcription.",
 "transcript.slide": "Diapositive {number} : {title}",
-"transcript.otherLanguage": "(commentaire original : {language})",
+"transcript.otherLanguage": "(narration originale : {language})",
 "review.pick": "Choisir un élément",
 "review.pickHint": "Tab ou les flèches passent d’une partie de la diapositive à l’autre. Entrée attache le commentaire à la partie active. Échap arrête.",
+"review.pickHintTouch": "Touchez la partie de la diapositive concernée par le commentaire.",
 "review.pickEmpty": "Cette diapositive n’a pas de partie où l’attacher. Le commentaire vaut pour toute la diapositive.",
 "settings.calmHeading": "Mouvement calme",
 "settings.calmNote": "Arrête les mouvements décoratifs sans fin (flotter, dériver, briller, couleurs qui coulent). Les éléments apparaissent toujours l’un après l’autre.",
@@ -20257,21 +20348,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.letterOn": "Raccourcis d’une lettre ou d’un chiffre",
 "settings.letterHint": "Désactivé : seules les flèches, Page Up/Down, Espace, Entrée, Échap, Début, Fin et votre télécommande fonctionnent. Utile avec la saisie vocale.",
 "toast.themeUndo": "Annuler",
-"narrated.button": "Lecture commentée",
-"narrated.tooltip": "Lire le commentaire de chaque diapositive ; les clics et changements de diapositive suivent l’enregistrement",
-"narrated.heading": "Présentation commentée",
-"narrated.note": "Lit le commentaire de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin du commentaire. Espace ou ⏸ met en pause ; Échap ou cet interrupteur l’arrête.",
+"narrated.button": "Lecture narrée",
+"narrated.tooltip": "Lire la narration de chaque diapositive ; les clics et changements de diapositive suivent l’enregistrement",
+"narrated.heading": "Présentation narrée",
+"narrated.note": "Lit la narration de chaque diapositive, montre ses étapes aux moments enregistrés et continue à la fin de la narration. Espace ou ⏸ met en pause ; Échap ou cet interrupteur l’arrête.",
 "narrated.start": "Démarrer",
-"narrated.startNote": "Cette présentation se déroule toute seule, avec un commentaire. Activez le son, puis appuyez sur Démarrer.",
-"narrated.playing": "Lecture commentée. Espace met en pause, Échap arrête.",
-"narrated.playingTouch": "Lecture commentée. Touchez ⏸ pour mettre en pause ; Réglages › Lecture commentée l’arrête.",
+"narrated.startNote": "Cette présentation se déroule toute seule, avec une narration. Activez le son, puis appuyez sur Démarrer.",
+"narrated.startNoteResume": "Cette présentation se déroule toute seule, avec une narration. Activez le son.",
+"narrated.playing": "Lecture narrée. Espace met en pause, Échap arrête.",
+"narrated.playingTouch": "Lecture narrée. Touchez ⏸ pour mettre en pause ; Réglages › Lecture narrée l’arrête.",
 "narrated.paused": "En pause. Appuyez sur Espace pour continuer.",
 "narrated.pausedTouch": "En pause. Touchez ▶ pour continuer.",
-"narrated.done": "Fin de la présentation commentée.",
-"narrated.stopped": "Lecture commentée arrêtée.",
+"narrated.done": "Fin de la présentation narrée.",
+"narrated.stopped": "Lecture narrée arrêtée.",
+"narrated.stoppedCopy": "Narration coupée. Appuyez sur Espace ou ▶ pour la reprendre à partir de cette diapositive.",
+"narrated.stoppedCopyTouch": "Narration coupée. Touchez ▶ pour la reprendre à partir de cette diapositive.",
+"narrated.captionsButton": "Sous-titres de la narration (C)",
+"narrated.speedButton": "Vitesse de la narration",
 "narrated.blocked": "Le navigateur a bloqué le son. Appuyez sur Démarrer pour réessayer.",
-"narrated.none": "Aucune diapositive n’a de commentaire.",
-"narrated.otherLanguage": "Pas de commentaire dans cette langue sur cette diapositive : vous entendez l’original ({language}).",
+"narrated.none": "Aucune diapositive n’a de narration.",
+"narrated.otherLanguage": "Pas de narration dans cette langue sur cette diapositive : vous entendez l’original ({language}).",
 "review.badge": "Copie à relire",
 "review.open": "Commentaires ({count})",
 "review.openTooltip": "Ajouter un commentaire sur cette diapositive, ou voir vos commentaires",
@@ -20287,6 +20383,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "review.commentPlaceholder": "p. ex. Ce chiffre est-il juste ?",
 "review.pinHint": "Cliquez sur la diapositive pour attacher le commentaire à un endroit. Sans clic, il vaut pour toute la diapositive.",
 "review.pinSet": "Attaché à l’endroit cliqué. Cliquez à nouveau pour le déplacer.",
+"review.pinHintTouch": "Touchez la diapositive pour attacher le commentaire à un endroit. Sans toucher, il vaut pour toute la diapositive.",
+"review.pinSetTouch": "Attaché à l’endroit touché. Touchez à nouveau pour le déplacer.",
 "review.add": "Ajouter le commentaire",
 "review.close": "Fermer",
 "review.delete": "Supprimer",
@@ -20450,7 +20548,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "confirm.inkClearAll": "Effacer les dessins de toutes les diapositives ? Vous ne pourrez pas annuler.",
 "toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
-"controls.narrated": "Lire ou mettre en pause le commentaire (Espace)",
+"controls.narrated": "Lire ou mettre en pause la narration (Espace)",
 "keys.mediaPlay": "Mettre en pause ou lire la vidéo de la diapositive (sur une diapositive avec vidéo ; là, K n’ouvre pas cette liste : utilisez ?)",
 "keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une diapositive qui en a ; là, C n’ouvre pas les chapitres : utilisez Maj+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
@@ -21050,9 +21148,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.speakerPlan": "{name} : prévu {plan}",
 "rehearse.startNow": "Lancer la répétition",
 "rehearse.started": "Répétition lancée : chaque diapositive et chaque clic sont chronométrés. Appuyez à nouveau sur Répéter pour arrêter.",
-"rehearse.statusAhead": "en avance",
-"rehearse.statusBehind": "en retard",
 "rehearse.statusOnTime": "à l’heure",
+"rehearse.shorterThanPlan": "{time} de moins que prévu",
+"rehearse.longerThanPlan": "{time} de plus que prévu",
+"rehearse.reachedOf": "({reached} diapositives sur {total})",
+"rehearse.notReachedOne": "1 diapositive pas encore répétée",
+"rehearse.notReached": "{count} diapositives pas encore répétées",
 "rehearse.summaryNoRuns": "prévu {plan}",
 "rehearse.today": "Aujourd’hui {time}",
 "rehearse.tooShort": "Répétition arrêtée. Elle était trop courte pour être gardée.",
@@ -36959,7 +37060,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!document.fullscreenEnabled) byId('btnFullscreen').hidden = true;   // (an iPhone has no full screen for a page: no button that does nothing)
     onClick('btnPresenter', openPresenterView);
     onClick('btnPen', () => ink.toggle('pen'));
-    onClick('btnNarrated', () => narratedPlay.togglePause());
+    onClick('btnNarrated', () => narratedPlay.pressButton());
     onClick('btnCaptions', () => mediaCaptions.toggle());
     onClick('btnSettings', () => settingsPanel.open());
     onClick('btnEditor', () => { if (hasEditor()) editor.open(); });
@@ -38040,6 +38141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     rehearsing: false,    // Rehearse is on (presenter view)
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
+    startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
     /** The kept runs, oldest first. */
@@ -38064,8 +38166,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
+      this.startNote = null;
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen during the run)
+    },
+    /** A message of the rehearsal's start (the voice's, the coach's): said within a few seconds of the other, they show as ONE message, keeping the coach's Download button. */
+    note(text, action) {
+      const last = this.startNote, now = Date.now();
+      const joined = last && now - last.at < CONFIG.toastActionMs ? { text: last.text + ' ' + text, action: action || last.action } : { text, action };
+      this.startNote = { ...joined, at: now };
+      showToast(joined.text, null, joined.action || null);
     },
     /** The record of one slide in the run being recorded. */
     slideOf(name) {
@@ -38166,14 +38276,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
+        if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)
-        if (presenterTimer.waitingForFirstAdvance) presenterTimer.togglePause();   // (a rehearsal times the first slide too)
+        if (presenterTimer.paused) presenterTimer.togglePause();   // (a rehearsal times the first slide too, and a clock stopped with the last rehearsal runs again)
         this.start('rehearsal');
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
-          showToast(authorUi('rehearse.started'));
+          this.note(authorUi('rehearse.started'));
           if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
         }
       }
@@ -38303,8 +38414,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const averages = this.averages(runs), measured = this.measured(runs);
       const listed = new Set(slides.map(slide => slide.name));
       const longest = Math.max(1, ...slides.map(slide => slide.planSeconds * 1000), ...runs.flatMap(run => Object.keys(run.slides).filter(name => listed.has(name)).map(name => Number(run.slides[name].ms) || 0)));
+      const rehearsed = new Set(runs.flatMap(run => Object.keys(run.slides))), later = slides.filter(slide => !rehearsed.has(slide.name));
       const grid = addNode(box, 'div', 'rehearsal-slides');
-      slides.forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
+      slides.filter(slide => rehearsed.has(slide.name)).forEach(slide => this.renderSlideRow(grid, slide, runs, { averages, measured, longest }));
+      if (later.length) {   // (the slides no run reached yet: folded, so the report shows what was rehearsed)
+        const fold = addNode(box, 'details', 'rehearsal-later');
+        addNode(fold, 'summary', '', ui(later.length === 1 ? 'rehearse.notReachedOne' : 'rehearse.notReached', { count: later.length }));
+        const rest = addNode(fold, 'div', 'rehearsal-slides');
+        later.forEach(slide => this.renderSlideRow(rest, slide, runs, { averages, measured, longest }));
+      }
       this.markPicked(box);
       const actions = addNode(box, 'div', 'rehearsal-actions');
       if (inEditor) {   // (Settings has it in the Time card: Plan from)
@@ -38431,7 +38549,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       addNode(total, 'b', '', formatMinutesSeconds(mine.ms / 1000));
       if (mine.status) {
         addNode(total, 'span', '', ui('rehearse.totalLine', { plan: formatMinutesSeconds(mine.planMs / 1000) }));
-        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.statusAhead', ontime: 'rehearse.statusOnTime', behind: 'rehearse.statusBehind' }[mine.status]) + ' ' + this.deltaText(mine.diff));
+        const time = formatMinutesSeconds(Math.abs(mine.diff) / 1000), part = mine.reached.length < slides.length ? ' ' + ui('rehearse.reachedOf', { reached: mine.reached.length, total: slides.length }) : '';
+        addNode(total, 'em', 'rehearsal-badge is-' + mine.status, ui({ ahead: 'rehearse.shorterThanPlan', ontime: 'rehearse.statusOnTime', behind: 'rehearse.longerThanPlan' }[mine.status], { time }) + part);   // ("1:00 shorter than planned (2 of 26 slides)")
       }
       return mine;
     },
@@ -38566,12 +38685,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.wanted()) return;
       const ticket = ++this.asking;
       this.pending = place ? { name: place.name, step: place.click } : null;
-      if (!canRecordSound()) { this.pending = null; showToast(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!canRecordSound()) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
       const stream = await microphone.openLive();   /* (the chosen microphone; it can change under the recorder: 16-microphone) */
-      if (!stream) { if (ticket === this.asking) { this.pending = null; showToast(authorUi('rehearse.voiceNoMic')); } return; }
+      if (!stream) { if (ticket === this.asking) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoMic')); } return; }
       if (ticket !== this.asking || !rehearsals.run) { microphone.close(stream); return; }   // (the rehearsal ended while the microphone was asked for)
       const recorder = makeRecorder(stream);
-      if (!recorder) { this.pending = null; showToast(authorUi('rehearse.voiceNoRecorder')); return; }
+      if (!recorder) { this.pending = null; rehearsals.note(authorUi('rehearse.voiceNoRecorder')); return; }
       const recording = { id: 'rec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), recorder, stream, chunks: [], cues: [], started: performance.now(), mime: recorder.mimeType, seq: 0, size: 0, writes: Promise.resolve() };
       recorder.addEventListener('dataavailable', event => { if (event.data && event.data.size) { recording.chunks.push(event.data); this.saveChunk(recording, event.data); } });
       recorder.start(1000);
@@ -38582,7 +38701,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.pending) this.mark(this.pending.name, this.pending.step);
       this.pending = null;
       rehearsals.renderButton();
-      showToast(authorUi('rehearse.voiceRecording'));
+      rehearsals.note(authorUi('rehearse.voiceRecording'));
     },
     /** The slide or click changed during a rehearsal: a cue [slide name, click, ms into the sound]. */
     mark(name, click) {
@@ -39102,13 +39221,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.end(false);
       if (!this.options().on) return;
       const Recognition = liveCaptions.Recognition(), lang = document.documentElement.lang || 'en', language = this.languageName(lang);
-      if (!liveCaptions.canRunLocally()) { showToast(authorUi('coach.unsupported')); return; }
+      if (!liveCaptions.canRunLocally()) { rehearsals.note(authorUi('coach.unsupported')); return; }
       const ticket = ++this.asking;
       const { best } = await onDeviceLocale(Recognition, lang);
       if (ticket !== this.asking || !rehearsals.run) return;
       if (!best || best.state !== 'available') {
         const download = best && ['downloadable', 'downloading', 'unknown'].includes(best.state) ? { label: ui(best.state === 'unknown' ? 'models.tryDownloadName' : 'captions.download', { language, name: language }), run: () => this.install(Recognition, best.locale, language) } : null;
-        showToast(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), null, download);
+        rehearsals.note(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), download);
         return;
       }
       Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
@@ -39118,7 +39237,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!this.listening) { releaseMicrophone(this.stream); this.stream = null; return; }
         this.listen();
       }
-      showToast(authorUi('coach.listening', { language }));
+      rehearsals.note(authorUi('coach.listening', { language }));
     },
     /** Live captions went on or off during a rehearsal: the coach reads their words, or listens itself again (never two recognitions, never none). */
     async captionsChanged() {
@@ -47952,7 +48071,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.showPage(target.closest('.settings-page').dataset.page);
       if (target.closest('#rehearseSection')) this.drawRehearsals();   // (the place to go to is drawn first)
       for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
-      lit.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const tall = lit.offsetHeight > byId('settingsSections').clientHeight / 2;
+      (tall ? card : lit).scrollIntoView({ block: tall ? 'start' : 'center', behavior: 'instant' });   // (a tall part, the rehearsal report: its card from the top)
       lit.classList.remove('is-flash');
       void lit.offsetWidth;   // (the light-up plays again on a second jump)
       lit.classList.add('is-flash');
@@ -48528,8 +48648,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderRehearsals() {
       if (this.rehearsalsDue) return;
       this.rehearsalsDue = true;
+      const drawn = this.rehearsalsDrawn;
       requestAnimationFrame(() => setTimeout(() => {
         this.rehearsalsDue = false;
+        if (this.rehearsalsDrawn !== drawn) return;   // (drawn meanwhile, e.g. by See report: a second draw would take the keyboard off its button)
         if (this.element.hidden || (this.page !== 'talk' && !byId('settingsSections').classList.contains('is-searching'))) { this.rehearsalsStale = true; return; }
         this.drawRehearsals();
       }));
@@ -48537,6 +48659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Draws Settings › Rehearsals now. */
     drawRehearsals() {
       this.rehearsalsStale = false;
+      this.rehearsalsDrawn = (this.rehearsalsDrawn || 0) + 1;
       runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
@@ -49723,6 +49846,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     watch.time = time;
     return watch.still < stuckTicks && watch.ticks <= maxTicks;
   }
+  /** A screen over the page (`box`, a child of #deck): everything else in #deck goes inert (aria-modal: Tab never reaches what is behind it). Gives what it made inert, for releaseBehind. */
+  function holdBehind(box) {
+    const held = Array.from(deck.children).filter(child => child !== box && !child.inert);
+    held.forEach(child => { child.inert = true; });
+    return held;
+  }
+  /** What holdBehind made inert works again. */
+  function releaseBehind(held) { (held || []).forEach(child => { child.inert = false; }); }
+  /** The name of language `code` inside a sentence of the interface, in the interface's language ("Engels" in Dutch, "anglais" in French, "English"); the deck's own name when the browser does not know it. */
+  function languageNameInInterface(code) {
+    const lang = interfaceLanguage(), base = String(code || '').split('-')[0].toLowerCase();
+    let name = '';
+    try { name = base ? new Intl.DisplayNames([lang], { type: 'language' }).of(base) : ''; } catch (error) { name = ''; }   // (an unknown code: the deck's name)
+    if (!name || name.toLowerCase() === base) name = deckLanguages.nameOf(code);
+    return languageInText(name, code, lang);   // (French writes it in lower case)
+  }
   /** True while the slides play by themselves (booth mode, Play narrated, a narrated copy, a video export): a break timer shows still. */
   function playsByItself() { return boothMode.on || narratedPlay.on || deck.hasAttribute('data-narrated') || deck.classList.contains('is-video-export'); }
 
@@ -49749,6 +49888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
+      this.renderKiosk();
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
     },
@@ -49759,6 +49899,35 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearTimeout(this.timer);
       deck.classList.remove('is-booth');
       if (showMessage) showToast(ui('toast.boothStopped'));
+      this.renderKiosk();
+    },
+    restartAt: 0,         // a paused kiosk: when it starts again by itself (Date.now()); 0: not planned
+    restartTimer: 0,
+    /** A paused kiosk starts again from the first slide in CONFIG.booth.idleRestartSeconds (planned again at every input). */
+    planRestart() {
+      clearTimeout(this.restartTimer);
+      this.restartAt = Date.now() + CONFIG.booth.idleRestartSeconds * 1000;
+      this.restartTimer = setTimeout(() => { this.restartAt = 0; this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000);
+      this.renderKiosk();
+    },
+    /** The kiosk's Play / Pause button in the controls bar (made once): Play shows "Resumes in 60 s" while paused, and counts down. */
+    renderKiosk() {
+      if (!this.kiosk) return;
+      let button = byId('btnBooth');
+      if (!button) {
+        button = document.createElement('button');
+        button.id = 'btnBooth';
+        button.type = 'button';
+        button.innerHTML = uiIcon('pause', 'ic-pause') + uiIcon('play', 'ic-play') + '<span class="kiosk-resume"></span>';
+        button.addEventListener('click', () => { if (this.on) { this.stop(false); this.planRestart(); } else { clearTimeout(this.restartTimer); this.restartAt = 0; this.start(); } });
+        byId('btnNarrated').after(button);
+        this.countdown = setInterval(() => { if (!this.on && this.restartAt) this.renderKiosk(); }, 1000);
+      }
+      const label = ui(this.on ? 'booth.pause' : 'booth.play'), seconds = this.on || !this.restartAt ? 0 : Math.max(1, Math.ceil((this.restartAt - Date.now()) / 1000));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.classList.toggle('is-paused', !this.on);
+      button.lastElementChild.textContent = seconds ? ui('booth.resumesIn', { seconds }) : '';
     },
     /** The next click comes after the slide's data-advance when it has one, else after the booth time (a slide at least its narration's length); clicks inside a slide (steps) come faster. */
     planNext(waiting) {
@@ -49817,13 +49986,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         stops it only pauses, and only the slides' own keys work (kioskKeyAllowed: no editor, presenter view, settings, saving, black screen,
         pen, zoom, spotlight, camera or notebook for visitors). After a while without input it starts again from the first slide, reset. */
     setUp() {
-      let restart = 0;   // a booth opened with ?booth=20 (a kiosk) starts again when nobody has touched it for a while
       const stopOnInput = event => {
+        if (event.target && event.target.closest && event.target.closest('#btnBooth')) return;   // (the kiosk's own Play / Pause)
         const pauses = this.on && performance.now() - this.startedAt > CONFIG.booth.ignoreInputMs;
         if (pauses) this.stop(!this.kiosk);   // (a kiosk: no message to visitors)
         if (!this.kiosk) return;
         if (event.type === 'keydown' && (pauses || !kioskKeyAllowed(event, KEYS))) { event.preventDefault(); event.stopImmediatePropagation(); }
-        if (!this.on) { clearTimeout(restart); restart = setTimeout(() => { this.resetForVisitor(); goToSlide(firstSlideOfTalk()); this.start(); }, CONFIG.booth.idleRestartSeconds * 1000); }
+        if (!this.on) this.planRestart();
       };
       document.addEventListener('keydown', stopOnInput, true);
       ['pointerdown', 'touchstart'].forEach(type => document.addEventListener(type, stopOnInput, { capture: true, passive: true }));
@@ -49832,7 +50001,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const seconds = parseInt(fromAddress, 10);
         if (Number.isFinite(seconds) && seconds > 0) this.saveSeconds(clamp(seconds, CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds));
         this.kiosk = true;
-        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone)
+        deck.classList.add('is-kiosk');   // (the bar's editor, presenter view and settings buttons are gone; a Play / Pause button comes)
         this.start();
       }
     },
@@ -49874,6 +50043,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lastStep: 0,
     startBox: null,       // the Start screen
     statusBox: null,
+    SPEEDS: [1, 1.25, 1.5],
+    speed: 1,             // the viewer's speed (the mini player's 1× button; this page only)
     box: null,            // the caption box
     shown: '',
     ducked: new Map(),    // the slide's own clips made quieter: clip -> its volume before
@@ -49889,6 +50060,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
     hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
+    /** The controls bar's play / pause: pauses or goes on while it plays; in a narrated copy that was stopped (Esc), plays again from this slide. */
+    pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
+    /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
+    stoppedKey() { return deck.hasAttribute('data-narrated') ? (matchMedia('(pointer: coarse)').matches ? 'narrated.stoppedCopyTouch' : 'narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
     start() {
@@ -49902,7 +50077,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // (Space pauses; it must not press a button)
       this.on = true;
       this.paused = false;
-      this.captionsHidden = false;
+      if (!deck.hasAttribute('data-narrated')) this.captionsHidden = false;   // (a narrated copy keeps the viewer's CC choice)
       this.lastTick = performance.now();
       deck.classList.add('is-narrated');
       this.timer = setInterval(() => runSafely('narrated play', () => this.tick()), 50);
@@ -49943,7 +50118,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.silentMs = 0;
       this.due = 0;
       this.pressed = this.lastStep = state.step;   // (reached with Back: its clicks are shown already)
-      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
+      if (deckLanguages.narrationFallback(scene)) showToast(ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(scene)) }));   // (no narration in the language shown: the original's plays)
       const name = scene.getAttribute('data-narration');
       let length = parseFloat(scene.getAttribute('data-narration-length')) || 0;
       if (name) {
@@ -49953,6 +50128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         audio.addEventListener('error', () => { if (this.audio === audio) { this.audio = null; this.silentMs = 0; } });   // (a sound that cannot play: the slide waits like a silent one)
         audio.addEventListener('loadedmetadata', () => { if (this.audio === audio && Number.isFinite(audio.duration) && audio.duration > 0) this.plan = this.planOf(scene, audio.duration); });   // (the decoded length counts, not the one written down)
         audio.src = String(assetUrl(name));
+        audio.playbackRate = this.speed;
         const started = audio.play();
         if (started && started.catch) started.catch(error => { if (this.audio === audio && error && error.name === 'NotAllowedError') this.blocked(); });
       } else if (scene.getAttribute('data-narration-tts') && speech.supported()) {
@@ -49973,6 +50149,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.ttsToken = speech.say(sentences.map(sentence => sentence.text), {
         lang: deckLanguages.narrationCode(scene),
         voice: scene.getAttribute('data-narration-voice') || '',
+        rate: speech.rate() * this.speed,
         onSentence: at => {
           if (this.scene !== scene || !this.tts) return;
           this.ttsAt = from + at;
@@ -49991,6 +50168,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** A click step was shown or taken back (showCurrentStep): Back inside a slide starts its narration again. */
     afterStep() {
+      if (narratedLesson.on && narratedLesson.box && !narratedLesson.box.hidden) narratedLesson.drawChoices();   // (an answer that came by its click joins a phone's big answers)
       if (!this.on || this.scene !== currentScene()) return;
       if (state.step < this.lastStep) this.restartSlide();
       this.lastStep = state.step;
@@ -50037,7 +50215,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       if (this.shareSound()) return;   // (a clip of the slide plays and the slide says the voice waits)
-      if (!this.audio) this.silentMs += passed;
+      if (!this.audio) this.silentMs += passed * this.speed;
       const position = this.position();
       while (this.due < this.plan.steps.length && position >= this.plan.steps[this.due]) {
         if (this.due >= this.pressed) this.pressStep();
@@ -50096,7 +50274,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const before = state.currentIndex;
       if (deck.classList.contains('is-video-export')) { const next = nextPlayedIndex(before); if (next >= 0) goToSlide(next); }   // (a video leaves break slides out)
       else goNext();
-      if (state.currentIndex === before) this.stop('narrated.done');
+      if (state.currentIndex !== before) return;
+      this.stop(narratedLesson.on ? '' : 'narrated.done');
+      if (narratedLesson.on) narratedLesson.showSummary();   // (the end of a lesson: how it went)
     },
     /** The browser refused to play the sound (no click before it): back to the Start screen. */
     blocked() {
@@ -50164,7 +50344,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const saved = narratedLesson.resumePoint();   // (a viewer who left earlier: continue where they left off, or start over)
       button.addEventListener('click', () => { if (saved) narratedLesson.resume(saved); this.start(); });
       if (saved) {
-        box.querySelector('p').textContent = ui('narrated.startNote') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });
+        box.querySelector('p').textContent = ui('narrated.startNoteResume') + ' ' + ui('lesson.resumeQuestion', { slide: saved.slide, total: saved.total });   // (no "press Start": the buttons are Resume and Start over)
         label.textContent = ui('lesson.resume');
         const again = document.createElement('button');
         again.type = 'button';
@@ -50174,28 +50354,74 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.after(again);
       }
       deck.appendChild(box);
+      this.behindStart = holdBehind(box);   // (aria-modal: Tab never reaches the slides or the controls behind it)
       button.focus();
     },
+    behindStart: [],      // what the Start screen made inert
     /** Removes the Start screen of a narrated copy. */
     closeStart() {
       if (this.startBox) { this.startBox.remove(); this.startBox = null; }
+      releaseBehind(this.behindStart);
+      this.behindStart = [];
     },
     /** The key handler asks first: true when the key was used here (the Start screen has its button, Space pauses, Esc stops, C the captions). */
     onKey(event) {
       if (this.startBox) {
-        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); }
+        if (event.key === 'Escape') { event.preventDefault(); this.closeStart(); narratedLesson.begin(); showToast(ui(this.stoppedKey())); }
         return true;
       }
       if (narratedTranscript.onKey(event) || narratedLesson.onKey(event)) return true;   // (the transcript panel, a quiz's answers)
-      if (!this.on || event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
+      if (event.ctrlKey || event.altKey || event.metaKey || textEditor.isTyping() || (document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]'))) return false;   // (a field, also of the presenter view, keeps Space and C)
+      if (!this.on) {   // (a narrated copy stopped with Esc: Space plays again from here)
+        if (event.key === ' ' && deck.hasAttribute('data-narrated') && !sync.isAudience && !(document.activeElement && document.activeElement.closest('button, a, [role=button]'))) { event.preventDefault(); if (!event.repeat) this.start(); return true; }
+        return false;
+      }
       if (event.key === ' ') { event.preventDefault(); if (!event.repeat) this.togglePause(); return true; }
-      if (event.key === 'Escape') { event.preventDefault(); this.stop('narrated.stopped'); return true; }
-      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.captionsHidden = !this.captionsHidden; if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || ''); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); this.stop(this.stoppedKey()); return true; }
+      if ((event.key === 'c' || event.key === 'C') && (this.cues.length || this.tts)) { event.preventDefault(); this.toggleCaptions(); return true; }
       return false;
+    },
+    /** Shows or hides the narration's captions (C, or the mini player's CC). */
+    toggleCaptions() {
+      this.captionsHidden = !this.captionsHidden;
+      if (this.tts) this.display(this.captionsHidden ? '' : (this.tts[this.ttsAt] || {}).text || '');
+      else if (this.captionsHidden) this.display('');
+      this.renderPlayer();
+    },
+    /** The next speed (1×, 1.25×, 1.5×, then 1× again): the voice, the clock of a silent slide and a spoken narration follow. */
+    nextSpeed() {
+      this.speed = this.SPEEDS[(this.SPEEDS.indexOf(this.speed) + 1) % this.SPEEDS.length];
+      if (this.audio) this.audio.playbackRate = this.speed;
+      if (this.on && !this.paused && this.tts && !this.ttsDone) this.speakFrom(this.ttsAt);   // (a voice takes a new rate from its next sentence: this one again)
+      this.renderPlayer();
+    },
+    /** The mini player of a narrated copy: the controls bar (it shows on a mouse move or a tap) gets CC and a speed button beside ▶. */
+    buildPlayer() {
+      const make = (id, label, run) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = id;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.addEventListener('click', event => { if (event.detail) button.blur(); run(); });
+        return button;
+      };
+      const captions = make('btnNarratedCaptions', ui('narrated.captionsButton'), () => this.toggleCaptions());
+      captions.textContent = 'CC';
+      const speed = make('btnNarratedSpeed', ui('narrated.speedButton'), () => this.nextSpeed());
+      byId('btnNarrated').after(captions, speed);
+      this.renderPlayer();
+    },
+    /** The mini player's buttons say their state: captions on, the speed. */
+    renderPlayer() {
+      const captions = byId('btnNarratedCaptions'), speed = byId('btnNarratedSpeed');
+      if (captions) captions.setAttribute('aria-pressed', String(!this.captionsHidden));
+      if (speed) speed.textContent = this.speed.toLocaleString(document.documentElement.lang || undefined) + '×';
     },
     /** At start-up: a narrated copy (data-narrated), or the editor's Play narrated tab (#slide?narrated=1), shows the Start screen. */
     setUp() {
       const asked = deck.hasAttribute('data-narrated') || /[?&]narrated\b/.test(location.hash + location.search);
+      if (deck.hasAttribute('data-narrated') && !sync.isAudience) this.buildPlayer();
       if (asked && !sync.isAudience && this.hasAny()) this.showStart();
     },
   };
@@ -50289,6 +50515,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     info: null,            // the lesson's branches { targets, remedial, owner } (lessonPaths.infoOf)
     branch: null,          // the extra help being taken { quiz, run } (places in `scenes`)
     total: 0,              // the slides the bar counts: the talk's own, without extra help
+    summary: null,         // the end-of-lesson card while it shows
+    summaryHeld: null,
 
     /** At start-up: a narrated copy gets the progress bar, the feedback box, answers that can be pressed and its saved progress. */
     setUp() {
@@ -50574,6 +50802,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const own = (quiz.cards[answer.choice].getAttribute('data-feedback') || '').trim();
       const text = own || (answer.right ? ui('lesson.rightGeneric') : '');
       this.box.className = 'lesson-feedback ' + (answer.right ? 'is-right' : 'is-wrong');
+      this.drawChoices();   // (the big answers of a phone go: the choice is made)
       this.box.querySelector('b').textContent = ui(answer.right ? 'lesson.right' : 'lesson.wrong');
       const [first, more] = this.box.querySelectorAll('p');
       first.textContent = text;
@@ -50607,15 +50836,86 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       first.hidden = false;
       more.textContent = '';
       this.box.hidden = false;
+      this.drawChoices();
+    },
+    /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
+    drawChoices() {
+      const old = this.box && this.box.querySelector('.lesson-choices');
+      if (old) old.remove();
+      const scene = currentScene(), quiz = this.quizOf(scene), upright = matchMedia('(pointer: coarse)').matches && innerWidth <= 600 && innerHeight > innerWidth;
+      if (!upright || !quiz || this.box.hidden || !this.box.classList.contains('is-prompt') || this.answerFor(scene)) return;
+      const list = document.createElement('div');
+      list.className = 'lesson-choices';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('lesson.answers'));
+      quiz.cards.forEach((card, at) => {
+        if (cueAccess.hidden(card)) return;   // (an answer still to come by its click)
+        const button = document.createElement('button'), letter = card.querySelector('b');
+        button.type = 'button';
+        button.innerHTML = '<b></b><span></span>';
+        button.firstChild.textContent = letter ? letter.textContent.trim() : String(at + 1);
+        button.lastChild.textContent = this.answerText(card);
+        button.addEventListener('click', () => this.choose(at));
+        list.appendChild(button);
+      });
+      this.box.appendChild(list);
     },
     /** Hides the feedback box. */
-    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); } },
+    hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },
     /** Continue: the feedback goes and the talk goes on (the narration moves to the next slide, else Next). */
     proceed() {
       this.hideBox();
       if (narratedPlay.on) narratedPlay.advance(); else goNext();
     },
 
+    /** The end of the lesson: a card with the answers right, the slides seen, the wrong answers to look at again and Start over; a burst of
+        confetti when there is something to celebrate (none with reduced motion). Esc or Close closes it. Run-time only, never saved. */
+    showSummary() {
+      this.closeSummary();
+      const quizzes = scenes.filter(scene => this.mainNames.has(scene.dataset.name) && this.quizOf(scene));
+      const right = quizzes.filter(scene => (this.answerFor(scene) || {}).right).length;
+      const wrong = quizzes.filter(scene => { const answer = this.answerFor(scene); return answer && !answer.right; });
+      const seen = this.progress.seen.filter(name => this.mainNames.has(name)).length;
+      const box = this.summary = document.createElement('div');
+      box.className = 'narrated-start lesson-summary';
+      markInterface(box);
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', ui('lesson.doneTitle'));
+      box.innerHTML = '<h2></h2><p class="lesson-summary-score"></p><p></p><div class="lesson-summary-buttons"></div>';
+      box.querySelector('h2').textContent = ui('lesson.doneTitle');
+      const [score, line] = box.querySelectorAll('p');
+      score.textContent = quizzes.length ? ui('lesson.doneScore', { right, total: quizzes.length }) : '';
+      score.hidden = !quizzes.length;
+      line.textContent = ui('lesson.progress', { seen: Math.min(seen, this.total), total: this.total });
+      const buttons = box.querySelector('.lesson-summary-buttons'), add = (key, run, secondary) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        if (secondary) button.className = 'is-secondary';
+        button.textContent = ui(key, { count: wrong.length });
+        button.addEventListener('click', run);
+        buttons.appendChild(button);
+        return button;
+      };
+      if (wrong.length) add(wrong.length === 1 ? 'lesson.reviewWrongOne' : 'lesson.reviewWrong', () => { this.closeSummary(); goToSlide(scenes.indexOf(wrong[0])); });
+      add('lesson.startOver', () => { this.closeSummary(); this.startOver(true); }, !!wrong.length);
+      add('lesson.close', () => this.closeSummary(), true);
+      box.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeSummary(); } });
+      deck.appendChild(box);
+      this.summaryHeld = holdBehind(box);
+      buttons.querySelector('button').focus();
+      const scene = currentScene(), heading = scene && scene.querySelector('h1, h2');
+      if (right && heading) burstConfettiNow(heading);   // (motion.reduced: none)
+    },
+    /** Closes the end-of-lesson card. */
+    closeSummary() {
+      if (!this.summary) return;
+      this.summary.remove();
+      this.summary = null;
+      releaseBehind(this.summaryHeld);
+      this.summaryHeld = null;
+      deck.focus({ preventScroll: true });
+    },
     /** Builds the box that shows the feedback of a chosen answer. */
     buildBox() {
       const box = this.box = document.createElement('div');
@@ -50628,7 +50928,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('button').textContent = ui('lesson.continue');
       box.querySelector('button').addEventListener('click', () => this.proceed());
       deck.appendChild(box);
-      window.addEventListener('resize', () => this.placeBox());
+      window.addEventListener('resize', () => { this.placeBox(); if (box.classList.contains('is-prompt')) this.drawChoices(); });   // (turned: the big answers come or go)
     },
     /** Builds the lesson's progress bar. */
     buildBar() {
@@ -50691,6 +50991,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The key handler asks first: Enter or Space on a focused answer, the keys 1-9, and Enter or Space on this box's own buttons. */
     onKey(event) {
+      if (this.summary) return event.key !== 'Tab';   // (the end-of-lesson card: its own buttons and Esc; nothing moves behind it)
       if (!this.on || event.ctrlKey || event.altKey || event.metaKey) return false;
       const active = document.activeElement;
       if (active && active.matches('input, textarea, select, [contenteditable]')) return false;
@@ -50806,7 +51107,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.dataset.slide = String(entry.index);
         const heading = document.createElement('h3');
         heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: deckLanguages.nameOf(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
+        if (deckLanguages.narrationFallback(entry.scene)) heading.textContent += ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(entry.scene)) });   // (its narration is the original's)
         const sub = document.createElement('ul');
         const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
         lines.forEach(line => {
@@ -64852,7 +65153,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const line = document.createElement('div');
         line.className = 'trans-row';
         line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
+        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
         line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
         line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
         line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
@@ -64891,6 +65192,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const text = translation === null ? '' : this.toText(row.kind, translation);
       if (field !== document.activeElement || field.dataset.shown !== field.value) { if (field.value !== text) field.value = text; }
       field.dataset.shown = field.value;
+      this.chipField(line, row, translation);   // (a translation with formatting: its tags as chips)
       line.classList.toggle('is-missing', this.missing(row, this.target));
       line.querySelector('.trans-chip').textContent = ui(this.missing(row, this.target) ? 'editor.transToDo' : 'editor.transDone');
       const warn = line.querySelector('.trans-warn');   // (the original has formatting that the translation lost)
@@ -64900,6 +65202,73 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       field.lang = this.target;   // (the spelling check of the translation's language)
       translationReview.decorateRow(line, row);
       line.dataset.stamp = this.rowStamp(row);
+    },
+    /** The field of a row whose translation has formatting: the tags show as chips that cannot be typed into (the textarea hides and
+        keeps the HTML); other rows keep the textarea. Being typed in, the field is left alone. */
+    chipField(line, row, translation) {
+      const field = line.querySelector('textarea'), chips = row.kind === 'text' && translation !== null && this.INLINE_TAG_TEST.test(translation);
+      let box = line.querySelector('.trans-chips');
+      if (!chips && !box) return;
+      if (!box) box = this.makeChipField(field);
+      box.hidden = !chips;
+      field.hidden = chips;
+      box.classList.toggle('trans-field', chips);
+      field.classList.toggle('trans-field', !chips);
+      if (!chips || (box === document.activeElement && box.value !== box.dataset.shown) || box.dataset.shown === translation) return;
+      box.lang = this.target;
+      box.parts = splitFormatting(translation);
+      const labels = formattingChipLabels(box.parts);
+      box.replaceChildren(...box.parts.map((part, at) => {
+        if (!part.tag) return document.createTextNode(this.htmlText(part.raw));
+        const chip = document.createElement('span');
+        chip.className = 'trans-tag';
+        chip.contentEditable = 'false';
+        chip.dataset.part = String(at);
+        chip.textContent = labels[at];
+        chip.title = part.raw;
+        return chip;
+      }));
+      box.dataset.shown = translation;
+    },
+    /** A piece of HTML as the text it shows ("&amp;" is "&"). */
+    htmlText(raw) { const box = document.createElement('textarea'); box.innerHTML = raw; return box.value; },
+    /** Makes the chip field after the textarea `field`: one line of text with chips; its value is its HTML (joinFormatting), written into the textarea when the keyboard leaves it. */
+    makeChipField(field) {
+      const box = document.createElement('div');
+      box.className = 'trans-chips';
+      box.setAttribute('role', 'textbox');
+      box.setAttribute('aria-label', field.getAttribute('aria-label') + ' · ' + ui('editor.transChipsHint'));
+      box.title = ui('editor.transChipsHint');
+      box.spellcheck = true;
+      box.contentEditable = 'plaintext-only';
+      if (box.contentEditable !== 'plaintext-only') box.contentEditable = 'true';   // (a browser without it: a paste is made plain below)
+      const tokens = () => {
+        const list = [], add = text => { const last = list[list.length - 1]; if (last && last.text !== undefined) last.text += text; else list.push({ text }); };
+        const walk = node => node.childNodes.forEach(child => {
+          if (child.nodeType === 3) add(child.nodeValue);
+          else if (child.dataset && child.dataset.part !== undefined) list.push({ part: Number(child.dataset.part) });
+          else if (child.nodeName === 'BR') add(' ');
+          else if (child.nodeType === 1) walk(child);
+        });
+        walk(box);
+        return list;
+      };
+      Object.defineProperty(box, 'value', { get: () => joinFormatting(box.parts || [], tokens(), raw => this.htmlText(raw)) });
+      box.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault(); });   // (one line, as on the slide)
+      box.addEventListener('paste', event => {
+        if (box.contentEditable === 'plaintext-only') return;
+        event.preventDefault();
+        document.execCommand('insertText', false, (event.clipboardData && event.clipboardData.getData('text/plain')) || '');
+      });
+      box.addEventListener('focusout', () => {
+        const value = box.value;
+        if (value === box.dataset.shown) return;
+        box.dataset.shown = value;
+        field.value = value;
+        field.dispatchEvent(new Event('change', { bubbles: true }));   // (the textarea's change: one undo step, as when it was typed there)
+      });
+      field.after(box);
+      return box;
     },
     /** After a change made elsewhere (undo, a typed text, an import): the numbers and the texts that changed. */
     refresh() {
@@ -65926,14 +66295,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.mic-select').disabled = busy;
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
       set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
-      set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
+      set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? (marked.length ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.map(time => this.secondsText(time)).join(', ') }) : ui('editor.narrationStepsNone', { total })) : ''));
       const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.querySelector('span').textContent = text; item.disabled = !!disabled; return item; };
       setButton('next-click', '', !recording || !total).hidden = !recording || !total;
       const playing = this.player && !this.player.paused, play = setButton('play', '', busy || !has);
+      play.hidden = busy;   // (while recording: the live waveform alone, nothing to press by mistake)
       play.innerHTML = uiIcon(playing ? 'pause' : 'play');
       play.setAttribute('aria-label', ui(playing ? 'editor.narrationPause' : 'editor.narrationPlay'));
       box.querySelector('.narr-take').hidden = !has && !recording;
-      setButton('delete', '', busy || !has);
+      setButton('delete', '', busy || !has).parentElement.hidden = busy;   // (Delete and Use an audio file wait until the take is over)
       setButton('import', '', busy);
       const cues = this.captionCount(scene), name = scene.getAttribute(this.at('data-narration'));
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
@@ -66427,7 +66797,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const aside = scene.querySelector('aside.speaker-notes');
         ['', ...editorLanguages.list().map(entry => entry.code)].forEach(code => {
           if (code && (!aside || deckLanguages.translationOf(aside, code) === null)) return;
-          const lines = this.notesOf(scene, code).map(item => {
+          const lines = this.transcriptNotes(scene, code).map(item => {
             const text = item.text.replace(/\s+/g, ' ').trim();
             return text && item.step ? '@' + item.step + ' ' + text : text;
           }).filter(Boolean);
@@ -66435,6 +66805,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         });
       });
     },
+    /** The notes of `scene` (language `code`) that may go in a narrated copy as its transcript: presenter-only key hints ("Press → to start, or P…") left out. */
+    transcriptNotes(scene, code) { return this.notesOf(scene, code).filter(item => !isPresenterHint(item.text)); },
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
     hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
@@ -66444,20 +66816,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }
       const name = exportStem() + '-narrated.html';
       // speaker notes are private: a slide without captions gets its notes as the transcript only when the author says yes
-      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && scene.querySelector('aside.speaker-notes p, aside.speaker-notes li')).length;
+      const noteSlides = editor.modelScenes().filter(scene => this.needsTranscript(scene) && this.transcriptNotes(scene, '').some(item => item.text.trim()));
       let notesTranscript = false;
-      if (noteSlides) {
+      if (noteSlides.length) {
         notesTranscript = await this.askNotes(noteSlides);
         if (notesTranscript === null) return;   // (the window was closed: no copy)
       }
       await editor.writeNewFile(name, editor.serialize({ narrated: true, notesTranscript }), true);
     },
-    /** The question in a window with two named buttons: true (notes in the copy), false (notes out) or null (window closed). */
-    askNotes(count) {
+    /** The question in a window with two named buttons, over a preview of the notes of the slides `list` that would go in: true (notes in the copy), false (notes out) or null (window closed). */
+    askNotes(list) {
       return new Promise(resolve => {
         const dialog = editor.openDialog(ui('editor.narrationNotesTitle'), { icon: 'mic' });
-        const grid = dialog.querySelector('.editor-template-grid');
-        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui('editor.narrationNotesAsk', { count })) + '</p><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
+        const grid = dialog.querySelector('.editor-template-grid'), scenes = editor.modelScenes();
+        const preview = list.map(scene => '<li><b>' + escapeHtml(ui('editor.narrationNotesSlide', { number: scenes.indexOf(scene) + 1, title: titleOf(scene) })) + '</b>' +
+          this.transcriptNotes(scene, '').map(item => item.text.replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => '<span>' + escapeHtml(text) + '</span>').join('') + '</li>').join('');
+        grid.innerHTML = '<div class="narr-ask"><p>' + escapeHtml(ui(list.length === 1 ? 'editor.narrationNotesAskOne' : 'editor.narrationNotesAsk', { count: list.length })) + '</p>' +
+          '<ul class="narr-notes-preview" aria-label="' + escapeHtml(ui('editor.narrationNotesPreview')) + '">' + preview + '</ul><div class="editor-buttons"><button type="button" class="is-primary" data-answer="no">' + escapeHtml(ui('editor.narrationNotesNo')) + '</button><button type="button" data-answer="yes">' + escapeHtml(ui('editor.narrationNotesYes')) + '</button></div></div>';
         const answer = value => { watcher.disconnect(); if (!dialog.hidden) editor.closeDialog(); resolve(value); };
         const watcher = new MutationObserver(() => { if (dialog.hidden) answer(null); });
         watcher.observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -66476,6 +66851,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- Branching lessons in the editor ----
      An answer of a quiz has "After this answer, show" in the Element tab (data-branch on the answer: a slide of extra help); the slide that ends
      the extra help has "When this extra-help slide is done" in the Slide tab (data-rejoin). Each choice is one undo step. */
+  /** True for a note line that only the presenter can use: it starts with a key to press ("Press → to start, or P for the presenter view"). */
+  function isPresenterHint(text) {
+    const line = String(text || '').trim();
+    return /^(press|hit|druk( nu)? op|appuyez sur)\s/i.test(line) && /(→|←|↑|↓|\b(Space|Spatie|Espace|Enter|Entrée|Esc|Échap|[A-Z])\b)/.test(line);
+  }
+
   const editorLesson = {
     /** The options of "After this answer, show": every other slide (backup and skipped ones say so), the answer's own choice selected. */
     branchOptionsHtml(answer) {
@@ -68508,6 +68889,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.querySelector('[data-ai="ask"]').disabled = true;
       });
     },
+    /** The model is not on this computer yet: asks in the window, with its size and the disk space it needs (the On-device AI window's words); true for Download. */
+    askDownload(box, signal) {
+      return new Promise(resolve => {
+        const ask = document.createElement('div');
+        ask.className = 'ai-download-ask';
+        ask.setAttribute('role', 'group');
+        ask.innerHTML = '<p><b></b></p><p class="editor-note"></p><div class="editor-buttons"><button type="button" class="is-primary"></button><button type="button"></button></div>';
+        ask.querySelector('b').textContent = ui('ai.assistantDownloadAsk');
+        ask.querySelector('.editor-note').textContent = ui('ai.sizeNote');
+        const [yes, no] = ask.querySelectorAll('button');
+        yes.textContent = ui('ai.download');
+        no.textContent = ui('editor.cancel');
+        const done = answer => { ask.remove(); resolve(answer); };
+        yes.addEventListener('click', () => done(true));
+        no.addEventListener('click', () => done(false));
+        signal.addEventListener('abort', () => done(false), { once: true });
+        box.querySelector('.ai-progress').after(ask);
+        yes.focus();
+      });
+    },
     /** Stops the question on its way to the model. */
     stop() { if (this.controller) { const controller = this.controller; this.controller = null; controller.abort(); } },
     /** Asks the model, checks its answer, hands problems back (at most twice), then lists the actions. */
@@ -68525,6 +68926,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try {
         say(ui('ai.working'));
         const language = await this.languageOf();
+        if (!this.base && ['downloadable', 'unknown'].includes(await onDeviceAI.check('prompt', language.ask))) {   // (a download of a few gigabytes: only when asked for)
+          say('');
+          if (!(await this.askDownload(box, signal))) return;
+          say(ui('ai.working'));
+        }
         const base = await this.baseSession(language, { onProgress: share => say(ui('ai.downloadingShare', { percent: Math.round(share * 100) })) });
         const ctx = this.context(this.scope);
         session = typeof base.session.clone === 'function' ? await base.session.clone({ signal }) : base.session;
@@ -68744,6 +69150,50 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     html += translateEncode(source.slice(at));
     if (stack.length || used.size !== slots.length) ok = false;
     return { html: html.replace(/[ \t\r\n]+/g, ' ').replace(/(<\/[a-z][\w-]*>) (?=[.,;!?)])/gi, '$1').trim(), ok };
+  }
+
+  /* ---- The Translations window's field with chips: a translation with formatting shows its tags as chips that cannot be typed into ---- */
+  /** HTML cut at its tags and comments: [{ raw, tag }] (tag true for a tag); joined again it is the same HTML, byte for byte. */
+  function splitFormatting(html) {
+    const source = String(html), parts = [], pattern = /<!--[\s\S]*?-->|<\/?[a-zA-Z][\w-]*\b[^>]*>/g;
+    let at = 0, found;
+    while ((found = pattern.exec(source))) {
+      if (found.index > at) parts.push({ raw: source.slice(at, found.index), tag: false });
+      parts.push({ raw: found[0], tag: true });
+      at = pattern.lastIndex;
+    }
+    if (at < source.length) parts.push({ raw: source.slice(at), tag: false });
+    return parts;
+  }
+  /** The short name on a chip: "b" and "/b" for <b> and </b>, a span's first class ("highlight"), "↵" for a line break, "…" for a comment. */
+  function formattingChipLabel(raw) {
+    const found = /^<(\/?)([a-zA-Z][\w-]*)/.exec(String(raw)), kind = /\bclass\s*=\s*["']?\s*([\w-]+)/i.exec(String(raw));
+    if (!found) return '…';
+    if (/^br$/i.test(found[2])) return '↵';
+    return /^span$/i.test(found[2]) && kind ? kind[1] : found[1] + found[2].toLowerCase();
+  }
+  /** The chips' names of `parts` (splitFormatting's; '' for words): a closing tag is named after its opening one ("highlight" … "/highlight"). */
+  function formattingChipLabels(parts) {
+    const open = [];
+    return parts.map(part => {
+      if (!part.tag) return '';
+      const label = formattingChipLabel(part.raw);
+      if (/^<\//.test(part.raw)) { const opener = open.pop(); return '/' + (opener || label.slice(1)); }
+      if (!/^<!--|\/>$/.test(part.raw) && !TRANSLATE_VOID.test(label === '↵' ? 'br' : label)) open.push(label);
+      return label;
+    });
+  }
+  /** The HTML of a chip field from what it holds now: `tokens` ([{ text } or { part }] in order, a chip naming its part of `parts`, splitFormatting's).
+      A chip gives its tag as it was; a text that still reads as the text part after the chip before it (`decode`: that part's HTML as text) keeps
+      that part's own HTML, so a field nobody changed gives the same HTML back; other text is written as HTML (&, < and > encoded). */
+  function joinFormatting(parts, tokens, decode) {
+    let html = '', after = -1;
+    tokens.forEach(token => {
+      if (token.part !== undefined) { html += parts[token.part] ? parts[token.part].raw : ''; after = token.part; return; }
+      const own = parts[after + 1];
+      html += own && !own.tag && decode(own.raw) === token.text ? own.raw : translateEncode(token.text);
+    });
+    return html;
   }
 
   /** The formatting of a translation made with placeholders (`taggedText`, the translator's answer) put on the translation of the same
@@ -69250,9 +69700,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Keys in a row: Alt+Down and Alt+Up go to the next or previous row shown, Ctrl+Enter keeps the text, checks it and goes on. */
     onKey(event) {
       const field = event.target;
-      if (!field.matches || !field.matches('.trans-row textarea')) return;
+      if (!field.matches || !field.matches('.trans-row .trans-field')) return;
       const go = step => {
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + step];
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + step];
         if (next) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
       };
       if (event.altKey && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); go(event.key === 'ArrowDown' ? 1 : -1); return; }
@@ -69260,7 +69710,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         event.preventDefault();
         const line = field.closest('.trans-row'), row = editorLanguages.rowList[Number(line.dataset.row)];
         if (!row) return;
-        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) textarea')), next = fields[fields.indexOf(field) + 1];
+        const fields = Array.from(this.box.querySelectorAll('.trans-row:not([hidden]) .trans-field:not([hidden])')), next = fields[fields.indexOf(field) + 1];
         editorLanguages.commit(row, field.value, false);
         if (/^(machine|outdated)$/.test(this.statusOf(row))) this.approve([row], line);
         if (next && next.isConnected) { next.focus(); next.closest('.trans-row').scrollIntoView({ block: 'nearest' }); }
@@ -69273,7 +69723,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.nextLabel = ui('editor.historyTranslationCheck');
       try { editor.edit(() => todo.forEach(row => { if (translationMarks.approve(row.element, code)) editor.changedNodes.add(row.scene); })); } finally { editor.nextLabel = null; }
       this.tell(ui('editor.transApproved', { count: todo.length }));
-      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('textarea'); if (field) field.blur(); }
+      if (line && editorLanguages.filter !== 'all') { const field = line.querySelector('.trans-field'); if (field) field.blur(); }
     },
 
     /* ---- Translate with the browser ---- */
@@ -76631,7 +77081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const run = async () => {
         const query = input.value.trim();
         if (!this.onlineAllowed) { this.onlineAllowed = true; go.textContent = ui('editor.iconOnlineSearch'); intro.hidden = true; }
-        if (!query) { say(ui('editor.iconSearch')); return; }
+        if (!query) { say(ui('editor.typeWordFirst')); input.focus(); return; }
         say(ui('editor.iconOnlineSearching'));
         results.innerHTML = '';
         const found = await this.searchOnline(query);
@@ -76640,12 +77090,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!found.list) { say(ui('editor.iconOnlineOffline')); return; }
         this.onlineResults = found.list;
         say(found.list.length ? ui('editor.iconCount', { count: found.list.length }) : ui('editor.iconOnlineNone'));
-        results.innerHTML = found.list.map((item, index) => '<button class="icon-cell is-online" data-online-index="' + index + '" title="' + escapeHtml(item.id + ' · ' + this.licenceLine(item.collection)) + '">' +
+        results.innerHTML = found.list.map((item, index) => '<button class="icon-cell is-online" data-online-index="' + index + '" tabindex="' + (index ? -1 : 0) + '" title="' + escapeHtml(item.id + ' · ' + this.licenceLine(item.collection)) + '">' +
           item.svg + '<small>' + escapeHtml(item.name) + '</small>' +
           (this.isCcBy(item.collection) ? '<i class="icon-credit-mark" aria-hidden="true">©</i>' : '') + '</button>').join('');
       };
-      go.addEventListener('click', run);
-      input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); if (this.onlineAllowed) run(); else go.focus(); } });   // (the first search needs the button: it says what is sent)
+      go.addEventListener('click', () => { input.focus(); run(); });   // (the keyboard stays in the field: type again, or ↓ into the icons)
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); if (this.onlineAllowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
+        if (event.key === 'ArrowDown' && results.firstElementChild) { event.preventDefault(); results.firstElementChild.focus(); }
+      });
+      results.addEventListener('keydown', event => {   // (the arrow keys move in the grid; ↑ from the first row goes back to the field)
+        const cell = event.target.closest('[data-online-index]');
+        if (!cell) return;
+        const cells = Array.from(results.querySelectorAll('[data-online-index]')), at = cells.indexOf(cell);
+        const wide = Math.max(1, cells.filter(other => other.offsetTop === cells[0].offsetTop).length);
+        const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -Infinity, End: Infinity };
+        if (!(event.key in moves)) return;
+        event.preventDefault();
+        if (event.key === 'ArrowUp' && at < wide) { input.focus(); return; }
+        const next = cells[clamp(at + moves[event.key], 0, cells.length - 1)];
+        cells.forEach(other => { other.tabIndex = other === next ? 0 : -1; });
+        next.focus();
+      });
       const show = event => {
         const cell = event.target.closest('[data-online-index]');
         if (cell) { const item = this.onlineResults[Number(cell.dataset.onlineIndex)]; info.textContent = item.id + ' · ' + this.licenceLine(item.collection) + (this.isCcBy(item.collection) ? ' · ' + ui('editor.iconCreditNeeded') : ''); }
@@ -76886,7 +77352,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = grid.querySelector('.web-pictures'), input = box.querySelector('[data-web-search]');
       input.value = this.headingWords();
       this.wire(box);
-      if (!editorTouch.on) input.focus();
+      if (!editorTouch.on) { input.focus(); input.select(); }   // (the heading's words, chosen: typing replaces them, an arrow keeps them)
     },
     /** The words of the selected slide's heading (else its title), to start the search with. */
     headingWords() {
@@ -76901,7 +77367,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!this.allowed) { this.allowed = true; go.textContent = ui('web.go'); }
         this.search(input.value.trim(), results, message);
       };
-      go.addEventListener('click', run);
+      go.addEventListener('click', () => { input.focus(); run(); });   // (the keyboard stays in the field: type again, or ↓ into the pictures)
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); if (this.allowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
         if (event.key === 'ArrowDown' && results.firstElementChild && results.firstElementChild.matches('button')) { event.preventDefault(); results.firstElementChild.focus(); }
@@ -76929,8 +77395,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Asks the chosen service for `words` and draws the grid; says Searching…, nothing found, offline, busy or no answer. */
     async search(words, results, message) {
       const say = key => { message.textContent = key ? ui(key, { count: this.results.length }) : ''; };
-      if (!words) { say('web.search'); return; }
-      if (isOffline()) { results.innerHTML = ''; say('web.offline'); return; }
+      if (!words) { say('editor.typeWordFirst'); return; }
+      if (isOffline()) { say(''); results.innerHTML = emptyState('globe', 'web.offlineTitle', 'web.offline'); return; }   // (in the empty results, where the pictures would be)
       const round = ++this.round, source = this.source;
       say('web.searching');
       results.innerHTML = '';
@@ -76939,7 +77405,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       try { answer = await fetchOnline(this.SOURCES[source](words), 'json'); } catch (error) { answer = null; }   // (no answer in 10 s, or no connection)
       if (round !== this.round) return;
       results.removeAttribute('aria-busy');
-      if (!answer || !answer.ok) { this.results = []; say(answer && answer.status === 429 ? 'web.busy' : isOffline() ? 'web.offline' : 'web.failed'); return; }
+      if (!answer || !answer.ok) {
+        this.results = [];
+        say('');
+        const offline = !(answer && answer.status === 429) && isOffline();
+        results.innerHTML = emptyState('globe', offline ? 'web.offlineTitle' : 'web.failedTitle', answer && answer.status === 429 ? 'web.busy' : offline ? 'web.offline' : 'web.failed');
+        return;
+      }
       this.results = this.READ[source](answer.data);
       if (!this.results.length) { say(''); results.innerHTML = emptyState('search', 'cmd.nothingTitle', 'web.none'); return; }
       say('web.count');
@@ -93135,9 +93607,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.panel.hidden = true;
       this.makeRoom(false);
       this.placing = null;
-      this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'false');
+      const open = this.bar.querySelector('.review-open');
+      open.setAttribute('aria-expanded', 'false');
       this.refresh();
-      deck.focus();
+      open.focus();   // (the keyboard goes back to the button that opened it)
     },
     /** Another slide: stops picking a place and draws its pins. */
     slideChanged() { this.stopPicking(); this.placing = null; this.refresh(); },
@@ -93160,7 +93633,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPicking();
       this.picking = list.map(element => [element, element.getAttribute('tabindex')]);
       list.forEach(element => { element.setAttribute('tabindex', '0'); element.setAttribute('data-review-pick', ''); });
-      showToast(ui('review.pickHint'));
+      showToast(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint'));
       list[0].focus();
     },
     /** Ends picking an element. */
@@ -93204,7 +93677,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         click.stopPropagation(); click.preventDefault();
       }, { capture: true, once: true });
       this.refresh();
+      stage.addEventListener('pointerup', () => { const field = this.panel.querySelector('textarea'); if (field) setTimeout(() => field.focus({ preventScroll: true })); }, { once: true });   // (after the press: the keyboard goes to the comment, so what is typed next is not lost)
     },
+    /** True on a touch screen: the hints say tap, not click or Tab. */
+    touch() { return matchMedia('(pointer: coarse)').matches; },
     /** Keys inside the comment panel: Esc closes it, Enter in the name field goes on. */
     onPanelKey(event) {
       event.stopPropagation();
@@ -93313,8 +93789,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.panel.setAttribute('aria-label', ui('review.panelTitle', { number }));
       const form = this.reviewer ?
         '<label>' + escapeHtml(ui('review.commentLabel')) + '<textarea rows="3" maxlength="300" placeholder="' + escapeHtml(ui('review.commentPlaceholder')) + '"></textarea></label>' +
-        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui('review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
-        '<p class="review-hint">' + escapeHtml(ui(this.placing ? 'review.pinSet' : 'review.pinHint')) + '</p>' +
+        '<div><button type="button" class="review-add">' + escapeHtml(ui('review.add')) + '</button> <button type="button" class="review-pick" title="' + escapeHtml(ui(this.touch() ? 'review.pickHintTouch' : 'review.pickHint')) + '">' + escapeHtml(ui('review.pick')) + '</button></div>' +
+        '<p class="review-hint">' + escapeHtml(ui(this.placing ? (this.touch() ? 'review.pinSetTouch' : 'review.pinSet') : (this.touch() ? 'review.pinHintTouch' : 'review.pinHint'))) + '</p>' +
         '<p>' + escapeHtml(ui('review.reviewer', { name: this.reviewer })) + ' <button type="button" class="review-name-change">' + escapeHtml(ui('review.changeName')) + '</button></p>' :   // (the field and Add first: on a short phone screen both stay in view)
         '<label>' + escapeHtml(ui('review.nameLabel')) + '<input class="review-name-field" maxlength="40" autocomplete="name"></label><p class="review-hint">' + escapeHtml(ui('review.nameHint')) + '</p>' +
         '<div><button type="button" class="review-name-ok">' + escapeHtml(ui('review.nameOk')) + '</button></div>';

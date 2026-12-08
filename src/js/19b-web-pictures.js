@@ -93,7 +93,7 @@
       const box = grid.querySelector('.web-pictures'), input = box.querySelector('[data-web-search]');
       input.value = this.headingWords();
       this.wire(box);
-      if (!editorTouch.on) input.focus();
+      if (!editorTouch.on) { input.focus(); input.select(); }   // (the heading's words, chosen: typing replaces them, an arrow keeps them)
     },
     /** The words of the selected slide's heading (else its title), to start the search with. */
     headingWords() {
@@ -108,7 +108,7 @@
         if (!this.allowed) { this.allowed = true; go.textContent = ui('web.go'); }
         this.search(input.value.trim(), results, message);
       };
-      go.addEventListener('click', run);
+      go.addEventListener('click', () => { input.focus(); run(); });   // (the keyboard stays in the field: type again, or ↓ into the pictures)
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); if (this.allowed) run(); else go.focus(); }   // (the first search needs the button: it says what is sent)
         if (event.key === 'ArrowDown' && results.firstElementChild && results.firstElementChild.matches('button')) { event.preventDefault(); results.firstElementChild.focus(); }
@@ -136,8 +136,8 @@
     /** Asks the chosen service for `words` and draws the grid; says Searching…, nothing found, offline, busy or no answer. */
     async search(words, results, message) {
       const say = key => { message.textContent = key ? ui(key, { count: this.results.length }) : ''; };
-      if (!words) { say('web.search'); return; }
-      if (isOffline()) { results.innerHTML = ''; say('web.offline'); return; }
+      if (!words) { say('editor.typeWordFirst'); return; }
+      if (isOffline()) { say(''); results.innerHTML = emptyState('globe', 'web.offlineTitle', 'web.offline'); return; }   // (in the empty results, where the pictures would be)
       const round = ++this.round, source = this.source;
       say('web.searching');
       results.innerHTML = '';
@@ -146,7 +146,13 @@
       try { answer = await fetchOnline(this.SOURCES[source](words), 'json'); } catch (error) { answer = null; }   // (no answer in 10 s, or no connection)
       if (round !== this.round) return;
       results.removeAttribute('aria-busy');
-      if (!answer || !answer.ok) { this.results = []; say(answer && answer.status === 429 ? 'web.busy' : isOffline() ? 'web.offline' : 'web.failed'); return; }
+      if (!answer || !answer.ok) {
+        this.results = [];
+        say('');
+        const offline = !(answer && answer.status === 429) && isOffline();
+        results.innerHTML = emptyState('globe', offline ? 'web.offlineTitle' : 'web.failedTitle', answer && answer.status === 429 ? 'web.busy' : offline ? 'web.offline' : 'web.failed');
+        return;
+      }
       this.results = this.READ[source](answer.data);
       if (!this.results.length) { say(''); results.innerHTML = emptyState('search', 'cmd.nothingTitle', 'web.none'); return; }
       say('web.count');

@@ -112,13 +112,13 @@
       this.end(false);
       if (!this.options().on) return;
       const Recognition = liveCaptions.Recognition(), lang = document.documentElement.lang || 'en', language = this.languageName(lang);
-      if (!liveCaptions.canRunLocally()) { showToast(authorUi('coach.unsupported')); return; }
+      if (!liveCaptions.canRunLocally()) { rehearsals.note(authorUi('coach.unsupported')); return; }
       const ticket = ++this.asking;
       const { best } = await onDeviceLocale(Recognition, lang);
       if (ticket !== this.asking || !rehearsals.run) return;
       if (!best || best.state !== 'available') {
         const download = best && ['downloadable', 'downloading', 'unknown'].includes(best.state) ? { label: ui(best.state === 'unknown' ? 'models.tryDownloadName' : 'captions.download', { language, name: language }), run: () => this.install(Recognition, best.locale, language) } : null;
-        showToast(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), null, download);
+        rehearsals.note(authorUi(best ? 'coach.notInstalled' : 'coach.unavailable', { language }), download);
         return;
       }
       Object.assign(this, { lang, locale: best.locale, slides: {}, recent: [], listening: true, heardAt: performance.now(), startedAt: performance.now() });
@@ -128,7 +128,7 @@
         if (!this.listening) { releaseMicrophone(this.stream); this.stream = null; return; }
         this.listen();
       }
-      showToast(authorUi('coach.listening', { language }));
+      rehearsals.note(authorUi('coach.listening', { language }));
     },
     /** Live captions went on or off during a rehearsal: the coach reads their words, or listens itself again (never two recognitions, never none). */
     async captionsChanged() {

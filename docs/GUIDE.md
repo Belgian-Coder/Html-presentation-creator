@@ -103,7 +103,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 - **Stops on touch.** Any key, click or touch stops it.
 - **Slide times.** A slide with its own *Moves on by itself after* time (`data-advance`) uses that time for each click. Other slides use the booth time.
 - **Waits for media.** A slide with a narration or a playing video stays until it is done. A video that fails or stands still for 10 seconds is not waited for. Break slides are left out.
-- **Locked with `?booth=`.** Visitors can only go to the next or previous slide. The editor, presenter view, settings, black screen, pen, zoom, spotlight, camera and notebook do not work. A touch only pauses. After a minute without a touch, the talk starts again from the first slide, with drawings, zoom and open windows cleared.
+- **Locked with `?booth=`.** Visitors can only go to the next or previous slide. The editor, presenter view, settings, black screen, pen, zoom, spotlight, camera and notebook do not work. A touch only pauses. The controls bar then shows a **Play** button with *Resumes in 60 s*: press it to go on at once. After a minute without a touch, the talk starts again from the first slide, with drawings, zoom and open windows cleared.
 - **Leaving a locked booth.** There is no key for it, on purpose. Leave full screen (Esc or F11), remove `?booth=20` from the address and load the page again.
 
 ## 3. Presenter view
@@ -849,6 +849,8 @@ Tips for single layouts:
 - **Keys.** **Space** (or the play / pause button on the controls bar) pauses and resumes, **Esc** stops, **C** hides the captions. **Next** and **Back** still work and start that slide's narration again.
 
 **Narrated copy.** *File › Save a copy › Save a narrated copy…* makes `<name>-narrated.html`. It plays by itself with sound. It has no editor, no presenter view and no speaker notes. It opens with a **Start** button (browsers need a click before they play sound), then plays through the talk.
+- **Player.** A mouse move or a tap shows the controls bar: play / pause, the slide bar with its chapters, **CC** for the captions and the speed (**1×**, **1.25×**, **1.5×**).
+- **Stopped.** **Esc** stops the narration; **Space** or **▶** plays it again from the slide on screen.
 
 ![The Start screen of a narrated copy](narrated-start.png)
 
@@ -858,9 +860,11 @@ Tips for single layouts:
 - **Skip.** A viewer without a mouse can press Next twice within 4 seconds to skip a question. After the first press, the note under the slide says how. Skipped questions are written down.
 - **Feedback place.** The feedback sits just under the answers when it fits, so the answers stay in view. On a phone the bar shows a short count (3/26) and a ↺ button to start over.
 - Confetti and other celebrations play only after the right answer.
+- **Phone.** On a phone held upright, the answers of a quiz also show as big buttons under the slide.
+- **End.** At the end of a lesson a card shows the answers right and the slides seen, with **Look at my wrong answers again** and **Start over**.
 
 **Transcript.** The **Transcript** button (or **T**) lists every narration caption slide by slide, with a search box that marks the words found. A click on a line goes to that slide, shows the clicks that were showing at that moment and plays the narration from there. On a phone the transcript fills the screen.
-- **No captions.** A slide with narration but no captions shows its speaker notes as transcript. *Save a narrated copy* asks first whether to keep those notes.
+- **No captions.** A slide with narration but no captions shows its speaker notes as transcript. *Save a narrated copy* asks first whether to keep those notes, and shows the notes that would go in. Lines with a key for the presenter (*Press → to start…*) stay out.
 
 ![The transcript of a narrated lesson](narrated-transcript.png)
 
@@ -883,6 +887,7 @@ Tips for single layouts:
 - **Buttons.** **Copy original** on each row, **Copy original into every empty text**, **Export CSV**, **Export XLIFF** and **Import CSV or XLIFF…** (one undo step).
 - **Import rules.** A file for a language the presentation does not have is refused. Links and formatting are kept. Pictures and scripts are dropped.
 - **What is left.** The **Show** list picks the rows: *To do* (not translated yet), *To check* (translated by the browser, not read yet), *Changed* (the original was edited after it was translated) or *Not finished* (all three). A part without words (a letter such as A, a number, a symbol) counts as done. Each slide heading counts them.
+- **Formatting.** A translation with bold, links or other formatting shows it as small chips (*b*, */b*, *highlight*). Type around them; the chips stay as they are.
 - **Checking.** Read a row, change it if needed, then press **Checked**, or **Ctrl+Enter** in the text (it goes on to the next row). **Alt+↓** and **Alt+↑** move between rows. **Check all** on a slide heading checks the whole slide. A machine translation not checked yet has a faint dotted line under it on the slide (in the editor only).
 - **Preview.** **Preview** on a slide heading shows the slide in the language you translate into. **Open this slide in …** closes the window and shows it on the canvas.
 - **Translate what is left.** With the browser's own translator (Chrome or Edge), this button translates every text to do or changed, on this computer, and marks them *To check*. **Stop** keeps what is done; press again to go on. A text that fails is marked and the rest goes on. **Ctrl+Z** takes the whole run back. **Translate** on a row does one text.
@@ -1143,7 +1148,7 @@ Every result shows first in a window. Change it if you like, then **Accept** (on
 
 ### AI assistant
 
-*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck**. For the whole deck only the slide titles are sent to the model, to fit its memory.
+*AI › AI assistant…* (or **Ctrl+K**, *assistant*). Ask for a change in your own words: *make this slide shorter and add notes*, *add a timeline slide about our plan*. Choose **This slide** or **The whole deck**. For the whole deck only the slide titles are sent to the model, to fit its memory. When the model is not on the computer yet, the window asks first: the download is a few gigabytes.
 
 - **It knows the app.** Its instructions are made from this file: the layouts with what they are for, the themes, the rules (short texts, one idea a slide, quotes and spaces in English, Dutch and French) and an example. The list of layouts is cut to what fits the model's memory.
 - **It proposes changes, not chat.** New slide (in a layout), new words for a text, speaker notes, move a slide, split a slide, a chart slide, translate the deck. The editor checks each one; impossible ones are left out with the reason.

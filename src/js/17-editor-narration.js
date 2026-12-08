@@ -129,14 +129,15 @@
       box.querySelector('.mic-select').disabled = busy;
       if (!recording) set('.narr-time', this.clock(counting ? 0 : length));
       set('.narr-status', counting ? ui('editor.narrationCountingIn') : recording ? ui('editor.narrationRecording') : has ? ui('editor.narrationInfo', { length: length ? this.secondsText(length) : '?' }) : ui('editor.narrationNone'));
-      set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.length ? marked.map(time => this.secondsText(time)).join(', ') : '–' }) : ''));
+      set('.narr-steps', this.note || (!total ? ui('editor.narrationNoSteps') : has || recording ? (marked.length ? ui('editor.narrationStepsInfo', { done: Math.min(marked.length, total), total, times: marked.map(time => this.secondsText(time)).join(', ') }) : ui('editor.narrationStepsNone', { total })) : ''));
       const setButton = (name, text, disabled) => { const item = box.querySelector('[data-narr="' + name + '"]'); if (text) item.querySelector('span').textContent = text; item.disabled = !!disabled; return item; };
       setButton('next-click', '', !recording || !total).hidden = !recording || !total;
       const playing = this.player && !this.player.paused, play = setButton('play', '', busy || !has);
+      play.hidden = busy;   // (while recording: the live waveform alone, nothing to press by mistake)
       play.innerHTML = uiIcon(playing ? 'pause' : 'play');
       play.setAttribute('aria-label', ui(playing ? 'editor.narrationPause' : 'editor.narrationPlay'));
       box.querySelector('.narr-take').hidden = !has && !recording;
-      setButton('delete', '', busy || !has);
+      setButton('delete', '', busy || !has).parentElement.hidden = busy;   // (Delete and Use an audio file wait until the take is over)
       setButton('import', '', busy);
       const cues = this.captionCount(scene), name = scene.getAttribute(this.at('data-narration'));
       set('.narr-captions', cues ? ui('editor.narrationCaptionsCount', { count: cues }) : ui('editor.narrationCaptionsNone'));
