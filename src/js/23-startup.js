@@ -85,6 +85,8 @@
 
   /** A copy the editor opened for printing (File › Export as PDF, Print a handout, the cue sheet; a show pack's print copy) prints itself once its fonts are in. */
   function printFromAddress(address) {
+    const stem = deck.getAttribute('data-preview-copy'), kind = (address.match(/^#print-(pdf|handout|lines|cues)/) || [])[1];
+    if (stem && kind) document.title = stem + '-' + (kind === 'pdf' ? 'slides' : kind === 'cues' ? 'cue-sheet' : kind);   // (the name "Save as PDF" offers: "Talk-Q4-handout.pdf")
     if (((deck.hasAttribute('data-preview-copy') && /^#print-(pdf|handout|lines)(\?white=[01])?$/.test(address)) || (deck.hasAttribute('data-show-pack') && address === '#print-pdf'))) document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => printSlides(address.startsWith('#print-lines') ? 'lines' : address.startsWith('#print-handout'), /white=/.test(address) ? /white=1/.test(address) : undefined)), CONFIG.printWaitMs));   // (its fonts first; a show pack's print copy opens its audience copy at #print-pdf)
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));

@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingText, readingView, CONFIG, fileSlug, fileStem, outputStem, boothMode (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-text, 16c-reading-view, 01-config, 16-booth-captions)
+//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -44,12 +44,10 @@
       const scene = currentScene();
       return scene ? { name: scene.dataset.name, step: state.step } : null;
     },
-    /** The title of a slide, in the language shown: its first heading, else its chapter title. */
+    /** The title of a slide, in the language shown: the same name the controls and the slide list give it (titleOf). */
     titleOf(name) {
       const scene = scenes.find(candidate => candidate.dataset.name === name);
-      if (!scene) return name;
-      const heading = Array.from(scene.querySelectorAll('h1, h2, h3')).find(element => !element.closest(readingText.SKIP) && readingText.text(element));
-      return (heading ? readingText.text(heading, true) : '') || scene.getAttribute('data-title') || name;
+      return scene ? titleOf(scene) : name;
     },
     /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. */
     label(item) {
@@ -151,8 +149,9 @@
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }
       const mark = element.querySelector('.notebook-mark');
-      mark.setAttribute('aria-pressed', String(!!here && here.marked));
-      mark.textContent = ui(here && here.marked ? 'notebook.unbookmark' : 'notebook.bookmark');
+      const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
+      mark.setAttribute('aria-pressed', String(marked));
+      mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'readview.bookmarked' : 'notebook.bookmark'));
       element.querySelector('.notebook-none').hidden = list.length > 0;
       element.querySelector('.notebook-md').disabled = element.querySelector('.notebook-html').disabled = !list.length;
       element.querySelector('.notebook-items').replaceChildren(...list.map(item => {
@@ -182,8 +181,12 @@
       goToSlide(index, false, item.step > 0 ? { step: item.step, media: null } : undefined);
     },
 
-    /** The link to a slide of this file: the address without its search and #slide, then #slide-name. */
-    link(item) { return location.href.split(/[?#]/)[0] + '#' + encodeURIComponent(item.name); },
+    /** This page's own file name, as it stands in the address ('' for a page without one, such as a copy opened from memory). */
+    pageFile() { const last = location.pathname.split('/').pop() || ''; return /\.html?$/i.test(last) ? last : ''; },
+    /** The link to a slide of this file, relative ("Talk.html#slide-name"): no folder, so no user name in it, and it works next to the file it was shared with. */
+    link(item) { return this.pageFile() + '#' + encodeURIComponent(item.name); },
+    /** The start of the saved file's name: this file's name ("Talk-Q4" -> "Talk-Q4-notes"), else (a default name or none) the talk's title. */
+    fileBase() { return pageFileStem() || fileStem(shownTitle(), 60); },
     /** Words as plain Markdown text: the characters Markdown or HTML would act on get a backslash (a line that would start a list too). */
     mdText(text) {
       return String(text).replace(/[\\`*_\[\]<>#~|&!]/g, '\\$&').replace(/^(\s*)([-+])(\s)/, '$1\\$2$3').replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3');
@@ -215,7 +218,7 @@
       this.flushNote();
       const list = this.items();
       if (!list.length) { showToast(ui('notebook.exportNone')); return; }
-      const fileName = outputStem(fileStem(shownTitle()), 'notes') + '.' + kind;
+      const fileName = outputStem(this.fileBase(), 'notes') + '.' + kind;
       downloadFile(fileName, kind === 'md' ? this.markdown(list) : this.html(list), kind === 'md' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8');
       showToast(ui('notebook.exported', { file: fileName }));
     },

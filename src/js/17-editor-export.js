@@ -162,10 +162,10 @@
         ];
         files.push({ name: how === 'zip' ? 'README.txt' : base + '-README.txt', text: this.readme(picked, now, files), type: 'text/plain;charset=utf-8' });
         if (how === 'zip') {
-          const zip = zipWriter.start();
-          for (const file of files) await zipWriter.add(zip, base + '/' + file.name, new Blob([file.text], { type: file.type }), null);
-          downloadFile(base + '.zip', zipWriter.finish(zip), 'application/zip');
-          showToast(ui('editor.pack.done', { count: files.length, name: base + '.zip' }));
+          const zip = zipWriter.start(), pack = exportStem(picked.route) + '-show-pack-' + formatDay(now);   // ("Talk-Q4-show-pack-2026-12-08.zip": says what it is)
+          for (const file of files) await zipWriter.add(zip, pack + '/' + file.name, new Blob([file.text], { type: file.type }), null);
+          downloadFile(pack + '.zip', zipWriter.finish(zip), 'application/zip');
+          showToast(ui('editor.pack.done', { count: files.length, name: pack + '.zip' }));
         } else {
           for (const file of files) { downloadFile(file.name, file.text, file.type); await new Promise(resume => setTimeout(resume, 350)); }   // (a pause between downloads: browsers ask about many at once)
           showToast(ui('editor.pack.done', { count: files.length, name: base }));
@@ -262,20 +262,20 @@
         some.forEach(item => lines.push('[ ] ' + item.name + (item.format ? '  ' + item.format : '') + '  ' + (item.missing ? ui('editor.pack.mediaMissing') : mediaInventory.megabytes(item.bytes)) + '  -  ' + item.places.join('; ')));
         lines.push('');
       });
-      if (list.length) lines.push(ui('editor.pack.mediaTotal', { count: list.length, size: mediaInventory.megabytes(list.reduce((sum, item) => sum + item.bytes, 0)) }));
+      if (list.length) lines.push(ui(list.length === 1 ? 'editor.pack.mediaTotalOne' : 'editor.pack.mediaTotal', { count: list.length, size: mediaInventory.megabytes(list.reduce((sum, item) => sum + item.bytes, 0)) }));
       return lines.join('\r\n') + '\r\n';
     },
 
     /** README.txt: the files, the deck's version (its save time) and how to run it. */
     readme(picked, now, files) {
       const stamp = deck.getAttribute('data-saved-at');
-      const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null;
+      const saved = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null, opened = new Date(Date.now() - performance.now());   // (never saved: the file as it was when this page opened)
       const lists = this.slideLists(picked), talk = lists.talk.length, backups = lists.backups.length;
       const words = ['editor.pack.fileAudience', 'editor.pack.filePrint', 'editor.pack.fileCue', 'editor.pack.fileMedia'];
       const lines = [
         ui('editor.pack.readmeTitle', { title: editorTitle() }), '',
         ui('editor.pack.readmeMade', { date: formatDay(now), time: formatClockTime(now), file: currentFileName() }),
-        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved'),
+        saved ? ui('editor.pack.readmeSaved', { stamp: formatDay(saved) + ' ' + formatClockTime(saved) }) : ui('editor.pack.readmeNotSaved', { stamp: formatDay(opened) + ' ' + formatClockTime(opened) }),
         ...(editor.dirty ? [ui('editor.pack.readmeUnsaved')] : []),
         ui('editor.pack.readmeTalk', { version: this.versionName(picked), count: talk, backups: backups ? ui('editor.pack.readmeBackups', { count: backups }) : '' }), '',
         ui('editor.pack.readmeFiles'), ...words.map((key, at) => files[at].name + '\r\n    ' + ui(key)), '',

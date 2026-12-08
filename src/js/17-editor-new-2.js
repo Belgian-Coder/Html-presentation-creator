@@ -142,9 +142,9 @@
       };
       await this.writeNewFile('new-presentation.html', this.serialize({ newDeck: true, reshape, theme: themeName || '' }));   // this presentation and its edits stay as they are
     },
-    /** Opens a preview copy of the work as it is now in a new tab at `hash`; its address is freed after a minute. Returns the tab (null when blocked). */
-    openPreviewTab(hash) {
-      const url = URL.createObjectURL(new Blob([this.serialize({ previewCopy: true })], { type: 'text/html' }));
+    /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
+    openPreviewTab(hash, options) {
+      const url = URL.createObjectURL(new Blob([this.serialize(Object.assign({ previewCopy: true }, options))], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
@@ -165,7 +165,8 @@
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
     exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
-      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0));   // (the copy prints on white as Settings says here)
+      const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
+        { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
       if (!opened) showToast(editorUi('toast.popupBlockedTab'));
       else showToast(ui('editor.exportPdfNote'));
     },

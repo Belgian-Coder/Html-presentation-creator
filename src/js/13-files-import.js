@@ -1,5 +1,5 @@
 //@ Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers.
-//@ uses: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, scenes, mainSlideCount, DEFAULT_TITLE, titleOf, hasOwn, askToConfirm, showToast, ui, presenterTimer, timePlan, paceTracker, updatePresenterView, isHexColor, isStyleValue, cleanThemeName, themeLibrary, colorSettings, settingsPanel, importTexts (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 10-timer, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts)
+//@ uses: CONFIG, deck, fileStem, COLOR_SETTINGS, THEME_STYLE_TOKENS, scenes, mainSlideCount, DEFAULT_TITLE, titleOf, hasOwn, askToConfirm, showToast, ui, presenterTimer, timePlan, paceTracker, updatePresenterView, isHexColor, isStyleValue, cleanThemeName, themeLibrary, colorSettings, settingsPanel, importTexts (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 10-timer, 10-presenter-bridges, 13-themes, 13-settings-panel, 14-texts)
 //@ where: shared
   /* ---- Files: download and pick ---- */
 
@@ -15,8 +15,17 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /** "presentation-time-plan-2026-11-19-1432.json"; `stem`: another start (an export from the editor: exportStem). */
-  function exportFileName(kind, extension, stem = CONFIG.exportFilePrefix) {
+  /** The start of a saved file's name without the editor: this file's own name ("Talk-Q4.html" -> "Talk-Q4"; a preview tab: the stem it was given), '' for a default name or none. */
+  function pageFileStem() {
+    if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');
+    let own = '';
+    try { own = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch (e) { own = ''; }
+    own = /\.html?$/i.test(own) ? own.replace(/\.html?$/i, '') : '';
+    return own && !/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(own, 60) : '';
+  }
+
+  /** "Talk-Q4-time-plan-2026-11-19-1432.json" (this file's name first; "presentation" for a default name); `stem`: another start (an export from the editor: exportStem). */
+  function exportFileName(kind, extension, stem = pageFileStem() || CONFIG.exportFilePrefix) {
     const now = new Date();
     return stem + '-' + kind + '-' + formatDay(now) + '-' + formatClockTime(now).replace(':', '') + '.' + extension;
   }

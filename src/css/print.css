@@ -70,7 +70,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .print-notes p, .print-notes ul { margin: 0 0 2.5mm; }
 .print-notes .notes-empty { color: #777; font-style: italic; }
 .print-credits ul { margin: 0; padding-left: 5mm; font-size: 10pt; line-height: 1.45; color: #111; } .print-credits li { margin-bottom: 1.5mm; overflow-wrap: anywhere; } .print-credits a { color: inherit; }   /* the handout's last page: picture credits */
-.print-lines { height: 58mm; margin-top: 4mm; background: repeating-linear-gradient(to bottom, transparent 0 8.6mm, #9a9ca6 8.6mm 8.9mm); }   /* (the handout with writing lines: six lines under each slide, two slides a page) */
+.print-lines { margin-top: 3mm; }   /* (the handout with writing lines: six lines under each slide, two slides a page; js 10 sets a smaller slide for it) */
+.print-lines i { display: block; height: 7.5mm; border-bottom: .3mm solid #9a9ca6; }
+.print-pages.is-lines .print-slide { margin: 0 auto; }
 @page { @bottom-right { content: counter(page); font: 8pt var(--font-mono, monospace); color: #666; } }   /* (the page number in the margin: handout and cue sheet; a slide page has no margin, so no number) */
 .print-pages.is-on-white { color-scheme: light; }   /* (Print on white: the light colours are set on .print-pages by printSlides, js/10) */
 .print-pages.is-on-white .glow { display: none; }   /* (the background glows of a dark theme would print as coloured clouds) */
