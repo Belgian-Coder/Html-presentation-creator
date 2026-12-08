@@ -88,7 +88,9 @@
     isLeftOut(index) { return !!this.sequence && index >= 0 && index < mainSlideCount && !this.positions.has(index); },
     /** Presents route `name` ('' or unknown: the full talk) in both windows; what follows the order is drawn again. */
     choose(name, fromPeer) {
-      this.use(this.find(name));
+      let route = this.find(name);
+      if (!route && name && editorIsOpen()) route = this.find(name, this.parse(editor.model.getElementById('deck')));   // (Settings over the editor lists its versions: the one picked there is found there)
+      this.use(route);
       if (!fromPeer) sendToPeer('route', { id: this.activeId(), name: this.activeName() });
       if (!fromPeer && !sync.isAudience) {   // the address keeps it, so a reload presents the same route
         try {

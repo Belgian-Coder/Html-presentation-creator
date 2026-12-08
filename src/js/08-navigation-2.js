@@ -235,7 +235,7 @@
   /** The URL shows the slide name (#numbers), so a reload stays on the same slide. */
   function updateUrlHash(scene) {
     const hash = '#' + scene.dataset.name;
-    if (location.hash === hash || hashName() === scene.dataset.name) return;
+    if (location.hash === hash || hashName() === scene.dataset.name) { urlHashSet = true; return; }   // (a load with the hash: the next change pushes)
     const push = urlHashSet && deck.classList.contains('is-phone-view');   // (a phone's Back goes to the slide before: each slide is a history entry; a hashchange then shows that slide)
     urlHashSet = true;
     try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }

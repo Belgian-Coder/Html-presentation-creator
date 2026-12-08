@@ -35,7 +35,7 @@
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
       if (on === this.on) return;
       this.on = on;
-      if (!on) return;
+      if (!on) { if (state.currentIndex >= 0) slideCounter.textContent = slideCounterText(state.currentIndex); return; }   // (the click-step suffix goes)
       this.drawnKey = '';
       this.update();
     },
