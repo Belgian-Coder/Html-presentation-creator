@@ -115,7 +115,8 @@
 @media (max-width: 760px) {
   .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; gap: 10px; }
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }   /* (wraps: every label whole, never cut at the edge) */
+  .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways: the page cards keep the height, no tab left alone on a second row) */
+  .settings-nav::-webkit-scrollbar { display: none; }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav .ic { display: none; }
   .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
@@ -149,6 +150,9 @@
   .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
 }
+/* a big screen: the dialog and its words grow with the window */
+@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
+@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }

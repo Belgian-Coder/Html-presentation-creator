@@ -3871,6 +3871,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 6px; }
   .slide-jump { left: 0; right: 0; margin-inline: auto; transform-origin: bottom center; }
 }
+/* a big screen: the pill grows with the window (a 2560 px wide screen is read from a distance), buttons and words together */
+@media (min-width: 1900px) { .controls { zoom: 1.25; } }
+@media (min-width: 2400px) { .controls { zoom: 1.6; } }
 .deck.is-idle .controls { opacity: 0; translate: 0 16px; pointer-events: none; transition: opacity var(--duration-medium) var(--ease-in-out), translate var(--duration-medium) var(--ease-in-out); }   /* (slower going than coming) */
 .deck.is-cursor-hidden { cursor: none; }
 
@@ -4658,7 +4661,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .text-row textarea { font-size: var(--fs-base); }
 }
 /* a large window: larger notes and time */
-@media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); } }
+@media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); }
+  .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
@@ -4676,7 +4680,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }   /* (no next-slide picture here: no room kept for it) */
-  .deck.is-presenter .presenter-controls { margin-top: 0; }
+  .deck.is-presenter .presenter-controls { margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
@@ -4717,6 +4721,16 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
   .presenter-phone-nav button:active { filter: brightness(1.2); }
   @media (max-width: 400px) { .presenter-phone-nav button { padding-inline: 8px; font-size: 1.05rem; text-align: center; } .presenter-phone-nav.has-output button:not(.presenter-phone-hold) { font-size: var(--fs-base); } }   /* (a narrow phone: a long word (Précédente) keeps a margin inside its button) */
+  /* a low window (a phone lying down, a laptop at 200% zoom): a one-line Back / Next bar, a smaller picture, and the notes keep their room above it */
+  @media (max-height: 520px) {
+    .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 20vh); }
+    .deck.is-presenter .presenter-view { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+    .deck.is-presenter .presenter-phone-nav { height: 44px; }
+    .presenter-phone-nav button { height: 44px; font-size: 1rem; }
+    .deck.is-presenter .presenter-side { max-height: 28dvh; }
+    .deck.is-presenter .presenter-notes-label button { min-height: 36px; }
+    .deck.is-presenter .presenter-notes { min-height: 0; padding-block: 6px; }
+  }
   .presenter-phone-nav button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .presenter-phone-count { font-family: var(--font-mono); font-size: var(--fs-base); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
   /* an audience output is connected: Hold / Release and its state sit in the middle of the thumb bar */
@@ -5578,7 +5592,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (max-width: 760px) {
   .settings-card { width: calc(100% - 16px); height: calc(100% - 16px); padding: 14px 14px 10px; gap: 10px; }
   .settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
-  .settings-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }   /* (wraps: every label whole, never cut at the edge) */
+  .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways: the page cards keep the height, no tab left alone on a second row) */
+  .settings-nav::-webkit-scrollbar { display: none; }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav .ic { display: none; }
   .settings-card .settings-nav button.is-attention::after, .settings-nav-dot { margin-left: 2px; }
@@ -5612,6 +5627,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-now { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
 }
+/* a big screen: the dialog and its words grow with the window */
+@media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
+@media (min-width: 2400px) { .settings-card { zoom: 1.6; width: min(1080px, calc((100% - 32px) / 1.6)); height: min(820px, calc((100% - 48px) / 1.6)); } }
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }

@@ -357,6 +357,7 @@
   .text-row textarea { font-size: var(--fs-base); }
 }
 /* a large window: larger notes and time */
-@media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); } }
+@media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: var(--fs-lg); }
+  .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }

@@ -16,7 +16,7 @@
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }   /* (no next-slide picture here: no room kept for it) */
-  .deck.is-presenter .presenter-controls { margin-top: 0; }
+  .deck.is-presenter .presenter-controls { margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
@@ -57,6 +57,16 @@
   .presenter-phone-nav button.presenter-phone-next { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
   .presenter-phone-nav button:active { filter: brightness(1.2); }
   @media (max-width: 400px) { .presenter-phone-nav button { padding-inline: 8px; font-size: 1.05rem; text-align: center; } .presenter-phone-nav.has-output button:not(.presenter-phone-hold) { font-size: var(--fs-base); } }   /* (a narrow phone: a long word (Précédente) keeps a margin inside its button) */
+  /* a low window (a phone lying down, a laptop at 200% zoom): a one-line Back / Next bar, a smaller picture, and the notes keep their room above it */
+  @media (max-height: 520px) {
+    .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 20vh); }
+    .deck.is-presenter .presenter-view { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+    .deck.is-presenter .presenter-phone-nav { height: 44px; }
+    .presenter-phone-nav button { height: 44px; font-size: 1rem; }
+    .deck.is-presenter .presenter-side { max-height: 28dvh; }
+    .deck.is-presenter .presenter-notes-label button { min-height: 36px; }
+    .deck.is-presenter .presenter-notes { min-height: 0; padding-block: 6px; }
+  }
   .presenter-phone-nav button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .presenter-phone-count { font-family: var(--font-mono); font-size: var(--fs-base); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
   /* an audience output is connected: Hold / Release and its state sit in the middle of the thumb bar */
