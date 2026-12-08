@@ -1,5 +1,5 @@
 //@ Section 12c: operatorDesk, the production cues at the desk and the operator window.
-//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
+//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
 //@ where: presenter-only
   /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
@@ -115,11 +115,14 @@
     },
     /** What the operator window shows. */
     payload() {
-      const index = state.currentIndex;
+      const index = state.currentIndex, scene = scenes[index];
+      const last = !scene || state.step >= stepsOf(scene), nextIndex = last ? nextSlideIndex(index) : index;   // (what the next click shows: a click of this slide, or the next slide)
+      const heading = scene ? slideHeadingOf(scene) : '', chapter = scene ? titleOf(scene) : '';
       return {
         now: Date.now(),
         held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
-        slide: { number: slideNumberText(index), total: mainSlideCount, title: scenes[index] ? titleOf(scenes[index]) : '' },
+        slide: { number: slideNumberText(index), total: mainSlideCount, title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
+        next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
           state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
@@ -173,6 +176,8 @@
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
           '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
+        '<section class="op-pics" hidden><figure class="op-pic op-pic-now"><figcaption><span data-ui="operator.now"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure>' +   // (a talk without cues: the slide on show and the next one, as pictures)
+          '<figure class="op-pic op-pic-next"><figcaption><span data-ui="operator.next"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure></section>' +
         '<section class="op-log"><div class="op-log-head"><h2 data-ui="operator.log"></h2><button type="button" class="op-copy" data-ui="operator.copyLog"></button></div>' +
           '<ol class="op-log-list"></ol><p class="op-log-empty" data-ui="operator.logEmpty"></p></section>';
       deck.appendChild(box);
@@ -187,6 +192,7 @@
         button.disabled = true;
         sendToPeer('cue-ack', { id: button.dataset.id, phase: button.dataset.phase });
       });
+      addEventListener('resize', () => this.scalePictures());
       setInterval(() => { this.askPresenter(); this.refresh(); }, 250);
       this.refresh();
     },
@@ -250,6 +256,7 @@
         return;
       }
       this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').textContent = ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ' + data.slide.title; });
+      this.put('pictures', data.cues.length ? 'cues' : [data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
       const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
       const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);
       const signature = JSON.stringify([active.map(cue => [cue.id, cue.state, cue.ackStandby, cue.ackGo]), upcoming.map(cue => cue.id), data.cues.length]);
@@ -292,6 +299,31 @@
           this.heard = newest.n;
         }
       });
+    },
+    /** A talk without production cues: the slide on show and what the next click shows, as pictures beside the clock (the window has the slides itself). */
+    drawPictures(data) {
+      const box = this.box, cueless = !data.cues.length;
+      box.classList.toggle('is-cueless', cueless);
+      box.querySelector('.op-pics').hidden = !cueless;
+      if (!cueless) return;
+      const draw = (figure, index, step, title) => {
+        const frame = figure.querySelector('.op-pic-frame');
+        figure.querySelector('b').textContent = title || '';
+        if (index === undefined || index < 0 || !scenes[index]) { frame.replaceChildren(); frame.dataset.empty = ui('presenter.endOfPresentation'); return; }
+        delete frame.dataset.empty;
+        const holder = document.createElement('div');
+        holder.className = 'op-pic-stage';
+        holder.appendChild(makeStillCopy(index, step));
+        frame.replaceChildren(holder);
+      };
+      draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);
+      draw(box.querySelector('.op-pic-next'), data.next ? data.next.index : -1, data.next ? data.next.step : 0, data.next ? data.next.title : '');
+      this.scalePictures();
+    },
+    /** Fits the slide pictures to their frames. */
+    scalePictures() {
+      if (!this.box) return;
+      this.box.querySelectorAll('.op-pic-frame').forEach(frame => { const stage = frame.firstChild; if (stage) stage.style.transform = 'scale(' + frame.clientWidth / CONFIG.stage.width + ')'; });
     },
     /** One card of the Now list: the big word, the cue, where it is, and the button. */
     card(cue) {

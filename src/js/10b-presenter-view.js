@@ -55,6 +55,15 @@
       segment.classList.toggle('is-on-time', isPast && !isOverTime);
       segment.classList.toggle('is-over-time', isPast && isOverTime);
     });
+    panel.querySelectorAll('.presenter-chapter-head').forEach(head => {   // a chapter's heading: the time used against its plan ("1:10 of 2:00"), or its plan before it started
+      let plannedMs = 0, usedMs = 0;
+      for (let index = +head.dataset.first; index <= +head.dataset.last; index++) { plannedMs += timePlan.durationMs(index); usedMs += paceTracker.spentOn(index); }
+      const planned = formatMinutesSeconds(plannedMs / 1000), sum = head.querySelector('.chapter-sum');
+      const text = usedMs >= 1000 ? ui('timebar.used', { used: formatMinutesSeconds(usedMs / 1000), planned }) : ui('timebar.planned', { planned });
+      if (sum.textContent !== text) sum.textContent = text;
+      sum.classList.toggle('is-over-time', usedMs > plannedMs + CONFIG.pace.slideMarginMs);
+      head.classList.toggle('is-current', state.currentIndex >= +head.dataset.first && state.currentIndex <= +head.dataset.last);
+    });
     paceMarker.classList.toggle('is-shown', !presenterTimer.waitingForFirstAdvance);
     paceMarker.style.setProperty('--pace-position', paceTracker.plannedPosition());
   }
@@ -209,11 +218,13 @@
   };
 
   /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
+  /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
+  function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
   function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
+    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
@@ -326,7 +337,7 @@
     const countdown = panel.querySelector('.presenter-countdown');
     const { text, over: isOverTime } = countdownText(leftMs);
     const plan = talkEnd.element ? talkSummary.shownPlanMs() : paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
-    const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
+    const html = ended ? bigTimeHtml(talkPlanKey(plan), formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
     chapterTimeBar.render(panel);   // (the bar of the timer card: each chapter fills in its pace colour)

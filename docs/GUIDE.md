@@ -65,7 +65,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 ![Slide 8](slide-08-race.png)
 
-**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a one-line verdict (*On time*, *1:18 over*) heads a chart of each chapter's planned and real time; the bars grow in one after another. Chapters you never showed (you pressed **End**, or jumped) say *skipped* and do not count as time saved: the verdict and the total hold your time against the slides you showed (*3 of 7 chapters shown*). **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead. A talk of more than 60 slides shows them larger, six in a row, in a grid that scrolls and opens at its end.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a one-line verdict (*On time*, *1:18 over*) heads a chart of each chapter's planned and real time; the bars grow in one after another. Chapters you never showed (you pressed **End**, or jumped) say *skipped* and do not count as time saved: the verdict and the total hold your time against the slides you showed (*3 of 7 chapters shown*). **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide; a small line under the grid says so. If you ended early, the time card says *of 3:40 planned for the slides shown*. With *Calm motion* or reduced motion it fades instead. A talk of more than 60 slides shows them larger, six in a row, in a grid that scrolls and opens at its end.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. With a mouse the bar is a small pill in the middle, with the counter between **‹** and **›**, and the chapter bar is a thin line just above it. It hides when the mouse is still and comes back when you move the mouse. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 
@@ -159,7 +159,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 | Key | Drawer | What it does |
 |---|---|---|
-| C | Chapters | Jump to a chapter. Shows planned and real time |
+| C | Chapters | Jump to a slide. The slides sit under their chapter's name, with the chapter's used and planned time (*1:10 of 2:00*) |
 | K or ? | Keys | Every key. Shows the last key pressed (handy to test a clicker) |
 | G | Slides | All slides as pictures. Click one to go there |
 | T | Texts | Change the wording of slides and interface. Tab *Images* replaces pictures |
@@ -178,9 +178,9 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 ![Images tab](presenter-images.png)
 
-**Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title and your short message. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. Your own window keeps going meanwhile.
-- **Message.** The message field shows while the audience is on hold. To type it before you hold, use *More › Hold message…*. The audience sees it when you press **Hold**. While they are on hold, new words reach them when you press **Enter** or leave the field.
-- **Safe.** The hold survives a reload of your window. While the audience is on hold, **Esc** does not close the presenter view. Nothing of it is saved in the file.
+**Hold the audience.** Press **Shift+H** or click **Hold**. The audience window shows the talk title in the theme's display type over a slow glow, your short message and the clock. The **Audience sees** picture shows the same screen, small. It takes no clicks, slides or videos until you release it. Then it jumps to the slide you are on. Your own window keeps going meanwhile.
+- **Message.** The *Audience on hold* chip in the time card shows the message; its **Message** button opens the field. To type it before you hold, use *More › Hold message…*. The audience sees it when you press **Hold**. While they are on hold, new words reach them when you press **Enter** or leave the field.
+- **Safe.** The hold survives a reload of your window. While the audience is on hold or sees a black screen, **Esc** does not close the presenter view: a hint says how to end it (**Shift+H** or **B**). Nothing of it is saved in the file.
 
 **Reload and reconnect.** An audience window opened again or reloaded starts black. Then it shows exactly where the talk is: slide, click, each video or sound, the break countdown, the numbers you changed and the talk version. A reloaded presenter window goes on where the talk was a few seconds earlier. If it is slow to answer, the audience screen stays black with a small *Waiting for the presenter window* note.
 
@@ -333,7 +333,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 
 **Reading view.** *More › Connect… › More windows › Reading view*, *Settings › Talk › Reading view and notes › Open the reading view*, or `?view=reading` (works in any copy). It is made for low vision. The current slide shows as large, reflowed text: the heading, texts, lists, tables (a chart or poll as the table behind it), each picture with its description, the transcript of a video or sound and live captions in big type. It follows the slide, click and language of the talk.
 - **Pause following** keeps a viewer on one slide. **Back to live** (or **P**) returns.
-- **Text and colours** menu: text size (**+**, **−**) and colours (**T**: light, dark, high contrast). These and the pause are the viewer's own.
+- **Text and colours** menu: text size (**+**, **−**) and colours (**T**: like the slides, which is where it starts, light, dark, high contrast). These and the pause are the viewer's own.
 - **Read aloud** (or **A**) reads the page and marks the sentence being read.
 - Poll results stay out until their click.
 
@@ -345,6 +345,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 - **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window…*, or `?view=operator`. A dark window that follows you.
 - **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer.
+- **No cues?** Then it shows the slide on show and the next one as pictures, beside a big clock.
 - **History.** It lists what comes next and a **History** with the time of every stand by, go and answer. **Copy the log** gives the show report.
 - **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's talk file leave them out. The cue sheet lists them.
 

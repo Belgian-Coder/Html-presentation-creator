@@ -327,14 +327,14 @@
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
-      turns the black screen off, keeps a held audience held (a hint says how to end it), closes the presenter view, or closes a Present from here tab; the first that applies. */
+      keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-    else if (presenter.panel && isBlank()) { setBlank(false); updatePresenterView(); }   // (the view never closes onto two black screens)
+    else if (presenter.panel && isBlank()) showToast(ui('blank.escHint'));   // (like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor

@@ -5,7 +5,7 @@
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
-    THEMES: ['light', 'dark', 'contrast'],
+    THEMES: ['slides', 'light', 'dark', 'contrast'],   // (slides: the deck theme's own background, text and accent)
     box: null,
     following: true,       // false while this viewer has paused
     pinned: -1,            // the slide shown while paused
@@ -57,7 +57,7 @@
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
-      this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : 'slides';   // (first time: the colours of the slides it follows)
       const box = this.box = document.createElement('div');
       box.className = 'reading-view';
       box.setAttribute('role', 'region');
@@ -136,7 +136,7 @@
     /** Size and colours of the page. */
     apply() {
       if (!this.box) return;
-      this.box.classList.remove('is-light', 'is-dark', 'is-contrast');
+      this.box.classList.remove(...this.THEMES.map(name => 'is-' + name));
       this.box.classList.add('is-' + this.theme);
       this.box.style.setProperty('--rv-scale', String(this.SCALES[this.scaleAt]));
       this.box.querySelector('.rv-size').textContent = ui('readview.size', { percent: Math.round(this.SCALES[this.scaleAt] * 100) });

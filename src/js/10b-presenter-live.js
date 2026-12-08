@@ -57,10 +57,11 @@
       const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);
       const lines = ink.layer && !shows ? ink.layer.innerHTML : '';
       const zoom = pointerTools.zoom && !shows ? [pointerTools.zoomLevel, Math.round(pointerTools.x), Math.round(pointerTools.y)].join(',') : '';
-      const key = [index, step, shows, zoom, lines.length, box.clientWidth].join('|');
+      const key = [index, step, shows, zoom, lines.length, box.clientWidth, shows === 'held' ? audienceHold.message + formatClockTime(new Date()) : ''].join('|');
       if (key === this.key || index < 0) return;
       this.key = key;
       box.dataset.shows = shows;
+      if (shows === 'held') { box.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>'; return; }   // (the hold screen as the audience sees it, small)
       if (shows) { box.textContent = ui(audienceFlag.TEXTS[shows]); return; }
       const holder = document.createElement('div');
       holder.className = 'presenter-preview-stage';

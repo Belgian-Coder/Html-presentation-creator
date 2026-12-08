@@ -1,5 +1,5 @@
 //@ Section 12b: hold screen and event log.
-//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more)
+//@ uses: sync, presenter, peerWindow, showToast, ui, sendToPeer, sendSnapshot, logPresenterEvent, updatePresenterView, phoneNav, escapeHtml, formatClockTime, shownTitle (from 05-sync, 10-timer, 03c-interface, 04-texts, 10-presenter-bridges, 10b-presenter-more)
 //@ where: presenter-only
   /* ===========================================================================
      12b. HOLD SCREEN AND EVENT LOG
@@ -70,7 +70,10 @@
       label.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       label.textContent = ui(label.dataset.ui);
       const input = panel.querySelector('.presenter-hold-message');
-      input.closest('.presenter-hold-row').hidden = !this.on && document.activeElement !== input;   // (while Hold is on, or while a message is typed first)
+      input.closest('.presenter-hold-row').hidden = document.activeElement !== input;   // (only while a message is typed: Hold itself moves nothing, its chip in the time card shows the message and opens the field)
+      const said = panel.querySelector('.presenter-hold-said');
+      said.textContent = this.message ? '“' + this.message + '”' : '';
+      said.hidden = !this.message;
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
@@ -102,7 +105,7 @@
       }
       if (this.on) {
         this.draw();
-        if (!this.quietTimer) this.quietTimer = setInterval(() => this.silence(), 400);
+        if (!this.quietTimer) this.quietTimer = setInterval(() => { this.silence(); this.tick(); }, 400);
         this.silence();
       } else {
         clearInterval(this.quietTimer);
@@ -110,19 +113,25 @@
         if (this.box) { this.box.remove(); this.box = null; }
       }
     },
-    /** Audience window: the hold screen with the title of the talk and the message. */
+    /** The hold screen's markup: the title of the talk in the deck's display type over a slow glow, the message in the accent colour, the clock. The audience window shows it, the presenter's "Audience sees" picture shows it small (it sizes itself by its box). */
+    screenHtml(message) {
+      return '<div class="hold-title">' + escapeHtml(shownTitle()) + '</div>' + (message ? '<div class="hold-message">' + escapeHtml(message) + '</div>' : '') +
+        '<div class="hold-clock" aria-hidden="true">' + escapeHtml(formatClockTime(new Date())) + '</div>';
+    },
+    /** Audience window: the hold screen with the title of the talk, the message and the clock. */
     draw() {
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'hold-screen';
         this.box.setAttribute('role', 'status');
-        this.box.innerHTML = '<div class="hold-title"></div><div class="hold-message"></div>';
         deck.appendChild(this.box);
       }
-      this.box.querySelector('.hold-title').textContent = shownTitle();
-      const message = this.box.querySelector('.hold-message');
-      message.textContent = this.message;
-      message.hidden = !this.message;
+      this.box.innerHTML = this.screenHtml(this.message);
+    },
+    /** Audience window: the clock on the hold screen keeps the time. */
+    tick() {
+      const clock = this.box && this.box.querySelector('.hold-clock'), now = formatClockTime(new Date());
+      if (clock && clock.textContent !== now) clock.textContent = now;
     },
     /** Audience window: every video and sound stops (the hold ends with the presenter's snapshot, which says what plays). */
     silence() {

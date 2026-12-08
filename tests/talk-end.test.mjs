@@ -46,7 +46,7 @@ test('endGridPlace: row by row, a last row that is not full centred', () => {
 test('talkTimeText: the ended talk time against the plan, over or under (the words of the summary)', () => {
   const ui = (key, values = {}) => key + ' ' + Object.values(values).join(' ');
   const status = off => (off > 30000 ? 'behind' : off < -30000 ? 'ahead' : 'on-time');
-  const text = plan => ms => Array.from(load(['formatMinutesSeconds', 'talkTimeText'], { ui, paceTracker: { plannedTotalMs: () => plan, status } }).talkTimeText(ms));   // (an array of the test's own realm)
+  const text = plan => ms => Array.from(load(['formatMinutesSeconds', 'talkPlanKey', 'talkTimeText'], { ui, paceTracker: { plannedTotalMs: () => plan, status } }).talkTimeText(ms));   // (an array of the test's own realm)
   assert.deepEqual(text(1200000)(1122000), ['presenter.talkTimeOfPlan 18:42 20:00', 'timebar.under 1:18']);
   assert.deepEqual(text(1200000)(1300000), ['presenter.talkTimeOfPlan 21:40 20:00', 'timebar.over 1:40']);
   assert.deepEqual(text(1200000)(1210000), ['presenter.talkTimeOfPlan 20:10 20:00', 'summary.onTime ']);
@@ -67,11 +67,11 @@ test('endGridMove: the arrows move one tile or one row and stop at the edges', (
 test('talkTimeText and shownPlanOf: an ended talk is held against the chapters it showed, a skipped chapter is no time saved', () => {
   const ui = (key, values = {}) => key + ' ' + Object.values(values).join(' ');
   const status = off => (off > 30000 ? 'behind' : off < -30000 ? 'ahead' : 'on-time');
-  const { talkTimeText, shownPlanOf } = load(['formatMinutesSeconds', 'talkTimeText', 'chapterShown', 'shownPlanOf'], { ui, paceTracker: { plannedTotalMs: () => 1800000, status } });
+  const { talkTimeText, shownPlanOf } = load(['formatMinutesSeconds', 'talkPlanKey', 'talkTimeText', 'chapterShown', 'shownPlanOf'], { ui, paceTracker: { plannedTotalMs: () => 1800000, status } });
   const chapters = [{ plannedMs: 300000, usedMs: 290000 }, { plannedMs: 600000, usedMs: 640000 }, { plannedMs: 900000, usedMs: 0 }, { plannedMs: 60000, usedMs: 400 }];
   assert.equal(shownPlanOf(chapters, 1860000), 900000);   // (the third never shown, the fourth passed in under a second)
   assert.equal(shownPlanOf(chapters.map(chapter => ({ ...chapter, usedMs: 0 })), 1860000), 1860000);   // (nothing shown yet: the whole plan)
   assert.equal(shownPlanOf(chapters, 1860000, 1), 960000);   // (slides: one passed through in 0.4 s was shown, so its plan counts)
-  assert.deepEqual(Array.from(talkTimeText(930000, shownPlanOf(chapters, 1860000))), ['presenter.talkTimeOfPlan 15:30 15:00', 'summary.onTime ']);
+  assert.deepEqual(Array.from(talkTimeText(930000, shownPlanOf(chapters, 1860000))), ['presenter.talkTimeOfShownPlan 15:30 15:00', 'summary.onTime ']);   // (fewer slides shown than planned: the words say so)
   assert.deepEqual(Array.from(talkTimeText(930000)), ['presenter.talkTimeOfPlan 15:30 30:00', 'timebar.under 14:30']);   // (the whole plan: what the report said before)
 });

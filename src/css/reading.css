@@ -8,6 +8,7 @@
 .is-reading-view .toast { z-index: 130; }
 .reading-view { --rv-scale: 1.25; --rv-bg: #ffffff; --rv-fg: #16161b; --rv-muted: #474754; --rv-line: #bfc1cc; --rv-soft: #eff0f5; --rv-link: #0b57d0;
   position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--rv-bg); color: var(--rv-fg); font-family: var(--font-body, system-ui, sans-serif); }
+.reading-view.is-slides { --rv-bg: var(--color-background); --rv-fg: var(--color-text); --rv-muted: var(--color-text-muted); --rv-line: var(--color-line); --rv-soft: var(--color-surface); --rv-link: var(--color-accent-text, var(--color-accent)); }   /* (the deck theme's colours) */
 .reading-view.is-dark { --rv-bg: #121217; --rv-fg: #f3f3f7; --rv-muted: #bcbcc8; --rv-line: #4a4a58; --rv-soft: #20202a; --rv-link: #8ab4f8; }
 .reading-view.is-contrast { --rv-bg: #000000; --rv-fg: #ffffff; --rv-muted: #ffffff; --rv-line: #ffffff; --rv-soft: #000000; --rv-link: #ffe94d; }
 .reading-view button, .reading-view select { font: var(--fs-base)/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; transition: var(--state-transition); }

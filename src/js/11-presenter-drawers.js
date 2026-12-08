@@ -114,7 +114,7 @@
     // Shift is left out for typed characters: "?" rather than "Shift+?"
     const modifierNames = event.key.length === 1 ? ['Control', 'Alt', 'Meta'] : ['Control', 'Alt', 'Shift', 'Meta'];
     const modifiers = modifierNames.filter(name => event.getModifierState && event.getModifierState(name) && event.key !== name);
-    box.textContent = modifiers.concat(event.key === ' ' ? 'Space' : event.key).join('+');
+    box.textContent = modifiers.concat(event.key).map(keyLabel).join('+');   // (as on the keycaps of the list: capitals, Space, Ctrl)
   }
 
   /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */

@@ -46,9 +46,10 @@
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
     return '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide)
+      presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterNotesHtml() + presenterPhoneNavHtml() + presenterDrawersHtml();
+      '</aside>' + presenterPhoneNavHtml() + presenterDrawersHtml();
   }
 
   /** The top bar of the side column: the Slides and Keys drawers (G, ?), and Full screen and Exit in the corner. */
@@ -57,7 +58,7 @@
       '<div class="presenter-head">' +
         '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
         '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
-        (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+        (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="presenter.fullscreenTip">' + uiIcon('fullscreen') + '</button>' : '') +
         '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
       '</div>');
   }
@@ -95,7 +96,7 @@
     const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
-      item('hold', '', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
+      item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
       item('camera', '', true) + item('captions') + item('offline') + '</div>';
   }
 
@@ -192,7 +193,7 @@
           (narratedPlay.hasAny() ? item('narrated', 'play', 'narrated.button', 'narrated.tooltip') : '') +   // Play narrated
           item('connect', 'link', 'connect.button', 'connect.tooltip') +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
           item('log-toggle', 'history', 'log.button', 'log.tooltip', '', 'aria-expanded="false"') +   // the event log
-          item('settings', 'settings', 'presenter.settingsButton', 'presenter.settingsTooltip')) +   // (its words say S already)
+          item('settings', 'settings', 'presenter.settingsButton', 'presenter.settingsTooltip', 'settings')) +
       '</div>');
   }
 
@@ -238,10 +239,20 @@
       presenterDrawerHtml('aside', 'is-left texts-drawer', 'texts.title', '<div class="texts-editor"></div>', 'type', 'texts.tabTip');
   }
 
-  /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
+  /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
+      updatePace), backup slides under their own heading, arrow keys along it. */
   function fillChapterList(panel) {
     const chapterList = panel.querySelector('.presenter-chapters');
+    let chapterHead = null;
     scenes.forEach((scene, index) => {
+      if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
+        chapterHead = document.createElement('div');
+        chapterHead.className = 'presenter-chapter-head';
+        chapterHead.dataset.first = index;
+        chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+        chapterList.appendChild(chapterHead);
+      }
+      if (index < mainSlideCount) chapterHead.dataset.last = index;
       if (index === mainSlideCount) {   // backup slides get their own heading
         const heading = document.createElement('div');
         heading.className = 'presenter-chapters-heading';
@@ -389,6 +400,7 @@
       list.appendChild(heading);
     }
     heading.hidden = !scenes.some((scene, index) => talkRoutes.isLeftOut(index));
+    list.querySelectorAll('.presenter-chapter-head').forEach(head => { head.hidden = !!talkRoutes.sequence; });   // (a talk version has its own order: its slides are listed without the chapter headings)
     heading.style.order = talkRoutes.sequence ? '100000' : '';
     const backupHeading = list.querySelector('.presenter-chapters-heading:not(.is-left-out-heading)');
     if (backupHeading) backupHeading.style.order = talkRoutes.sequence ? '200000' : '';
@@ -409,6 +421,7 @@
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = slideHeadingOf(scenes[index]);   // (the slide's own heading: the slides of one chapter differ)
     });
+    if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').textContent = titleOf(scenes[+head.dataset.first]); });
   }
 
   /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */

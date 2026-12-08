@@ -118,7 +118,7 @@
       chapterBarButtons().forEach((button, index) => {
         button.classList.toggle('is-off-route', this.isLeftOut(index));
         button.style.order = this.sequence && this.positions.has(index) ? String(this.positions.get(index)) : '';
-        button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
+        button.querySelector('.chapter-tip > b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
       });
       updateChapterBarTitles();
       markDenseChapterBar();   // (fewer or more segments)

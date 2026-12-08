@@ -51,8 +51,9 @@
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
   const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot, .fx-marker .mk, .fx-cycle .cy-steps > li, .fx-multiples > ol > li, .fx-code-diff > .fx-hunk';
-  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
-  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del, .fx-poll-list:has(> [data-reveal-step]:not(.is-revealed)) .poll-votes';
+  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil, the cube faces it has not turned to yet. */
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del, .fx-poll-list:has(> [data-reveal-step]:not(.is-revealed)) .poll-votes, ' +
+    '.fx-cube.fx-live > [data-reveal-step="1"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+2), .fx-cube.fx-live > [data-reveal-step="2"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+3), .fx-cube.fx-live > [data-reveal-step="3"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+4)';
   const cueAccess = {
     observer: null,
     /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
