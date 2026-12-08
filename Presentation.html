@@ -65116,29 +65116,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.capedit-intro').textContent = ui('capEdit.intro');
       box.querySelector('[data-cap="add"]').textContent = ui('capEdit.add');
       box.querySelector('[data-cap="save"]').textContent = ui('capEdit.save');
-      const source = media.currentSrc || media.getAttribute('src') || '';
       const holder = box.querySelector('.capedit-player-box');
-      if (source) {
-        const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
-        player.className = 'capedit-player';
-        player.controls = true;
-        player.preload = 'metadata';
-        player.setAttribute('playsinline', '');
-        player.setAttribute('aria-label', ui('capEdit.player'));
-        player.src = source;
-        player.addEventListener('timeupdate', () => this.tick());
-        ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
-        player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
-        ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
-        holder.appendChild(player);
-        const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
-        overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
-        overlay.setAttribute('aria-hidden', 'true');
-        holder.appendChild(overlay);
-      } else {
-        holder.hidden = true;
-        box.querySelector('[data-cap="add"]').disabled = true;
-      }
+      if (media.currentSrc || media.getAttribute('src')) this.addPlayer(media, holder);
+      else { holder.hidden = true; box.querySelector('[data-cap="add"]').disabled = true; }
       const list = box.querySelector('.capedit-list');
       cues.forEach(cue => list.appendChild(this.makeRow(cue)));
       this.renumber();
@@ -65149,6 +65129,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('input', event => this.onInput(event));
       box.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.save(); } });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.finish(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+    },
+    /** A copy of the clip with its own controls, and the caption over it as viewers will see it, in `holder`. */
+    addPlayer(media, holder) {
+      const source = media.currentSrc || media.getAttribute('src');
+      const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
+      player.className = 'capedit-player';
+      player.controls = true;
+      player.preload = 'metadata';
+      player.setAttribute('playsinline', '');
+      player.setAttribute('aria-label', ui('capEdit.player'));
+      player.src = source;
+      player.addEventListener('timeupdate', () => this.tick());
+      ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
+      player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
+      ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
+      holder.appendChild(player);
+      const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
+      overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
+      overlay.setAttribute('aria-hidden', 'true');
+      holder.appendChild(overlay);
     },
     /** The window closed: the copy of the clip stops and goes. */
     finish() {
@@ -69818,21 +69818,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         };
         say(ui('ai.assistantThinking'));
         let answer = await askModel(ctx.text + '\n\nRequest: ' + request + (language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : ''));
-        const fixed = [];
-        for (let round = 1; round <= 2 && answer.ok.length; round++) {
-          say(ui('ai.assistantChecking'));
-          const problems = await this.selfCheck(answer.ok, ctx, language, signal);
-          if (!problems.length) break;
-          note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
-          say(ui('ai.assistantFixing'));
-          const again = await askModel(aiProblemsPrompt(problems));
-          if (!again.ok.length) break;
-          const left = await this.selfCheck(again.ok, ctx, language, signal);
-          problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
-          answer = again;
-          if (!left.length) break;
-        }
-        if (fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(fixed)).join('; ') }));
+        const checked = await this.checkAndFix(answer, askModel, { ctx, language, signal, say, note });
+        answer = checked.answer;
+        if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
         this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, ctx };
         say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
         this.drawActions(box);
@@ -69843,6 +69831,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.controller === controller) this.controller = null;
         go.disabled = false; stop.hidden = true;
       }
+    },
+    /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer and the problems that were fixed. */
+    async checkAndFix(answer, askModel, run) {
+      const { ctx, language, signal, say, note } = run, fixed = [];
+      for (let round = 1; round <= 2 && answer.ok.length; round++) {
+        say(ui('ai.assistantChecking'));
+        const problems = await this.selfCheck(answer.ok, ctx, language, signal);
+        if (!problems.length) break;
+        note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
+        say(ui('ai.assistantFixing'));
+        const again = await askModel(aiProblemsPrompt(problems));
+        if (!again.ok.length) break;
+        const left = await this.selfCheck(again.ok, ctx, language, signal);
+        problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
+        answer = again;
+        if (!left.length) break;
+      }
+      return { answer, fixed };
     },
     /** One action in words. */
     describe(action) {
@@ -75561,52 +75567,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!act) return;
       const name = this.selected, at = Number(act.dataset.r), column = Number(act.dataset.c);
       const kind = act.dataset.dtAct;
-      if (kind === 'new') {
-        const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
-        this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
-          tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
-          return { created };
-        });
+      if (kind === 'new') this.newTable();
+      else if (kind === 'delete') this.deleteTable(name);
+      else if (kind === 'add-row') this.addRow(name);
+      else if (kind === 'add-column') this.addColumn(name);
+      else if (kind === 'delete-row') this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
+      else if (kind === 'delete-column') this.deleteColumn(name, column);
+      else if (kind === 'paste-replace' || kind === 'paste-new') this.pasteTable(kind, name);
+    },
+    /** A new table with three example rows, selected. */
+    newTable() {
+      const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
+      this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
+        tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
+        return { created };
+      });
+      this.selected = created;
+      this.focus = { row: 0, column: 0 };
+      this.render();
+    },
+    /** Deletes a table after a question (it says how many slides use it). */
+    deleteTable(name) {
+      const uses = this.usersOf(name).length;
+      if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
+      this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
+      this.selected = '';
+      this.render();
+    },
+    /** Adds an empty row to the table (up to the most rows). */
+    addRow(name) {
+      const rows = (this.current() || { rows: [] }).rows.length;
+      if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
+      this.focus = { row: rows, column: 0 };
+      this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
+    },
+    /** Adds a column to the table (up to the most columns). */
+    addColumn(name) {
+      const columns = (this.current() || { columns: [] }).columns.length;
+      if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
+      this.focus = { row: -1, column: columns };
+      this.edit(name, 'data.historyAddColumn', { name }, table => {
+        table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
+        table.rows.forEach(row => row.push(''));
+      });
+    },
+    /** Deletes one column; a table keeps at least two. */
+    deleteColumn(name, column) {
+      const table = this.current();
+      if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
+      this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
+    },
+    /** Makes a table from the pasted text: it replaces the table (paste-replace) or becomes a new one. */
+    pasteTable(kind, name) {
+      const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
+      const made = this.fromLines(lines);
+      if (!made) { showToast(ui('data.pasteEmpty')); return; }
+      if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
+      else {
+        const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
+        this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
         this.selected = created;
-        this.focus = { row: 0, column: 0 };
-        this.render();
-      } else if (kind === 'delete') {
-        const uses = this.usersOf(name).length;
-        if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
-        this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
-        this.selected = '';
-        this.render();
-      } else if (kind === 'add-row') {
-        const rows = (this.current() || { rows: [] }).rows.length;
-        if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
-        this.focus = { row: rows, column: 0 };
-        this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
-      } else if (kind === 'add-column') {
-        const columns = (this.current() || { columns: [] }).columns.length;
-        if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
-        this.focus = { row: -1, column: columns };
-        this.edit(name, 'data.historyAddColumn', { name }, table => {
-          table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
-          table.rows.forEach(row => row.push(''));
-        });
-      } else if (kind === 'delete-row') {
-        this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
-      } else if (kind === 'delete-column') {
-        const table = this.current();
-        if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
-        this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
-      } else if (kind === 'paste-replace' || kind === 'paste-new') {
-        const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
-        const made = this.fromLines(lines);
-        if (!made) { showToast(ui('data.pasteEmpty')); return; }
-        if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
-        else {
-          const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
-          this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
-          this.selected = created;
-        }
-        this.render();
       }
+      this.render();
     },
     /** A cell or a name typed in the Data tables window: the table changes in one undo step. */
     onChange(event) {

@@ -326,21 +326,9 @@
         };
         say(ui('ai.assistantThinking'));
         let answer = await askModel(ctx.text + '\n\nRequest: ' + request + (language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : ''));
-        const fixed = [];
-        for (let round = 1; round <= 2 && answer.ok.length; round++) {
-          say(ui('ai.assistantChecking'));
-          const problems = await this.selfCheck(answer.ok, ctx, language, signal);
-          if (!problems.length) break;
-          note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
-          say(ui('ai.assistantFixing'));
-          const again = await askModel(aiProblemsPrompt(problems));
-          if (!again.ok.length) break;
-          const left = await this.selfCheck(again.ok, ctx, language, signal);
-          problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
-          answer = again;
-          if (!left.length) break;
-        }
-        if (fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(fixed)).join('; ') }));
+        const checked = await this.checkAndFix(answer, askModel, { ctx, language, signal, say, note });
+        answer = checked.answer;
+        if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
         this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, ctx };
         say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
         this.drawActions(box);
@@ -351,6 +339,24 @@
         if (this.controller === controller) this.controller = null;
         go.disabled = false; stop.hidden = true;
       }
+    },
+    /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer and the problems that were fixed. */
+    async checkAndFix(answer, askModel, run) {
+      const { ctx, language, signal, say, note } = run, fixed = [];
+      for (let round = 1; round <= 2 && answer.ok.length; round++) {
+        say(ui('ai.assistantChecking'));
+        const problems = await this.selfCheck(answer.ok, ctx, language, signal);
+        if (!problems.length) break;
+        note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
+        say(ui('ai.assistantFixing'));
+        const again = await askModel(aiProblemsPrompt(problems));
+        if (!again.ok.length) break;
+        const left = await this.selfCheck(again.ok, ctx, language, signal);
+        problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
+        answer = again;
+        if (!left.length) break;
+      }
+      return { answer, fixed };
     },
     /** One action in words. */
     describe(action) {

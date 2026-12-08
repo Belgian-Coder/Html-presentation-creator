@@ -103,52 +103,68 @@
       if (!act) return;
       const name = this.selected, at = Number(act.dataset.r), column = Number(act.dataset.c);
       const kind = act.dataset.dtAct;
-      if (kind === 'new') {
-        const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
-        this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
-          tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
-          return { created };
-        });
+      if (kind === 'new') this.newTable();
+      else if (kind === 'delete') this.deleteTable(name);
+      else if (kind === 'add-row') this.addRow(name);
+      else if (kind === 'add-column') this.addColumn(name);
+      else if (kind === 'delete-row') this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
+      else if (kind === 'delete-column') this.deleteColumn(name, column);
+      else if (kind === 'paste-replace' || kind === 'paste-new') this.pasteTable(kind, name);
+    },
+    /** A new table with three example rows, selected. */
+    newTable() {
+      const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
+      this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
+        tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
+        return { created };
+      });
+      this.selected = created;
+      this.focus = { row: 0, column: 0 };
+      this.render();
+    },
+    /** Deletes a table after a question (it says how many slides use it). */
+    deleteTable(name) {
+      const uses = this.usersOf(name).length;
+      if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
+      this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
+      this.selected = '';
+      this.render();
+    },
+    /** Adds an empty row to the table (up to the most rows). */
+    addRow(name) {
+      const rows = (this.current() || { rows: [] }).rows.length;
+      if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
+      this.focus = { row: rows, column: 0 };
+      this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
+    },
+    /** Adds a column to the table (up to the most columns). */
+    addColumn(name) {
+      const columns = (this.current() || { columns: [] }).columns.length;
+      if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
+      this.focus = { row: -1, column: columns };
+      this.edit(name, 'data.historyAddColumn', { name }, table => {
+        table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
+        table.rows.forEach(row => row.push(''));
+      });
+    },
+    /** Deletes one column; a table keeps at least two. */
+    deleteColumn(name, column) {
+      const table = this.current();
+      if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
+      this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
+    },
+    /** Makes a table from the pasted text: it replaces the table (paste-replace) or becomes a new one. */
+    pasteTable(kind, name) {
+      const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
+      const made = this.fromLines(lines);
+      if (!made) { showToast(ui('data.pasteEmpty')); return; }
+      if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
+      else {
+        const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
+        this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
         this.selected = created;
-        this.focus = { row: 0, column: 0 };
-        this.render();
-      } else if (kind === 'delete') {
-        const uses = this.usersOf(name).length;
-        if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
-        this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
-        this.selected = '';
-        this.render();
-      } else if (kind === 'add-row') {
-        const rows = (this.current() || { rows: [] }).rows.length;
-        if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
-        this.focus = { row: rows, column: 0 };
-        this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
-      } else if (kind === 'add-column') {
-        const columns = (this.current() || { columns: [] }).columns.length;
-        if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
-        this.focus = { row: -1, column: columns };
-        this.edit(name, 'data.historyAddColumn', { name }, table => {
-          table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
-          table.rows.forEach(row => row.push(''));
-        });
-      } else if (kind === 'delete-row') {
-        this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
-      } else if (kind === 'delete-column') {
-        const table = this.current();
-        if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
-        this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
-      } else if (kind === 'paste-replace' || kind === 'paste-new') {
-        const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
-        const made = this.fromLines(lines);
-        if (!made) { showToast(ui('data.pasteEmpty')); return; }
-        if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
-        else {
-          const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
-          this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
-          this.selected = created;
-        }
-        this.render();
       }
+      this.render();
     },
     /** A cell or a name typed in the Data tables window: the table changes in one undo step. */
     onChange(event) {
