@@ -304,7 +304,8 @@
 
     /** Shows the slide list and the panel pinned beside the slide or folded to their tabs (also when the window is too narrow or on a tablet). */
     applyLayout() {
-      const element = editor.element;
+      const element = editor.element, had = document.activeElement;
+      const focused = had && had !== document.body && element.contains(had) ? had : null;   // (a part the new layout hides drops the keyboard: given back below)
       // (pinned, but the window is too narrow for it now: folded to its tab, without changing the choice)
       const drawers = editorTouch.update();   // tablets and phones (20f): drawers instead of docks
       element.classList.toggle('left-unpinned', !this.layout.left || window.innerWidth < 1100 || drawers.left);
@@ -319,7 +320,18 @@
         const box = element.querySelector('.editor-canvas').getBoundingClientRect();
         deck.style.setProperty('--canvas-mid', box.left + box.width / 2 + 'px');   // (messages are centred over the slide area)
         if (editorCanvas.stageElement) editorCanvas.fit();   // the slide gets the room
+        if (focused) requestAnimationFrame(() => this.keepFocus(focused));
       });
+    },
+    /** After a change of layout: the keyboard lost by `had` goes back to it, or to the button of the side it was in (Slides, Properties), or to the open slide in a list. */
+    keepFocus(had) {
+      const now = document.activeElement;
+      if (now && now !== document.body && now !== document.documentElement) return;
+      const usable = item => !!item && item.isConnected && !item.closest('[inert]') && (!item.checkVisibility || item.checkVisibility());
+      const dock = had.closest('.editor-dock'), side = dock && dock.dataset.dock;
+      const button = side ? editor.element.querySelector(side === 'left' ? '[data-action="touch-slides"]' : '[data-action="touch-panel"]') : null;
+      const target = [had, button, editor.element.querySelector('.editor-slide-list > li.is-selected'), editor.element.querySelector('.editor-filmstrip [tabindex="0"]')].find(usable);
+      if (target) target.focus({ preventScroll: true });
     },
     /** Pins or unpins the slide list (left) or the panel (right), remembered in this browser. */
     pin(side) {

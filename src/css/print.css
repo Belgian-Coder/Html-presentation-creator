@@ -8,7 +8,9 @@
    The class "force-motion" on <html> (M key or ?motion=1) turns animations back on.
    =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after, html:not(.force-motion) ::-webkit-slider-thumb { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+  /* (transitions 0 s, not .01 ms: transition-property is "all" on every element, so .01 ms made every style change a transition, and a
+     script reading the page in that first frame saw the old value: the phone words read a cold-opened slide as still hidden) */
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
   html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }

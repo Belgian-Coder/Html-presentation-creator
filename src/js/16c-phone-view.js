@@ -78,7 +78,8 @@
     draw() {
       const scene = currentScene();
       if (!this.on || !scene) return;
-      if (root.hasAttribute('data-fonts')) { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
+      if (root.hasAttribute('data-fonts')) { this.fontsWaited = true; clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
+      if (this.fontsWaited) { this.fontsWaited = false; requestAnimationFrame(() => requestAnimationFrame(() => this.draw())); return; }   // (the slide just came into view: read it once its styles are in place)
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'phone-text';

@@ -205,3 +205,8 @@
 .editor-slide-list > li { content-visibility: auto; contain-intrinsic-block-size: auto 128px; }
 .deck.is-editing > .stage { content-visibility: hidden; }
 
+/* a large screen (2560 x 1440 and up): the editor's words and its side panels grow with it; the slides keep the presentation's own sizes */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .editor { --fs-xs: .875rem; --fs-sm: .9375rem; --fs-md: 1rem; --fs-base: 1.125rem; --fs-lg: 1.25rem; --fs-xl: 1.7rem; --left-width: 290px; --right-width: 520px; }
+  .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
+}

@@ -184,6 +184,7 @@
       rehearsals: 'rehearsals',                       // the last 5 runs recorded in the presenter view (rehearsals)
       rehearseAlways: 'rehearseAlways',               // 'yes' / 'no': record every run in the presenter view
       touchHint: 'touchHint',                         // 'yes' once the "turn your phone" tip was shown
+      motionNote: 'motionNote',                       // 'yes' once a touch screen was told that the device reduces the animations
       rehearseVoice: 'rehearseVoice',                 // 'yes' / 'no': record the voice during a rehearsal
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)

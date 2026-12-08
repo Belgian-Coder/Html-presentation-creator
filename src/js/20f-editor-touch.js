@@ -1,5 +1,5 @@
 //@ Section 20f: editorTouch, tablets and phones.
-//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
@@ -53,7 +53,7 @@
       }), { root: strip, rootMargin: '0px 240px' }) : null;
       const cells = [];
       scenes.forEach((scene, index) => {
-        const line = this.filmLine(scene, index);
+        const line = this.filmLine(scene, index, scenes[index - 1]);
         live.add(scene.getAttribute('data-name') || '');
         cells.push(line.cell);
         items.push(line.item);
@@ -70,10 +70,11 @@
       if (open) strip.scrollLeft = Math.max(0, open.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2);   // (the open slide in the middle)
     },
     /** The kept line of the slide `scene` at `index` in the row ({ markup, index, item, cell, title }): made the first time,
-        its number and title and its picture renewed only when they changed, its marks (open, skipped) set. */
-    filmLine(scene, index) {
+        its number and heading (and the chapter's name over the first slide of a chapter, after `previous`) and its picture renewed only when they changed, its marks (open, skipped) set. */
+    filmLine(scene, index, previous) {
       // a slide keeps its cell (found by its name): a moved slide only gets its new number, an edited one only a new picture
-      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = scene.getAttribute('data-title') || name;
+      const markup = scene.outerHTML, name = scene.getAttribute('data-name') || '', title = slideHeadingOf(scene), chapter = titleOf(scene);
+      const opens = !previous || titleOf(previous) !== chapter ? chapter : '';   // (the slides of one chapter differ by their own headings)
       let line = this.kept.get(name);
       if (!line) {
         // a list item holds a native button (no role changed): the number and a short title under the picture
@@ -84,14 +85,17 @@
         item.className = 'film-item';
         item.innerHTML = '<span class="editor-thumb still-slide"><span class="editor-thumb-stage"></span></span><span class="film-caption"><span class="film-number" aria-hidden="true"></span><span class="film-title" aria-hidden="true"></span></span>';
         cell.appendChild(item);
-        line = { markup, index: -1, item, cell, title: null };
+        line = { markup, index: -1, item, cell, title: null, opens: null };
         this.kept.set(name, line);
       }
-      if (line.index !== index || line.title !== title) {
+      if (line.index !== index || line.title !== title || line.opens !== opens) {
         line.index = index;
         line.title = title;
+        line.opens = opens;
+        line.cell.dataset.chapter = opens;
+        line.cell.classList.toggle('opens-chapter', !!opens && index > 0);
         line.item.dataset.index = index;
-        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title }));
+        line.item.setAttribute('aria-label', ui('editor.filmSlideLabel', { number: index + 1, title: slideSpokenName(scene) }));
         line.item.querySelector('.film-number').textContent = index + 1;
         line.item.querySelector('.film-title').textContent = title;
       }

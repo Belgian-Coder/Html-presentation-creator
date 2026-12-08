@@ -11,6 +11,7 @@
 .editor .scene { font-size: var(--fs-base); }
 .editor-stage .scene { cursor: default; }
 .editor-stage .scene .on-touch { display: revert; }   /* (a line only a finger's screen shows, css/slides: here to edit it, under its keys twin) */
+@media (pointer: coarse) { .editor-stage .scene .on-keys { display: none; } }   /* (on a finger's screen the canvas shows that screen's line only, as the slide does when presenting; a mouse shows both) */
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
 .editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
