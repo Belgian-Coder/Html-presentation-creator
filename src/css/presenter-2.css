@@ -32,7 +32,9 @@
 .hold-message[hidden] { display: none; }
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
-.presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
+.presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .85rem; font-weight: 600; color: var(--color-text-muted); }
+.presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; font-weight: 400; padding: 5px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--color-text) 32%, var(--color-line)); background: var(--color-background); color: var(--color-text); }   /* (a clear edge: it reads as a field, not as a line of text) */
+.presenter-hold-message::placeholder { color: var(--color-text-muted); opacity: .8; }
 .presenter-hold-message:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .presenter-log[hidden] { display: none; }
 .presenter-log { display: grid; gap: 6px; padding: 6px 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: .85rem; min-height: 0; }

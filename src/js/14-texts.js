@@ -22,6 +22,21 @@
      ignored instead of landing on the wrong text.
      =========================================================================== */
 
+  /** The role of a text on its slide, in words: "Eyebrow", "Title", "Highlight", "Card 2 · Title" (a card: its number among its like siblings). */
+  function textRoleOf(element) {
+    const classes = element.getAttribute('class') || '', tag = element.tagName.toLowerCase();
+    const key = /eyebrow|kicker|overline/.test(classes) ? 'eyebrow' : /highlight|accent|marker/.test(classes) || tag === 'mark' ? 'highlight'
+      : /^h[12]$/.test(tag) ? 'title' : /^h[3-6]$/.test(tag) || tag === 'b' || tag === 'strong' ? 'heading' : /sub|lead|tagline/.test(classes) ? 'subtitle'
+      : tag === 'li' ? 'listItem' : tag === 'blockquote' || tag === 'q' || /quote/.test(classes) ? 'quote' : tag === 'figcaption' || /caption/.test(classes) ? 'caption'
+      : tag === 'button' || tag === 'a' || /label|chip|tag|badge/.test(classes) ? 'label' : 'text';
+    const role = ui('texts.role.' + key);
+    const card = element.parentElement && element.parentElement.closest('[class*="card"], [class*="-face"], [class*="-step"], [class*="-item"]');
+    if (!card || card.matches('section.scene') || !card.parentElement) return role;
+    const kind = card.tagName + '.' + ((card.getAttribute('class') || '').split(/\s+/)[0] || '');
+    const like = Array.from(card.parentElement.children).filter(other => other.tagName + '.' + ((other.getAttribute('class') || '').split(/\s+/)[0] || '') === kind);
+    return like.length > 1 ? ui('texts.role.card', { n: like.indexOf(card) + 1, role }) : role;
+  }
+
   /** Every text item of the given slides (in this page, or in the copy that "Save a copy" builds). */
   function collectTextItems(sceneElements) {
     const items = [];
@@ -401,7 +416,7 @@
         '<textarea rows="1" spellcheck="true" aria-label="' + escapeHtml(where) + '">' + escapeHtml(text) + '</textarea></div>';
     },
 
-    /** Where a text is: "Chapter title", "Notes", "Number", or the element it sits in (e.g. "h2 · highlight"). */
+    /** Where a text is: "Chapter title", "Notes", "Number", or its role on the slide ("Eyebrow", "Title", "Card 2 · Title"). */
     describe(item) {
       if (item.kind === 'title') return ui('texts.kindTitle');
       if (item.kind === 'number') return ui('texts.kindNumber');
@@ -411,9 +426,7 @@
       }
       if (item.element.closest('.speaker-notes')) return ui('texts.kindNotes');
       if (item.element.closest('[hidden]')) return ui('texts.kindStepText');
-      const element = item.element;
-      const firstClass = (element.getAttribute('class') || '').split(/\s+/).filter(name => name && !/^(reveal|is-)/.test(name))[0];
-      return element.tagName.toLowerCase() + (firstClass ? ' · ' + firstClass : '');
+      return textRoleOf(item.element);
     },
 
     /** The text a row of the drawer edits: an interface key or a slide text item. */

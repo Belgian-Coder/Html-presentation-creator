@@ -352,7 +352,15 @@
   });
 
   /* ---- fx-cube: registers the cube so it gets fx-live; the turning itself is CSS (the clicked markers set --face) ---- */
-  effects.push({ name: 'cube', selector: '.fx-cube' });
+  effects.push({
+    name: 'cube',
+    selector: '.fx-cube',
+    /** The presenter's words for click step: "turns the cube to Notes" (the title of the face it turns to). */
+    clickCue(el, step) {
+      const face = el.querySelectorAll('.fx-cube-face')[step], title = face && (face.querySelector('b') || face).textContent.replace(/\s+/g, ' ').trim();
+      return title ? ui('cue.turnsCube', { face: title }) : '';
+    },
+  });
 
   /* ---- fx-zoom-detail: the zoom is the slide's own (data-zoom-in); the script only stops the pulsing rings when the slide goes ---- */
   effects.push({

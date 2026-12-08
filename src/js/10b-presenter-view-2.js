@@ -4,6 +4,7 @@
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
     deck.classList.add('is-presenter');
+    presenterSetup.open = false;   // (a box asked for in an earlier presenter view does not come back by itself)
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');
     const panel = presenter.panel = document.createElement('div');
     panel.className = 'presenter-view';
@@ -71,7 +72,7 @@
             '<span class="presenter-clicks-count"></span></span></div>' +
           '<div class="presenter-cue"></div>' +
         '</div>' +
-        '<div class="presenter-preview still-slide"></div>' +
+        '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
       '</div>');
   }
 
@@ -80,10 +81,10 @@
     return (
       '<div class="presenter-top" role="group" data-ui-aria-label="presenter.timeLabel">' +
         '<div class="presenter-time-main"><span class="presenter-countdown" data-ui-title="presenter.countdownTooltip"></span>' +
+          '<span class="presenter-clock-box">' + uiIcon('clock') + '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></span>' +   // (the clock beside Start / Pause: never alone on a line of its own)
           '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button></div>' +   // the timer's Start / Pause
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
-          '<span class="presenter-pace"></span>' +
-          '<span class="presenter-clock-box">' + uiIcon('clock') + '<span class="presenter-clock" data-ui-title="presenter.clockTooltip"></span></span></div>' +
+          '<span class="presenter-pace"></span></div>' +
         presenterStatesHtml() +
       '</div>');
   }
@@ -101,6 +102,7 @@
   function presenterSetupHtml() {
     return (
       '<div class="presenter-setup" role="group" data-ui-aria-label="setup.title">' +
+        '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
         '<div class="presenter-setup-title" data-ui="setup.title"></div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         '<button type="button" class="presenter-setup-done" data-ui="setup.done" hidden></button>' +   // (the camera row goes before it: liveCamera.updateRow)
@@ -111,7 +113,7 @@
   function presenterRowsHtml() {
     return (
       '<div class="presenter-rows">' +
-      '<div class="presenter-hold-row" hidden><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></div>' +
+      '<div class="presenter-hold-row" hidden><label class="presenter-hold-label"><span data-ui="hold.messageShort"></span><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></label></div>' +
       breakControl.html() +   // the live break control
       '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
         '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +
@@ -164,29 +166,31 @@
       '</div>');
   }
 
-  /** The More list in two groups: what you may need now, and what sets up or rehearses the talk. */
+  /** The More list in two groups: what you may need now, and what sets up or rehearses the talk. Each item is a row: icon, words, its key at the right. */
   function presenterMoreHtml() {
     const group = (key, items) => '<div class="presenter-more-group" role="group" data-ui-aria-label="' + key + '"><span class="presenter-more-heading" data-ui="' + key + '" aria-hidden="true"></span>' + items + '</div>';
+    const item = (name, icon, label, tip, key, extra) => '<button type="button" class="presenter-' + name + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + (extra ? ' ' + extra : '') + '>' + uiIcon(icon) +
+      '<span data-ui="' + label + '"></span>' + (key ? '<kbd aria-hidden="true">' + escapeHtml(keyLabel(KEYS[key][0])) + '</kbd>' : '') + '</button>';
     return (
       '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
         '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
-          '<button class="presenter-search" data-ui="qa.findButton" data-ui-title="qa.findTooltip"></button>' +   // the private Q&A search (section 11b)
-          '<button class="presenter-white" data-ui="presenter.whiteButton" data-ui-title="presenter.whiteTooltip" aria-pressed="false"></button>' +
-          '<button class="presenter-hold-type" data-ui="hold.messageButton"></button>' +   // shows the hold message field, to type it before Hold
-          '<button class="presenter-reset" data-ui="presenter.reset"></button>' +
-          '<button class="presenter-ink-pdf" data-ui="presenter.inkPdf"></button>' +   // the slides with the lines drawn in this talk, as a PDF (section 9)
-          '<button class="presenter-ink-clear" data-ui="presenter.inkClear"></button>' +   // the lines drawn on every slide go
-          '<button class="presenter-chapters-toggle" data-ui="presenter.chaptersButton" data-ui-title="presenter.chaptersTooltip"></button>') +   // (a phone only: the chapters have their edge tab elsewhere)
+          item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
+          item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
+          item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
+          item('reset', 'rotateCcw', 'presenter.reset') +
+          item('ink-pdf', 'printer', 'presenter.inkPdf') +   // the slides with the lines drawn in this talk, as a PDF (section 9)
+          item('ink-clear', 'trash', 'presenter.inkClear') +   // the lines drawn on every slide go
+          item('chapters-toggle', 'list', 'presenter.chaptersButton', 'presenter.chaptersTooltip', 'chapters')) +   // (a phone only: the chapters have their edge tab elsewhere)
         group('more.setupHeading',
-          '<button class="presenter-setup-toggle" data-ui="setup.button" data-ui-title="setup.tooltip" aria-expanded="false"></button>' +   // the talk version and the camera again (presenterSetup)
-          '<button class="presenter-rehearse" data-ui="rehearse.button" data-ui-title="rehearse.buttonTooltip" aria-pressed="false"></button>' +   // record this run (section 10 rehearsals)
-          '<button class="presenter-rehearse-voice" data-ui="rehearse.voiceButton" data-ui-title="rehearse.voiceTooltip" aria-pressed="false"></button>' +   // record my voice in the next rehearsal
-          '<button class="presenter-rehearse-coach" data-ui="coach.button" data-ui-title="coach.tooltip" aria-pressed="false"></button>' +   // the Presenter Coach in the next rehearsal
-          (narratedPlay.hasAny() ? '<button class="presenter-narrated" data-ui="narrated.button" data-ui-title="narrated.tooltip"></button>' : '') +   // Play narrated
-          '<button class="presenter-connect" data-ui="connect.button" data-ui-title="connect.tooltip"></button>' +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
-          '<button class="presenter-log-toggle" data-ui="log.button" data-ui-title="log.tooltip" aria-expanded="false"></button>' +   // the event log
-          '<button class="presenter-settings" data-ui="presenter.settingsButton" data-ui-title="presenter.settingsTooltip"></button>') +
+          item('setup-toggle', 'sliders', 'setup.button', 'setup.tooltip', '', 'aria-expanded="false"') +   // the talk version and the camera again (presenterSetup)
+          item('rehearse', 'timer', 'rehearse.button', 'rehearse.buttonTooltip', '', 'aria-pressed="false"') +   // record this run (section 10 rehearsals)
+          item('rehearse-voice', 'mic', 'rehearse.voiceButton', 'rehearse.voiceTooltip', '', 'aria-pressed="false"') +   // record my voice in the next rehearsal
+          item('rehearse-coach', 'users', 'coach.button', 'coach.tooltip', '', 'aria-pressed="false"') +   // the Presenter Coach in the next rehearsal
+          (narratedPlay.hasAny() ? item('narrated', 'play', 'narrated.button', 'narrated.tooltip') : '') +   // Play narrated
+          item('connect', 'link', 'connect.button', 'connect.tooltip') +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
+          item('log-toggle', 'history', 'log.button', 'log.tooltip', '', 'aria-expanded="false"') +   // the event log
+          item('settings', 'settings', 'presenter.settingsButton', 'presenter.settingsTooltip')) +   // (its words say S already)
       '</div>');
   }
 
@@ -325,6 +329,7 @@
     panel.querySelector('.presenter-timer').addEventListener('click', () => panel.querySelector('.presenter-pause').click());
     onToolClick('.presenter-setup-toggle', () => presenterSetup.toggle());
     onToolClick('.presenter-setup-done', () => presenterSetup.toggle());
+    onToolClick('.presenter-setup-open', () => presenterSetup.toggle());
     presenterStates.setUp(panel);   // the Stop buttons of the live states in the time card
     panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => button.addEventListener('click', event => {   // Slides (G) and Keys (?) of the top bar
       drawerAccess.toggle(panel.querySelector('.' + button.dataset.drawer), event.detail === 0);

@@ -21,6 +21,11 @@
         const opens = !drawer.classList.contains('is-open');
         presenter.panel.querySelectorAll('.presenter-drawer').forEach(other => other.classList.remove('is-open'));
         drawer.classList.toggle('is-open', opens);
+        if (!opens && drawer.matches(':hover')) {   // (closed by its key or button under a resting mouse: hovering must not keep it in)
+          drawer.classList.add('is-hover-off');
+          drawer.addEventListener('pointerleave', () => drawer.classList.remove('is-hover-off'), { once: true });
+        }
+        if (opens) drawer.classList.remove('is-hover-off');
         if (opens && onOpen) onOpen();
       },
       /** Closes this drawer. */
@@ -81,7 +86,7 @@
       const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
       if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const opener = this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); }
       this.wasOpen.set(drawer, open);
-      const focused = inside(), shown = open || focused || drawer.matches(':hover');
+      const focused = inside(), shown = open || focused || drawer.matches(':hover:not(.is-hover-off)');
       drawer.classList.toggle('is-focused', focused);
       if (tab) tab.setAttribute('aria-expanded', String(open));
       presenter.panel.querySelectorAll('.presenter-head [data-drawer]').forEach(button => { if (drawer.classList.contains(button.dataset.drawer)) button.setAttribute('aria-expanded', String(open)); });
@@ -99,6 +104,8 @@
   const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
+  const PRESENTER_KEYLESS = ['notebook', 'bookmark'];   // (keys of the viewer's copy that do nothing in the presenter view: not listed there)
+
   /** Keys drawer: shows the last key pressed, so you can see what a remote's buttons send. */
   function showLastKey(event) {
     const box = presenter.panel && presenter.panel.querySelector('.presenter-last-key kbd');
@@ -113,7 +120,7 @@
   function keyListHtml() {
     const missing = Object.keys(KEYS).filter(action => !KEY_HELP.includes(action) && action !== 'stop');   // (stop: the viewer's list only)
     if (missing.length) console.warn('KEY_HELP has no row for: ' + missing.join(', '));   // add a row so the Keys drawer lists it
-    const rows = KEY_HELP.filter(action => action !== 'editor' || hasEditor()).map(keyRowHtml);   // a copy without the editor: no E row
+    const rows = KEY_HELP.filter(action => (action !== 'editor' || hasEditor()) && !PRESENTER_KEYLESS.includes(action)).map(keyRowHtml);   // a copy without the editor: no E row
     rows.push('<div><span>' + escapeHtml(ui('keys.wheel')) + '</span><span class="keys-list"><kbd>' + escapeHtml(ui('keys.mouseWheel')) + '</kbd></span></div>');
     return rows.join('');
   }
@@ -133,6 +140,20 @@
       const drawer = panel.querySelector('.slides-drawer');
       drawer.style.setProperty('--slide-grid-columns', CONFIG.slideGrid.columns);
       drawer.addEventListener('pointerenter', () => this.render());   // hovering the tab opens it: draw it then
+      drawer.querySelector('.slide-grid').addEventListener('keydown', event => this.onKey(event));
+    },
+    /** The arrows, Home and End move between the pictures (never the slide the audience sees); Enter or Space on one goes there. */
+    onKey(event) {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -CONFIG.slideGrid.columns, ArrowDown: CONFIG.slideGrid.columns }[event.key];
+      const press = event.key === 'Enter' || event.key === ' ';
+      if (!step && !press && event.key !== 'Home' && event.key !== 'End') return;
+      const cards = Array.from(presenter.panel.querySelectorAll('.slide-card')), at = cards.indexOf(event.target.closest('.slide-card'));
+      if (at < 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (press) { cards[at].click(); return; }
+      const to = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : clamp(at + step, 0, cards.length - 1);
+      cards[to].focus();
     },
     /** Draws the pictures if they are not there yet (or are out of date). */
     render() {
