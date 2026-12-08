@@ -418,12 +418,12 @@
     }
     if (isKey(event, 'presenter') && !sync.isAudience) {
       event.preventDefault();
-      openPresenterView();
+      if (hasPresenterView()) openPresenterView(); else if (!event.repeat) showToast(ui('toast.noPresenter'));   // (a copy without it: say so, never nothing)
       return true;
     }
     if (isKey(event, 'editor') && !sync.isAudience && !event.repeat) {
       event.preventDefault();
-      if (hasEditor()) editor.open();
+      if (hasEditor()) editor.open(); else showToast(ui('toast.noEditor'));
       return true;
     }
     if (isKey(event, 'settings') && !sync.isAudience) {

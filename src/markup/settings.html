@@ -29,9 +29,10 @@
         <p class="settings-note" data-ui="route.note"></p>
         <div class="settings-actions">
           <label class="theme-choice"><span data-ui="route.label"></span> <select id="routeSelect"></select></label>
+          <button id="btnEditorRoutes" data-ui="route.openEditor" hidden></button>
         </div>
       </section>
-      <section id="timesSection" data-keywords="settings.kw.times">
+      <section id="timesSection" data-presenter-tool data-keywords="settings.kw.times">
         <h3 data-ui="settings.timesHeading"></h3>
         <p class="settings-note" data-ui="settings.timesNote"></p>
         <div class="settings-actions talk-length">
@@ -84,7 +85,7 @@
         </div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
+      <div class="settings-page-foot" data-presenter-tool><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
       </div>
       <div class="settings-page" data-page="devices" hidden>
       <!-- PRESENTER-ONLY-START -->
@@ -99,7 +100,7 @@
         <div class="settings-actions"><button id="btnTechCheck" data-ui="tech.open"></button></div>
       </section>
       <!-- PRESENTER-ONLY-END -->
-      <section id="clickerSection" data-keywords="settings.kw.clicker">
+      <section id="clickerSection" data-presenter-tool data-keywords="settings.kw.clicker">
         <h3 data-ui="settings.clickerHeading"></h3>
         <p class="settings-note" data-ui="settings.clickerNote"></p>
         <div class="clicker-keys" id="clickerKeys"></div>
@@ -113,7 +114,7 @@
         </div>
         <p class="settings-note clicker-status" id="clickerStatus" role="status" aria-live="polite" hidden></p>
       </section>
-      <section data-keywords="settings.kw.projector">
+      <section data-presenter-tool data-keywords="settings.kw.projector">
         <h3 data-ui="settings.projectorHeading"></h3>
         <p class="settings-note" data-ui="settings.projectorNote"></p>
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
@@ -168,7 +169,7 @@
         <label class="check-field"><input type="checkbox" id="transcriptKeep"><span><b data-ui="settings.transcriptKeep"></b><small data-ui="settings.transcriptKeepHint"></small></span></label>
         <div class="settings-actions"><button type="button" id="btnTranscripts" data-ui="subs.open"></button></div>
       </section>
-      <section id="voiceNextSection" data-keywords="settings.kw.voiceNext">
+      <section id="voiceNextSection" data-presenter-tool data-keywords="settings.kw.voiceNext">
         <h3 data-ui="settings.voiceNextHeading"></h3>
         <label class="check-field"><input type="checkbox" id="voiceNext"><span><b data-ui="settings.voiceNext"></b><small data-ui="settings.voiceNextHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.voicePhrase"></span> <input class="text-field" type="text" id="voicePhrase" maxlength="40" autocomplete="off" spellcheck="false"></label></div>

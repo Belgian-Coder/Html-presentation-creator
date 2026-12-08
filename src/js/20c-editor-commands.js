@@ -99,7 +99,7 @@
     ['operator-window', 'cmd.operatorWindow', '', () => openOperatorWindow()],   // the operator window for the production cues
     ['overlay-window', 'cmd.overlayWindow', '', () => openOverlayWindow()],   // the broadcast overlay
     ['share-export', 'cmd.shareExport', '', () => editorShare.open()],   // one window of cards for the commands below
-    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open()],
+    ['show-pack', 'cmd.showPack', '', () => editorShowPack.open(), '', 'cmd.showPackHint'],
     ['slide-speaker', 'cmd.slideSpeaker', '', () => editorCommands.revealSetting('slide', { attribute: 'data-slide-field', value: 'speaker', nth: 0 })],   // the chapter's speaker
     ['tech-check', 'cmd.techCheck', '', () => openTechCheck()],   // the Tech check
     ['connect', 'cmd.connect', '', () => openConnect()],   // › Connect…: screens, windows, phone, devices, microphone, Tech check (section 12e)
@@ -111,7 +111,7 @@
     ['play-narrated', 'cmd.playNarrated', '', () => editorNarration.playInTab(), '', 'cmd.newTabHint'],
     ['narrated-copy', 'cmd.narratedCopy', '', () => editorNarration.exportCopy(), '', 'cmd.narratedCopyHint'],
     ['captions-edit', 'cmd.captionsEdit', '', () => captionEditor.open(editorCaptions.mediaOf(editorCanvas.selected)), 'captioned'],
-    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy()],
+    ['review-copy', 'cmd.reviewCopy', '', () => editorReview.exportCopy(), '', 'cmd.reviewCopyHint'],
     ['review-import', 'cmd.reviewImport', '', () => editorReview.importFile()],
     ['keep-ink', 'cmd.keepInk', '', () => editorInk.keep(), '', 'cmd.keepInkHint'],   // the lines drawn in the talk into the slides (17-editor-ink)
     ['remove-kept-ink', 'cmd.removeKeptInk', '', () => editorInk.remove()],

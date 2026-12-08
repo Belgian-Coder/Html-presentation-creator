@@ -27,6 +27,7 @@
     settingsPanel.build();
     listenToInput();
     buildChapterBar();
+    controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
     talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window

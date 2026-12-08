@@ -5,7 +5,8 @@
      11. PRESENTER VIEW DRAWERS
      Four drawers hide at the edges of the presenter view. Chapters (C, right
      edge) and Texts (T, left edge, section 14) show a small icon tab: a drawer
-     slides in while the mouse is over its tab. Slides (G, left) and Keys (K or
+     slides in while the mouse rests on its tab (after 0.4 s: a mouse that drifts
+     by opens nothing) or at once on a click. Slides (G, left) and Keys (K or
      ?, right) open from the top bar of the side column. A key or a button keeps
      a drawer open; only one drawer stays open at a time.
      =========================================================================== */
@@ -44,7 +45,7 @@
   }
 
   /* ---- Keyboard access: a closed drawer is one Tab stop, its tab (Enter or Space opens it); what is inside is inert until it shows
-     (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by hovering, as before. ---- */
+     (kept open, hovered by the mouse, or a field in it has the keyboard). A mouse opens a drawer by resting on its tab, or by a click. ---- */
   const drawerAccess = {
     wasOpen: new WeakMap(),   // drawer -> kept open at the last sync
     /** A new presenter view: every drawer follows its state from now on. */
@@ -58,7 +59,7 @@
         drawer.addEventListener('pointerleave', () => requestAnimationFrame(() => this.sync(drawer)));
         drawer.addEventListener('focusin', () => this.sync(drawer));
         drawer.addEventListener('focusout', () => setTimeout(() => this.sync(drawer)));
-        drawer.querySelector('.presenter-drawer-tab').addEventListener('click', event => { if (event.detail === 0) this.toggle(drawer); });   // (a keyboard press: a mouse opens it by hovering)
+        drawer.querySelector('.presenter-drawer-tab').addEventListener('click', () => this.toggle(drawer));   // (a click or a key keeps it open at once; a mouse resting on the tab opens it after a short wait: css presenter-glance)
       });
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();

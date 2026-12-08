@@ -226,6 +226,11 @@
 .scope-box .editor-check { margin: 0; }
 .scope-count { margin: 4px 0 0; font-weight: 600; }
 .scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: var(--fs-md); display: grid; gap: 2px; }
+.scope-list.has-pictures { padding: 2px; list-style: none; max-height: min(300px, 40vh); grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px 8px; }   /* (Save a copy with the slides only: a small picture of each slide) */
+.scope-list.has-pictures li { display: grid; gap: 4px; min-width: 0; }
+.scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, .8rem); }
+.scope-name b { color: var(--color-text-muted); font-weight: 600; }
+.scope-slides-box > .editor-buttons { justify-content: flex-end; }   /* (the main button bottom right, where a window's Save is) */
 .scope-tag { font-size: var(--fs-xs); padding: 0 6px; border: 1px solid currentColor; border-radius: var(--r-pill); color: var(--color-text-muted); }
 .media-summary { margin: 0; display: grid; gap: 2px; }
 .media-summary span { color: var(--color-text-muted); font-size: var(--fs-md); }

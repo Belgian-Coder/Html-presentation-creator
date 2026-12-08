@@ -1,5 +1,5 @@
 //@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report).
-//@ uses: presenter, scenes, state, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
+//@ uses: presenter, scenes, state, stepsOf, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
 //@ where: presenter-only
   /* ---- The presenter view at a glance ----
      A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
@@ -7,10 +7,11 @@
      what the presenter's timer counted on them (paceTracker). Three parts read them:
      - chapterTimeBar: the thin bar along the bottom of the time card, one segment per chapter as wide as its plan, each filling in
        the colour of its pace; the chapter on show breathes softly. Hover or the keyboard (Tab, then the arrows) names a chapter.
-     - upNextStrip: the next three slides as small still pictures in the free room of the side column, chapter starts marked;
+     - upNextStrip: the three slides after the one the Next picture shows, as small still pictures in the free room of the side column, chapter starts marked;
        it hides itself when the column has no room. Its pictures are kept by slide, so Next makes only the new last one.
-     - talkSummary: when the talk ended (the closing grid), the Next picture's box shows planned against real time per chapter,
-       and Save report writes them as a small HTML file.
+     - talkSummary: when the talk ended (the closing grid), the Next picture's box shows a one-line verdict and planned against real
+       time per chapter (the bars grow in one after another), and Save report writes them as a small HTML file. Chapters never shown
+       (End, a jump) are marked skipped and left out of the verdict: they are no time saved.
      Run time only: nothing of it is saved in the file. */
 
   /** The chapters of `order` (slide indexes in talk order): the runs of slides in a row with the same title (`titleAt(index)`). [{ title, indexes }] */
@@ -42,6 +43,15 @@
     if (!chapter.usedMs) return ui('timebar.planned', { planned: formatMinutesSeconds(chapter.plannedMs / 1000) });
     const off = chapterOffWords(chapter);
     return ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) + (off ? ' · ' + off : '');
+  }
+
+  /** True for a chapter the talk showed (the timer counted a second or more on it); the others were skipped (End, a jump, a version). */
+  function chapterShown(chapter) { return chapter.usedMs >= 1000; }
+  /** The plan an ended talk is held against, in ms: the planned time of the `parts` ({ plannedMs, usedMs }: slides or chapters) it showed, `minMs` or more on each
+      (a part skipped by End or a jump is no time saved); `whole` when none was shown. */
+  function shownPlanOf(parts, whole, minMs = 1000) {
+    const shown = parts.filter(part => part.usedMs >= minMs);
+    return shown.length ? shown.reduce((sum, part) => sum + part.plannedMs, 0) : whole;
   }
 
   /** The chapters the time plan counts now, in talk order: [{ title, indexes, plannedMs, usedMs, where, fill, status }]. From the slide
@@ -93,7 +103,7 @@
       });
       if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
     },
-    /** The tip over segment `at`: the chapter's title and its time, above its middle (kept inside the card). */
+    /** The tip of segment `at`: the chapter's title and its time, under the bar at its middle (kept inside the window), never over the pace line above the bar. */
     showTip(panel, at) {
       const chapter = this.chapters[at], segment = panel.querySelector('.presenter-time-bar').children[at], tip = panel.querySelector('.presenter-time-tip');
       if (!chapter || !segment) { this.hideTip(panel); return; }
@@ -101,9 +111,10 @@
       const html = '<b>' + escapeHtml(chapter.title) + '</b><span>' + escapeHtml(chapterTimeWords(chapter)) + '</span>';
       if (tip.innerHTML !== html) tip.innerHTML = html;
       tip.hidden = false;
-      const card = panel.querySelector('.presenter-top').getBoundingClientRect(), box = segment.getBoundingClientRect();
-      const left = Math.max(8, Math.min(card.width - tip.offsetWidth - 8, box.left - card.left + box.width / 2 - tip.offsetWidth / 2));
+      const box = segment.getBoundingClientRect(), bar = segment.parentElement.getBoundingClientRect();
+      const left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left + box.width / 2 - tip.offsetWidth / 2));
       tip.style.left = Math.round(left) + 'px';
+      tip.style.top = Math.round(Math.min(innerHeight - tip.offsetHeight - 8, bar.bottom + 6)) + 'px';
     },
     hideTip(panel) { this.pointed = -1; panel.querySelector('.presenter-time-tip').hidden = true; },
     /** Wires hover, focus and the arrow keys of the bar (once per presenter view). */
@@ -137,10 +148,12 @@
     room: false,        // the column has room for the strip (a ResizeObserver says so)
     pending: false,
 
-    /** The slides it shows: the next ones of the talk after the slide on show. */
+    from: -1,           // the slide the Next picture shows (the strip starts after it)
+    /** The slides it shows: the next ones of the talk after the one the Next picture shows (this slide while it has a click left, else the next one), never that picture again. */
     indexes() {
-      const list = [];
-      for (let index = nextSlideIndex(state.currentIndex); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      const current = state.currentIndex, list = [];
+      this.from = state.step < stepsOf(scenes[current]) ? current : nextSlideIndex(current);
+      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
       return list;
     },
     /** Forgets the pictures (the slides' texts or pictures changed). */
@@ -157,7 +170,7 @@
       Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
       const row = strip.querySelector('.presenter-upnext-row');
       row.innerHTML = list.map((index, at) => {
-        const starts = titleAt(index) !== titleAt(at ? list[at - 1] : state.currentIndex);   // (a new chapter starts here)
+        const after = nextSlideIndex(index), starts = titleAt(index) !== titleAt(at ? list[at - 1] : this.from) && after >= 0 && titleAt(after) === titleAt(index);   // (a new chapter of more than one slide starts here: a slide with a title of its own is no chapter)
         return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '" aria-label="' +
           escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + titleOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
           '<span class="presenter-upnext-picture still-slide"></span>' +
@@ -225,14 +238,28 @@
       const chapters = plannedChapters();
       return chapters.some(chapter => chapter.usedMs >= 1000) ? chapters : null;
     },
-    /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale. */
+    shown: chapterShown,
+    /** The plan of the slides the talk showed, in ms (shownPlanOf: a slide passed through quickly counts, one jumped over does not); the whole plan before anything was shown. */
+    shownPlanMs() {
+      const slides = plannedChapters().flatMap(chapter => chapter.indexes).map(index => ({ plannedMs: timePlan.durationMs(index), usedMs: presenterTimer.initialized ? paceTracker.spentOn(index) : 0 }));
+      return shownPlanOf(slides, paceTracker.plannedTotalMs(), 1);
+    },
+    /** The one-line verdict of the talk as it ended: "On time", "1:18 over" or "2:05 under", held against the shown chapters' plan; [words, pace status]. */
+    verdict() {
+      const plan = this.shownPlanMs(), off = talkEnd.talkMs - plan, status = paceTracker.status(off);
+      if (!plan) return ['', ''];
+      if (status === 'on-time') return [ui('summary.onTime'), status];
+      return [ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+    },
+    /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
       const scale = Math.max(1, ...chapters.map(chapter => Math.max(chapter.plannedMs, chapter.usedMs)));
       return '<ol class="presenter-summary-chart">' + chapters.map((chapter, at) => {
         const planned = formatMinutesSeconds(chapter.plannedMs / 1000), used = formatMinutesSeconds(Math.floor(chapter.usedMs / 1000));
-        return '<li data-status="' + (chapter.usedMs ? chapter.status : 'idle') + '" style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
-          '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (chapter.usedMs / scale).toFixed(3) + '"></i></span>' +
-          '<span class="presenter-summary-time">' + escapeHtml(chapter.usedMs ? ui('timebar.used', { used, planned }) : ui('timebar.planned', { planned })) + '</span></li>';
+        const shown = this.shown(chapter);
+        return '<li data-status="' + (shown ? chapter.status : 'idle') + '"' + (shown ? '' : ' class="is-skipped"') + ' style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
+          '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (shown ? chapter.usedMs / scale : 0).toFixed(3) + '"></i></span>' +
+          '<span class="presenter-summary-time">' + escapeHtml(shown ? ui('timebar.used', { used, planned }) : ui('summary.notShown')) + '</span></li>';
       }).join('') + '</ol>';
     },
     /** Shows the summary in the Next picture's box; false when there is nothing to show (the timer never ran). */
@@ -247,10 +274,10 @@
         summary.addEventListener('click', event => { if (event.target.closest('.presenter-summary-save')) { event.target.closest('button').blur(); this.save(); } });
         box.appendChild(summary);
       }
-      const pace = talkTimeText(talkEnd.talkMs);
+      const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
-      summary.innerHTML = '<header class="presenter-summary-head"><span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + '</span>' +
-        (pace[1] ? '<span class="presenter-summary-pace">' + escapeHtml(pace[1]) + '</span>' : '') +
+      summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
+        '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters);
@@ -269,9 +296,9 @@
     save() {
       const chapters = this.chapters();
       if (!chapters) return;
-      const pace = talkTimeText(talkEnd.talkMs), now = new Date(), title = shownTitle();
+      const pace = talkTimeText(talkEnd.talkMs, this.shownPlanMs()), now = new Date(), title = shownTitle();
       const rows = chapters.map(chapter => '<tr><th scope="row">' + escapeHtml(chapter.title) + '</th><td>' + formatMinutesSeconds(chapter.plannedMs / 1000) + '</td><td>' +
-        (chapter.usedMs ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(chapter.usedMs ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
+        (this.shown(chapter) ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(this.shown(chapter) ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
       const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + escapeHtml(titleOf(scenes[index])) + '</td><td>' +
         formatMinutesSeconds(timePlan.durationMs(index) / 1000) + '</td><td>' + (paceTracker.spentOn(index) >= 1000 ? formatMinutesSeconds(Math.floor(paceTracker.spentOn(index) / 1000)) : '–') + '</td></tr>').join('');
       const head = cells => '<tr>' + cells.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('') + '</tr>';
@@ -284,7 +311,7 @@
         '.is-planned{background:#d5dde0}.is-real{background:#2a9d8f}[data-status=behind] .is-real{background:#d99a1e}[data-status=well-behind] .is-real{background:#cf5b48}[data-status=idle] .is-real{background:transparent}' +
         '.presenter-summary-time{color:#5a6b70;font-size:.9rem;white-space:nowrap}.legend{display:flex;gap:16px;margin:16px 0 10px;font-size:.85rem;color:#5a6b70}.legend span::before{content:"";display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:6px}' +
         '.legend .is-planned{background:none}.legend .is-planned::before{background:#d5dde0}.legend .is-real{background:none}.legend .is-real::before{background:#2a9d8f}</style></head><body>' +
-        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(ui('summary.reportTitle') + ' · ' + formatDay(now) + ' · ' + pace.join(' · ')) + '</p>' +
+        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml([ui('summary.reportTitle'), formatDay(now)].concat(pace).join(' · ')) + '</p>' +
         '<h2>' + escapeHtml(ui('summary.title')) + '</h2><div class="legend"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' + this.chartHtml(chapters) +
         '<h2>' + escapeHtml(ui('summary.chapter')) + '</h2><table>' + head([ui('summary.chapter'), ui('summary.planned'), ui('summary.real'), ui('summary.difference')]) + rows + '</table>' +
         '<h2>' + escapeHtml(ui('summary.slide')) + '</h2><table>' + head(['#', ui('summary.slide'), ui('summary.planned'), ui('summary.real')]) + slides + '</table></body></html>\n';

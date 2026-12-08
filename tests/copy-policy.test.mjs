@@ -19,6 +19,7 @@ const FIXTURE = `
       <h1 data-sample="SAMPLE-private">Title</h1>
       <img data-asset="img/slide.png">
       <p data-from-table="MARK-private">12</p>
+      <p data-needs="editor">NEEDS-EDITOR</p><p data-needs="presenter">NEEDS-PRESENTER</p>
       <aside class="speaker-notes"><p data-note-step="1">NOTES-private</p><p data-sample="">TIP-private</p></aside>
     </section>
     <section class="scene" data-name="b" data-narration-tts="TTS-kept" data-narration-captions-nl="audio/nl.vtt" data-narration-tts-nl="words"></section>
@@ -31,7 +32,7 @@ const FIXTURE = `
 </div>`;
 
 const ALL = ['REHEARSAL', 'ROLES-private', 'CUES-private', 'ROUTES-private', 'TALK-private', 'LANGS-private', 'GUIDES-private', 'RID-private', 'NOTE-private', 'REVIEWIDS-private', 'HOME-private',
-  'SAMPLE-private', 'TIP-private', 'MARK-private', 'TTS-kept', 'TTS-under-recording', 'NOTES-private', 'SPEAKER-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates'];
+  'SAMPLE-private', 'TIP-private', 'MARK-private', 'TTS-kept', 'TTS-under-recording', 'NOTES-private', 'SPEAKER-private', 'TABLE-private', 'BLOCK-private', 'ANIMATION-private', 'EDITORTEXT-private', 'slideTemplates', 'NEEDS-EDITOR', 'NEEDS-PRESENTER'];
 const SENTINEL = { REHEARSAL: 'audio/rehearsal.webm' };   // (a sentinel that is not its own text)
 const VIEW = ['view', 'showPack', 'review', 'narrated'];   // (no editor)
 // where each sentinel must NOT be (everywhere else it stays: the author's own save keeps everything)
@@ -45,7 +46,8 @@ const GONE = {
   'SAMPLE-private': [...VIEW, 'slidesOnly', 'preview'], 'MARK-private': [...VIEW, 'new'], 'TABLE-private': [...VIEW, 'new'], 'BLOCK-private': [...VIEW, 'new'],
   'TIP-private': [...VIEW, 'slidesOnly', 'preview'],   // (a starter's example tip: only the author's own files keep it, to change it)
   'NOTES-private': ['slidesOnly', 'review', 'narrated'], 'SPEAKER-private': ['slidesOnly', 'review', 'narrated'],
-  'TTS-under-recording': ['narrated'],   // (a narrated copy: spoken words only where no recording plays)
+  'TTS-under-recording': ['narrated'],
+  'NEEDS-EDITOR': VIEW, 'NEEDS-PRESENTER': ['noPresenter', 'review', 'narrated'],   // (a key hint for a part the copy has not got)   // (a narrated copy: spoken words only where no recording plays)
 };
 const DESTINATIONS = {
   save: {}, newFile: { newFile: true }, oneLanguage: { newFile: true, language: 'de' }, view: { withoutEditor: true }, showPack: { withoutEditor: true, showPack: true },

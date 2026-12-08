@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 97 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 98 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -44,7 +44,11 @@ Each entry says what a feature is, where to find it, its key (if there is one) a
 
 **Try it online.** Open `https://belgian-coder.github.io/Html-presentation-creator/Presentation.html`. Add `?templates=1` to the address to see every layout after the last slide.
 
-**First key hint.** A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**). It fades by itself. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer.
+**First key hint.** A viewer who opens a copy without the editor sees a small key hint once (arrows, **F**, **?**). It fades by itself. A slide that names the keys itself passes the hint on to the next slide. A file with the editor shows *E edit · → present* once instead, until the first key or click. **?** opens the list of keys that work for a viewer. In a copy without the editor or the presenter view, **E** or **P** says so in a short message. Lines of the demo that point to those keys (*Press E to edit*) are left out of such copies (`data-needs="editor"` or `"presenter"` on the element).
+
+**Tips on the bar.** Rest the mouse on a button of the controls bar, or Tab to it: a small tip names it, with its key (*Presenter view* **P**).
+
+**End card.** In a copy for viewing (no editor, no presenter view), Next on the last slide shows all slides with a small card under them: **Start over**, **Print / PDF** and **Reading view**.
 
 **On a phone held upright.** The slide fills the width at the top. Its words show below it in large type: only what the clicks so far show, with charts and polls as tables. The bar at the bottom holds back, a dot per slide, next and **⋯**. **⋯** opens Settings and All slides, plus Edit and Presenter view when the file has them. Swipe up on the slide to open All slides: a picture of each slide, under its chapter's title. Pull its head down, or press **Close**, to close it. A tip says once to turn the phone for a bigger slide. Lying down, the slide fills the screen with all buttons.
 
@@ -61,7 +65,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 ![Slide 8](slide-08-race.png)
 
-**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a chart shows each chapter's planned and real time; **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
+**End of the talk.** Next on the last slide zooms out slowly to all your slides, with the last one lit. The presenter view says *Talk ended*, stops the clock and shows your total time against the plan (*18:42 of 20:00, 1:18 ahead*). Where the next slide was, a one-line verdict (*On time*, *1:18 over*) heads a chart of each chapter's planned and real time; the bars grow in one after another. Chapters you never showed (you pressed **End**, or jumped) say *skipped* and do not count as time saved: the verdict and the total hold your time against the slides you showed (*3 of 7 chapters shown*). **Save report** downloads it as a small web page. Click a slide to zoom into it, for a question; the arrow keys move between the slides and Enter opens one. **Back** (Page Up, or Left on the lit slide) or **Esc** zooms back into the last slide. With *Calm motion* or reduced motion it fades instead.
 
 **Chapter bar.** The bar at the bottom has one segment per slide. Click a segment to jump there. It hides when the mouse is still. **Tab** reaches the whole bar in one stop, the arrow keys move along it and **Enter** goes there. The counter (*4 / 16*) opens a list of all slides.
 
@@ -121,7 +125,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 | Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
 | Live states | A strip in the time card for what runs now: *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
-| Coming up | When the side column has room, the next three slides as small pictures above the buttons. A chapter that starts has an amber edge. Click one to go there |
+| Coming up | When the side column has room, the three slides after the one the Next picture shows, as small pictures above the buttons. A chapter of more than one slide that starts has an amber edge. Click one to go there |
 | Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
@@ -151,7 +155,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 ![The check row](presenter-checks.png)
 
-**Four drawers.** **Chapters** (right edge) and **Texts** (left edge) have a small tab with an icon: point at it to open the drawer. **Slides** and **Keys** open with their buttons in the top bar. A key keeps a drawer open. With the keyboard, Tab to a tab or button and press Enter.
+**Four drawers.** **Chapters** (right edge) and **Texts** (left edge) have a small tab with an icon: rest the mouse on it (0.4 s) or click it to open the drawer. A mouse that only passes by opens nothing. **Slides** and **Keys** open with their buttons in the top bar. A key keeps a drawer open. With the keyboard, Tab to a tab or button and press Enter.
 
 | Key | Drawer | What it does |
 |---|---|---|
@@ -541,7 +545,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected poll](editor-effect-settings.png)
 
-### The 97 layouts
+### The 98 layouts
 
 **Basics** (9, plus Empty slide). Empty slide. Title slide. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you.
 
@@ -968,13 +972,13 @@ The cards:
 
 ![File menu](editor-file-menu.png)
 
-**Copies without the editor.** *File › Save a copy* (the tooltip of each entry says what it keeps):
+**Copies without the editor.** *File › Save a copy* (a second line under each entry says who it is for):
 
 | Entry | You get |
 |---|---|
 | Save a view-only copy with notes… | `<name>-with-notes.html`: view only, keeps the speaker notes, the presenter view and settings; about a third smaller. For you or a co-presenter, never for the audience |
 | Save a copy without the presenter view… | The slides and notes without the presenter view |
-| Save a copy with the slides only… | The file for the audience or a client: no editor, no presenter view, no speaker notes. A window asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
+| Save a copy with the slides only… | The file for the audience or a client: no editor, no presenter view, no speaker notes. A window shows a small picture of every slide that goes in and asks which slides go in (whole talk or one version, with or without backups). Slides left out and pictures only they use are not in the file |
 
 Keep the file with the editor for yourself. Copies without the editor also leave out data tables, reusable blocks and the marks that link slides to them. The numbers stay on the slides.
 
@@ -1192,7 +1196,7 @@ Each page shows its most used cards first. Rare cards wait in a closed **More** 
 
 **State on each card.** Each card shows its state next to its title, such as *Off*, *On · English*, *15 min* or *Your own keys*.
 
-**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows the matching cards from every page, under their page name. When the words are in one switch or choice, only that row shows, and it works right there. **↓ ↑** move through the results and **Enter** uses the one marked: a switch turns over, a button is pressed, a list or slider gets the keyboard. The results stay. **Enter** on a whole card goes to it. Every change in Settings shows a message such as *Theme and colours: Dark* with **Undo**, which puts the value before back. The Voice and captions page has its own **Reset** for the captions' language, pause, place, size, rows and translations. Common words in English, Dutch or French also work, such as *teleprompter*, *QR* or *second screen*. Accents do not matter. **Esc** empties it.
+**Find a setting.** Settings opens with the keyboard in this field (on a computer). It shows the matching cards from every page, under their page name. When the words are in one switch or choice, only that row shows, and it works right there. **↓ ↑** move through the results and **Enter** uses the one marked: a switch turns over, a button is pressed, a list or slider gets the keyboard. The results stay. **Enter** on a whole card goes to it; on a card that is one switch (*Calm motion*) it turns the switch. The best match is marked first: a setting or theme named by the words (*light* marks the *Light* theme) comes before a card that only mentions them. Each theme is a result of its own. Every change in Settings shows a message such as *Theme and colours: Dark* with **Undo**, which puts the value before back. The Voice and captions page has its own **Reset** for the captions' language, pause, place, size, rows and translations. Common words in English, Dutch or French also work, such as *teleprompter*, *QR* or *second screen*. Accents do not matter. **Esc** empties it.
 
 **Reset.** Talk, Screens and devices and Look each have one **Reset this page** at the bottom. It says what it puts back: the time per slide, the clicker keys you taught, or the theme, colours, spotlight and calm motion. *Advanced › Kept in this browser* says what this browser keeps of its own; **Reset everything kept in this browser** puts the file's values back after a question.
 
@@ -1203,7 +1207,7 @@ Each page shows its most used cards first. Rare cards wait in a closed **More** 
 | Setting | What it does |
 |---|---|
 | Language of the slides (Talk) | The language shown to everyone |
-| Talk version (Talk) | The version of the talk to present |
+| Talk version (Talk) | The version of the talk to present. In a file with the editor, **Open Talk versions in the editor** makes or changes them |
 | Talk length (Talk) | **Talk length** in minutes. *Time per slide, plans and exports*: type `1:30` or `90` per slide, **Plan from** (this talk, rehearsals) › **Use as the plan**, **Export time plan**, **Export realized times** (Excel CSV or JSON) |
 | Rehearsals (Talk) | Record every run, record my voice, coach me, show the report |
 | Narrated presenting (Talk › More) | **Play narrated** |

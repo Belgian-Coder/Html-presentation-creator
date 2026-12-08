@@ -63,3 +63,15 @@ test('endGridMove: the arrows move one tile or one row and stop at the edges', (
   assert.equal(endGridMove(5, 'ArrowUp', 10, 4), 1);
   assert.equal(endGridMove(9, 'ArrowRight', 10, 4), 9);
 });
+
+test('talkTimeText and shownPlanOf: an ended talk is held against the chapters it showed, a skipped chapter is no time saved', () => {
+  const ui = (key, values = {}) => key + ' ' + Object.values(values).join(' ');
+  const status = off => (off > 30000 ? 'behind' : off < -30000 ? 'ahead' : 'on-time');
+  const { talkTimeText, shownPlanOf } = load(['formatMinutesSeconds', 'talkTimeText', 'chapterShown', 'shownPlanOf'], { ui, paceTracker: { plannedTotalMs: () => 1800000, status } });
+  const chapters = [{ plannedMs: 300000, usedMs: 290000 }, { plannedMs: 600000, usedMs: 640000 }, { plannedMs: 900000, usedMs: 0 }, { plannedMs: 60000, usedMs: 400 }];
+  assert.equal(shownPlanOf(chapters, 1860000), 900000);   // (the third never shown, the fourth passed in under a second)
+  assert.equal(shownPlanOf(chapters.map(chapter => ({ ...chapter, usedMs: 0 })), 1860000), 1860000);   // (nothing shown yet: the whole plan)
+  assert.equal(shownPlanOf(chapters, 1860000, 1), 960000);   // (slides: one passed through in 0.4 s was shown, so its plan counts)
+  assert.deepEqual(Array.from(talkTimeText(930000, shownPlanOf(chapters, 1860000))), ['presenter.talkTimeOfPlan 15:30 15:00', 'pace.onSchedule ']);
+  assert.deepEqual(Array.from(talkTimeText(930000)), ['presenter.talkTimeOfPlan 15:30 30:00', 'pace.ahead 14:30']);   // (the whole plan: what the report said before)
+});

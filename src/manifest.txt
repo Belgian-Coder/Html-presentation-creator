@@ -20,6 +20,8 @@ css/effects-sankey-whatif.css
 css/slides.css
 css/slides-design-pass.css
 css/controls.css
+css/controls-tips.css
+css/talk-end-card.css
 css/review-narrated.css
 css/presenter.css
 css/presenter-phone-qa.css
@@ -131,6 +133,7 @@ js/09-controls-bar.js
 js/09-controls-modal.js
 js/09-controls-input.js
 js/09-controls-touch.js
+js/09-controls-tips.js
 js/10-timer.js
 js/10-rehearsals.js
 js/10-timer-rehearsal-audio.js
