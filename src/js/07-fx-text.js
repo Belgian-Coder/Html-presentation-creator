@@ -192,6 +192,12 @@
     flapStop(el);
     el._fx.cells.forEach(cell => flapSet(cell, cell.target));
   }
+  /** The board's lines in capitals; a "·" between two parts becomes an empty tile (a dot on a flap read as ÷), and when every line has one the parts start in the same column. */
+  function flapLines(texts) {
+    const parts = texts.map(text => text.replace(/\s+/g, ' ').trim().toUpperCase().split(/\s*·\s*/));
+    const width = parts.every(part => part.length === 2) ? Math.max(...parts.map(part => Array.from(part[0]).length)) : 0;
+    return parts.map(part => part.length === 2 && width ? part[0] + ' '.repeat(width - Array.from(part[0]).length) + ' ' + part[1] : part.join('  '));
+  }
   effects.push({
     name: 'split-flap',
     selector: '.fx-split-flap',
@@ -199,7 +205,7 @@
     build(el) {
       flapStop(el);
       el._fx = null;
-      const lines = Array.from(el.querySelectorAll(':scope > p')).map(line => line.textContent.replace(/\s+/g, ' ').trim().toUpperCase());
+      const lines = flapLines(Array.from(el.querySelectorAll(':scope > p')).map(line => line.textContent));
       const longest = Math.max(0, ...lines.map(line => Array.from(line).length));
       const columns = clamp(longest, 8, 26);
       const letters = Array.from(new Set(Array.from(FLAP_LETTERS + lines.join(''))));

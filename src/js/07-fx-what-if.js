@@ -271,8 +271,8 @@
         const labelX = clamp(px, left + half, WIDTH - half), beside = known && labelX !== px, below = known && !beside && y(value) < TOP + 6;   // (pushed sideways it would sit on the curve: beside the dot instead, away from the edge)
         const toLeft = px > WIDTH / 2;
         nowLab.setAttribute('text-anchor', beside ? (toLeft ? 'end' : 'start') : 'middle');
-        nowLab.setAttribute('x', beside ? px + (toLeft ? -14 : 14) : labelX);
-        nowLab.setAttribute('y', beside ? y(value) + 6 : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        nowLab.setAttribute('x', beside ? px + (toLeft ? -20 : 20) : labelX);   // (at the right end: above and left of the dot, clear of the dot and the line that comes in)
+        nowLab.setAttribute('y', beside ? (toLeft ? Math.max(18, y(value) - 16) : y(value) + 6) : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };

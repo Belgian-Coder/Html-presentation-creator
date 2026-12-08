@@ -386,9 +386,11 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
    (A block that centres itself in a grid also says align-self: center, which centres it in this stack.) */
 /* (the column is the subject of these rules, its specificity as before: a :has() on the slide that styled the column or its
    children made the browser style the whole page again after every change) */
+/* (round 200: the empty item under the heading is a fixed 16 px, so the body of every slide starts on one line under a
+   one-line heading and nothing jumps when flipping slides; the room that is left goes below) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))) { display: flex; flex-direction: column; --lead-order: -2; }
 .scene > .content > :is(.eyebrow:first-child, h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) { order: var(--lead-order, 0); }   /* (-2 in an anchored column: --lead-order above) */
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: 1 1 0; max-height: 160px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::before { content: ""; order: -1; flex: none; height: 16px; margin-top: -40px; }
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.25 1 0; }
 /* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
    flex-grow only hands out room that is free, so nothing ever runs past the slide */
@@ -646,8 +648,6 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* speaker notes: <aside class="speaker-notes"> inside a slide; only the presenter view and the handout show them */
 .scene .speaker-notes { display: none; }
 
-/* small car drawing: <svg> with an amber fill (the closing "next steps" slide) */
-.exit-car svg * { fill: var(--color-accent); }
 
 /* ---- Building blocks of the newer templates (break timer, QR code, video, chart, agenda) ---- */
 /* break timer: "Back at 14:30" and a large countdown */
@@ -655,6 +655,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .break-until { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; }
 .break-until .break-time { color: var(--color-accent); font-variant-numeric: tabular-nums; }
 .break-countdown { font-family: var(--font-mono); font-size: 9rem; font-weight: 700; line-height: 1; color: var(--color-text); font-variant-numeric: tabular-nums; }
+/* the countdown stands in a ring that drains as the break goes by (--break-left: 1 at the start, 0 at the end; js 7 startBreakTimer) */
+.break-timer .break-countdown { position: relative; display: grid; place-items: center; width: 520px; aspect-ratio: 1; margin-top: 16px; font-size: 8.4rem; }
+.break-timer .break-countdown::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1;
+  background: conic-gradient(var(--color-accent) calc(var(--break-left, 1) * 360deg), color-mix(in srgb, var(--color-text) 12%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px)); mask: radial-gradient(farthest-side, transparent calc(100% - 18px), #000 calc(100% - 17px)); }
+.break-timer { isolation: isolate; }
 .break-timer.is-over .break-countdown { color: var(--color-teal); animation: break-over 1.2s ease-in-out infinite alternate; }
 @keyframes break-over { to { opacity: .45; } }
 /* QR code: always black on white, whatever the theme, so phones can read it */
@@ -1081,10 +1087,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing .is-superseded { opacity: 0 !important; }   /* (a running total the next section replaces; a takeaway the next focus replaces) */
 .chart-total { transition: opacity var(--duration-medium) var(--ease-out); }
 .chart-series .chart-leader { animation: chart-fade .5s var(--ease-out) both; }
-/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at a quarter (mixed into the background: never grey, never see-through mud) */
+/* story highlight (round 183, js chartFocusStep): on a series' data-focus-step click it comes forward; the others keep their own hue at 45% (mixed into the background: never grey, never see-through mud) */
 .chart-drawing .chart-series :is(.chart-bar, .chart-hbar, .chart-dot, .chart-line, .chart-area, .chart-value, .chart-seg-label, .chart-delta, .chart-end) { transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), opacity .2s; }
-.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
-.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-bar, .chart-hbar, .chart-dot) { fill: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }
+.chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 45%, var(--color-background)); }
+.chart-drawing.is-focusing.has-takeaway .chart-delta { visibility: hidden; }   /* (with the takeaway on show the "+10 pts" notes step back: one message at a time) */
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-area { fill: color-mix(in srgb, var(--sc) 6%, transparent); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-value, .chart-seg-label, .chart-delta, .chart-end) { fill: var(--color-text-muted); }
 .chart-drawing .chart-legend-item > * { transition: opacity .5s var(--ease-out), fill .5s var(--ease-out); }
@@ -1391,9 +1398,14 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
 .fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));
   --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
-.fx-heatmap { --fx-heatmap-lead: .4s; width: 1280px; }
-.fx-heatmap .grid { --cell: min(48px, calc((1280px - (var(--weeks) - 1) * 10px) / var(--weeks))); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
+.fx-heatmap { --fx-heatmap-lead: .4s; --cell: min(48px, calc((1180px - (var(--weeks) - 1) * 10px) / var(--weeks))); width: 1280px; display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 10px; justify-content: start; }
+.fx-heatmap .grid { grid-area: 2 / 2; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
   grid-auto-columns: var(--cell); gap: 10px; justify-content: start; }
+/* the days beside the rows and a week number every 4 weeks above the columns */
+.fx-heatmap :is(.days, .weeks) { display: grid; gap: 10px; font-family: var(--font-mono); font-size: 1.4rem; line-height: 1; color: var(--color-text-muted); }
+.fx-heatmap .days { grid-area: 2 / 1; grid-template-rows: repeat(7, var(--cell)); align-items: center; justify-items: end; }
+.fx-heatmap .weeks { grid-area: 1 / 2; grid-auto-columns: var(--cell); grid-auto-flow: column; }
+.fx-heatmap .weeks span { padding-left: 2px; }
 .fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
 .fx-heatmap .l0 { --c: var(--l0); }
 .fx-heatmap .l1 { --c: var(--l1); }
@@ -3611,17 +3623,13 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
 
 /* ---------------------------------------------------------------------------
-   Next steps and a car that leaves
-   A small car drives off the slide, leaving an amber line behind it.
+   Next steps and a line that fills
+   A thin amber line fills its track from left to right once, and stays full: the talk is done, now it is theirs.
    --------------------------------------------------------------------------- */
-.exit-road { position: relative; height: 47px; margin-top: 10px; overflow: hidden; }
-.exit-road::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-line); }
-.exit-car { position: absolute; left: -80px; bottom: 5px; width: 64px; will-change: transform; }
-.exit-car::before { content: ""; position: absolute; right: 50%; bottom: -5px; width: 1700px; height: 3px; background: var(--color-accent); }   /* the trail */
-.scene.is-visible .exit-car { animation: drive-off 3.6s cubic-bezier(.45,0,.95,.55) 1.9s both, road-out .9s var(--ease-out) 5.6s forwards; }
-.scene.is-visible .exit-road::before { animation: road-out .9s var(--ease-out) 5.6s forwards; }   /* (the car gone, its road and trail fade: no lone line stays) */
-@keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
-@keyframes road-out { to { opacity: 0; } }
+.exit-progress { position: relative; height: 4px; margin-top: 24px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.exit-progress::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-accent); transform-origin: 0 50%; }
+.scene.is-visible .exit-progress::before { animation: progress-fill 2.4s var(--ease-in-out) 1.6s both; }
+@keyframes progress-fill { from { transform: scaleX(0); } }
 
 /* ---------------------------------------------------------------------------
    Thank you, contact and a QR code
@@ -8880,7 +8888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content hero">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
-      <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s · Presentatorweergave · <span class='highlight'>Editor</span>" data-tr-fr="Diapositives · Mode présentateur · <span class='highlight'>Éditeur</span>">Slides · Presenter view · <span class="highlight">Editor</span></div>
+      <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s · Presentatorweergave · <span class='highlight'>Editor</span>" data-tr-fr="Diapositives · Mode&nbsp;présentateur · <span class='highlight'>Éditeur</span>">Slides · Presenter&nbsp;view · <span class="highlight">Editor</span></div>
       <p class="subtitle reveal" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
@@ -8963,7 +8971,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <p class="wi-input"><b data-tr-nl="Seconden per dia" data-tr-fr="Secondes par diapositive">Seconds per slide</b><span>35 s</span></p>
         <ul>
           <li data-var="talk"><b data-tr-nl="Lengte van de talk" data-tr-fr="Durée de la présentation">Length of the talk</b><span>15 min</span></li>
-          <li data-var="questions"><b data-tr-nl="Tijd voor vragen (slot van 20 min)" data-tr-fr="Temps pour les questions (créneau de 20 min)">Time for questions (20-minute slot)</b><span>5 min</span></li>
+          <li data-var="questions"><b data-tr-nl="Vragen (slot van 20 min)" data-tr-fr="Questions (créneau de 20 min)">Questions (20-min slot)</b><span>5 min</span></li>
           <li data-var="words"><b data-tr-nl="Woorden aan een rustig tempo" data-tr-fr="Mots à un rythme calme">Words at a calm pace</b><span>2,123</span></li>
         </ul>
         <ol>
@@ -9233,7 +9241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <li class="reveal" style="--order:3"><span data-tr-nl="File › New presentation… voor je eigen talk" data-tr-fr="File › New presentation… pour votre présentation">File › New presentation… for your own talk</span></li>
         <li class="reveal" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
       </ul>
-      <div class="exit-road reveal" style="--order:5" aria-hidden="true"><div class="exit-car"><svg viewBox="0 0 64 30"><path d="M4 22 L4 15 Q6 12 14 11 L22 4 L44 4 L52 11 Q61 12 61 16 L61 22 Z"/><circle cx="17" cy="23" r="6"/><circle cx="48" cy="23" r="6"/></svg></div></div>
+      <div class="exit-progress reveal" style="--order:5" aria-hidden="true"></div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
   </section>
@@ -25646,11 +25654,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const own = series[s].focus, next = Math.min(...series.map(item => item.focus).filter(step => step !== null && step > own));
     return own !== null && Number.isFinite(next) ? next : null;
   }
-  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to a quarter of their own colour (css). */
+  /** Which series of each drawing in `root` are in focus at click `at` (a story highlight): the drawing gets is-focusing and those series is-focus; the others fade to 45% of their own colour (css). */
   function chartFocusStep(root, at) {
     root.querySelectorAll('.chart-drawing').forEach(svg => {
       const lit = new Set(Array.from(svg.querySelectorAll('.chart-series[data-focus-step]')).filter(group => Number(group.dataset.focusStep) <= at && !(Number(group.dataset.focusUntil) <= at)).map(group => group.dataset.series));
       svg.classList.toggle('is-focusing', lit.size > 0);
+      svg.classList.toggle('has-takeaway', lit.size > 0 && !!svg.querySelector('.chart-note.is-takeaway'));   // (the takeaway says it: the per-row differences step back, css)
       svg.querySelectorAll('[data-series]').forEach(part => part.classList.toggle('is-focus', lit.has(part.dataset.series)));
     });
   }
@@ -26408,6 +26417,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const tick = () => {
       const leftMs = Math.max(0, timer.breakEndsAt - Date.now());
       countdown.textContent = formatDuration(Math.ceil(leftMs / 1000) * 1000);
+      timer.style.setProperty('--break-left', minutes > 0 ? (leftMs / (minutes * 60000)).toFixed(4) : 0);   // (the ring drains)
       timer.classList.toggle('is-over', leftMs === 0);
       if (leftMs > 0 && scene.classList.contains('is-active')) timer.breakTick = slideTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     };
@@ -26450,6 +26460,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const { time, countdown, minutes } = breakTimerParts(timer);
     if (time) time.textContent = ui('components.breakMinutes', { minutes });
     if (countdown) countdown.textContent = formatDuration(minutes * 60000);
+    timer.style.removeProperty('--break-left');   // (a full ring)
   }
 
   /* ---- Video: plays when the slide comes on, or at its click (data-play-step="1") ----
@@ -28933,14 +28944,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const digits = (el.getAttribute('data-levels') || '').replace(/[^0-4]/g, '');
       const weeks = Math.max(1, Math.ceil(digits.length / 7));
       const grid = chartPart('div', 'grid');
-      grid.style.setProperty('--weeks', weeks);
+      el.style.setProperty('--weeks', weeks);
       for (let index = 0; index < weeks * 7; index++) {
         const cell = document.createElement('div');
         cell.className = 'cell l' + (digits[index] || '0');
         cell.style.cssText = '--w:' + Math.floor(index / 7) + '; --d:' + (index % 7);
         grid.appendChild(cell);
       }
-      el.appendChild(grid);
+      // the days beside the rows (Monday first, in the slides' language) and a week number every 4 weeks above the columns
+      const days = chartPart('div', 'days'), ticks = chartPart('div', 'weeks');
+      let dayName = index => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index];
+      try { const format = new Intl.DateTimeFormat(document.documentElement.lang || 'en', { weekday: 'short' }); dayName = index => format.format(new Date(2024, 0, 1 + index)); } catch (e) { /* an unknown language: English */ }
+      for (let index = 0; index < 7; index++) days.appendChild(document.createElement('span')).textContent = dayName(index);
+      for (let week = 0; week < weeks; week += 4) { const tick = ticks.appendChild(document.createElement('span')); tick.textContent = String(week + 1); tick.style.gridColumn = String(week + 1); }
+      el.append(ticks, days, grid);
     },
     /** The slide comes on screen: sweep the squares on (or show them all). */
     enter(el, scene, info) {
@@ -29635,6 +29652,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     flapStop(el);
     el._fx.cells.forEach(cell => flapSet(cell, cell.target));
   }
+  /** The board's lines in capitals; a "·" between two parts becomes an empty tile (a dot on a flap read as ÷), and when every line has one the parts start in the same column. */
+  function flapLines(texts) {
+    const parts = texts.map(text => text.replace(/\s+/g, ' ').trim().toUpperCase().split(/\s*·\s*/));
+    const width = parts.every(part => part.length === 2) ? Math.max(...parts.map(part => Array.from(part[0]).length)) : 0;
+    return parts.map(part => part.length === 2 && width ? part[0] + ' '.repeat(width - Array.from(part[0]).length) + ' ' + part[1] : part.join('  '));
+  }
   effects.push({
     name: 'split-flap',
     selector: '.fx-split-flap',
@@ -29642,7 +29665,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     build(el) {
       flapStop(el);
       el._fx = null;
-      const lines = Array.from(el.querySelectorAll(':scope > p')).map(line => line.textContent.replace(/\s+/g, ' ').trim().toUpperCase());
+      const lines = flapLines(Array.from(el.querySelectorAll(':scope > p')).map(line => line.textContent));
       const longest = Math.max(0, ...lines.map(line => Array.from(line).length));
       const columns = clamp(longest, 8, 26);
       const letters = Array.from(new Set(Array.from(FLAP_LETTERS + lines.join(''))));
@@ -33924,8 +33947,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const labelX = clamp(px, left + half, WIDTH - half), beside = known && labelX !== px, below = known && !beside && y(value) < TOP + 6;   // (pushed sideways it would sit on the curve: beside the dot instead, away from the edge)
         const toLeft = px > WIDTH / 2;
         nowLab.setAttribute('text-anchor', beside ? (toLeft ? 'end' : 'start') : 'middle');
-        nowLab.setAttribute('x', beside ? px + (toLeft ? -14 : 14) : labelX);
-        nowLab.setAttribute('y', beside ? y(value) + 6 : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
+        nowLab.setAttribute('x', beside ? px + (toLeft ? -20 : 20) : labelX);   // (at the right end: above and left of the dot, clear of the dot and the line that comes in)
+        nowLab.setAttribute('y', beside ? (toLeft ? Math.max(18, y(value) - 16) : y(value) + 6) : below ? y(value) + 36 : known ? Math.max(18, y(value) - 18) : TOP - 14);
         nowLab.textContent = words;
       },
     };

@@ -297,9 +297,14 @@
 /* ---- fx-heatmap: GitHub-style calendar heatmap, the squares light up week by week ---- */
 .fx-heatmap, .fx-heatmap-legend { --l0: color-mix(in srgb, var(--color-text) 9%, var(--color-background)); --l1: color-mix(in srgb, var(--color-accent) 28%, var(--color-background));
   --l2: color-mix(in srgb, var(--color-accent) 52%, var(--color-background)); --l3: color-mix(in srgb, var(--color-accent) 76%, var(--color-background)); --l4: var(--color-accent); }
-.fx-heatmap { --fx-heatmap-lead: .4s; width: 1280px; }
-.fx-heatmap .grid { --cell: min(48px, calc((1280px - (var(--weeks) - 1) * 10px) / var(--weeks))); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
+.fx-heatmap { --fx-heatmap-lead: .4s; --cell: min(48px, calc((1180px - (var(--weeks) - 1) * 10px) / var(--weeks))); width: 1280px; display: grid; grid-template-columns: auto auto; column-gap: 16px; row-gap: 10px; justify-content: start; }
+.fx-heatmap .grid { grid-area: 2 / 2; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell));
   grid-auto-columns: var(--cell); gap: 10px; justify-content: start; }
+/* the days beside the rows and a week number every 4 weeks above the columns */
+.fx-heatmap :is(.days, .weeks) { display: grid; gap: 10px; font-family: var(--font-mono); font-size: 1.4rem; line-height: 1; color: var(--color-text-muted); }
+.fx-heatmap .days { grid-area: 2 / 1; grid-template-rows: repeat(7, var(--cell)); align-items: center; justify-items: end; }
+.fx-heatmap .weeks { grid-area: 1 / 2; grid-auto-columns: var(--cell); grid-auto-flow: column; }
+.fx-heatmap .weeks span { padding-left: 2px; }
 .fx-heatmap .cell { background: var(--c); border-radius: calc(8px * var(--radius-scale)); }
 .fx-heatmap .l0 { --c: var(--l0); }
 .fx-heatmap .l1 { --c: var(--l1); }
