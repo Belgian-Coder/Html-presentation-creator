@@ -174,6 +174,7 @@ js/13-colour-picker.js
 js/14-texts.js
 js/15-images.js
 js/16-booth-captions.js
+js/16-narrated-play.js
 js/16-lesson-paths.js
 js/16-transcript-captions.js
 js/16-caption-helpers.js
