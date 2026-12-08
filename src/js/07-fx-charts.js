@@ -200,7 +200,7 @@
         const circle = this.circle('fx-donut-seg fx-donut-seg-' + (index % 6 + 1));
         circle.setAttribute('stroke-dashoffset', String(-start));
         circle.setAttribute('data-index', String(index));
-        circle.setAttribute('data-tip', entry.label + ': ' + this.format(el, entry.value) + ' (' + Math.round(share) + ' %)');   // (the hover tip, section 7)
+        circle.setAttribute('data-tip', labelValue(entry.label, this.format(el, entry.value) + ' (' + Math.round(share) + ' %)'));   // (the hover tip, section 7)
         circle.style.setProperty('--dash', dash);
         circle.style.setProperty('--dx', Math.cos(middle) * 16 + 'px');   // where it moves when lifted
         circle.style.setProperty('--dy', Math.sin(middle) * 16 + 'px');

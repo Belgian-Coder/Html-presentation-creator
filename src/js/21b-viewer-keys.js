@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
+//@ uses: sheetHead, trapTab, deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -37,7 +37,11 @@
         deck.appendChild(this.element);
       }
       this.element.setAttribute('aria-label', ui('keys.title'));
-      this.element.innerHTML = '<h2>' + escapeHtml(ui('keys.title')) + '</h2><div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      const head = sheetHead(() => this.close());   // (its title and a Close button: Tab stays between it and the list)
+      head.querySelector('h2').textContent = ui('keys.title');
+      head.querySelector('button').textContent = ui('dialog.close');
+      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
@@ -47,10 +51,11 @@
       this.element.hidden = true;
       if (!focusMoved) focusReturn.restore(null);
     },
-    /** Esc, ?, K and a clicker's page keys close the list; no slide key fires meanwhile (except the clicker's). */
+    /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }
-      if (event.key === 'Escape' || event.key === 'Tab' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
+      if (event.key === 'Tab') trapTab(this.element, event);
+      else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
       event.stopPropagation();
     },
 

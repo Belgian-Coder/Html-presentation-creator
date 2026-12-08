@@ -210,7 +210,7 @@
     renderClock() {
       const field = this.element && this.element.querySelector('.remote-clock');
       if (!field) return;
-      if (!this.clock) { field.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
+      if (!this.clock) { field.textContent = new Date().toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
       const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
       field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     },

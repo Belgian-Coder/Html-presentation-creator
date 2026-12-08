@@ -27,7 +27,7 @@
     'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
-    'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
+    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
   const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],

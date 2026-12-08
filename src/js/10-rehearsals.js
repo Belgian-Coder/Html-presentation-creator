@@ -338,7 +338,7 @@
       }
       const bar = (ms, classes, label, runAt) => {
         const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
-        row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+        row.title = labelValue(label, formatMinutesSeconds(ms / 1000));
         if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it)
         const track = addNode(row, 'span', 'rehearsal-track');
         addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
@@ -429,7 +429,7 @@
           const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / widest >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
-          block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
+          block.title = labelValue(slide.number + '. ' + slide.title, formatMinutesSeconds(ms / 1000)) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
           block.addEventListener('click', () => {
             const card = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(slide.name) + '"]');
             if (!card) return;

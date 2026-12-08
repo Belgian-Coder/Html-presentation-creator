@@ -360,6 +360,11 @@
       const face = el.querySelectorAll('.fx-cube-face')[step], title = face && (face.querySelector('b') || face).textContent.replace(/\s+/g, ' ').trim();
       return title ? ui('cue.turnsCube', { face: title }) : '';
     },
+    /** A click: the words of the face it turned to (a screen reader hears the topic, not "Step 2 of 3"). */
+    spoken(el, step) {
+      const face = el.querySelectorAll('.fx-cube-face')[effectTriggers(el).filter(item => revealStepOf(item) <= step).length];
+      return face ? spokenSentences(face) : '';
+    },
   });
 
   /* ---- fx-zoom-detail: the zoom is the slide's own (data-zoom-in); the script only stops the pulsing rings when the slide goes ---- */

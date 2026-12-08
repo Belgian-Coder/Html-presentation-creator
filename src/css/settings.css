@@ -132,6 +132,8 @@
   .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more pages to the right: the strip fades there) */
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
+  .settings-card .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }   /* (each choice under its label, the full width: a long French label never cuts the select off) */
+  .settings-card .theme-choice > select { width: 100%; }
 }
 /* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {
