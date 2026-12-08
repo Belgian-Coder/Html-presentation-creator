@@ -194,12 +194,31 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(await evaluate(count) === was, `insert: one Undo did not take the new ${kind} off the ${name} slide`);
       }
     }
+    // ---- 6. Mouse (round 206): a drag from the selected box's edge moves it out of the layout; no frame round the canvas under a menu; the top bar stays one row at 1092 px
+    await evaluate(`document.querySelectorAll('.editor-slide-list > li')[0].click(); 1`); await sleep(700);
+    if (await click(`document.querySelector('.editor-canvas section.scene h1')`)) {
+      const sel = await evaluate(`(r => r ? [r.left, r.top, r.width, r.height] : null)(document.querySelector('.editor-selection')?.getBoundingClientRect())`);
+      if (!sel) problems.push('edge drag: clicking the title did not select it');
+      else {
+        await drag(sel[0] + 2, sel[1] + sel[3] / 2, sel[0] + 2 + 120, sel[1] + sel[3] / 2 + 300);
+        check(await evaluate(`!!document.querySelector('.editor-canvas section.scene h1')?.closest('.is-free')`), 'edge drag: pulling the selected title by its edge out of the layout did not place it freely');
+        await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(500);
+      }
+    } else problems.push('edge drag: no title on the first slide');
+    await evaluate(`document.querySelector('.editor-canvas')?.focus(); 1`);
+    await click(`document.querySelector('.editor-menubar button')`);
+    check(await evaluate(`getComputedStyle(document.querySelector('.editor-canvas')).outlineStyle === 'none'`), 'focus: a frame is drawn round the whole canvas while a menu is open');
+    await press('Escape');
+    await call('Emulation.setDeviceMetricsOverride', { width: 1092, height: 614, deviceScaleFactor: 1, mobile: false }); await sleep(900);
+    const barHeight = await evaluate(`document.querySelector('.editor-bar').getBoundingClientRect().height`);
+    check(barHeight < 60, `top bar: at 1092x614 the bar wraps to two rows (${Math.round(barHeight)} px high)`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 5 flows, ${problems.length} problems`);
+console.log(`ui_flows: 6 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;

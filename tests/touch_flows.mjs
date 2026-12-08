@@ -191,11 +191,23 @@ try {
         await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(500);
         const tourUp = await evaluate(`(t => !!t && t.getClientRects().length > 0)(document.querySelector('.editor-tour'))`);
         if (tourUp) { await tapOn('.editor-tour button'); await sleep(500); }
+        // (the first tour step opens the slide list over the left of the slide, a moment after the click and later under load: leave the tour, then wait until the finger would really land on the text)
+        await evaluate(`document.querySelector('.coach-hide')?.click(); 1`);
+        const landsOnText = () => evaluate(`(e => { if (!e) return false; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = document.elementFromPoint(x, y); return !!hit && !!hit.closest('.editor-canvas section.scene') && !document.querySelector('.editor.has-drawer'); })(document.querySelector('.editor-canvas section.scene :is(h1, h2, p)'))`);
+        await waitFor(`(() => { const e = document.querySelector('.editor-canvas section.scene :is(h1, h2, p)'); if (!e) return false; const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!hit && !!hit.closest('.editor-canvas section.scene') && !document.querySelector('.editor.has-drawer'); })()`, 8000);
+        await sleep(300);
+        if (!await landsOnText()) { await tapOn('.editor-dock-close'); await sleep(700); }   // (a drawer still open: close it as a user would)
         const text = await middle(`document.querySelector('.editor-canvas section.scene :is(h1, h2, p)')`);
         if (!text) problems.push('editor: no text on the canvas slide to tap');
         else {
           await tap(text[0], text[1]); await sleep(600);
           check(await evaluate(`!!document.querySelector('.editor-canvas :is(h1, h2, p).is-editor-selected, .editor-canvas .template-title.is-editor-selected') || !!document.querySelector('section.scene .is-editor-selected')`), 'editor: a tap on a text did not select it');
+          // (round 206: the move grip sits on the element's lower edge, never in the middle of its words; a tip toast stays above the strip; Esc asks nothing of a finger)
+          const geo = await evaluate(`(() => { const s = document.querySelector('.editor-selection'), m = document.querySelector('.editor-selection .editor-move'), t = document.querySelector('.toast'), b = document.querySelector('.editor-bottom'); const r = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null; const S = r(s), M = r(m), T = t && getComputedStyle(t).opacity > 0.3 ? r(t) : null, B = r(b); return { grip: S && M ? (M.top + M.height / 2 - S.top) / S.height : null, toastOverStrip: T && B ? T.bottom > B.top + 1 : false }; })()`);
+          if (geo.grip !== null) check(geo.grip > 0.85, 'editor: the move grip sits in the middle of the selected text (' + geo.grip.toFixed(2) + ' of its height, 0.85 or more wanted)');
+          check(!geo.toastOverStrip, 'editor: a tip toast lies over the slide strip');
+          await evaluate(`for (let i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+          check(await evaluate(`![...document.querySelectorAll('.toast')].some(t => /Esc/.test(t.textContent))`), 'editor: Esc on a touch screen shows "Press Esc again" (a finger has no Esc)');
         }
         const bars = await evaluate(`({ top: [...document.querySelectorAll('.editor-bar')].some(e => e.getClientRects().length), slides: !!document.querySelector('.editor-compact-slides')?.getClientRects().length, panel: !!document.querySelector('.editor-compact-panel')?.getClientRects().length })`);
         check(bars.top, 'editor: the top bar is not visible on the tablet');
@@ -213,6 +225,16 @@ try {
           await tapOn('.editor-compact-slides'); await sleep(600);
           const item = await middle(`document.querySelectorAll('.editor-slide-list > li')[1]`);
           check(item && item[0] > 0 && item[0] < 768, 'editor: the Slides button did not bring the slide list on screen');
+          // (round 206: the drawer lists slides small, the icon row is one labelled More, and a held slide lifted and let go without moving opens its menu)
+          const drawer = await evaluate(`(() => { const t = document.querySelector('.editor-slide-list > li .editor-thumb'), more = document.querySelector('.editor-slide-more'); return { thumb: t ? Math.round(t.getBoundingClientRect().width) : 0, more: !!more && more.getClientRects().length > 0 && /More/.test(more.textContent), strip: [...document.querySelectorAll('.editor-slide-actions .editor-icon-strip')].some(e => e.getClientRects().length) }; })()`);
+          check(drawer.thumb > 0 && drawer.thumb <= 150, 'editor: the slide drawer shows pictures ' + drawer.thumb + ' px wide (150 or less wanted: several slides at a glance)');
+          check(drawer.more && !drawer.strip, 'editor: the slide drawer has no labelled More button (or still shows the bare icon row)');
+          const row = await middle(`document.querySelectorAll('.editor-slide-list > li')[2]`);
+          if (row) {
+            await hold(row[0], row[1], 1000);
+            check(await evaluate(`[...document.querySelectorAll('.editor-context-menu, .editor [role="menu"]')].some(m => m.getClientRects().length && !m.hidden)`), 'editor: a held slide in the drawer, lifted and let go without moving, did not open its menu');
+            await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+          }
           await tapOn('.editor-dock-close'); await sleep(400);
         }
         if (bars.panel) {
@@ -225,15 +247,42 @@ try {
             check(await evaluate(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`), `editor: a tap on the ${other} tab did not select it`);
           }
         }
+        (await tooSmall('.editor-bar button')).forEach(b => problems.push(`editor: top bar button ${b.id} is ${b.w}x${b.h} px, under 44x44`));
         await measure('editor', '.editor-bar button, .editor-panel [data-tab]');
       }
+    }
+
+    // ---- 7. Editor on a tablet lying down 1024x768, and a phone 390x844: menus as sheets (round 206)
+    for (const [w, h] of [[1024, 768], [390, 844]]) {
+      if (!await device(w, h)) { problems.push(`menus ${w}: the presentation did not start`); continue; }
+      if (w < 700) { await tapOn('#btnPhoneMore'); await tapOn('.phone-menu [data-opens="btnEditor"]'); }
+      else await evaluate(`document.getElementById('btnEditor').click(); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`menus ${w}: the editor did not open`); continue; }
+      await sleep(1500);
+      await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); 1`); await sleep(600);
+      const hidesBar = await evaluate(`!document.querySelector('.editor-menubar')?.getClientRects().length`);
+      await tapOn('.editor-more-button'); await sleep(700);
+      const rows = await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"], .editor-more-menu button')].filter(e => e.getClientRects().length).map(e => e.textContent.trim().replace(/\\s+/g, ' '))`);
+      if (hidesBar) { check(rows.some(r => /^File/.test(r)), `menus ${w}: More does not list File when the menu bar is hidden`); check(!rows.some(r => /^AI/.test(r)) || await evaluate(`!!window.LanguageModel || !!window.Summarizer || !!window.Writer || !!window.Rewriter`), `menus ${w}: More lists AI where the browser has no on-device AI`); }
+      else check(!rows.some(r => /^(File|Edit|Insert|Format|Slide|Animate|Arrange|View|Help)/.test(r)), `menus ${w}: More lists the menus the bar already shows: ` + rows.join(' | '));
+      if (hidesBar) {
+        await evaluate(`[...document.querySelectorAll('.editor-more-menu [role="menuitem"]')].find(e => /^File/.test(e.textContent.trim()))?.click(); 1`); await sleep(700);
+        check(await evaluate(`!!document.querySelector('.menu-sheet-back')?.getClientRects().length`), `menus ${w}: the File sheet has no "‹ File" back row`);
+      } else {
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await tapOn('.editor-menubar button'); await sleep(700);
+        check(await evaluate(`!!document.querySelector('.menu-sheet-title')?.getClientRects().length`), `menus ${w}: the File sheet has no title row`);
+      }
+      check(await evaluate(`[...document.querySelectorAll('.editor-menu kbd')].every(e => !e.getClientRects().length)`), `menus ${w}: keyboard hints (Ctrl+S ...) show in a touch menu`);
+      const sheet = await evaluate(`(m => { const r = m && m.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom), innerHeight] : null; })(document.querySelector('.editor-menu:not([hidden])'))`);
+      if (sheet) check(sheet[0] >= 40 && sheet[1] <= sheet[2] + 1, `menus ${w}: the menu sheet runs off the screen: ` + sheet);
     }
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 6 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 7 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

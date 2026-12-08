@@ -78,7 +78,8 @@
       box.setAttribute('role', 'menu');
       box.setAttribute('aria-labelledby', button.id);   // (the menu is named after its button: File, Edit, …)
       const back = editor.element.classList.contains('hides-menubar') ? '<button type="button" role="menuitem" class="menu-sheet-back"><span aria-hidden="true">\u2039</span> ' + escapeHtml(ui(entry[1])) + '</button>' : '';   // (the phone's Menu sheet: a header row that goes back to the list of menus)
-      box.innerHTML = back + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
+      const title = !back && editor.element.classList.contains('is-compact') ? '<div class="menu-sheet-title" role="presentation">' + escapeHtml(ui(entry[1])) + '</div>' : '';   // (a sheet under the menu bar's own menus: its name on top, nothing to go back to)
+      box.innerHTML = back + title + menuRowsHtml(entry[2], row => this.menuRowHtml(row));
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
@@ -89,6 +90,7 @@
       editorTouch.makeWayFor(box);   // (the slide drawer closes only when the menu lies over it)
       button.setAttribute('aria-expanded', 'true');
       button.classList.add('is-open');
+      editor.element.classList.add('has-menu-open');
       box.addEventListener('click', event => {
         if (event.target.closest('.menu-sheet-back')) { this.closeMenu(); editorTouch.openMore(); return; }
         const head = event.target.closest('.menu-sub-head'), item = event.target.closest('[data-command]');
@@ -107,6 +109,7 @@
       fadeOut(box);
       button.setAttribute('aria-expanded', 'false');
       button.classList.remove('is-open');
+      if (editor.element) editor.element.classList.remove('has-menu-open');
       document.removeEventListener('pointerdown', this.menuOutside, true);
       this.menu = null;
       if (focusButton) button.focus();

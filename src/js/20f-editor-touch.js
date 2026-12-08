@@ -197,7 +197,7 @@
       scrim.addEventListener('pointerdown', event => { event.preventDefault(); this.closeDrawers(); });
       element.appendChild(scrim);
       element.querySelectorAll('.editor-dock').forEach(dock => this.watchSwipe(dock));
-      this.setUpSlideList(element.querySelector('.editor-slide-list'));
+      this.setUpSlideList(element.querySelector('.editor-slide-list'), 'y', item => this.openSlideMenu(item));   // (a slide held and let go without moving: its menu, as in the strip)
       this.setUpSheets(element);
       if (window.visualViewport) {
         const later = () => { cancelAnimationFrame(this.viewFrame); this.viewFrame = requestAnimationFrame(() => this.onViewport()); };
@@ -295,8 +295,7 @@
       if (!element) return;
       if (editor.panelStale && !this.panelHidden()) editor.renderPanel();   // (docked or opened after a selection made while it was hidden)
       const open = side => this.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open');
-      const insertMenu = this.compact && element.querySelector(':scope > .editor-insert-menu:not(.is-leaving)');   // (+ Insert: the slide stays in view above its gallery)
-      const sheetOpen = (this.sheet && open('right')) || !!insertMenu;
+      const sheetOpen = this.sheet && open('right');   // (only the properties sheet makes the slide room: + Insert and the menus lie over it, the slide never changes its zoom under a menu)
       const properties = editorCommands.dockOf('right'), normal = this.compact ? Math.round(clamp(element.clientHeight * 0.55, 240, 640)) : 0;   // (a desktop window has no sheet and no drawers: nothing is measured)
       if (!open('right')) properties.classList.remove('is-tall');
       if (this.compact) {
@@ -307,7 +306,7 @@
       let cover = 0;
       if (sheetOpen) {
         const canvas = element.querySelector('.editor-canvas').getBoundingClientRect(), box = element.getBoundingClientRect();
-        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - (insertMenu ? insertMenu.offsetHeight : Math.min(normal, box.height - 48)))));
+        cover = Math.max(0, Math.round(canvas.bottom - (box.bottom - Math.min(normal, box.height - 48))));
       }
       const changed = element.classList.contains('sheet-open') !== sheetOpen || element.style.getPropertyValue('--sheet-cover') !== cover + 'px';
       // a phone lying down: the properties drawer lies beside the slide, which moves left of it (no shade over it)
@@ -325,7 +324,24 @@
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
       if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
       if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
+      this.placeToasts();
       this.sheetsChanged();
+    },
+    /** The toasts stand above what lies along the bottom (the selection's bar, the slide strip, the status bar, an open sheet), never over it (--toast-room on #deck, css/13). */
+    placeToasts() {
+      const element = editor.element, deckElement = document.getElementById('deck');
+      if (!element || !deckElement) return;
+      let room = 0;
+      if (this.compact) {
+        const bottom = element.getBoundingClientRect().bottom;
+        const lift = node => { if (node && !node.hidden && node.getClientRects().length) room = Math.max(room, Math.round(bottom - node.getBoundingClientRect().top)); };
+        lift(element.querySelector('.editor-bottom'));
+        lift(element.querySelector('.editor-statusbar'));
+        const menu = element.querySelector(':scope > .editor-menu:not([hidden], .is-leaving)'), properties = editorCommands.dockOf('right');
+        if (menu) room = Math.max(room, menu.offsetHeight);   // (a sheet slides up: its height, not where it is right now)
+        if (this.sheet && properties && properties.classList.contains('is-open')) room = Math.max(room, properties.offsetHeight);
+      }
+      if (room) deckElement.style.setProperty('--toast-room', room + 8 + 'px'); else deckElement.style.removeProperty('--toast-room');
     },
     /** A swipe towards its edge closes a side drawer (the sheet under a slide has its handle: dragSheet). Touch events: they keep coming when the
         browser takes the finger over to scroll (pointer events stop with pointercancel); a cancel judges the last spot. */
@@ -429,7 +445,7 @@
       const element = editor.element;
       const rows = [];
       if (element.classList.contains('is-narrow') && !element.classList.contains('hides-menubar')) rows.push(['redo', ui('editor.redo'), !editor.future.length]);
-      if (element.classList.contains('hides-menubar')) MENUS.forEach(([id, label]) => rows.push(['menu:' + id, ui(label), false, '›']));
+      if (element.classList.contains('hides-menubar')) MENUS.filter(menu => !menu[3] || menu[3]()).forEach(([id, label]) => rows.push(['menu:' + id, ui(label), false, '›']));   // (a menu the bar leaves out, as AI without an on-device API, is not listed either)
       rows.push(['find', ui('cmd.find'), false], ['close', ui('editor.touchClose'), false]);
       if (this.downloads()) rows.unshift(['download', ui('editor.touchDownloadRow'), false]);   // a phone or tablet: Save downloads the file
       const box = document.createElement('div');
@@ -492,6 +508,7 @@
       else if (action === 'touch-pan') this.setPanning(!this.panning);
       else if (action === 'toggle-filmstrip') editorFilmstrip.toggle();
       else if (action === 'touch-move-to') this.openMoveTo(button);
+      else if (action === 'touch-slide-more') this.slideMore(button);
       else if (action === 'touch-move-go') this.moveTo(Number(button && button.dataset.to));
       else return false;
       return true;

@@ -57,6 +57,7 @@
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }   /* (8 px between buttons: a finger or a pointer never meets two) */
 .editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }
+@media (max-width: 379px) { .editor.is-compact .editor-bar, .editor.is-compact .editor-bar-group:not(.is-history) { gap: 3px; } }   /* (a small phone: seven buttons of 44 px still fit one row) */
 @media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 44px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
@@ -71,9 +72,9 @@
 .editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
-.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 10px; }
+.editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 8px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
-.editor.is-compact .editor-bar button[data-action] { box-sizing: border-box; min-width: 42px; padding-inline: 0; justify-content: center; }   /* (the same width for every icon: even spacing, left Slides, Undo, +; right Play, Save, Menu, Panel) */
+.editor.is-compact .editor-bar button[data-action] { box-sizing: border-box; min-width: 44px; padding-inline: 0; justify-content: center; }   /* (the same width for every icon: even spacing, left Slides, Undo, +; right Play, Save, Menu, Panel) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; }
 .editor.is-compact .editor-compact-button { flex: none; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
@@ -115,10 +116,10 @@
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: 72% !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(82%, 640px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
-.editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: you see the slide you insert into) */
-.editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: the slide above it stays in view; js 20f docksChanged) */
+.editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
+.editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
 .editor .editor-more-menu button { display: flex; align-items: center; gap: 10px; }
 .editor .editor-more-menu button > .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
@@ -127,7 +128,7 @@
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .editor.is-compact :is(.editor-quickbar, .editor-textbar) button { flex: none; }
 /* messages and the spelling bar: in the middle, never wider than the screen */
-.deck.is-editing > .editor.is-compact:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 64px; box-sizing: border-box; }
+.deck.is-editing > .editor.is-compact:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: var(--toast-room, 64px); box-sizing: border-box; }   /* (above the strip, the bar and any open sheet: js 20f placeToasts) */
 .editor.is-compact .editor-spellbar { left: 50%; max-width: calc(100vw - 16px); }
 /* dialogs on a phone: the whole screen; the layouts in two columns (three on a tablet upright) */
 .editor.is-phone .editor-dialog-card, .editor.is-phone .editor-dialog-card.is-fixed-size { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)); box-sizing: border-box; align-content: start; }
@@ -261,14 +262,14 @@
 .editor.is-touch .editor-selection.is-small.is-near-bottom .editor-handle[data-dir="se"] { margin: 0; top: auto; bottom: calc(var(--off-bottom, 0px) + var(--handle) * .725); left: calc(50% + var(--handle) * 2 + 10px); }   /* (no room below: the grip sits inside the element's foot, the corner handle right of it, or left of it near the right edge) */
 .editor.is-touch .editor-selection.is-small.is-near-bottom.is-near-right .editor-handle[data-dir="se"] { left: calc(50% - var(--handle) * 3 - 10px); }
 .editor.is-touch .editor-selection.is-small:not(.is-near-bottom) .editor-move { top: calc(100% + 4px + var(--handle) * 1.7); }
-/* the slide list on a phone: a small picture with its title beside it */
-.editor.is-phone .editor-slide-list { gap: 4px; padding: 6px; }
-.editor.is-phone .editor-slide-list > li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
-.editor.is-phone .editor-slide-list > li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
-.editor.is-phone .editor-slide-list > li > .editor-chapter-label { grid-row: 1; }
-.editor.is-phone .editor-slide-list > li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
-.editor.is-phone .editor-slide-list > li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
-.editor.is-phone .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--fs-md); color: var(--color-text); }
+/* the slide list in a drawer (a phone or a tablet): a small picture with its title beside it, so many slides show at once */
+.editor.is-compact .editor-slide-list { gap: 4px; padding: 6px; }
+.editor.is-compact .editor-slide-list > li { grid-template-columns: 22px 112px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 6px; }
+.editor.is-compact .editor-slide-list > li > :is(.editor-slide-number, .editor-thumb) { grid-row: 1 / span 3; }
+.editor.is-compact .editor-slide-list > li > .editor-chapter-label { grid-row: 1; }
+.editor.is-compact .editor-slide-list > li > .editor-chapter-label ~ :is(.editor-slide-number, .editor-thumb) { grid-row: 2 / span 3; }
+.editor.is-compact .editor-slide-list > li > :is(.editor-slide-title, .editor-badge) { grid-column: 3; }
+.editor.is-compact .editor-slide-list .editor-slide-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--fs-md); color: var(--color-text); }
 /* the selection bar scrolls sideways: an arrow and a fade where more is hidden (js 20f updateCues) */
 .editor.is-compact .editor-quickbar.is-cut-right [data-action="bar-more"]::before { content: "›"; position: absolute; right: 100%; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-size: var(--fs-xl); font-weight: 700;
   color: var(--color-accent-text, var(--color-accent)); background: linear-gradient(to right, transparent, var(--color-presenter-background) 65%); pointer-events: none; }
@@ -289,4 +290,14 @@
 .editor.is-touch .text-style-add { font-size: 13px; }
 .editor.is-touch :is(.anim-pace, .editor-more-text, .code-card) > summary { font-size: 13px; line-height: 20px; padding-block: 12px; }   /* (44 px high: a line of 20 px and 12 px above and below; the arrow stays) */
 .editor .editor-menubar-menu .menu-sheet-back { position: sticky; top: 0; z-index: 1; grid-template-columns: 22px minmax(0, 1fr); width: 100%; min-height: 44px; font-weight: 700; text-align: left; border-bottom: 1px solid var(--color-line); border-radius: 0; background: var(--color-surface); color: var(--color-text); }   /* (the Menu sheet's sub-menu: "‹ File" goes back to the list of menus) */
+.editor.is-compact .editor-menubar-menu .menu-sheet-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; border-bottom: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }   /* (a menu of the bar, shown as a sheet: its name, like the back row of the Menu sheet) */
 .editor .editor-menubar-menu .menu-sheet-back > span { font-size: var(--fs-xl); line-height: 1; text-align: center; }
+/* the drawer's slide actions on a finger: New slide and a labelled More (the slide's menu) in place of seven bare icons */
+.editor .editor-slide-more { display: none; }
+.editor:not(.is-compact) .editor-slide-actions .editor-slide-more { display: none !important; }
+.editor.is-touch.is-compact .editor-slide-actions { grid-template-columns: minmax(0, 1fr) auto; }
+.editor.is-touch.is-compact .editor-slide-actions .editor-icon-strip { display: none; }
+.editor.is-touch.is-compact .editor-slide-actions .editor-slide-more { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; }
+.editor.is-compact:not(.is-touch) .editor-slide-actions .editor-slide-more { display: none !important; }
+/* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */
+@media (pointer: coarse) { .editor-selection:not(.is-near-bottom) .editor-move { top: calc(100% - var(--handle) * .1); bottom: auto; } }
