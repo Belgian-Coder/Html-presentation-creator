@@ -192,6 +192,8 @@
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
       min: 0, max: 9999, step: 1, label: 'fx.adjustVotes', tapAdds: true,
+      /** The answer's own words (for the screen reader's name of the field). */
+      named(el) { const node = el.querySelector('.poll-label'); return node ? node.textContent.trim() : ''; },
     },
     /** A vote added on the live slide: a "+1" rises from the row's count and its percent pops (not with less motion, not in a still copy). */
     bump(el, added) {

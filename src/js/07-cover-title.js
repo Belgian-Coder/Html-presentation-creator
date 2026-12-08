@@ -71,7 +71,10 @@
       if (document.fonts.status === 'loading') slideComponents.measureAgain();   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
       done();
     }, CONFIG.fontWaitMs));
-    Promise.race([Promise.all(loads), waited]).then(() => root.removeAttribute('data-fonts'));
+    Promise.race([Promise.all(loads).then(() => document.fonts.ready), waited]).then(() => {   // (ready: also the weights and accents the slides use, which load only once the hidden slides are laid out)
+      if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain());   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
+      root.removeAttribute('data-fonts');
+    });
   }
   const fontWait = { over: false };   // the start-up's wait for the fonts is over (CONFIG.fontWaitMs)
   /** True while the fonts of the start-up are still loading (at most CONFIG.fontWaitMs): a measure now is thrown away when they come, so it waits (start-up stays short). */

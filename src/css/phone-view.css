@@ -31,12 +31,17 @@
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
+  .phone-text .rv-table.has-more-left.has-more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .phone-text .rv-table.has-more-left:not(.has-more-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+  .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
+  .deck.is-phone-view:not(.is-editing) #stage .on-touch { display: none; }   /* (8 px on the miniature, and the bar's own tip says the same) */
+  .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
   .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }

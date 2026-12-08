@@ -137,7 +137,19 @@
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
+      this.box.querySelectorAll('.rv-table').forEach(wrap => this.fadeEdges(wrap, !more));
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
+    fadeEdges(wrap, atEnd) {
+      const paint = () => {
+        const room = wrap.scrollWidth - wrap.clientWidth;
+        wrap.classList.toggle('has-more-right', room > 2 && wrap.scrollLeft < room - 2);
+        wrap.classList.toggle('has-more-left', room > 2 && wrap.scrollLeft > 2);
+      };
+      wrap.addEventListener('scroll', paint, { passive: true });
+      if (atEnd && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = wrap.scrollWidth;
+      paint();
     },
   };

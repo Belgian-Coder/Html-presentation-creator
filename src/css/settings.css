@@ -119,9 +119,9 @@
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: start; }
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (a page cut at the edge: the strip fades there, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }

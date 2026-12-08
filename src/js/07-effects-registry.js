@@ -266,7 +266,8 @@
       bar.innerHTML = '<button type="button" data-fx-change="-1">−</button><input type="number" inputmode="numeric"><button type="button" data-fx-change="1">+</button>';
       const input = bar.querySelector('input');
       input.min = adjust.min; input.max = adjust.max; input.step = adjust.step || 1;
-      input.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      const name = adjust.named && adjust.named(element), spoken = name ? ui('fx.adjustNamed', { label: ui(adjust.label || 'fx.adjust'), name }) : ui(adjust.label || 'fx.adjust');   // (a row of a poll: "Votes: PowerPoint", so five fields are not all just "Votes")
+      input.setAttribute('aria-label', spoken);
       bar.querySelector('[data-fx-change="-1"]').setAttribute('aria-label', ui('fx.adjustLess'));
       bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', ui('fx.adjustMore'));
       input.value = adjust.read(element);
@@ -290,7 +291,7 @@
       const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
       rove(input);
       bar.setAttribute('role', 'group');
-      bar.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      bar.setAttribute('aria-label', spoken);
       bar.addEventListener('focusin', event => rove(event.target));
       bar.addEventListener('keydown', event => {
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;

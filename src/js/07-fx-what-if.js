@@ -232,7 +232,7 @@
     const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
     const figure = whatIfPart('figure', 'wi-chart');
     const caption = whatIfPart('figcaption', '');
-    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label });
+    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label.replace(/^(\p{Lu})(?=\p{Ll})/u, first => first.toLowerCase()) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
     figure.appendChild(caption);
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);

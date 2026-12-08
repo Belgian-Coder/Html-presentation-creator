@@ -11,7 +11,7 @@
 //
 //   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
 import { resolve, join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -367,11 +367,38 @@ try {
     }
   }
 
+  // ---- 10. Round 209: first load without a layout shift (en, nl, fr), poll fields named by their answer, Settings tab row fade at 683x384, an opaque toast on the phone
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  const fileUrl = pathToFileURL(page).href;
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && e.startTime > 300) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });` });
+  for (const lang of ['', '?lang=nl', '?lang=fr']) {
+    await call('Page.navigate', { url: fileUrl + lang });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('first load ' + (lang || 'en') + ': the presentation did not start'); continue; }
+    await sleep(3500);
+    const shift = await evaluate('window.__cls');
+    check(shift < 0.05, `first load ${lang || 'en'} 1366x768: the title slide shifted by ${Number(shift).toFixed(3)} (under 0.05 wanted: the title is fitted before it shows)`);
+  }
+  await call('Page.navigate', { url: fileUrl }); await waitFor(`!!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1200);
+  await evaluate(`location.hash = 'poll'; 1`); await sleep(1800);
+  const voteNames = await evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust input')].map(i => i.getAttribute('aria-label'))`);
+  check(voteNames.length > 1 && new Set(voteNames).size === voteNames.length, 'poll: the vote fields are not named by their answer (' + JSON.stringify(voteNames) + ')');
+  await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
+  await sleep(500);
+  await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+  const fade = await evaluate(`(n => { const first = n.classList.contains('has-more') && getComputedStyle(n).maskImage.includes('gradient'); n.scrollLeft = n.scrollWidth; n.dispatchEvent(new Event('scroll')); return { first, end: n.classList.contains('has-less') && !n.classList.contains('has-more') && getComputedStyle(n).maskImage.includes('gradient'), scrolls: n.scrollWidth > n.clientWidth }; })(document.getElementById('settingsNav'))`);
+  check(fade.scrolls && fade.first && fade.end, 'settings 683x384: the tab row that scrolls has no edge fade (' + JSON.stringify(fade) + ')');
+  await evaluate(`document.getElementById('btnCloseSettings').click(); 1`);
+  if (await device(390, 844)) {
+    const alpha = await evaluate(`(() => { const t = document.createElement('div'); t.className = 'toast'; document.getElementById('deck').appendChild(t); const c = getComputedStyle(t).backgroundColor; t.remove(); return c; })()`);
+    check(!/rgba\(.*,\s*0?\.\d+\)$/.test(alpha) && !/ \/ /.test(alpha), 'phone: a message over the tiles is see-through (' + alpha + ')');
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 9 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 10 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

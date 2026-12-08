@@ -149,6 +149,7 @@
     /** A few swipes on a phone held upright (never in its first seconds, so the swipe tip and the words come first): a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || performance.now() < CONFIG.swipe.turnHintNotBeforeMs || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (deck.classList.contains('is-talk-end')) return;   // (the end screen of the talk: its list and Back button are the way on; no tip over the tiles)
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)

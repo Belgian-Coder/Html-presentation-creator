@@ -3931,6 +3931,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
 .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }
+.controls .chapter-bar:has(> li > button:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--r-md); }   /* (the keyboard is on one slim segment: the ring goes round the whole bar, which is a target a person can see) */
+.controls .chapter-bar button:focus-visible { outline: none; }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); border-radius: var(--r-md);
   opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
@@ -3961,7 +3963,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
-@media (pointer: coarse) {
+@media (pointer: coarse), (hover: none) {
   .controls > button, .controls button.slide-counter { height: 44px; }
   .controls > button:not(.slide-counter) { width: 44px; }
   .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
@@ -5568,12 +5570,17 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
+  .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
+  .phone-text .rv-table.has-more-left.has-more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .phone-text .rv-table.has-more-left:not(.has-more-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+  .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
-  .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
+  .deck.is-phone-view:not(.is-editing) #stage .on-touch { display: none; }   /* (8 px on the miniature, and the bar's own tip says the same) */
+  .deck.is-phone-view:not(.is-editing) > .toast { background: var(--color-surface); backdrop-filter: none; top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
   .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
   .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }
@@ -5751,9 +5758,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: start; }
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (a page cut at the edge: the strip fades there, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -6301,7 +6308,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .check-field { min-height: 24px; box-sizing: border-box; }
 .settings-card input[type="range"] { min-height: 24px; }
 :where(button.notes-smaller, button.notes-bigger) { min-width: 24px; min-height: 24px; box-sizing: border-box; }
-.controls .chapter-bar button:focus-visible, button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
+button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* (their own rules reset everything: all: unset) */
 .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .projector-check label:has(> input[type="checkbox"], > input[type="radio"]), .tech-check label:has(> input[type="checkbox"], > input[type="radio"]), .second-window label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 24px; box-sizing: border-box; }
 @media (pointer: coarse) { .settings-card label:has(> input[type="checkbox"], > input[type="radio"]), .check-field { min-height: 44px; } }   /* (a finger: 44 px rows, the whole row is the switch) */
 /* forced colours (high contrast): switches, chosen items and sample previews keep what they mean in system colours */
@@ -14200,6 +14207,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.adjust": "Change the number",
   "fx.adjustMinutes": "Minutes",
   "fx.adjustVotes": "Votes",
+  "fx.adjustNamed": "{label}: {name}",
   "fx.adjustLess": "One less",
   "fx.adjustMore": "One more",
   "fx.wheelReset": "New round",
@@ -19488,6 +19496,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cue.fx.poll": "laat de balken groeien",
 "fx.adjustMinutes": "Minuten",
 "fx.adjustVotes": "Stemmen",
+"fx.adjustNamed": "{label}: {name}",
 "fx.adjustLess": "Eén minder",
 "fx.adjustMore": "Eén meer",
 "fx.wheelReset": "Nieuwe ronde",
@@ -21466,6 +21475,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cue.fx.poll": "fait grandir les barres",
 "fx.adjustMinutes": "Minutes",
 "fx.adjustVotes": "Votes",
+"fx.adjustNamed": "{label} : {name}",
 "fx.adjustLess": "Un de moins",
 "fx.adjustMore": "Un de plus",
 "fx.wheelReset": "Nouveau tour",
@@ -28411,7 +28421,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.innerHTML = '<button type="button" data-fx-change="-1">−</button><input type="number" inputmode="numeric"><button type="button" data-fx-change="1">+</button>';
       const input = bar.querySelector('input');
       input.min = adjust.min; input.max = adjust.max; input.step = adjust.step || 1;
-      input.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      const name = adjust.named && adjust.named(element), spoken = name ? ui('fx.adjustNamed', { label: ui(adjust.label || 'fx.adjust'), name }) : ui(adjust.label || 'fx.adjust');   // (a row of a poll: "Votes: PowerPoint", so five fields are not all just "Votes")
+      input.setAttribute('aria-label', spoken);
       bar.querySelector('[data-fx-change="-1"]').setAttribute('aria-label', ui('fx.adjustLess'));
       bar.querySelector('[data-fx-change="1"]').setAttribute('aria-label', ui('fx.adjustMore'));
       input.value = adjust.read(element);
@@ -28435,7 +28446,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
       rove(input);
       bar.setAttribute('role', 'group');
-      bar.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      bar.setAttribute('aria-label', spoken);
       bar.addEventListener('focusin', event => rove(event.target));
       bar.addEventListener('keydown', event => {
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -31640,6 +31651,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
       min: 0, max: 9999, step: 1, label: 'fx.adjustVotes', tapAdds: true,
+      /** The answer's own words (for the screen reader's name of the field). */
+      named(el) { const node = el.querySelector('.poll-label'); return node ? node.textContent.trim() : ''; },
     },
     /** A vote added on the live slide: a "+1" rises from the row's count and its percent pops (not with less motion, not in a still copy). */
     bump(el, added) {
@@ -34643,7 +34656,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const WIDTH = 600, HEIGHT = 310, TOP = 34, BOTTOM = HEIGHT - 66;
     const figure = whatIfPart('figure', 'wi-chart');
     const caption = whatIfPart('figcaption', '');
-    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label });
+    caption.textContent = ui('fx.whatif.chartTitle', { measure: rows.measure.label, input: rows.input.label.replace(/^(\p{Lu})(?=\p{Ll})/u, first => first.toLowerCase()) });   // ("Length by seconds per slide": a word in the middle of the title starts small; PowerPoint or USB stay as they are)
     figure.appendChild(caption);
     const svg = chartSvg('svg', { viewBox: '0 0 ' + WIDTH + ' ' + HEIGHT, class: 'wi-svg', 'aria-hidden': 'true' });
     figure.appendChild(svg);
@@ -36031,7 +36044,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (document.fonts.status === 'loading') slideComponents.measureAgain();   // (waited long enough: measured with the fonts there are; the fonts measure again when they come)
       done();
     }, CONFIG.fontWaitMs));
-    Promise.race([Promise.all(loads), waited]).then(() => root.removeAttribute('data-fonts'));
+    Promise.race([Promise.all(loads).then(() => document.fonts.ready), waited]).then(() => {   // (ready: also the weights and accents the slides use, which load only once the hidden slides are laid out)
+      if (!fontsStillComing()) runSafely('first slide fonts', () => slideComponents.measureAgain());   // (the slide on screen is fitted in this same task, before it shows: fonts.ready answers a task later, and a frame between showed the title at its first size and moved it)
+      root.removeAttribute('data-fonts');
+    });
   }
   const fontWait = { over: false };   // the start-up's wait for the fonts is over (CONFIG.fontWaitMs)
   /** True while the fonts of the start-up are still loading (at most CONFIG.fontWaitMs): a measure now is thrown away when they come, so it waits (start-up stays short). */
@@ -37956,6 +37972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Enter), it gets the focus back; else (a mouse click, or a key such as S or E) the slides get it (the deck: it
      takes no Space or Enter of its own, so a clicker goes on as before). */
   const focusReturn = {
+    byPointer: false,   // the last input was a pointer, not a key
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
     origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button)
@@ -37972,6 +37989,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Puts the keyboard back on `target`; when it is gone, hidden or disabled, on the slides (in the editor: nowhere). */
     restore(target) {
+      if (target && this.byPointer && target.closest('.controls') && !editorIsOpen()) {   // (a window closed by a pointer: the bar and its tip go away again, they must not stay over the slide's bottom row)
+        target = null;
+        controlTips.hide();
+        deck.classList.add('is-idle');
+      }
       if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
         target.focus({ preventScroll: true });
         if (document.activeElement !== target) {   // (focusable only while it had the keyboard, like the editor's slide area after F6)
@@ -37986,6 +38008,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       deck.focus({ preventScroll: true });
     },
   };
+
+  document.addEventListener('pointerdown', () => { focusReturn.byPointer = true; }, true);
+  document.addEventListener('keydown', () => { focusReturn.byPointer = false; }, true);
 
   /* ---- One lifecycle for every window that takes the keyboard ----
      The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
@@ -38816,6 +38841,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A few swipes on a phone held upright (never in its first seconds, so the swipe tip and the words come first): a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || performance.now() < CONFIG.swipe.turnHintNotBeforeMs || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (deck.classList.contains('is-talk-end')) return;   // (the end screen of the talk: its list and Back button are the way on; no tip over the tiles)
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
@@ -56695,8 +56721,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
+      this.box.querySelectorAll('.rv-table').forEach(wrap => this.fadeEdges(wrap, !more));
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
+    fadeEdges(wrap, atEnd) {
+      const paint = () => {
+        const room = wrap.scrollWidth - wrap.clientWidth;
+        wrap.classList.toggle('has-more-right', room > 2 && wrap.scrollLeft < room - 2);
+        wrap.classList.toggle('has-more-left', room > 2 && wrap.scrollLeft > 2);
+      };
+      wrap.addEventListener('scroll', paint, { passive: true });
+      if (atEnd && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = wrap.scrollWidth;
+      paint();
     },
   };
 /* EDITOR-ONLY-START: "Export without editor" leaves the editor (sections 17-20c) out */

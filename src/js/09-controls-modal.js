@@ -1,11 +1,12 @@
 //@ Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list.
-//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen (from 02-state, 05-sync, 08-navigation)
+//@ uses: deck, state, scenes, byId, sync, goToSlide, isTouchScreen, controlTips (from 02-state, 05-sync, 08-navigation, 09-controls-tips)
 //@ where: shared
   /* ---- Where the keyboard goes back to when Settings or the editor closes ----
      Buttons drop focus after a click (below), so the control is noted first. Pressed with the keyboard (Tab, then
      Enter), it gets the focus back; else (a mouse click, or a key such as S or E) the slides get it (the deck: it
      takes no Space or Enter of its own, so a clicker goes on as before). */
   const focusReturn = {
+    byPointer: false,   // the last input was a pointer, not a key
     pressed: null,   // the control just pressed with the keyboard
     pressedAt: 0,    // when (only a press of the last second counts: an old one would send Space to that button later)
     origin: null,    // a control the keyboard goes back to when none had it (a window opened from a menu item: its menu button)
@@ -22,6 +23,11 @@
     },
     /** Puts the keyboard back on `target`; when it is gone, hidden or disabled, on the slides (in the editor: nowhere). */
     restore(target) {
+      if (target && this.byPointer && target.closest('.controls') && !editorIsOpen()) {   // (a window closed by a pointer: the bar and its tip go away again, they must not stay over the slide's bottom row)
+        target = null;
+        controlTips.hide();
+        deck.classList.add('is-idle');
+      }
       if (target && target.isConnected && target.getClientRects().length && !target.closest('[hidden], [inert]') && !target.disabled) {
         target.focus({ preventScroll: true });
         if (document.activeElement !== target) {   // (focusable only while it had the keyboard, like the editor's slide area after F6)
@@ -36,6 +42,9 @@
       deck.focus({ preventScroll: true });
     },
   };
+
+  document.addEventListener('pointerdown', () => { focusReturn.byPointer = true; }, true);
+  document.addEventListener('keydown', () => { focusReturn.byPointer = false; }, true);
 
   /* ---- One lifecycle for every window that takes the keyboard ----
      The second-audience window, the notebook, the check windows and the editor's window all use it. `wire` once, when the
