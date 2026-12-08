@@ -4153,11 +4153,17 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
    slide never shrinks for it. Settings › Live captions › Place puts it at the bottom or the top; when the window has an empty band above or
    below the slide, high enough for the box, it sits there instead (js 16 liveCaptions.place: data-spot) */
 .live-captions { position: absolute; left: 50%; bottom: 8px; z-index: 7; box-sizing: border-box; width: max-content; max-width: min(1360px, 92%); transform: translateX(-50%); padding: .28em .83em; border-radius: .5em;
-  background: rgba(0, 0, 0, .78); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: calc(1.8rem * var(--cap-size, 1) * var(--cap-zoom, 1)); line-height: 1.25; text-align: center;
+  background: rgba(0, 0, 0, .78); backdrop-filter: blur(12px); color: #fff; font-family: var(--font-body); font-size: calc(1.8rem * var(--caption-scale, 1) * var(--cap-zoom, 1)); line-height: 1.25; text-align: center;
   opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), translate var(--duration-medium) var(--ease-in-out); pointer-events: none; }
 .live-captions.is-shown { opacity: 1; }
-.live-captions[data-size="s"] { --cap-size: .8; }
-.live-captions[data-size="l"] { --cap-size: 1.3; }
+.live-captions.is-shown { pointer-events: auto; }   /* (so the size buttons can be reached; the box is never over a button of the slide: it sits at the foot or in a band) */
+/* the size buttons A- and A+ (js 16 sizeTools): above the box at its right edge, on hover or focus, or after a tap (is-tools); never saved */
+.live-captions .cap-tools { position: absolute; right: 0; bottom: 100%; display: flex; gap: .25em; padding-bottom: .25em; font-size: .55em; line-height: 1; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
+.live-captions:is(:hover, :focus-within, .is-tools) .cap-tools { opacity: 1; pointer-events: auto; }
+.live-captions .cap-tools button { min-width: 2.6em; min-height: 2.2em; border: 1px solid rgba(255, 255, 255, .5); border-radius: .5em; background: rgba(0, 0, 0, .82); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.live-captions .cap-tools button:hover { background: rgba(40, 40, 40, .95); }
+.live-captions .cap-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
@@ -4184,13 +4190,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .cap-lang { flex: none; padding: .05em .4em; border: 1px solid currentColor; border-radius: .35em; font-size: .5em; font-weight: 700; letter-spacing: .06em; line-height: 1.4; opacity: .75; }
 /* captions of a video or sound: a box at the bottom of the slide in the theme's own colours */
 .media-captions { position: absolute; left: 50%; bottom: 96px; z-index: 7; width: max-content; max-width: var(--cap-w, min(1400px, 90%)); transform: translateX(-50%); padding: 14px 30px; border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
-  background: color-mix(in srgb, var(--color-background) 82%, transparent); backdrop-filter: blur(14px); color: var(--color-text); font-family: var(--font-body); font-size: 2.1rem; line-height: 1.35; text-align: center; text-wrap: balance;
+  background: color-mix(in srgb, var(--color-background) 82%, transparent); backdrop-filter: blur(14px); color: var(--color-text); font-family: var(--font-body); font-size: calc(2.1rem * var(--caption-scale, 1)); line-height: 1.35; text-align: center; text-wrap: balance;
   box-shadow: var(--shadow-pop); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) var(--ease-out); }
 .media-captions.is-shown { opacity: 1; }
 .media-captions span { display: block; }
 /* where the box sits: the script measures the media and sets --cap-left / --cap-top / --cap-w: below the media when it fits, else the top or the bottom of the slide; a long cue is set a little smaller */
 .media-captions[data-spot] { left: var(--cap-left); top: var(--cap-top); bottom: auto; }
-.media-captions[data-long] { font-size: 1.75rem; line-height: 1.3; padding: 12px 26px; }
+.media-captions[data-long] { font-size: calc(1.75rem * var(--caption-scale, 1)); line-height: 1.3; padding: 12px 26px; }
 .controls button:is(#btnCaptions, #btnFullscreen)[hidden] { display: none; }
 .controls button#btnCaptions { font: 700 .72rem/1 var(--font-mono); letter-spacing: .02em; }
 .controls button#btnCaptions[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
@@ -5252,7 +5258,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .overlay[data-align="right"] .ov-plate::before { left: auto; right: 0; }
 .ov-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 5.2vmin, 4rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 .ov-role { font-size: clamp(1rem, 3.1vmin, 2.4rem); line-height: 1.2; color: var(--color-text-muted); }
-.ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: 1.2vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: clamp(1.1rem, 3.6vmin, 2.8rem); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ov-caption { position: absolute; left: 50%; bottom: var(--ov-y); transform: translateX(-50%); max-width: calc(100vw - 2 * var(--ov-x)); padding: 1vmin 2.4vmin; border-radius: 1.2vmin; background: rgb(0 0 0 / .74); color: #fff; font-size: calc(clamp(1.1rem, 3.6vmin, 2.8rem) * var(--caption-scale, 1)); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .ov-start { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); max-width: 80vw; padding: 1.2vmin 2.4vmin; border-radius: 1vmin; background: rgb(0 0 0 / .7); color: #fff; font-size: clamp(.85rem, 2vmin, 1.3rem); text-align: center; }
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity var(--motion-base) var(--ease-out); translate: 0 0; clip-path: none; } }
@@ -5368,7 +5374,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rv-page .transcript p { margin: .3em 0; }
 .rv-page .time { display: inline-block; min-width: 3.2em; color: var(--rv-muted); font-variant-numeric: tabular-nums; }
 .rv-more { font-style: italic; margin-top: 1.6em; }
-.rv-captions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 0; overflow: hidden; opacity: 0; padding: 0 clamp(16px, 5vw, 72px); background: color-mix(in srgb, var(--rv-soft) 92%, transparent); backdrop-filter: blur(14px); border-top: 0 solid var(--rv-line); color: var(--rv-fg); font-size: calc(1.5rem * var(--rv-scale)); line-height: 1.4; font-weight: 600; text-align: center; transition: opacity var(--motion-quick); }
+.rv-captions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 0; overflow: hidden; opacity: 0; padding: 0 clamp(16px, 5vw, 72px); background: color-mix(in srgb, var(--rv-soft) 92%, transparent); backdrop-filter: blur(14px); border-top: 0 solid var(--rv-line); color: var(--rv-fg); font-size: calc(1.5rem * var(--rv-scale) * var(--caption-scale, 1)); line-height: 1.4; font-weight: 600; text-align: center; transition: opacity var(--motion-quick); }
 .rv-captions.is-shown { max-height: 38vh; opacity: 1; padding-top: 14px; padding-bottom: 16px; border-top-width: 1px; overflow-y: auto; }
 .notebook { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }
 .notebook:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }
@@ -11622,7 +11628,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
         <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
-          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option></select></label>
+          <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
           <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
         <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>
         <label class="check-field"><input type="checkbox" id="captionsNoFillers"><span><b data-ui="settings.captionsNoFillers"></b><small data-ui="settings.captionsNoFillersHint"></small></span></label>
@@ -12599,6 +12605,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsSizeS": "Small",
   "settings.captionsSizeM": "Medium",
   "settings.captionsSizeL": "Large",
+  "settings.captionsSizeXL": "Extra large",
+  "toast.captionSize": "Caption size: {size}",
+  "captions.sizeTools": "Caption size",
+  "captions.smaller": "Smaller captions",
+  "captions.bigger": "Bigger captions",
+  "keys.captionSmaller": "Captions smaller (while captions show)",
+  "keys.captionBigger": "Captions bigger (while captions show)",
+  "cmd.captionSmaller": "Captions smaller",
+  "cmd.captionBigger": "Captions bigger",
   "settings.captionsRows": "Rows per language",
   "settings.captionsRows1": "1 row",
   "settings.captionsRows2": "2 rows",
@@ -18517,6 +18532,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsSizeS": "Klein",
 "settings.captionsSizeM": "Normaal",
 "settings.captionsSizeL": "Groot",
+"settings.captionsSizeXL": "Extra groot",
+"toast.captionSize": "Grootte van de ondertitels: {size}",
+"captions.sizeTools": "Grootte van de ondertitels",
+"captions.smaller": "Kleinere ondertitels",
+"captions.bigger": "Grotere ondertitels",
+"keys.captionSmaller": "Ondertitels kleiner (terwijl ze te zien zijn)",
+"keys.captionBigger": "Ondertitels groter (terwijl ze te zien zijn)",
+"cmd.captionSmaller": "Ondertitels kleiner",
+"cmd.captionBigger": "Ondertitels groter",
 "settings.captionsRows": "Regels per taal",
 "settings.captionsRows1": "1 regel",
 "settings.captionsRows2": "2 regels",
@@ -20461,6 +20485,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsSizeS": "Petite",
 "settings.captionsSizeM": "Moyenne",
 "settings.captionsSizeL": "Grande",
+"settings.captionsSizeXL": "Très grande",
+"toast.captionSize": "Taille des sous-titres : {size}",
+"captions.sizeTools": "Taille des sous-titres",
+"captions.smaller": "Sous-titres plus petits",
+"captions.bigger": "Sous-titres plus grands",
+"keys.captionSmaller": "Sous-titres plus petits (pendant leur affichage)",
+"keys.captionBigger": "Sous-titres plus grands (pendant leur affichage)",
+"cmd.captionSmaller": "Sous-titres plus petits",
+"cmd.captionBigger": "Sous-titres plus grands",
 "settings.captionsRows": "Lignes par langue",
 "settings.captionsRows1": "1 ligne",
 "settings.captionsRows2": "2 lignes",
@@ -37774,6 +37807,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     zoom: ['z', 'Z'],
     bigger: ['+', '='],                 // spotlight circle or zoom bigger (also the mouse wheel)
     smaller: ['-', '_'],
+    captionSmaller: ['['],               // the live captions one size smaller (while they show; also the A- button on the caption box)
+    captionBigger: [']'],                // the live captions one size bigger (while they show; also the A+ button)
     goToNumber: ['0–9', 'Enter'],         // type a slide number, then Enter: that slide (PowerPoint's habit; checked by hand in slideNumberEntry, not by isKey)
   };
   const KEY_NAMES = { ArrowRight: '→', ArrowLeft: '←', ArrowDown: '↓', ArrowUp: '↑', Backspace: '⌫', '-': '−' };
@@ -38092,6 +38127,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     else if (isKey(event, 'slideGrid') && presenter.panel) slidesDrawer.toggle();
     else if (isKey(event, 'texts') && presenter.panel) textsDrawer.toggle();
     else if (isKey(event, 'zoom')) { if (!pointerTools.zoom) ink.stop(); pointerTools.toggleZoom(); }   // (zoomed, lines would not stay on what they mark: drawing stops)
+    else if (isKey(event, 'captionBigger') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(1);
+    else if (isKey(event, 'captionSmaller') && liveCaptions.showing() && !sync.kind.follows) liveCaptions.stepSize(-1);
     else if (isKey(event, 'bigger')) pointerTools.resize(1);
     else if (isKey(event, 'smaller')) pointerTools.resize(-1);
     else if (isKey(event, 'motion') && motion.osPrefersReduced) toggleForcedMotion();
@@ -42500,7 +42537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      The keys come from KEYS (section 9), the texts from the interface texts ("keys.<action>").
      A new KEYS action needs a row here (the console warns when one is missing). */
   const keysDrawer = makeDrawer('.keys-drawer');
-  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'exitPresenter', 'chapters', 'keyList',
+  const KEY_HELP = ['next', 'back', 'blank', 'white', 'spotlight', 'laser', 'pen', 'highlighter', 'wipeInk', 'camera', 'zoom', 'bigger', 'smaller', 'captionSmaller', 'captionBigger', 'exitPresenter', 'chapters', 'keyList',
     'slideGrid', 'texts', 'search', 'notebook', 'bookmark', 'editor', 'settings', 'presenter', 'startShow', 'fullscreen', 'first', 'last', 'goToNumber', 'motion', 'mediaCaptions', 'mediaPlay', 'chaptersShift', 'hold'];
 
   const PRESENTER_KEYLESS = ['notebook', 'bookmark'];   // (keys of the viewer's copy that do nothing in the presenter view: not listed there)
@@ -45530,7 +45567,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A line of live captions with its translations, as the presenting window paired them (`caption` message; empty clears it); it goes by itself after a silence. */
     caption(caption) {
       if (!this.box) return;
-      const { text = '', lines = [], lang = '', only = '', listening = false } = caption || {};
+      const { text = '', lines = [], lang = '', only = '', listening = false, size } = caption || {};
+      if (size) applyCaptionScale(size);   // (the presenting window's caption size)
       const bar = this.box.querySelector('.ov-caption'), shown = this.wantCaptions && !!(text || (lines && lines.length) || listening);
       paintCaption(bar, shown ? text : '', lang, shown ? lines : [], only, shown && listening);
       bar.hidden = !shown;
@@ -52058,6 +52096,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return (previous || []).find(line => line.lang === code && line.text) || null;
     }).filter(Boolean);
   }
+  /** The caption sizes, smallest first, and the factor each gives the words (the one --caption-scale of every caption box: this window, the audience window, the overlay, the reading view, a narration). */
+  const CAPTION_SCALES = { s: 0.75, m: 1, l: 1.4, xl: 2 };
+  /** The size name for a saved or received value: s, m, l or xl; anything else is m. */
+  function captionSizeOf(value) { return Object.prototype.hasOwnProperty.call(CAPTION_SCALES, value) ? value : 'm'; }
+  /** The size one step smaller (direction below 0) or bigger than `current`, never past the smallest or the biggest. */
+  function captionSizeStep(current, direction) { const names = Object.keys(CAPTION_SCALES), at = names.indexOf(captionSizeOf(current)); return names[Math.max(0, Math.min(names.length - 1, at + (direction < 0 ? -1 : 1)))]; }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
   /** The final phrases of a caption line with `added` (one more phrase of the recognition): the oldest whole phrases go while there are more than `keep` words (the last one always stays). */
@@ -52724,16 +52768,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      Speech is recognised on this computer (processLocally, Chrome and Edge 139+) when the language is downloaded: private and offline.
      Otherwise the browser's speech server does it (internet). captionMode (16-caption-helpers) decides; a lost connection or a failing
      server moves to this computer at once, keeping the line. Nothing is sent anywhere by this page: the browser does the recognition. */
+  /** Sets the one caption size of this window (--caption-scale on the page: the caption box, the overlay's line, the reading view's line and a narration's box read it). */
+  function applyCaptionScale(size) { document.documentElement.style.setProperty('--caption-scale', String(CAPTION_SCALES[captionSizeOf(size)])); }
   /** Puts a caption (and its translations, each labelled by language, each under the original) into `element`; `only` (a language code, or
       'translated') keeps those; `listening` with nothing to show puts a quiet dot (words heard, their translation still coming). */
   function paintCaption(element, text, lang, lines, only, listening) {
-    const list = captionLines(text, lang, lines, only);
+    const list = captionLines(text, lang, lines, only), keptTools = Array.from(element.querySelectorAll(':scope > .cap-tools'));   // (the size buttons stay when the words are drawn again)
     element.classList.toggle('has-lines', list.length > 1 || (list.length === 1 && !list[0].original));
     if (!list.length && listening) {
       const dot = document.createElement('span');
       dot.className = 'cap-listening';
       dot.setAttribute('aria-hidden', 'true');
-      element.replaceChildren(dot);
+      element.replaceChildren(dot, ...keptTools);
       delete element.dataset.capRows;
       return;
     }
@@ -52753,7 +52799,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tag.textContent = line.lang.toUpperCase();
         row.append(tag, words);
         return row;
-      }));
+      }), ...keptTools);
     }
     element.querySelectorAll('.cap-text').forEach((words, i) => paintCaptionWords(words, rows[i].text));
   }
@@ -53053,8 +53099,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     only() { return this.saved().translatedOnly && captionTranslation.supported() && captionTranslation.targets().length ? 'translated' : ''; },   // (no translation ready yet, e.g. still downloading: the quiet dot, never the spoken words)
     /** Where the captions sit on the slide: 'bottom' (default) or 'top' (Settings › Live captions › Place). */
     placeChoice() { return this.saved().place === 'top' ? 'top' : 'bottom'; },
-    /** The caption size chosen in Settings › Live captions: 's', 'm' (default) or 'l'. */
-    sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
+    /** The caption size chosen in Settings › Live captions or with the buttons and keys: 's', 'm' (default), 'l' or 'xl'. */
+    sizeChoice() { return captionSizeOf(this.saved().size); },
+    /** Takes the caption size one step smaller (-1) or bigger (1): saved, sent on, shown in the box and Settings, and said in a small toast. */
+    stepSize(direction) { this.setSize(captionSizeStep(this.sizeChoice(), direction)); },
+    /** Keeps the caption size (s, m, l or xl) from the buttons, the keys or Settings; every caption box follows. */
+    setSize(size) {
+      const next = captionSizeOf(size), name = ui('settings.captionsSize' + next.toUpperCase());
+      this.save({ size: next }); applyCaptionScale(next); this.resend();
+      const select = byId('captionsSize'); if (select) select.value = next;
+      showToast(ui('toast.captionSize', { size: name }));
+    },
+    /** True while captions are on or on show (the keys for the size work then). */
+    showing() { return this.on || deck.classList.contains('has-live-captions'); },
     /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
     rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
     /** The choices Settings › Voice and captions puts back with its Reset (the transcript and the spoken Next stay as they are). */
@@ -53115,19 +53172,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Puts a caption in the bar of this window (also for a message from the other window). caption: { text (the original, '' none), hold (a
         narration's: it goes by itself), lines ([{ lang, text }] translations), lang, only ('' or 'translated'), listening (the quiet dot), place,
-        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l'), rows (1 or 2 per language, 0 no limit: a narration's),
+        line (the line's number: a new line may take a new place, the words of one line never jump), size ('s', 'm', 'l', 'xl'), rows (1 or 2 per language, 0 no limit: a narration's),
         langs (how many languages may show: the place keeps room for them) }. */
     display(caption) {
-      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size = 'm', rows = 0, langs = 1 } = caption || {};
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, place = 'bottom', line, size, rows = 0, langs = 1 } = caption || {};
+      if (size) applyCaptionScale(size);   // (a message from the presenting window: this window follows its size)
       readingView.caption(caption || {});   // (the reading view shows them in big type)
       let bar = stage.querySelector('.live-captions');
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
+        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => { bar.classList.add('is-tools'); clearTimeout(this.toolsTimer); this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), 4000); }); }   // (a tap shows the size buttons for a moment)
         stage.appendChild(bar);
       }
-      const wasShown = bar.classList.contains('is-shown'), look = String(size) + String(rows);
-      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.size = size; bar.dataset.rows = rows; }
+      const wasShown = bar.classList.contains('is-shown'), look = String(size || '') + String(rows);
+      if (bar.dataset.look !== look) { bar.dataset.look = look; bar.dataset.rows = rows; }
       paintCaption(bar, text, lang, lines, only, listening);
       const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
@@ -53135,6 +53194,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
       if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
+    },
+    /** The small A- and A+ buttons of the caption box (shown on hover, focus or a tap; run-time only: the box is never saved). */
+    sizeTools() {
+      const tools = document.createElement('span');
+      tools.className = 'cap-tools';
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', ui('captions.sizeTools'));
+      [['\u2212', -1, 'captions.smaller'], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'A' + mark;
+        button.setAttribute('aria-label', ui(key));
+        button.title = ui(key);
+        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step); });
+        tools.append(button);
+      });
+      return tools;
     },
     /** True when the bar sits in a band and grew taller than that band (a translation came under it): it is placed again. */
     outgrown(bar) { return /^band/.test(bar.dataset.spot || '') && bar.offsetHeight > this.bandRoom; },
@@ -53145,9 +53221,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
       const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
-      const font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) * scale;   // (the words' size on screen at the slide's scale)
-      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight)));
-      bar.style.setProperty('--cap-zoom', String(Math.min(3, Math.max(1, wanted / (font || wanted)))));
+      const capScale = parseFloat(document.documentElement.style.getPropertyValue('--caption-scale')) || 1, font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) / capScale * scale;   // (the words' size on screen at the slide's scale)
+      const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight))) * capScale;   // (in a band the words are set to a size on screen, times the chosen size)
+      bar.style.setProperty('--cap-zoom', String(Math.min(3 * capScale, Math.max(1, wanted / (font || wanted)))));
       bar.dataset.spot = place === 'top' ? 'band-top' : 'band-bottom';
       bar.classList.add('is-measuring');   // (each language at its full rows: the box at its tallest)
       const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
@@ -53158,6 +53234,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
   };
+  applyCaptionScale(liveCaptions.sizeChoice());   // (this window's size, at start: a narration's caption box reads it too)
   /* ---- Translated live captions (Chrome 144+ and Edge 148+ on a computer) ----
      The presenting window translates the caption line as it grows (the words still being spoken too) with the browser's Translator,
      on this computer: a language pair is downloaded once by the browser, then works offline. One round translates the line as it is
@@ -53473,7 +53550,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
-      byId('captionsSize').addEventListener('change', event => { liveCaptions.save({ size: event.target.value }); liveCaptions.resend(); });   // (Caption timing and place: S, M, L)
+      byId('captionsSize').addEventListener('change', event => liveCaptions.setSize(event.target.value));   // (Caption timing and place: S, M, L, XL; the A- and A+ buttons and keys use the same setSize)
       byId('captionsRows').addEventListener('change', event => { liveCaptions.save({ rows: Number(event.target.value) }); liveCaptions.resend(); });   // (1 or 2 rows per language)
       voiceFollow.wireSettings();   // the spoken Next (16-voice-follow)
       const targets = byId('captionsTargets');
@@ -55313,7 +55390,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Live captions (the presenter's microphone, or a narration; the `caption` message): in big type over the foot of the window (the page keeps its size). */
     caption(caption) {
       if (!this.box) return;
-      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false } = caption || {};
+      const { text = '', hold = false, lines = [], lang = '', only = '', listening = false, size } = caption || {};
+      if (size) applyCaptionScale(size);   // (the presenting window's caption size)
       this.lastCaption = { text, lines, lang, only, listening };
       this.noteCaptionLanguages(text ? lang : '', lines);   // (only translations: the spoken language is not offered)
       this.paintCaption();
@@ -86886,6 +86964,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     ['export-video', 'cmd.exportVideo', '', () => videoExport.open(), '', 'cmd.newTabHint'],
     ['record-take', 'cmd.recordTake', '', () => takeExport.open(), '', 'cmd.newTabHint'],
     ['export-transcript', 'cmd.exportTranscript', '', () => transcriptKeeper.exportLatest(), '', 'cmd.exportTranscriptHint'],   // every language of the latest transcript as .vtt and .srt in one zip (16-transcript-keeper)
+    ['caption-smaller', 'cmd.captionSmaller', '', () => liveCaptions.stepSize(-1)],   // the live captions one size smaller (the same as the [ key and the A- button on the caption box)
+    ['caption-bigger', 'cmd.captionBigger', '', () => liveCaptions.stepSize(1)],
     ['transcripts', 'cmd.transcripts', '', () => transcriptKeeper.openList()],   // Transcripts…: view, search, edit, delete, export, keep in the file, narration captions
     ['save-pictures', 'cmd.savePictures', '', () => slidePictures.open()],
     ['export-pptx', 'cmd.exportPptx', '', () => pptxExport.open()],
@@ -87011,6 +87091,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
     'brand-kit': 'brand logo company colours colors corporate template potx thmx theme from logo huisstijl charte', 'make-it-mine': 'my logo personal brand name date make it mine', 'insert-camera': 'camera webcam video me face bubble live cameo', 'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    'caption-smaller': 'subtitles captions live text size smaller font small shrink projector', 'caption-bigger': 'subtitles captions live text size bigger larger font large zoom projector',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',

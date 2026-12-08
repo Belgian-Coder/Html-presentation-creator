@@ -79,7 +79,7 @@
 .rv-page .transcript p { margin: .3em 0; }
 .rv-page .time { display: inline-block; min-width: 3.2em; color: var(--rv-muted); font-variant-numeric: tabular-nums; }
 .rv-more { font-style: italic; margin-top: 1.6em; }
-.rv-captions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 0; overflow: hidden; opacity: 0; padding: 0 clamp(16px, 5vw, 72px); background: color-mix(in srgb, var(--rv-soft) 92%, transparent); backdrop-filter: blur(14px); border-top: 0 solid var(--rv-line); color: var(--rv-fg); font-size: calc(1.5rem * var(--rv-scale)); line-height: 1.4; font-weight: 600; text-align: center; transition: opacity var(--motion-quick); }
+.rv-captions { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 0; overflow: hidden; opacity: 0; padding: 0 clamp(16px, 5vw, 72px); background: color-mix(in srgb, var(--rv-soft) 92%, transparent); backdrop-filter: blur(14px); border-top: 0 solid var(--rv-line); color: var(--rv-fg); font-size: calc(1.5rem * var(--rv-scale) * var(--caption-scale, 1)); line-height: 1.4; font-weight: 600; text-align: center; transition: opacity var(--motion-quick); }
 .rv-captions.is-shown { max-height: 38vh; opacity: 1; padding-top: 14px; padding-bottom: 16px; border-top-width: 1px; overflow-y: auto; }
 .notebook { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); color: var(--color-text); }
 .notebook:not([hidden]) { animation: ui-fade var(--motion-base) var(--ease-out); }

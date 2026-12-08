@@ -110,6 +110,7 @@
     'reset-layout': 'reset layout put back original positions undo moves restore tidy',
     'open-shared-copy': 'open shared copy exported edit again fonts icons full editor restore reimport',
     'brand-kit': 'brand logo company colours colors corporate template potx thmx theme from logo huisstijl charte', 'make-it-mine': 'my logo personal brand name date make it mine', 'insert-camera': 'camera webcam video me face bubble live cameo', 'import-office': 'powerpoint pptx word docx office import open convert microsoft', 'import-slides': 'import insert slides from another file presentation reuse old deck copy slides merge combine',
+    'caption-smaller': 'subtitles captions live text size smaller font small shrink projector', 'caption-bigger': 'subtitles captions live text size bigger larger font large zoom projector',
     captions: 'subtitles closed captions cc transcript vtt srt accessibility deaf hearing video sound audio words',
     'link-map': 'links broken dead goto jump agenda target missing fix slide buttons chapters version leave',
     'reading-version': 'accessible accessibility screen reader text only plain html read handout transcript outline export',

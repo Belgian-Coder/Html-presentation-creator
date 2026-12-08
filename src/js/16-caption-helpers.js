@@ -34,6 +34,12 @@
       return (previous || []).find(line => line.lang === code && line.text) || null;
     }).filter(Boolean);
   }
+  /** The caption sizes, smallest first, and the factor each gives the words (the one --caption-scale of every caption box: this window, the audience window, the overlay, the reading view, a narration). */
+  const CAPTION_SCALES = { s: 0.75, m: 1, l: 1.4, xl: 2 };
+  /** The size name for a saved or received value: s, m, l or xl; anything else is m. */
+  function captionSizeOf(value) { return Object.prototype.hasOwnProperty.call(CAPTION_SCALES, value) ? value : 'm'; }
+  /** The size one step smaller (direction below 0) or bigger than `current`, never past the smallest or the biggest. */
+  function captionSizeStep(current, direction) { const names = Object.keys(CAPTION_SCALES), at = names.indexOf(captionSizeOf(current)); return names[Math.max(0, Math.min(names.length - 1, at + (direction < 0 ? -1 : 1)))]; }
   /** true when the next words start a new caption line: they come after a pause longer than `gapMs` (0 = never heard before). */
   function captionPaused(lastHeardAt, now, gapMs) { return !lastHeardAt || now - lastHeardAt > gapMs; }
   /** The final phrases of a caption line with `added` (one more phrase of the recognition): the oldest whole phrases go while there are more than `keep` words (the last one always stays). */

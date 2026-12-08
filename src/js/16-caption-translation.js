@@ -316,7 +316,7 @@
       byId('captionsState').parentNode.before(microphone.picker(false));   // the microphone choice, its level meter and its test (16-microphone)
       byId('btnCaptionsDownload').addEventListener('click', () => liveCaptions.install());
       byId('captionsTranslatedOnly').addEventListener('change', event => { liveCaptions.save({ translatedOnly: event.target.checked }); liveCaptions.resend(); });
-      byId('captionsSize').addEventListener('change', event => { liveCaptions.save({ size: event.target.value }); liveCaptions.resend(); });   // (Caption timing and place: S, M, L)
+      byId('captionsSize').addEventListener('change', event => liveCaptions.setSize(event.target.value));   // (Caption timing and place: S, M, L, XL; the A- and A+ buttons and keys use the same setSize)
       byId('captionsRows').addEventListener('change', event => { liveCaptions.save({ rows: Number(event.target.value) }); liveCaptions.resend(); });   // (1 or 2 rows per language)
       voiceFollow.wireSettings();   // the spoken Next (16-voice-follow)
       const targets = byId('captionsTargets');
