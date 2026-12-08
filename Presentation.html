@@ -4167,7 +4167,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
-.deck:not(.is-idle) .live-captions[data-spot="bottom"], .deck:not(.is-idle) .live-captions:not([data-spot]) { translate: 0 -72px; }   /* (above the controls bar while it shows) */
+.live-captions[data-spot="bottom"], .live-captions:not([data-spot]) { translate: 0 -72px; }   /* (always above the controls bar's place, so the bar appearing never moves the box from under the pointer and its A- A+ buttons) */
 .deck.has-live-captions .fullscreen-hint { visibility: hidden; }   /* (the key hint pill never covers the captions) */
 /* each language keeps its last 1 or 2 rows (Settings › Caption timing and place): the words sit at the foot of their box, older rows go out at the top */
 .live-captions .cap-text { display: block; }
