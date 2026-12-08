@@ -16,7 +16,7 @@ import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 6 });
+const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 6 });
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
@@ -190,6 +190,14 @@ try {
       } else problems.push('landscape: Next on the last slide did not open the end of the talk');
     }
 
+    // ---- 4b. Editor top bar on a 1366x768 touch screen stays one row (round 209: 44 px buttons with labels wrapped it to two rows)
+    if (!await device(1366, 768)) problems.push('editor bar: the presentation did not start at 1366x768 with touch');
+    else {
+      await key('e', 'KeyE', 69); await sleep(2500);
+      if (await evaluate(`!!document.querySelector('.welcome-tile')`)) { await key('Escape', 'Escape', 27); await sleep(500); }
+      const barHeight = await evaluate(`document.querySelector('.editor-bar')?.getBoundingClientRect().height || 0`);
+      check(barHeight > 0 && barHeight < 80, `editor bar: at 1366x768 with touch the top bar is ${Math.round(barHeight)} px high (two rows)`);
+    }
     // ---- 5. Editor on a tablet 768x1024
     if (!await device(768, 1024)) problems.push('editor: the presentation did not start on the tablet');
     else {

@@ -90,6 +90,12 @@
       const keepLater = () => { if (this.on) requestAnimationFrame(() => requestAnimationFrame(() => this.keepInView(document.activeElement))); };
       if (window.visualViewport) window.visualViewport.addEventListener('resize', keepLater);   // the on-screen keyboard came or went
       window.addEventListener('resize', keepLater);
+      let seenWidth = window.innerWidth;
+      window.addEventListener('resize', () => {   // (a turn of the phone: the form goes back to the open slide's card, not to the one the old scroll position now shows)
+        if (!this.on || window.innerWidth === seenWidth) return;
+        seenWidth = window.innerWidth;
+        if (!this.element.contains(document.activeElement)) requestAnimationFrame(() => requestAnimationFrame(() => this.scrollToCurrent(true)));
+      });
       scaleThumbnails(element);   // (the pictures scale again when the form changes width)
       this.drawSwitch();
     },

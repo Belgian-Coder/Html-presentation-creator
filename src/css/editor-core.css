@@ -165,6 +165,7 @@
 @media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
 @media (max-width: 1760px) { .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (the language as its chip only: a long name wrapped the bar) */
 @media (max-width: 1199px) { .editor:not(.is-compact) .editor-bar :is([data-action="play"], [data-action="save"], [data-action="close"], .editor-find-button) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (a laptop window: Present, Save, Find and Close as signs, so the bar stays one row) */
+@media (max-width: 1700px) { .editor.is-touch .editor-bar :is([data-action="play"], [data-action="save"], [data-action="close"], .editor-find-button) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (touch buttons are 44 px: a bar up to 1700 px wide would wrap, so these show as signs) */
 @media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
