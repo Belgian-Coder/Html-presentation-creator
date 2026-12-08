@@ -300,7 +300,7 @@
     exportMine() {
       const list = this.myAnimations();
       if (!Object.keys(list).length) { showToast(ui('editor.mineEmpty')); return; }
-      downloadFile('my-animations.json', JSON.stringify({ format: 'presentation-animations', animations: list }, null, 2), 'application/json');
+      downloadFile(exportStem() + '-animations.json', JSON.stringify({ format: 'presentation-animations', animations: list }, null, 2), 'application/json');
     },
     /** Adds the animations of a chosen JSON file to your own. */
     importMine() {

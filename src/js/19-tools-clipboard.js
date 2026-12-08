@@ -158,6 +158,34 @@
         !element.closest('svg, .speaker-notes, [hidden]') && !INLINE_TAGS.has(element.tagName) && !element.matches('[data-editor-wrap], .editor-overlay *, .editor-overlay') &&
         element.getBoundingClientRect().width > 0 && visible(element));
     },
+    /** The slide's texts one can type in, in reading order (the form view's order: the outermost typing texts as the slide holds them; no table cells). */
+    typingTexts() {
+      const scene = editorCanvas.scene;
+      if (!scene) return [];
+      return Array.from(scene.querySelectorAll('[contenteditable="true"]')).filter(text =>
+        !(text.parentElement && text.parentElement.closest('[contenteditable="true"]')) && !text.closest('table, .slide-footer, .speaker-notes, [data-editor-drawing], [data-fx-runtime], svg, [hidden]') &&
+        text.getBoundingClientRect().width > 0 && getComputedStyle(text).visibility !== 'hidden');
+    },
+    /** Tab while typing in a slide text: typing goes on in the next text (Shift: the one before), selected, the caret at its end (example words: all selected).
+        The text left gets its own undo step (focusout). False when there is no such text: the usual Tab to the next element then. */
+    tabToText(active, back) {
+      const texts = this.typingTexts(), from = texts.findIndex(text => text.contains(active));
+      const next = from < 0 ? null : texts[from + (back ? -1 : 1)];
+      if (!next) return false;
+      const path = editorCanvas.pathOf(next);
+      active.blur();   // (writes the text back: one undo step)
+      const text = next.isConnected ? next : editorCanvas.elementAtPath(path);
+      editorCanvas.tabbed = null;   // (not a Tab into the slide from outside: typing goes on)
+      if (!text) return true;
+      editorCanvas.selectElement(text);
+      text.focus();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      if (!text.matches('[data-sample], .is-sample-text')) range.collapse(false);   // (example words: all selected, so the first letter replaces them)
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      return true;
+    },
     /** True when the keyboard is in a text, a field or the panel (copy, paste and Tab are theirs then). */
     keyboardIsElsewhere() {
       const active = document.activeElement;
@@ -328,11 +356,13 @@
         const first = Array.from(editor.element.querySelectorAll('.editor-bar button')).find(button => button.getClientRects().length && !button.disabled);
         if (first) { event.preventDefault(); first.focus(); return true; }
       }
+      if (event.key === 'Tab' && !withModifier && !event.altKey && canvasText && this.tabToText(active, event.shiftKey)) { event.preventDefault(); return true; }   // (typing: on to the next text, as in a form; the last one goes on to the next element)
       if (event.key === 'Tab' && !withModifier && !event.altKey && (canvasText || (!editorForm.on && !this.keyboardIsElsewhere() && !active.closest('.editor-slides')))) {   // (a slide in the list keeps Tab for the list)
         const list = this.selectableElements();
         let index = list.indexOf(element);
         if (index < 0 && element) index = list.findLastIndex(item => item.contains(element));   // (a part of an element typed in, e.g. a list item's text: from that element on)
-        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : list[index + (event.shiftKey ? -1 : 1)];
+        const inside = index >= 0 && !list.includes(element) && element;   // (a card's text: on past the card's parts before it, e.g. its icon)
+        const next = index < 0 ? list[event.shiftKey ? list.length - 1 : 0] : !event.shiftKey && inside ? list.find(item => !item.contains(inside) && inside.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING) : list[index + (event.shiftKey ? -1 : 1)];
         event.preventDefault();
         if (canvasText) active.blur();
         if (next) editorCanvas.selectElement(next);

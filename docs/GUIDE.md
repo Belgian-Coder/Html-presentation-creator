@@ -241,11 +241,11 @@ Limits: a browser popup keeps a thin address bar at the top. It is not part of t
 
 Your phone drives the talk over the local Wi-Fi, with no server and no app. The phone shows big **Back** and **Next** buttons, the slide title and number, the next slide, the click, the clock, your notes, **Black screen**, **Go to slide** and a **Pointer** pad (your finger moves the spotlight on the slide).
 
-**Pair.** It takes about a minute, or about 3 when the phone first needs a copy of the file. On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Screens and devices › More › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
+**Pair.** It takes about a minute, or about 3 when the phone first needs a copy of the file. On the laptop: *More › Connect… › Phone as remote…* in the presenter view, or *Settings › Screens and devices › Phone as remote › Pair a phone…*. It shows a QR code; a long code becomes 2 or 3 codes that take turns.
 
 1. On the phone, open the same presentation.
    - **A hosted copy** (a web address): scan the QR with the camera app and open the link.
-   - **A file** (AirDrop, OneDrive, USB): open it, then *Settings › Screens and devices › More › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**.
+   - **A file** (AirDrop, OneDrive, USB): open it, then *Settings › Screens and devices › Phone as remote › Use this device as the remote*, and press **Scan the laptop's code**.
    - **A phone that cannot scan in the page** (iPhone): scan with the camera app, copy the text and paste it.
    - **A file on the laptop:** the window first says the phone needs its own copy of the file. It shows the code to type on the phone, with its length. The phone's **Or type or paste the laptop's code** takes it.
 2. The phone shows its answer as a QR code and as letters. On the laptop press **Read it with the webcam**, or type the letters (or paste them) and press **Connect**.
@@ -581,7 +581,7 @@ Tips for single layouts:
 
 ## 9. Text, pictures and media
 
-**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. A card, a step or another item with a title and words takes two clicks: the first selects the whole item (its bar has **Animate**), the second (or simply typing) puts the cursor in the text. A double-click goes straight into the text. Select words to get a small bar with bold, colour and link.
+**Typing.** Click a text and type. **Enter** finishes. **Shift+Enter** starts a new line. **F2** types in the selected text. **Tab** goes on typing in the next text of the slide, **Shift+Tab** in the one before, so a layout fills like a form (one undo step per text). A card, a step or another item with a title and words takes two clicks: the first selects the whole item (its bar has **Animate**), the second (or simply typing) puts the cursor in the text. A double-click goes straight into the text. Select words to get a small bar with bold, colour and link.
 - **French typography.** In French slides, or while you type a French translation, the editor writes French spacing as you type. A ' after a letter becomes ’. A space before ; ? ! becomes a narrow no-break space; one before : and inside « » becomes a no-break space. Two spaces become one. Web addresses, e-mail addresses, code and times such as 12:30 stay as typed, and other languages are never changed. `deck.py validate` warns about French texts that miss these.
 - **Format menu.** Styles (Title, Heading, Body, Caption, Label, Quote, Plain), bold, accent, alignment, lists, border, copy and paste style.
 - **Lists.** **Tab** makes a point a smaller sub-point of the one above; **Shift+Tab** takes it out (one undo step each).

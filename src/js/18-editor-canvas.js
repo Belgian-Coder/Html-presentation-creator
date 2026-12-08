@@ -197,7 +197,7 @@
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
         const text = event.target;   // example text: all of it is selected, so the first typing replaces it (a second click puts a normal caret)
-        if (text.isContentEditable && text.matches('[data-sample], .is-sample-text')) setTimeout(() => { if (document.activeElement === text) document.getSelection().selectAllChildren(text); });
+        if (text.isContentEditable && text.matches('[data-sample], .is-sample-text')) { const was = text.textContent; setTimeout(() => { if (document.activeElement === text && text.textContent === was) document.getSelection().selectAllChildren(text); }); }   // (not once typing began)
       });
       canvas.addEventListener('paste', event => {   // only plain text comes in
         if (!event.target.closest || !event.target.closest('[contenteditable="true"]')) return;
