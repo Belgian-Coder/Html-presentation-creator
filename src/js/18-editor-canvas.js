@@ -338,6 +338,7 @@
       this.makeTextsEditable(scene);
       runSafely('example text', () => this.markSampleTexts(scene));
       runSafely('effect drawings', () => editorFxDrawings.show(scene, modelScene, assets));   // (before the paths below are looked up: they count the drawings)
+      runSafely('list columns', () => listColumns(scene));   // (a long list in columns, as when presenting)
       editorTools.group = groupPaths.map(path => this.elementAtPath(path)).filter(Boolean);
       if (editorTools.group.length < 2) editorTools.group = [];
       const overlay = document.createElement('div');

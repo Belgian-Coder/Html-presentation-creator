@@ -63,17 +63,36 @@
     effects.forEach(effect => container.querySelectorAll(effect.selector).forEach(element => found.push([effect, element])));
     return found;
   }
+  /** Builds one live effect element: its old run-time parts go, it gets fx-live (and its − + bar), then its build runs. */
+  function buildEffect(effect, element) {
+    element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
+    element.classList.add('fx-live');   // the CSS plays the effect only on .fx-live: without it, the end state
+    if (effect.adjust) runSafely('effect ' + effect.name + ' (adjust)', () => adjustableValues.attach(effect, element));
+    if (typeof effect.build === 'function') runSafely('effect ' + effect.name + ' (build)', () => effect.build(element));
+  }
   /** Calls `method` of every effect inside `container` with (element, ...args); an error is reported, the rest runs. */
   function runEffects(container, method, ...args) {
+    if (method === 'build') listColumns(container);   // (the live slides only; still copies: rebuildEffects)
     effectsIn(container).forEach(([effect, element]) => {
-      if (method === 'build') {   // (the live slides only; still copies: stillEffects)
-        element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
-        element.classList.add('fx-live');   // the CSS plays the effect only on .fx-live: without it, the end state
-        if (effect.adjust) runSafely('effect ' + effect.name + ' (adjust)', () => adjustableValues.attach(effect, element));
-      }
-      if (typeof effect[method] === 'function') runSafely('effect ' + effect.name + ' (' + method + ')', () => effect[method](element, ...args));
+      if (method === 'build') buildEffect(effect, element);
+      else if (typeof effect[method] === 'function') runSafely('effect ' + effect.name + ' (' + method + ')', () => effect[method](element, ...args));
     });
   }
+  /** Long lists in columns: a .big-list of many short lines gets class list-cols-2 or list-cols-3 (css/components-2), set here because
+      CSS would need :has() on the list (AGENTS.md, Speed). Live slides, still copies and the editor's canvas all call it; cleanCopy
+      takes the classes off, so the file never keeps them. Only a list across the whole slide (in .content), without columns of its own. */
+  function listColumns(container) {
+    container.querySelectorAll('.big-list').forEach(list => {
+      const lines = list.querySelectorAll(':scope > li'), parent = list.parentElement;
+      const free = !!parent && parent.matches('.content') && !/column-count/.test(list.getAttribute('style') || '');
+      const letters = lines.length ? Array.from(lines, line => line.textContent.trim().length).reduce((sum, length) => sum + length, 0) / lines.length : 0;   // (the length of a line, on average)
+      const columns = !free ? 1 : lines.length >= LIST_COLUMNS.three && letters <= LIST_COLUMNS.threeLetters ? 3 : lines.length >= LIST_COLUMNS.two && letters <= LIST_COLUMNS.twoLetters ? 2 : 1;
+      list.classList.toggle('list-cols-2', columns === 2);
+      list.classList.toggle('list-cols-3', columns === 3);
+    });
+  }
+  /** From how many lines a long list takes two or three columns, and the longest line (on average, in letters) each still suits. */
+  const LIST_COLUMNS = { two: 7, twoLetters: 70, three: 11, threeLetters: 32 };
   /* ---- Effects that wait for a click: an empty click item inside the effect (a data-reveal-step with no text, e.g. the
      odometer's fx-odometer-start, the wheel's wheel-spin) is the click that starts it. The presenter view's next-click hint
      says so ("waits for your click"), and the editor's hint label names the click; the audience sees nothing of it. ---- */
@@ -112,6 +131,7 @@
 
   /** A still copy: each effect built again from scratch, before the click items it makes get their state (a copy of a live slide has the run-time parts of its live build). */
   function rebuildEffects(copy) {
+    listColumns(copy);
     effectsIn(copy).forEach(([effect, element]) => {
       element.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());
       element.classList.remove('fx-live');

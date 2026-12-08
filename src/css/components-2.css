@@ -230,6 +230,12 @@
 :where(.scene) [style*="column-count"] > li { break-inside: avoid; }
 :where(.scene) .big-list[style*="column-count"] { display: block; }   /* (a list is a grid: columns need a block) */
 :where(.scene) .big-list[style*="column-count"] > li { margin-bottom: 20px; }   /* (its gap as before) */
+/* A long list in two or three columns: the class comes from listColumns (js 07-effects-registry: 7 lines or more, 11 or more of short ones), never :has() */
+:where(.scene) .big-list:is(.list-cols-2, .list-cols-3) { display: block; column-gap: 72px; }
+:where(.scene) .big-list.list-cols-2 { column-count: 2; --pic-list-size: 2.5rem; --pic-list-sub: 2rem; }
+:where(.scene) .big-list.list-cols-3 { column-count: 3; column-gap: 56px; --pic-list-size: 2.3rem; --pic-list-sub: 1.85rem; }
+:where(.scene) .big-list:is(.list-cols-2, .list-cols-3) > li { break-inside: avoid; margin-bottom: 22px; }
+:where(.scene) .big-list:is(.list-cols-2, .list-cols-3) > li[data-level="2"] { margin-left: 40px; }
 /* All slides › Text size (editor): the layout of every slide a bit larger, its text with it (zoom keeps the proportions) */
 #deck[data-text-scale="bigger"] .scene > .content { zoom: 1.12; }
 #deck[data-text-scale="biggest"] .scene > .content { zoom: 1.25; }

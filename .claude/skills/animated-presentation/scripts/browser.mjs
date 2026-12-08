@@ -174,5 +174,5 @@ const timer = setInterval(() => {
     try { socket.close(); } catch { /* closed */ }
     kill(); finished = true;
   };
-  return { profile, call, evaluate, waitFor, key, errors, close };
+  return { profile, call, evaluate, waitFor, key, errors, close, send };   // (send: a browser-level call, or one to another target's session: a window the page opened)
 }

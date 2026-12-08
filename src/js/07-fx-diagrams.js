@@ -379,6 +379,7 @@
   /* ---- fx-kanban: each click moves one card to its next lane (from the card's data-path); run-time copies of the cards stack in the lanes ---- */
   effects.push({
     name: 'kanban',
+    buildMakesClicks: true,   // (its build adds click items: built at start-up, so stepsOf counts them; slideComponents.build)
     selector: '.fx-kanban',
     lanes: { todo: 0, doing: 1, done: 2 },
     /** Reads every card's data-path, plans which click moves which card, and adds the click markers and run-time card copies. */
@@ -466,6 +467,7 @@
   /* ---- fx-orbit: items make one turn (CSS); each click turns the rings so the next item comes to the front, grows it and shows its description ---- */
   effects.push({
     name: 'orbit',
+    buildMakesClicks: true,   // (its build adds click items: built at start-up, so stepsOf counts them; slideComponents.build)
     selector: '.fx-orbit',
     /** Adds one click marker per item and the caption that shows the chosen item's description. */
     build(element) {

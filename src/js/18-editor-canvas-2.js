@@ -218,6 +218,7 @@
       copy.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // effects: what their script added (section 7)
       copy.querySelectorAll('.fx-live, [data-fx-adjustable]').forEach(element => { element.classList.remove('fx-live'); element.removeAttribute('data-fx-adjustable'); });
       effects.forEach(effect => (effect.canvasFlags || []).forEach(flag => copy.querySelectorAll('.' + flag).forEach(element => element.classList.remove(flag))));   // (the layout classes of canvasDrawing effects: run-time only)
+      copy.querySelectorAll('.list-cols-2, .list-cols-3').forEach(list => list.classList.remove('list-cols-2', 'list-cols-3'));   // (a long list's columns: listColumns, run-time only)
       // a count-up as its end number: not one that is counting or rolling (odometer strips) while the canvas plays or is paused
       copy.querySelectorAll('.count-up').forEach(number => { const end = parseFloat(number.dataset.to); if (Number.isFinite(end)) number.textContent = countUpText(number, end); });
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
@@ -269,6 +270,7 @@
       editor.selected = fresh;
       editor.changed(fresh);
       runSafely('effect drawings', () => editorFxDrawings.show(this.scene, fresh));   // a typed value: the dial or ring follows it
+      runSafely('list columns', () => listColumns(this.scene));   // (a line more or less: a long list takes its columns as when presenting)
     },
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {

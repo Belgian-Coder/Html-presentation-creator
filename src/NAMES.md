@@ -85,7 +85,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +9 more
-- js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, spokenSentences, effectTitle, effectTarget, rebuildEffects, +11 more
+- js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, buildEffect, runEffects, listColumns, LIST_COLUMNS, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, spokenSentences, +14 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation

@@ -202,6 +202,7 @@
   /** Puts a slide on as the active one, its state classes cleared so its entrance animations play again. whole: it glides in
       with its parts in place (a gliding transition, css/04; an agenda a chapter closes into is there at once). */
   function activateScene(scene, whole) {
+    slideComponents.build(scene);   // (its effects, the first time it comes on)
     cancelPendingReset(scene);
     wakeHiddenSlide(scene);   // (its endless animations go on)
     scene.classList.remove(...SCENE_STATE_CLASSES);

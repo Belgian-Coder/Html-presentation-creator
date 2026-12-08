@@ -325,6 +325,7 @@
   /* ---- fx-bar-race: a bar chart race; each click moves to the next period, the bars grow, shrink and swap places ---- */
   effects.push({
     name: 'bar-race',
+    buildMakesClicks: true,   // (its build adds click items: built at start-up, so stepsOf counts them; slideComponents.build)
     selector: '.fx-bar-race',
     /** The state kept on the element. */
     state(el) {
