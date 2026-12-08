@@ -118,13 +118,16 @@
   }
   /** A still copy's effects (built by rebuildEffects), in their state at click `step`
       (applyCueState calls this). No step: the end state (effect.still). Step 0 or less: the start (effect.first, else the live start: enter and click 0,
-      without motion; leave() then stops what it started). A click in between: the state Back shows at that click (enter, step), else the end state. */
+      without motion; leave() then stops what it started). A click in between, or the last click asked for by number (the presenter's Next picture):
+      the state Back shows at that click (enter, step), as the live slide shows it; an effect with only a still() keeps its end state there. */
   function stillEffects(copy, step) {
     const total = stepsOf(copy), start = step !== undefined && step <= 0, atEnd = step === undefined || step >= total;
+    const lastClick = step !== undefined && total > 0 && step >= total;   // (the live slide after its last click: still the turning cube, not its laid-out end)
     effectsIn(copy).forEach(([effect, element]) => {
-      if (!atEnd) element.classList.add('fx-live');   // (a click still to come: the CSS that keeps its items back plays only under it)
+      const asLive = !atEnd || (lastClick && (!!effect.step || !effect.still));
+      if (asLive) element.classList.add('fx-live');   // (a click still to come: the CSS that keeps its items back plays only under it)
       if (start && effect.first) runSafely('effect ' + effect.name + ' (first)', () => effect.first(element));
-      else if ((start || !atEnd) && effect.step) {
+      else if ((start || asLive) && effect.step) {
         element.classList.add('fx-live');
         const mid = !start;   // (a click in between: arrives at once, as with Back, and stays; the start is played without motion, then left)
         runSafely('effect ' + effect.name + ' (step)', () => { if (effect.enter) effect.enter(element, copy, effectInfo(mid)); effect.step(element, Math.max(0, step), copy, { showEndState: mid, reduced: mid }); });

@@ -69,8 +69,12 @@
     render(panel) {
       const box = panel.querySelector('.presenter-setup'), shown = this.open || presenterTimer.waitingForFirstAdvance;
       if (box.hidden !== !shown) box.hidden = !shown;
+      box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
       panel.querySelector('.presenter-setup-done').hidden = !this.open;
-      panel.querySelector('.presenter-setup-toggle').setAttribute('aria-expanded', String(this.open));
+      panel.querySelector('.presenter-setup-open').setAttribute('aria-expanded', String(this.open));
+      const toggle = panel.querySelector('.presenter-setup-toggle');
+      toggle.setAttribute('aria-expanded', String(this.open));
+      toggle.hidden = shown && !this.open;   // (More offers Set up only while the box is not on screen already)
     },
   };
 

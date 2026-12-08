@@ -26,6 +26,7 @@
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
     if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
+    else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs)[1]);   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
     panel.querySelector('.presenter-pace').innerHTML = text;
@@ -79,6 +80,12 @@
     const waiting = effectWaitingFor(scene, step);
     if (waiting) return effectStartCue(waiting);
     const what = runSafely('step label of slide "' + scene.dataset.name + '"', () => revealStepsBehaviour.stepLabel(step, scene), '');
+    if (what === ui('cue.stepNumber', { step })) {   // (a click item without words: what its effect does, else "click 2 of 4", never "shows step 2")
+      const element = scene.querySelector('[data-reveal-step="' + step + '"]');
+      const owner = element && effectsIn(scene).find(([effect, box]) => effect.clickCue && box.contains(element));
+      const words = owner ? runSafely('effect ' + owner[0].name + ' (click cue)', () => owner[0].clickCue(owner[1], step), '') : '';
+      return words || ui('cue.clickOf', { n: step, total: stepsOf(scene) });
+    }
     return ui(stepCueKey(scene, step), { what });
   }
   /** The cue for a click that starts an effect: its own words ("rolls the number to 1,284"), or "plays the gauge". */
@@ -240,8 +247,9 @@
 
   /** The next-slide picture changes softly: the new one fades in over the old one, which then goes (at once with less motion). */
   function crossFadePreview(picture, old) {
-    if (motion.reduced || !old.length || !picture.animate) { old.forEach(child => child.remove()); return; }
-    picture.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }).finished.then(() => old.forEach(child => child.remove()), () => old.forEach(child => child.remove()));
+    const drop = () => old.forEach(child => { if (child !== child.parentNode?.lastElementChild) child.remove(); });   // (Next then Back within the fade: the cached picture came back on top and stays)
+    if (motion.reduced || !old.length || !picture.animate) { drop(); return; }
+    picture.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }).finished.then(drop, drop);
   }
 
   /* ---- Speaker notes: <aside class="speaker-notes"> inside a slide ---- */
@@ -306,13 +314,20 @@
     return { text: over ? '+' + formatDuration(-leftMs) : formatDuration(Math.max(0, Math.ceil(leftMs / 1000) * 1000)), over };
   }
 
-  /** The countdown next to the timer and the timer card's bar of the plan spent. */
+  /** 	ime in large type inside the words of interface text key ("{time} left", "nog {time}"): the words small, in the language's order. */
+  function bigTimeHtml(key, time, values) {
+    return ui(key, Object.assign({}, values, { time: '\u0000' })).split('\u0000').map(words => words.trim() ? '<small>' + escapeHtml(words.trim()) + '</small>' : '').join('<span>' + escapeHtml(time) + '</span>');
+  }
+
+  /** The countdown next to the timer (after the talk: its final time against the plan) and the timer card's bar of the plan spent. */
   function updateCountdown(panel) {
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
     const { text, over: isOverTime } = countdownText(leftMs);
-    countdown.innerHTML = text + '<small>' + escapeHtml(ui(isOverTime ? 'countdown.over' : 'countdown.left')) + '</small>';
-    countdown.classList.toggle('is-over-time', isOverTime);
+    const plan = paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
+    const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
+    if (countdown.innerHTML !== html) countdown.innerHTML = html;
+    countdown.classList.toggle('is-over-time', isOverTime && !ended);
     const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
     panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
   }
@@ -341,15 +356,16 @@
     // what the next click does, and the number of clicks left before the slide changes
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && !left;
+    const zoomsOut = isLastClick && !talkEnd.element && endsTheTalk(index) && !deck.hasAttribute('data-loop');   // (Next here opens the closing grid: the chip says End)
     const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = badge.hidden;
-    panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !badge.hidden);   // (the chip says it: the word Next is for screen readers only)
+    clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden;
+    panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !clicksBadge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
-    clicksBadge.querySelector('.presenter-clicks-count').textContent = ui(badge.key, { clicks: left });
-    clicksBadge.title = !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
+    clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.clicksEnd') : ui(badge.key, { clicks: left });
+    clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)

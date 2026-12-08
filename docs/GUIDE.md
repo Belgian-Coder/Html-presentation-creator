@@ -125,7 +125,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
 
-**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, whether to record every run. After the first Next it goes away. *More › Set up* brings it back; **Done** hides it.
+**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, whether to record every run. After the first Next it goes away. *More › Set up* brings it back; **Done** hides it. On a phone the box is one line, *Set up ›*, that opens as a sheet from the bottom. The More list shows each item with its icon and, where there is one, its key.
 
 **Your own look.** The presenter view keeps calm dark colours, also with a light theme, so it never lights up a dark room. The slides keep their theme. To give the presenter view the colours of the slides, tick *Settings › Look › Presenter view in the colours of the slides*.
 
@@ -899,7 +899,7 @@ Tips for single layouts:
 - **Narration** follows the language too. Record a take, add captions or keep spoken words per language in *Slide › Talk and timing › Narration of this slide…* (**Narration in**). A slide without narration in that language plays the original's.
 - **Two languages at once.** For a second screen in another language, use *More › Connect… › More windows › Second audience window*.
 
-**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The editor and the presenter view stay in English. Any other language shows these texts in English.
+**Controls in the audience's language.** When the slides are shown in Dutch or French (the file's own language or `?lang=`), what the audience sees speaks that language too. That covers the controls bar, the settings panel, the key list, quiz and lesson boxes, the review bar, the reading view and My notes. The presenter view follows too: its time card, cues, More list and drawers speak Dutch or French. The editor stays in English. Any other language shows these texts in English.
 
 **Save one language.** *File › Save a copy › Save one language…* writes a copy with just that language. The *In one language* card of *File › Share and export…* does the same, view only or editable. The two get different names: `talk-nl.html` (editable) and `talk-nl-view.html` (view only).
 - **Tab title.** The browser tab title follows too: the **Presentation title** row of *Translations…*, else the translated first heading.
