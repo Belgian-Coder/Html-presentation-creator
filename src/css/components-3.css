@@ -32,7 +32,9 @@
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-area { fill: color-mix(in srgb, var(--sc) 6%, transparent); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-value, .chart-seg-label, .chart-delta, .chart-end) { fill: var(--color-text-muted); }
-.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) { opacity: .45; transition: opacity .5s var(--ease-out); }
+.chart-drawing .chart-legend-item > * { transition: opacity .5s var(--ease-out), fill .5s var(--ease-out); }
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) .chart-key { opacity: .35; }   /* (only the swatch fades: the name stays readable, muted at 4.5:1) */
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) .chart-legend { fill: var(--color-text-muted); }
 /* the takeaway: a callout in the focused series' colour at its largest mark, while its focus lasts */
 .chart-note.is-takeaway .chart-note-pill { fill: color-mix(in srgb, var(--sc) 16%, var(--color-background)); stroke: var(--sc); stroke-width: 3; }
 .chart-note.is-takeaway .chart-note-line { stroke: var(--sc); }

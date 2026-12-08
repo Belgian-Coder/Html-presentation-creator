@@ -140,9 +140,9 @@
         }
         if (setup.totals && !hidden && ((setup.reveal >= 0 && !(s === 0 && count > 1)) || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
-          if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
-            const line = place(setup.target);
-            if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
+          if (setup.target !== null && s === count - 1) {   // (the total stays on its bar; a plate of the background breaks the target line behind it, so 170 never reads as over a budget of 200)
+            const line = place(setup.target), wide = chartTextWidth(text, 30, figure);
+            if (horizontal ? line > at[0] - 4 && line < at[0] + wide + 4 : line > at[1] - 30 && line < at[1] + 6) words[s] += '<rect class="chart-total-plate" style="--t:' + t + '" x="' + (horizontal ? at[0] - 6 : at[0] - wide / 2 - 8).toFixed(1) + '" y="' + (at[1] - 28).toFixed(1) + '" width="' + (wide + (horizontal ? 12 : 16)).toFixed(1) + '" height="36" rx="8"/>';
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
           const rise = place(headOf(i, s)) - place(s ? headOf(i, s - 1) : 0), ride = setup.reveal < 0 ? ' is-riding' : '';   // (all at once: the total rides the last section's end and counts up; one per click counts itself, chartTotalCount)

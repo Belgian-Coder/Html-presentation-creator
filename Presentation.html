@@ -139,7 +139,11 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 
 /* soft coloured glow behind the stage; amber by default, teal or rose on some slides */
 .glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s ease; will-change: opacity; }
-.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0, transparent 60%); opacity: 1; }
+.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0, color-mix(in srgb, var(--color-accent) 5.6%, transparent) 15%, color-mix(in srgb, var(--color-accent) 3.6%, transparent) 30%, color-mix(in srgb, var(--color-accent) 1.6%, transparent) 45%, color-mix(in srgb, var(--color-accent) .4%, transparent) 55%, transparent 60%); opacity: 1; }   /* (eased stops: no hard ring where the fall-off bends) */
+/* a fine grain (2.5%) over the glow: on a light page a faint colour fade shows bands (rings) of 8-bit colour; the grain dithers them away */
+.glow-amber::after { content: ""; position: absolute; inset: 0; opacity: .025; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+  -webkit-mask: radial-gradient(circle at 50% 45%, #000 0, #000 35%, transparent 62%); mask: radial-gradient(circle at 50% 45%, #000 0, #000 35%, transparent 62%); }
 .glow-teal { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-teal) 7%, transparent) 0, transparent 60%); }
 .glow-rose { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-rose) 7%, transparent) 0, transparent 60%); }
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
@@ -612,7 +616,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .qr-code { width: 420px; aspect-ratio: 1; border-radius: calc(18px * var(--radius-scale)); overflow: hidden; background: #fff; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .5); }
 .qr-code svg { display: block; width: 100%; height: 100%; }
 .qr-too-long { margin: 0; padding: 24px; color: #a00; font-size: 1.2rem; }
-.qr-link { font-family: var(--font-mono); font-size: 1.4rem; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.qr-link { font-family: var(--font-mono); font-size: 1.4rem; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: break-word; }   /* (a link breaks after a / where it can, mid-word only when a part is longer than the line) */
 /* video */
 /* a sound (the editor's Insert › Sound): a speaker and its name; hidden while presenting when chosen so */
 .sound-badge { display: inline-flex; align-items: center; gap: .5em; justify-self: start; align-self: flex-start; width: max-content; padding: .45em .9em; border-radius: 999px;
@@ -692,6 +696,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-series .chart-value.is-highlight, .chart-series .chart-delta.is-up { fill: var(--color-accent-text, var(--color-accent)); }
 .chart-value { paint-order: stroke; stroke: var(--color-background); stroke-width: 7px; stroke-linejoin: round; }   /* (a halo: a target line or a gridline behind a number never cuts it) */
 .chart-value.chart-total { fill: var(--color-text); }
+.chart-total-plate { fill: var(--color-background); }   /* (under a total that a target line crosses: the line breaks there) */
 .chart-seg-label { fill: var(--on, var(--color-background)); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
 .chart-end { fill: var(--color-text); font-family: var(--font-body); font-size: 22px; font-weight: 600; }
 .chart-delta { fill: var(--color-text-muted); font-family: var(--font-display); font-size: 20px; font-weight: 700; text-anchor: middle; }
@@ -884,6 +889,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* the last point is the goal: the line ends at its dot, the dot is larger, its title in the accent */
 .roadmap li:last-child::before { width: 28px; height: 28px; margin-left: -5px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 26%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .roadmap li:last-child b { color: var(--color-accent-text, var(--color-accent)); }
+/* the road goes on a little past the goal and fades (it never stops dead at the last dot) */
+.roadmap li:last-child:not(:first-child)::after { width: calc(100% + 24px + 4em); background: linear-gradient(to right, var(--color-line) calc(100% - 4em), transparent); }
+.roadmap li.is-revealed:last-child:not(:first-child)::after { background: linear-gradient(to right, var(--color-accent) calc(100% - 4em), transparent); }
+.roadmap b { padding-right: .8em; }   /* (a long title wraps (balanced) before it nears the next column) */
 @keyframes draw-x { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .roadmap li.is-revealed:not(:first-child)::after { animation: none; } }
 .roadmap time { grid-row: 1; align-self: end; font-family: var(--font-mono); font-size: .93em; letter-spacing: .06em; color: var(--color-accent-text, var(--color-accent)); }
@@ -1030,7 +1039,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-line { stroke: color-mix(in srgb, var(--sc) 25%, var(--color-background)); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) .chart-area { fill: color-mix(in srgb, var(--sc) 6%, transparent); }
 .chart-drawing.is-focusing .chart-series:not(.is-focus) :is(.chart-value, .chart-seg-label, .chart-delta, .chart-end) { fill: var(--color-text-muted); }
-.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) { opacity: .45; transition: opacity .5s var(--ease-out); }
+.chart-drawing .chart-legend-item > * { transition: opacity .5s var(--ease-out), fill .5s var(--ease-out); }
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) .chart-key { opacity: .35; }   /* (only the swatch fades: the name stays readable, muted at 4.5:1) */
+.chart-drawing.is-focusing .chart-legend-item:not(.is-focus) .chart-legend { fill: var(--color-text-muted); }
 /* the takeaway: a callout in the focused series' colour at its largest mark, while its focus lasts */
 .chart-note.is-takeaway .chart-note-pill { fill: color-mix(in srgb, var(--sc) 16%, var(--color-background)); stroke: var(--sc); stroke-width: 3; }
 .chart-note.is-takeaway .chart-note-line { stroke: var(--sc); }
@@ -1668,7 +1679,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   font-family: var(--font-mono); font-size: var(--label-size); letter-spacing: .12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
-.fx-iceberg .fx-above { left: 40px; top: 20px; width: 500px; }
+.fx-iceberg .fx-above { left: 350px; top: 8px; width: 600px; justify-content: center; }   /* (centred over the tip, above its peak) */
+.fx-iceberg .fx-above::before { text-align: center; }
 /* below the water: the items in rows of two down the berg, each row a step deeper */
 .fx-iceberg .fx-below { left: 360px; top: 208px; width: 560px; justify-content: center; gap: 8px 10px; }
 .fx-iceberg .fx-below::before { text-align: center; color: var(--color-text); }
@@ -1683,12 +1695,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-iceberg .fx-below li:first-child:nth-last-child(n+7), .fx-iceberg .fx-below li:first-child:nth-last-child(n+7) ~ li { flex-basis: auto; padding: 6px 14px; font-size: 1.25rem; }
 
 /* four or more above the water (js build: fx-ice-many): two columns in the sky, left and right of the tip, smaller chips */
-.fx-iceberg.fx-ice-many .fx-above { display: block; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
+.fx-iceberg.fx-ice-many .fx-above { display: block; left: 40px; top: 10px; width: 1200px; padding-top: 30px; columns: 2; column-gap: 420px; }   /* (balanced columns: every item stays in sight, however many) */
 .fx-iceberg.fx-ice-many .fx-above::before { position: absolute; left: 0; top: 0; }
 .fx-iceberg.fx-ice-many .fx-above li { width: fit-content; margin-bottom: 4px; padding: 3px 12px; font-size: var(--label-size); line-height: 1.1; break-inside: avoid; }
 /* five or more below the water (fx-ice-deep): the rows reach into the open water on both sides of the berg */
-.fx-iceberg.fx-ice-deep .fx-below { left: 200px; width: 880px; }
-.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); }
+.fx-iceberg.fx-ice-deep .fx-below { left: 300px; width: 720px; }   /* (inside the berg: its outline never runs behind a chip) */
+.fx-iceberg.fx-ice-deep .fx-below li { flex-basis: calc(33.3% - 7px); padding: 8px 12px; font-size: 1.3rem; }
 /* the water darkens with depth, so the open water beside the berg reads as the deep sea */
 .fx-iceberg .fx-camera::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 178px; height: 322px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-background) 42%, transparent)); pointer-events: none; }
 .fx-iceberg :is(.fx-above, .fx-below) { z-index: 2; }
@@ -2206,18 +2218,17 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-balance .bal-pan { --side: -1; position: absolute; top: 100px; left: calc(50% - 220px); width: 440px; height: 320px;
   translate: calc(var(--side) * cos(var(--bal-tilt)) * 390px) calc(var(--side) * sin(var(--bal-tilt)) * 390px); }
 .fx-balance .bal-cons { --side: 1; }
-/* ropes: a short triangle from the beam end to the two plate edges' height, then straight down outside the items */
-.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 231px; background: var(--color-text-muted); transform-origin: 50% 0; }
-.fx-balance .bal-pan::before { rotate: 72.3deg; }
-.fx-balance .bal-pan::after { rotate: -72.3deg; }
-.fx-balance .bal-plate::before, .fx-balance .bal-plate::after { content: ""; position: absolute; bottom: 100%; width: 2px; height: 194px; margin-bottom: 4px; background: var(--color-text-muted); }
-.fx-balance .bal-plate::before { left: -2px; }
-.fx-balance .bal-plate::after { right: -2px; }
-.fx-balance .bal-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: center; background: var(--color-surface); border-style: solid; border-width: 4px 2px 2px; border-color: var(--color-text-muted); border-radius: 0 0 220px 220px / 0 0 56px 56px; }
+/* a shallow bowl hung on three strings that meet at the beam-end dot: two to the rim's ends, one (behind the items) to its middle */
+.fx-balance .bal-pan::before, .fx-balance .bal-pan::after { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 338px; background: var(--color-text-muted); transform-origin: 50% 0; }
+.fx-balance .bal-pan::before { rotate: 36.3deg; }
+.fx-balance .bal-pan::after { rotate: -36.3deg; }
+.fx-balance .bal-plate::before { content: ""; position: absolute; z-index: -1; bottom: 100%; left: calc(50% - 1px); width: 2px; height: 272px; background: var(--color-text-muted); opacity: .45; }
+.fx-balance .bal-plate { position: absolute; left: 20px; right: 20px; bottom: 0; height: 48px; display: grid; place-items: center; background: linear-gradient(color-mix(in srgb, var(--color-text) 8%, var(--color-surface)), var(--color-surface));
+  border: 0; border-top: 3px solid var(--color-text-muted); border-radius: 0 0 200px 200px / 0 0 48px 48px; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-text-muted) 60%, transparent); }
 .fx-balance .bal-plate b { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .14em; text-transform: uppercase; }
 .fx-balance .bal-pros .bal-plate b { color: var(--color-teal); }
 .fx-balance .bal-cons .bal-plate b { color: var(--color-rose); }
-.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 56px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
+.fx-balance .bal-load { position: absolute; left: 36px; right: 36px; bottom: 48px; display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; padding-bottom: 6px; }
 .fx-balance .bal-item { padding: 8px 18px; border: 2px solid var(--color-line); border-radius: calc(14px * var(--radius-scale)); font-family: var(--font-body); font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--color-text); }
 .fx-balance .bal-pros .bal-item { background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: var(--color-teal); }
 .fx-balance .bal-cons .bal-item { background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: var(--color-rose); }
@@ -2841,7 +2852,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube) */ transition: transform 1.2s var(--ease-drop);
+  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform 1.2s var(--ease-drop);
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
@@ -2849,15 +2860,20 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube.fx-live .fx-cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
 .fx-cube.fx-live .fx-cube-box::before { content: ""; position: absolute; inset: 0; transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));   /* (the lid) */
-  background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); border: 2px solid var(--color-accent); border-radius: calc(18px * var(--radius-scale)); }   /* (the lid: lighter than the faces, as if lit from above) */
+  background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }   /* (the lid: lighter than the faces, as if lit from above; square, no edge: round corners showed as thin lines beside the faces) */
 /* the shadow on the floor below the cube (the front face reaches about 25px under the box); it shrinks as the cube floats up */
 .fx-cube.fx-live .fx-cube-shadow { display: block; position: absolute; left: 50%; bottom: -40px; width: var(--cube); height: 36px; margin-left: calc(var(--cube) * -.5); border-radius: 50%;
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-text) 34%, transparent), transparent 70%); filter: blur(6px); animation: fx-cube-shadow 4.2s var(--ease-in-out) infinite alternate; pointer-events: none; }
+/* its own entrance: the cube fades and grows in after the heading (never there at once over the slide that leaves) */
+.scene.is-visible .fx-cube.fx-live .fx-cube-stage { animation: fx-cube-in .8s var(--ease-out) calc(2 * var(--reveal-stagger) + var(--scene-enter-delay) + 150ms) both; }
+.scene.is-whole .fx-cube.fx-live .fx-cube-stage { animation: none; }
+@keyframes fx-cube-in { from { opacity: 0; scale: .9; } }
 @keyframes fx-cube-float { from { translate: 0 0; } to { translate: 0 -14px; } }
 @keyframes fx-cube-shadow { from { scale: 1; opacity: 1; } to { scale: .88; opacity: .7; } }
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .fx-cube.fx-live .fx-cube-box { transition: none; animation: none; }
   html:not(.force-motion) .fx-cube.fx-live .fx-cube-shadow { animation: none; }
+  html:not(.force-motion) .scene.is-visible .fx-cube.fx-live .fx-cube-stage { animation-duration: .01s; }
 }
 
 /* ---- radar, slope, dumbbell, bubble: one look. The written list stays for screen readers (hidden from the eye while the drawing is there);
@@ -3439,7 +3455,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
    The letters drop in; the crossed-out word (.missed) fades in after a pause
    and keeps flickering like a ghost.
    --------------------------------------------------------------------------- */
-.hero h1 { min-width: 0; font-size: var(--title-fit, calc(17rem * var(--title-scale, 1))); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .9; overflow-wrap: var(--title-wrap, normal); }   /* (--title-fit: a longer title gets smaller, js fitHeroTitle; .9: room for accents) */
+.hero h1 { min-width: 0; font-size: var(--title-fit, calc(17rem * var(--title-scale, 1))); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .9; overflow-wrap: var(--title-wrap, normal); text-wrap: balance; }   /* (--title-fit: a longer title gets smaller, js fitHeroTitle; .9: room for accents) */
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
@@ -3553,8 +3569,10 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .exit-road::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-line); }
 .exit-car { position: absolute; left: -80px; bottom: 5px; width: 64px; will-change: transform; }
 .exit-car::before { content: ""; position: absolute; right: 50%; bottom: -5px; width: 1700px; height: 3px; background: var(--color-accent); }   /* the trail */
-.scene.is-visible .exit-car { animation: drive-off 3.6s cubic-bezier(.45,0,.95,.55) both 1.9s; }
+.scene.is-visible .exit-car { animation: drive-off 3.6s cubic-bezier(.45,0,.95,.55) 1.9s both, road-out .9s var(--ease-out) 5.6s forwards; }
+.scene.is-visible .exit-road::before { animation: road-out .9s var(--ease-out) 5.6s forwards; }   /* (the car gone, its road and trail fade: no lone line stays) */
 @keyframes drive-off { from { transform: translateX(0); } to { transform: translateX(1700px); } }
+@keyframes road-out { to { opacity: 0; } }
 
 /* ---------------------------------------------------------------------------
    Thank you, contact and a QR code
@@ -3570,8 +3588,28 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .thanks-qr { margin: 0; display: grid; gap: 14px; justify-items: center; }
 .thanks-qr .qr-code { width: 330px; padding: 10px; box-sizing: border-box; }   /* (the white square keeps the code's own 4-module quiet zone, drawn in the SVG, and a little more) */
 .thanks-qr figcaption { font-size: 1.8rem; color: var(--color-text-muted); }
-.thanks-qr .qr-link { margin: -4px 0 0; max-width: 330px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
+.thanks-qr .qr-link { margin: -4px 0 0; max-width: 420px; text-align: center; font-size: 1.6rem; }   /* (a link people can type, from the same address as the code) */
+/* the demo's thank-you slide: one burst of fireworks behind the words as it comes on (the fireworks effect, with nothing of its own to show) */
+.thanks-contact > .fx-fireworks { position: absolute; inset: 0; pointer-events: none; }
 
+/* a picture over the whole slide (.image-frame.is-bleed, the demo's AI slide): under the words, slowly zooming (data-ken-burns); a veil of the
+   theme's background on the words' side keeps them readable in every theme */
+.scene.has-bleed { isolation: isolate; }
+.scene.has-bleed > .content > :not(.is-bleed) { max-width: 760px; }
+.content > .image-frame.is-bleed { position: absolute; inset: 0; z-index: -1; border: 0; border-radius: 0; }
+.image-frame.is-bleed img { width: 100%; height: 100%; object-fit: cover; }
+.image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }
+
+/* the highlighted word of a heading gets one light sweep as the heading lands (the shine of the fill-text layout); not with less motion */
+.scene.is-visible .content > :is(h1, h2):not(.drop-in-words) .highlight:not(.split-part, [style*="--text-gradient"]) { animation: highlight-sweep 1.1s cubic-bezier(.5, 0, .2, 1) calc(var(--scene-enter-delay) + 650ms) 1; }
+@keyframes highlight-sweep {
+  from { -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text; background-repeat: no-repeat; background-size: 300% 100%, 100% 100%; background-position: 100% 0, 0 0;
+    background-image: linear-gradient(100deg, transparent 42%, color-mix(in srgb, white 75%, var(--color-accent)) 50%, transparent 58%), linear-gradient(var(--color-accent), var(--color-accent)); }
+  to { -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text; background-repeat: no-repeat; background-size: 300% 100%, 100% 100%; background-position: 0% 0, 0 0;
+    background-image: linear-gradient(100deg, transparent 42%, color-mix(in srgb, white 75%, var(--color-accent)) 50%, transparent 58%), linear-gradient(var(--color-accent), var(--color-accent)); }
+}
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; } }
+:root[data-theme="High contrast"] .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; }   /* (sharp letters only) */
 /* ===========================================================================
    7z. DESIGN PASS: the shared fine-tuning of type, depth and rhythm, in one place
    Tokens first (--card-shadow, --card-edge), then what reads as text, then numbers, then single layouts.
@@ -3687,6 +3725,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
     radial-gradient(circle 300px at 400px 500px, color-mix(in srgb, var(--color-violet) 16%, transparent), transparent); }
 :root[data-theme="Launch"] .scene.hero-art::after { background: radial-gradient(circle at 400px 500px, color-mix(in srgb, var(--color-teal) 55%, transparent) 340px, color-mix(in srgb, var(--color-violet) 40%, transparent) 340px); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 900'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='500' r='300'/%3E%3Ccircle cx='400' cy='500' r='380'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 @media print { .scene.hero-art::before, .scene.hero-art::after { opacity: .35; } }   /* (light on paper) */
+/* turning rings (.hero-turn, the demo's cover): two dashed rings round the hero art's centre turn once a minute; still with less motion */
+.scene.hero-art.hero-turn > .content::after { content: ""; position: absolute; z-index: -1; left: 1260px; top: 50px; width: 800px; height: 800px; pointer-events: none;
+  background: color-mix(in srgb, var(--color-accent) 50%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='400' r='300' stroke-dasharray='3 16' stroke-linecap='round'/%3E%3Ccircle cx='400' cy='400' r='392' stroke-dasharray='90 30 12 30'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='400' cy='400' r='300' stroke-dasharray='3 16' stroke-linecap='round'/%3E%3Ccircle cx='400' cy='400' r='392' stroke-dasharray='90 30 12 30'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.scene.is-visible.hero-art.hero-turn > .content::after { animation: hero-turn 60s linear infinite; }
+@keyframes hero-turn { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.hero-art.hero-turn > .content::after { animation: none; } }
+@media print { .scene.hero-art.hero-turn > .content::after { opacity: .35; } }
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
@@ -8575,7 +8620,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <div class="spotlight" aria-hidden="true"></div><!-- spotlight (L key), drawn over the slides -->
 
   <!-- ==================== TEMPLATE SLIDE 01 · title ==================== -->
-  <section class="scene" data-name="title" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="30" data-speaker="Host">
+  <section class="scene hero-art hero-turn" data-name="title" data-title="Welcome" data-tr-nl="Welkom" data-tr-fr="Bienvenue" data-estimate="30" data-speaker="Host">
     <div class="content hero">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
@@ -8620,7 +8665,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Drie hoofdstukken: wat je ziet, hoe je presenteert en hoe je deelt. De agenda is klikbaar.</p><p>Klik op een hoofdstuk om erheen te springen; Volgende aan het einde ervan brengt je hier terug.</p>" data-tr-fr="<p>Trois chapitres : ce que vous voyez, comment vous présentez et comment vous partagez. Le programme est cliquable.</p><p>Cliquez sur un chapitre pour y aller ; Suivant à sa fin vous ramène ici.</p>"><p>Three chapters: what you see, how you present and how you share. The agenda is clickable.</p><p>Click a chapter to jump to it; Next at its end brings you back here.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 04 · chapter-1 ==================== -->
-  <section class="scene" data-name="chapter-1" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="10">
+  <section class="scene hero-art" data-name="chapter-1" data-title="See it" data-tr-nl="Bekijk het" data-tr-fr="Voyez-le" data-estimate="10">
     <div class="content">
       <div class="section-number reveal" data-morph="chapter-1" style="--order:0">01</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Layouts die <span class='highlight'>bewegen</span>" data-tr-fr="Des mises en page <span class='highlight'>qui bougent</span>">Layouts that <span class="highlight">move</span></h2>
@@ -8739,8 +8784,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>De editor zit in hetzelfde bestand: geen account, geen cloud. Wat je bewaart, blijft in dit ene bestand.</p><p>Klik vier keer voor de stappen. Wil je het echt zien, druk dan op E en daarna op Esc om terug te keren.</p>" data-tr-fr="<p>L’éditeur est dans le même fichier : pas de compte, pas de cloud. Ce que vous enregistrez reste dans ce seul fichier.</p><p>Cliquez quatre fois pour les étapes. Pour le voir en vrai, appuyez sur E, puis sur Échap pour revenir.</p>"><p>The editor is inside the same file: no account, no cloud. What you save stays in this one file.</p><p>Click four times for the steps. To see it for real, press E, then Esc to come back.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 11 · local-ai ==================== -->
-  <section class="scene" data-name="local-ai" data-title="AI on your computer" data-tr-nl="AI op je computer" data-tr-fr="L’IA sur votre ordinateur" data-estimate="30">
+  <section class="scene has-bleed" data-name="local-ai" data-title="AI on your computer" data-tr-nl="AI op je computer" data-tr-fr="L’IA sur votre ordinateur" data-estimate="30">
     <div class="content">
+      <div class="image-frame is-bleed"><img data-asset="img/demo-local-ai.svg" data-ken-burns="" alt="A laptop with an AI chip glowing on its keyboard" data-tr-nl="Een laptop met een gloeiende AI-chip op het toetsenbord" data-tr-fr="Un ordinateur portable avec une puce d’IA qui brille sur le clavier"></div>
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Ingebouwde AI · Chrome en Edge" data-tr-fr="IA intégrée · Chrome et Edge">Built-in AI · Chrome and Edge</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Inkorten, vertalen, <span class='highlight'>notities schrijven</span>" data-tr-fr="Raccourcir, traduire, <span class='highlight'>rédiger les notes</span>">Shorten, translate, <span class="highlight">draft notes</span></h2>
       <p class="fx-swap reveal" style="--order:2"><span data-tr-nl="Je woorden blijven op" data-tr-fr="Vos mots restent sur">Your words stay on</span> <span class="fx-swap-slot"><span class="fx-swap-old" data-reveal-step="1" data-reveal-effect="strike" data-tr-nl="een server" data-tr-fr="un serveur">a server</span><span class="fx-swap-new" data-reveal-step="1" data-split="letter" data-split-effect="type" style="--split-stagger: 110ms" data-tr-nl="deze computer" data-tr-fr="cet ordinateur">this computer</span></span></p>
@@ -8761,7 +8807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Vraag de zaal om met de hand te stemmen. Lettertypen, foto’s, code en zelfs de editor zitten in dat ene bestand.</p><p>Klik één keer: het juiste antwoord licht op, met confetti.</p>" data-tr-fr="<p>Demandez à la salle de voter à main levée. Polices, images, code et même l’éditeur sont dans ce seul fichier.</p><p>Cliquez une fois : la bonne réponse s’allume, avec des confettis.</p>"><p>Ask the room to vote with hands. Fonts, pictures, code and even the editor are inside that one file.</p><p>Click once: the right answer lights up, with confetti.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 13 · chapter-2 ==================== -->
-  <section class="scene" data-name="chapter-2" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="10" data-speaker="Guest">
+  <section class="scene hero-art" data-name="chapter-2" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="10" data-speaker="Guest">
     <div class="content">
       <div class="section-number reveal" data-morph="chapter-2" style="--order:0">02</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Jouw cockpit <span class='highlight'>in de zaal</span>" data-tr-fr="Votre cockpit <span class='highlight'>dans la salle</span>">Your cockpit <span class="highlight">in the room</span></h2>
@@ -8803,7 +8849,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Live ondertitels · vertaald terwijl je spreekt" data-tr-fr="Sous-titres en direct · traduits pendant que vous parlez">Live captions · translated as you speak</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Jij spreekt, <span class='highlight'>de zaal leest mee</span>" data-tr-fr="Vous parlez, <span class='highlight'>la salle lit</span>">You speak, <span class="highlight">the room reads along</span></h2>
-      <div class="fx-chat reveal" style="--order:2">
+      <div class="fx-chat reveal" style="--order:2; height: 350px">
         <div class="fx-chat-head"><span class="fx-avatar" data-check-quiet>CC</span><b data-tr-nl="Live ondertitels" data-tr-fr="Sous-titres en direct">Live captions</b><small data-check-quiet data-tr-nl="op deze computer" data-tr-fr="sur cet ordinateur">on this computer</small></div>
         <div class="fx-msg me" data-reveal-step="1"><span class="fx-avatar" data-check-quiet>EN</span><p class="fx-bubble" lang="en">Welcome! All of this runs from one file.</p></div>
         <div class="fx-msg them" data-reveal-step="2"><span class="fx-avatar" data-check-quiet>NL</span><p class="fx-bubble" lang="nl">Welkom! Dit draait allemaal uit één bestand.</p></div>
@@ -8860,16 +8906,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Instellingen › Tijd › Versie van de presentatie" data-tr-fr="Réglages › Temps › Version de la présentation">Settings › Time › Talk version</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Eén bestand, <span class='highlight'>elke lengte</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les durées</span>">One file, <span class="highlight">any length</span></h2>
-      <div class="cards draw-icons">
-        <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M12 7v5l3 3"/></svg></div><b data-tr-nl="De hele talk" data-tr-fr="La présentation entière">The full talk</b><span data-tr-nl="15 minuten, elke dia" data-tr-fr="15 minutes, toutes les diapositives">15 minutes, every slide</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><b data-tr-nl="Versie van 5 minuten" data-tr-fr="Version de 5 minutes">5-minute version</b><span data-tr-nl="Zeven dia’s, in hetzelfde bestand" data-tr-fr="Sept diapositives, dans le même fichier">Seven slides, in the same file</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 9v4 M12 17h.01 M10.3 3.9L2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><b data-tr-nl="Te laat?" data-tr-fr="En retard ?">Running late?</b><span data-tr-nl="De presentatorweergave stelt voor wat je overslaat" data-tr-fr="Le mode présentateur propose quoi passer">The presenter view suggests what to skip</span></div>
+      <div class="two-columns">
+        <ul class="big-list">
+          <li class="reveal" style="--order:2"><span data-tr-nl="De hele talk: 15 minuten, elke dia" data-tr-fr="La présentation entière : 15 minutes, toutes les diapositives">The full talk: 15 minutes, every slide</span></li>
+          <li class="reveal" style="--order:3"><span data-tr-nl="Een versie van 5 minuten, in hetzelfde bestand" data-tr-fr="Une version de 5 minutes, dans le même fichier">A 5-minute version, in the same file</span></li>
+          <li class="reveal" style="--order:4"><span data-tr-nl="Te laat? De presentatorweergave stelt voor wat je overslaat" data-tr-fr="En retard ? Le mode présentateur propose quoi passer">Running late? The presenter view suggests what to skip</span></li>
+        </ul>
+        <div class="image-frame reveal" style="--order:3"><img data-asset="img/demo-versions.svg" alt="Three rows of slides: a long one, a short one, and one with a skipped chapter beside a clock" data-tr-nl="Drie rijen dia’s: een lange, een korte, en een met een overgeslagen hoofdstuk naast een klok" data-tr-fr="Trois rangées de diapositives : une longue, une courte, et une avec un chapitre passé à côté d’une horloge"></div>
       </div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Eén bestand houdt meerdere versies van je talk: deze demo heeft ook een versie van 5 minuten. Loop je uit, dan stelt de presentatorweergave hoofdstukken voor die je kunt overslaan.</p><p>Druk op S, dan Tijd › Versie van de presentatie, en kies “5 min”.</p>" data-tr-fr="<p>Un seul fichier garde plusieurs versions de votre présentation : cette démo a aussi une version de 5 minutes. Si vous prenez du retard, le mode présentateur propose des chapitres à passer.</p><p>Appuyez sur S, puis Temps › Version de la présentation, et choisissez « 5 min ».</p>"><p>One file holds several versions of your talk: this demo also has a 5-minute version. When you run late, the presenter view suggests chapters to leave out.</p><p>Press S, then Time › Talk version, and pick “5 min”.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 21 · chapter-3 ==================== -->
-  <section class="scene" data-name="chapter-3" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="10" data-speaker="Host">
+  <section class="scene hero-art" data-name="chapter-3" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="10" data-speaker="Host">
     <div class="content">
       <div class="section-number reveal" data-morph="chapter-3" style="--order:0">03</div>
       <h2 class="reveal" style="--order:1" data-split="word" data-tr-nl="Eén bestand, <span class='highlight'>elke vorm</span>" data-tr-fr="Un fichier, <span class='highlight'>toutes les formes</span>">One file, <span class="highlight">every shape</span></h2>
@@ -8944,8 +8993,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <figure class="thanks-qr reveal" style="--order:4">
         <div class="qr-code" data-qr="https://belgian-coder.github.io/Html-presentation-creator/Presentation.html" data-edit-attr="data-qr"></div>
         <figcaption data-tr-nl="Scan om het online te proberen" data-tr-fr="Scannez pour l’essayer en ligne">Scan to try it online</figcaption>
-        <p class="qr-link">belgian-coder.github.io/Html-presentation-creator</p>
+        <p class="qr-link">belgian-coder.github.io/<wbr>Html-presentation-creator</p>
       </figure>
+      <div class="fx-fireworks" aria-hidden="true"></div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Bedankt. De QR-code opent deze demo online, zodat iedereen het zelf kan proberen.</p><p>Neem vragen. Druk op → aan het einde: de talk zoomt uit naar al je dia’s; klik er een aan om terug te gaan bij een vraag.</p>" data-tr-fr="<p>Merci. Le code QR ouvre cette démo en ligne, pour que chacun puisse l’essayer.</p><p>Prenez les questions. Appuyez sur → à la fin : la présentation dézoome sur toutes vos diapositives ; cliquez-en une pour y revenir lors d’une question.</p>"><p>Thank you. The QR code opens this demo online, so everyone can try it.</p><p>Take questions. Press → at the end: the talk zooms out to all your slides; click one to go back to it for a question.</p></aside>
   </section>
@@ -9767,8 +9817,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           <div class="fx-camera">
             <svg class="fx-art" viewBox="0 0 1280 500" aria-hidden="true">
               <rect class="fx-water-body" x="0" y="170" width="1280" height="400"/>
-              <path class="fx-berg-deep" d="M470 170 L830 170 L930 250 L960 340 L880 430 L760 485 L600 490 L470 455 L370 380 L360 290 L410 215 Z"/>
-              <path class="fx-berg-tip" d="M470 170 L540 100 L600 122 L680 40 L770 112 L830 170 Z"/>
+              <path class="fx-berg-deep" d="M470 170 L830 170 L1000 200 L1070 300 L1010 420 L820 485 L560 490 L330 440 L230 330 L280 205 Z"/>
+              <path class="fx-berg-tip" d="M470 170 L540 126 L600 138 L680 92 L770 132 L830 170 Z"/>
             </svg>
             <svg class="fx-wave fx-wave-back" viewBox="0 0 2560 28" aria-hidden="true"><path d="M0 14 q40 -12 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L2560 28 L0 28 Z"/></svg>
             <svg class="fx-wave fx-wave-front" viewBox="0 0 2560 28" aria-hidden="true"><path d="M0 14 q40 -12 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L2560 28 L0 28 Z"/></svg>
@@ -21237,7 +21287,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 </style>
 <script type="application/json" id="deckAssets">
 {
-  "img/logo-placeholder.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMzEyIiBoZWlnaHQ9IjE5MiIgcng9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiM4YThmOTQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTAiLz48dGV4dCB4PSIxNjAiIHk9IjExNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzQiIGZpbGw9IiM4YThmOTQiPllvdXIgbG9nbzwvdGV4dD48L3N2Zz4K"
+  "img/logo-placeholder.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgMjAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMzEyIiBoZWlnaHQ9IjE5MiIgcng9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiM4YThmOTQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWRhc2hhcnJheT0iMTQgMTAiLz48dGV4dCB4PSIxNjAiIHk9IjExNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzQiIGZpbGw9IiM4YThmOTQiPllvdXIgbG9nbzwvdGV4dD48L3N2Zz4K",
+  "img/demo-local-ai.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAwIDkwMCI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJnIiBjeD0iNjglIiBjeT0iNDYlIiByPSI3MCUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFmM2Q1MiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjMTEyMjJmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGExNDFjIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImMiIGN4PSI1MCUiIGN5PSI1MCUiIHI9IjUwJSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZkMjdhIiBzdG9wLW9wYWNpdHk9Ii45Ii8+PHN0b3Agb2Zmc2V0PSIuNCIgc3RvcC1jb2xvcj0iI2YyYjMzZCIgc3RvcC1vcGFjaXR5PSIuMzUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmMmIzM2QiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMjA0NzVjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTYzMDNmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0iIzJmYjhhNiIgb3BhY2l0eT0iLjE2Ij48Y2lyY2xlIGN4PSIxNDgwIiBjeT0iMTQwIiByPSI2MCIvPjxjaXJjbGUgY3g9Ijc2MCIgY3k9IjEyMCIgcj0iMzQiLz48Y2lyY2xlIGN4PSIxNTQwIiBjeT0iNzIwIiByPSI5MCIvPjxjaXJjbGUgY3g9IjY0MCIgY3k9IjgwMCIgcj0iNDgiLz48L2c+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmZiOGE2IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjU1Ij48cGF0aCBkPSJNMTA5MCA2MTAgVjcwMCBIOTQwIFY3OTAiLz48cGF0aCBkPSJNMTEzMCA2MTAgVjc0MCBIMTI5MCBWODIwIi8+PHBhdGggZD0iTTExNzAgNjEwIFY2ODAgSDE0MjAiLz48cGF0aCBkPSJNMTA1MCA2MTAgVjY2MCBIODIwIi8+PHBhdGggZD0iTTEyMTAgNjEwIFY3MjAgSDE1NjAiLz48L2c+PGcgZmlsbD0iIzJmYjhhNiIgb3BhY2l0eT0iLjgiPjxjaXJjbGUgY3g9Ijk0MCIgY3k9Ijc5MCIgcj0iOCIvPjxjaXJjbGUgY3g9IjEyOTAiIGN5PSI4MjAiIHI9IjgiLz48Y2lyY2xlIGN4PSIxNDIwIiBjeT0iNjgwIiByPSI4Ii8+PGNpcmNsZSBjeD0iODIwIiBjeT0iNjYwIiByPSI4Ii8+PGNpcmNsZSBjeD0iMTU2MCIgY3k9IjcyMCIgcj0iOCIvPjwvZz48cmVjdCB4PSI4NDAiIHk9IjE5MCIgd2lkdGg9IjYyMCIgaGVpZ2h0PSIzOTAiIHJ4PSIyMiIgZmlsbD0iIzBkMWEyMyIgc3Ryb2tlPSIjM2I2YTgwIiBzdHJva2Utd2lkdGg9IjQiLz48cmVjdCB4PSI4NjYiIHk9IjIxNiIgd2lkdGg9IjU2OCIgaGVpZ2h0PSIzMzgiIHJ4PSI4IiBmaWxsPSJ1cmwoI3MpIi8+PHJlY3QgeD0iOTAwIiB5PSIyNTAiIHdpZHRoPSIxMjAiIGhlaWdodD0iMTQiIHJ4PSI3IiBmaWxsPSIjMmZiOGE2IiBvcGFjaXR5PSIuOCIvPjxyZWN0IHg9IjkwMCIgeT0iMjg2IiB3aWR0aD0iMzMwIiBoZWlnaHQ9IjM0IiByeD0iMTAiIGZpbGw9IiNlOGVlZjIiIG9wYWNpdHk9Ii45Ii8+PHJlY3QgeD0iOTAwIiB5PSIzMzYiIHdpZHRoPSIyNTAiIGhlaWdodD0iMzQiIHJ4PSIxMCIgZmlsbD0iI2YyYjMzZCIvPjxyZWN0IHg9IjkwMCIgeT0iNDAwIiB3aWR0aD0iMzgwIiBoZWlnaHQ9IjEyIiByeD0iNiIgZmlsbD0iI2U4ZWVmMiIgb3BhY2l0eT0iLjM1Ii8+PHJlY3QgeD0iOTAwIiB5PSI0MjYiIHdpZHRoPSIzMzAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjZThlZWYyIiBvcGFjaXR5PSIuMzUiLz48cmVjdCB4PSI5MDAiIHk9IjQ1MiIgd2lkdGg9IjM2MCIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiNlOGVlZjIiIG9wYWNpdHk9Ii4zNSIvPjxwYXRoIGQ9Ik03ODAgNTgwIEgxNTIwIEwxNTYwIDYyMiBRMTU2MCA2MzYgMTU0NCA2MzYgSDc1NiBRNzQwIDYzNiA3NDAgNjIyIFoiIGZpbGw9IiMyYTRhNWMiLz48cmVjdCB4PSIxMDgwIiB5PSI1OTAiIHdpZHRoPSIxNDAiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjMGQxYTIzIiBvcGFjaXR5PSIuNiIvPjxjaXJjbGUgY3g9IjExNTAiIGN5PSI1MDAiIHI9IjE5MCIgZmlsbD0idXJsKCNjKSIvPjxyZWN0IHg9IjEwOTQiIHk9IjQ0NCIgd2lkdGg9IjExMiIgaGVpZ2h0PSIxMTIiIHJ4PSIxOCIgZmlsbD0iIzBkMWEyMyIgc3Ryb2tlPSIjZjJiMzNkIiBzdHJva2Utd2lkdGg9IjUiLz48dGV4dCB4PSIxMTUwIiB5PSI1MTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgc3lzdGVtLXVpLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjQ0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZjJiMzNkIj5BSTwvdGV4dD48ZyBzdHJva2U9IiNmMmIzM2QiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTExOCA0NDQgdi0xOCBNMTE1MCA0NDQgdi0xOCBNMTE4MiA0NDQgdi0xOCBNMTExOCA1NTYgdjE4IE0xMTUwIDU1NiB2MTggTTExODIgNTU2IHYxOCBNMTA5NCA0NjggaC0xOCBNMTA5NCA1MDAgaC0xOCBNMTA5NCA1MzIgaC0xOCBNMTIwNiA0NjggaDE4IE0xMjA2IDUwMCBoMTggTTEyMDYgNTMyIGgxOCIvPjwvZz48L3N2Zz4K",
+  "img/demo-versions.svg": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxYjM0NDIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwZjFlMjciLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0idXJsKCNiKSIvPjxnIGZpbGw9IiNlOGVlZjIiIG9wYWNpdHk9Ii41NSI+PHJlY3QgeD0iNjAiIHk9IjEwNCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMiIgcng9IjYiLz48cmVjdCB4PSI2MCIgeT0iMjc0IiB3aWR0aD0iODAiIGhlaWdodD0iMTIiIHJ4PSI2Ii8+PHJlY3QgeD0iNjAiIHk9IjQ0NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMiIgcng9IjYiLz48L2c+PGcgZmlsbD0iI2YyYjMzZCI+PHJlY3QgeD0iNjAiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9Ijg4IiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIxMTYiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjE0NCIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMTcyIiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIyMDAiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjIyOCIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMjU2IiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIyODQiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjMxMiIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMzQwIiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIzNjgiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjM5NiIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iNDI0IiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSI0NTIiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjQ4MCIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iNTA4IiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSI1MzYiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjU2NCIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iNTkyIiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSI2MjAiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjY0OCIgeT0iMTQwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iNjc2IiB5PSIxNDAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSI3MDQiIHk9IjE0MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjwvZz48ZyBmaWxsPSIjMmZiOGE2Ij48cmVjdCB4PSI2MCIgeT0iMzEwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iODgiIHk9IjMxMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjExNiIgeT0iMzEwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMTQ0IiB5PSIzMTAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIxNzIiIHk9IjMxMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjIwMCIgeT0iMzEwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMjI4IiB5PSIzMTAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48L2c+PGcgZmlsbD0iI2YyYjMzZCI+PHJlY3QgeD0iNjAiIHk9IjQ4MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9Ijg4IiB5PSI0ODAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIxMTYiIHk9IjQ4MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjE0NCIgeT0iNDgwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iMTcyIiB5PSI0ODAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48cmVjdCB4PSIzNjgiIHk9IjQ4MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxyZWN0IHg9IjM5NiIgeT0iNDgwIiB3aWR0aD0iMjQiIGhlaWdodD0iNTYiIHJ4PSI2Ii8+PHJlY3QgeD0iNDI0IiB5PSI0ODAiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1NiIgcng9IjYiLz48L2c+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTA1MjdhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IjggNyI+PHJlY3QgeD0iMjAwIiB5PSI0ODAiIHdpZHRoPSIxNjQiIGhlaWdodD0iNTYiIHJ4PSI4Ii8+PC9nPjxwYXRoIGQ9Ik0yMTQgNTMwIEwzNTAgNDg2IiBzdHJva2U9IiNlMDUyN2EiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNjQwIiBjeT0iNTA4IiByPSI1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlZWYyIiBzdHJva2Utd2lkdGg9IjYiLz48cGF0aCBkPSJNNjQwIDQ3NCBWNTA4IEw2NjQgNTI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMDUyN2EiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTI2MiAzMzggSDU2MCIgc3Ryb2tlPSIjZThlZWYyIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IjQgMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjUiLz48L3N2Zz4K"
 }
 </script>
 
@@ -25742,9 +25794,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         if (setup.totals && !hidden && ((setup.reveal >= 0 && !(s === 0 && count > 1)) || s === count - 1)) {   // (with a section per click the total grows with each one: a click hides the one before it)
           const text = totalOf(i, s), at = horizontal ? [place(headOf(i, s)) + 12, c + 8] : [c, place(headOf(i, s)) - 12];
-          if (setup.target !== null) {   // (the target line never strikes through a total: the total moves to the far side of the line)
-            const line = place(setup.target);
-            if (horizontal ? line > at[0] - 4 && line < at[0] + chartTextWidth(text, 24, figure) + 4 : line > at[1] - 26 && line < at[1] + 6) { if (horizontal) at[0] = line + 10; else at[1] = line - 8; }
+          if (setup.target !== null && s === count - 1) {   // (the total stays on its bar; a plate of the background breaks the target line behind it, so 170 never reads as over a budget of 200)
+            const line = place(setup.target), wide = chartTextWidth(text, 30, figure);
+            if (horizontal ? line > at[0] - 4 && line < at[0] + wide + 4 : line > at[1] - 30 && line < at[1] + 6) words[s] += '<rect class="chart-total-plate" style="--t:' + t + '" x="' + (horizontal ? at[0] - 6 : at[0] - wide / 2 - 8).toFixed(1) + '" y="' + (at[1] - 28).toFixed(1) + '" width="' + (wide + (horizontal ? 12 : 16)).toFixed(1) + '" height="36" rx="8"/>';
           }
           if (s === count - 1) avoid.push(chartLabelBox(figure, text, 36, at[0], horizontal ? c : at[1], horizontal ? 'right' : 'above'));
           const rise = place(headOf(i, s)) - place(s ? headOf(i, s - 1) : 0), ride = setup.reveal < 0 ? ' is-riding' : '';   // (all at once: the total rides the last section's end and counts up; one per click counts itself, chartTotalCount)
@@ -31144,7 +31196,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
       const canvasBox = fx.canvas.getBoundingClientRect();
       const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h2, .fx-fireworks-title')).map(item => {
+      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, .fx-fireworks-title, .thanks-qr')).map(item => {
         const box = item.getBoundingClientRect();
         return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
       }) : [];
@@ -33378,6 +33430,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     parts.items.forEach(entry => { if (series.has(entry.name)) check(entry.item, entry.label, entry.written, series.get(entry.name)[slider.baseIndex]); });
     return { parts, series, input, measures, checks };
   }
+  /** A value as it is shown, rounded to `decimals` places (an amount too big to round stays as it is). */
+  function whatIfShownValue(value, decimals) {
+    if (!Number.isFinite(value) || Math.abs(value) >= 1e15) return value;
+    const factor = Math.pow(10, decimals || 0);
+    return Math.round(value * factor) / factor;
+  }
   /** Shows slider place `index` of a what-if: the numbers, the change from the baseline, the chart's marker, the slider and the buttons. */
   function whatIfShow(el, index) {
     const wi = el._wi;
@@ -33386,7 +33444,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     wi.index = at;
     wi.liveInput.textContent = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
     wi.shown.forEach(entry => {
-      const value = entry.values[at], start = entry.values[base];
+      const value = whatIfShownValue(entry.values[at], entry.decimals), start = whatIfShownValue(entry.values[base], entry.decimals);   // (the change is the one between the numbers on show: 5 min to 0 min is −5 min, −100%)
       entry.live.textContent = entry.look.format(value, entry.decimals);
       entry.delta.replaceChildren(document.createTextNode(ui('fx.whatif.base', { value: entry.look.format(start, entry.decimals) })));
       entry.delta.classList.remove('is-up', 'is-down');
@@ -34623,20 +34681,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* EDITOR-ONLY-END */
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
-     (heroTitleRoom: the slide's height less a margin and the height of what the cover holds besides the title, the
-     eyebrow, tagline and byline, as they are now; at most 560 px, two lines at full size with some slack) and no
-     word runs wider than its column; never below 96 px (a word still too long then breaks). The size is a run-time
-     --title-fit on the title: the editor never saves it. */
+     (heroTitleRoom: the slide's height less its own top and bottom padding, a small margin and the height of what the
+     cover holds besides the title, the eyebrow, tagline and byline, as they are now; at most 560 px), it takes two
+     lines at most (down to 72 px for that) and no word runs wider than its column; a title too long for two lines
+     takes more, never below 96 px (a word still too long then breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
   const HERO_TITLE_FLOOR = 96;
-  /** The height (px) a cover title may take: the slide less 110 px of margin and what else the cover holds (its own size does not change that). */
+  const HERO_TWO_LINES_FLOOR = 72;   // (to stay on two lines a title may go this small; one that needs more lines anyway stops at HERO_TITLE_FLOOR)
+  /** The height (px) a cover title may take: the slide less its padding (64 + 84 px: the controls bar's room), 16 px and what else the cover holds (its own size does not change that). */
   function heroTitleRoom(title) {
     const scene = title.closest('.scene'), content = title.parentElement;
     if (!scene || !scene.clientHeight || !content) return 491;
-    return Math.max(200, Math.min(560, scene.clientHeight - 110 - (content.offsetHeight - title.offsetHeight)));
+    const look = getComputedStyle(scene), padding = (parseFloat(look.paddingTop) + parseFloat(look.paddingBottom)) || 148;
+    return Math.max(200, Math.min(560, scene.clientHeight - padding - 16 - (content.offsetHeight - title.offsetHeight)));
   }
-  /** Whether a cover title, at its size now, fits its room (its lines' height; no word wider than the column). */
-  function heroTitleFits(title, room = heroTitleRoom(title)) {
-    return title.offsetHeight <= room && title.scrollWidth <= title.clientWidth + 1;
+  /** Whether a cover title, at its size now, fits its room (its lines' height; two lines at most unless `anyLines`; no word wider than the column). */
+  function heroTitleFits(title, room = heroTitleRoom(title), anyLines = false) {
+    const line = anyLines ? 0 : parseFloat(getComputedStyle(title).lineHeight) || 0;
+    return title.offsetHeight <= room && (!line || title.offsetHeight <= line * 2.3) && title.scrollWidth <= title.clientWidth + 1;
   }
   /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
   function fitHeroTitle(title) {
@@ -34658,14 +34719,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const room = title.matches('.fx-fill-word') ? 0 : heroTitleRoom(title);
     const fits = room ? () => heroTitleFits(title, room) : () => fillWordFits(title);
     if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
-    let low = HERO_TITLE_FLOOR, high = parseFloat(getComputedStyle(title).fontSize) || 272;
-    for (let round = 0; round < 9 && high - low > 1; round++) {   // (the largest size that fits: halving the gap)
-      const middle = (low + high) / 2;
-      title.style.setProperty('--title-fit', middle + 'px');
-      if (fits()) low = middle; else high = middle;
-    }
-    title.style.setProperty('--title-fit', Math.floor(low) + 'px');
-    if (!fits()) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
+    const top = parseFloat(getComputedStyle(title).fontSize) || 272;
+    /** The largest size from `floor` up that passes `test` (halving the gap), set on the title. */
+    const largest = (floor, test) => {
+      let low = floor, high = top;
+      for (let round = 0; round < 9 && high - low > 1; round++) {
+        const middle = (low + high) / 2;
+        title.style.setProperty('--title-fit', middle + 'px');
+        if (test()) low = middle; else high = middle;
+      }
+      title.style.setProperty('--title-fit', Math.floor(low) + 'px');
+    };
+    largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);
+    if (room && !fits()) largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true));   // (too long for two lines even small: the usual floor, on more lines)
+    if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
   function heroTitleTooBig(title) {
@@ -91445,6 +91512,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      editor shows "E edit · → present" instead, for 3 seconds or until the first key or click. ? (or K)
      opens the list of the keys that work for a viewer, a small glass panel like the slide list; Esc closes it.
      =========================================================================== */
+
+  /** True when the first-visit key hint is not wanted on `scene`: the slide already names the keys (an arrow in its words), or the hint would stand over its words. */
+  function hintNotNeeded(hint, scene) {
+    if (!scene) return false;
+    const parts = Array.from(scene.querySelectorAll('.content > *')).filter(part => !part.matches('.speaker-notes'));
+    if (parts.some(part => /[→←]/.test(part.textContent))) return true;
+    const box = hint.getBoundingClientRect(), range = document.createRange();
+    return parts.some(part => {
+      range.selectNodeContents(part);
+      const words = range.getBoundingClientRect();
+      return words.width > 0 && words.left < box.right && words.right > box.left && words.top < box.bottom && words.bottom > box.top;
+    });
+  }
   const viewerKeys = {
     ROWS: ['next', 'back', 'first', 'last', 'goToNumber', 'fullscreen', 'blank', 'white', 'pen', 'highlighter', 'wipeInk', 'spotlight', 'laser', 'zoom', 'bigger', 'smaller', 'stop', 'notebook', 'bookmark', 'presenter', 'editor', 'settings', 'keyList'],
     element: null,
@@ -91514,6 +91594,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
+      if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; return; }   // (the slide says the keys itself, or the hint would cover its words: none now, maybe on a later visit)
       storage.write(CONFIG.storageKeys.keyHint, true);
       const dismiss = () => this.dismissHint();
       if (hasEditor()) document.addEventListener('pointerdown', dismiss, { once: true });   // (the editor's hint also goes at the first click)

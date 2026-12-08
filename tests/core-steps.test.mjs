@@ -103,3 +103,11 @@ test('intervalSpan: the interval stretched to an estimate outside it; none for a
   assert.equal(intervalSpan({ group: true, low: n(2), high: n(5), estimate: n(3) }), null);
   assert.equal(intervalSpan({ group: false, low: n(NaN), high: n(5), estimate: n(3) }), null);
 });
+
+test('whatIfShownValue: the value as shown, so a change is read from the numbers on screen', () => {
+  const { whatIfShownValue } = load(['whatIfShownValue']);
+  assert.equal(whatIfShownValue(0.0667, 0), 0);
+  assert.equal(whatIfShownValue(4.833, 0), 5);
+  assert.equal(whatIfShownValue(2.345, 1), 2.3);
+  assert.ok(Number.isNaN(whatIfShownValue(NaN, 0)));
+});

@@ -156,6 +156,10 @@
 /* the last point is the goal: the line ends at its dot, the dot is larger, its title in the accent */
 .roadmap li:last-child::before { width: 28px; height: 28px; margin-left: -5px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 26%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .roadmap li:last-child b { color: var(--color-accent-text, var(--color-accent)); }
+/* the road goes on a little past the goal and fades (it never stops dead at the last dot) */
+.roadmap li:last-child:not(:first-child)::after { width: calc(100% + 24px + 4em); background: linear-gradient(to right, var(--color-line) calc(100% - 4em), transparent); }
+.roadmap li.is-revealed:last-child:not(:first-child)::after { background: linear-gradient(to right, var(--color-accent) calc(100% - 4em), transparent); }
+.roadmap b { padding-right: .8em; }   /* (a long title wraps (balanced) before it nears the next column) */
 @keyframes draw-x { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .roadmap li.is-revealed:not(:first-child)::after { animation: none; } }
 .roadmap time { grid-row: 1; align-self: end; font-family: var(--font-mono); font-size: .93em; letter-spacing: .06em; color: var(--color-accent-text, var(--color-accent)); }

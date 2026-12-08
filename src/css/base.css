@@ -129,7 +129,11 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 
 /* soft coloured glow behind the stage; amber by default, teal or rose on some slides */
 .glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s ease; will-change: opacity; }
-.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0, transparent 60%); opacity: 1; }
+.glow-amber { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 7%, transparent) 0, color-mix(in srgb, var(--color-accent) 5.6%, transparent) 15%, color-mix(in srgb, var(--color-accent) 3.6%, transparent) 30%, color-mix(in srgb, var(--color-accent) 1.6%, transparent) 45%, color-mix(in srgb, var(--color-accent) .4%, transparent) 55%, transparent 60%); opacity: 1; }   /* (eased stops: no hard ring where the fall-off bends) */
+/* a fine grain (2.5%) over the glow: on a light page a faint colour fade shows bands (rings) of 8-bit colour; the grain dithers them away */
+.glow-amber::after { content: ""; position: absolute; inset: 0; opacity: .025; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+  -webkit-mask: radial-gradient(circle at 50% 45%, #000 0, #000 35%, transparent 62%); mask: radial-gradient(circle at 50% 45%, #000 0, #000 35%, transparent 62%); }
 .glow-teal { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-teal) 7%, transparent) 0, transparent 60%); }
 .glow-rose { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-rose) 7%, transparent) 0, transparent 60%); }
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
