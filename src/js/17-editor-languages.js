@@ -398,7 +398,7 @@
       const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
         '<i class="lang-chip" aria-hidden="true">' + (value.startsWith('@') ? uiIcon(value === '@add' ? 'plus' : 'globe') : escapeHtml(this.chipOf(value))) + '</i>' + '<span>' + escapeHtml(name) + '</span></button>';
       const choices = this.choices(), windows = choices.slice(-3);
-      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join(''));
+      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join('') + '<p class="editor-lang-menu-note">' + escapeHtml(ui('editor.langMenuUi')) + '</p>');   // (the editor is English by design: said here, where the slides' language is picked)
     },
     /** The switcher button shows the language being edited; the note over the canvas names it too. */
     renderBar() {

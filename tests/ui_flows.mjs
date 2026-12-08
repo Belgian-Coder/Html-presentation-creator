@@ -9,6 +9,8 @@
 //      ends by itself, and the browser stopping it while the window is away (a click in the audience window); the words and both
 //      translations keep coming (a stand-in recognizer and a stand-in Translator with delays).
 //
+//   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
+//
 //   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -46,7 +48,7 @@ const FAKE_SPEECH = `(() => {
 })();`;
 const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'available', create: async options => ({
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
-const KEYS = { Escape: 27, ArrowDown: 40 };
+const KEYS = { Escape: 27, ArrowDown: 40, End: 35 };
 
 const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 7 });
 const problems = [];
@@ -240,12 +242,43 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const barHeight = await evaluate(`document.querySelector('.editor-bar').getBoundingClientRect().height`);
     check(barHeight < 60, `top bar: at 1092x614 the bar wraps to two rows (${Math.round(barHeight)} px high)`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(600);
+
+    // ---- 7. The top bar never moves after the editor opens (round 208): with an on-device AI API whose answer comes late, the AI menu is
+    //      there at the first draw and Undo, Insert and Find keep their place; Esc on the start screen leaves no ring on a button (1092x614)
+    await call('Emulation.setDeviceMetricsOverride', { width: 1092, height: 614, deviceScaleFactor: 1, mobile: false });
+    const { result: { identifier: lateAI } } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `window.Summarizer = { availability: () => new Promise(done => setTimeout(() => done('available'), 2500)), create: async () => ({ summarize: async text => text, destroy() {} }) };` });
+    await evaluate(`localStorage.clear(); 1`);
+    if (!await openDeck({ call, waitFor }, page)) problems.push('top bar: the page did not start again');
+    else {
+      await sleep(800); await press('e');
+      await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 10000);
+      const places = () => evaluate(`['#editorMenu-ai', '.editor-bar [data-action="undo"]', '.editor-bar [data-action="insert-menu"]', '.editor-bar [data-action="command-palette"]'].map(s => (e => e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().x) : null)(document.querySelector(s)))`);
+      const first = await places();
+      check(first[0] !== null, 'top bar: with an on-device AI API the AI menu is not drawn when the editor opens (it comes later and the bar shifts)');
+      await sleep(400);
+      const ringed = () => evaluate(`[...document.querySelectorAll('.editor button')].filter(b => b.getClientRects().length && getComputedStyle(b).outlineStyle !== 'none' && parseFloat(getComputedStyle(b).outlineWidth) > 0).map(b => b.className || b.textContent.trim().slice(0, 20))`);
+      if (await evaluate(`!!document.querySelector('.welcome-tile')`)) {
+        await press('Escape'); await sleep(600);
+        const left = await ringed();
+        check(!left.length, 'focus: Esc on the start screen leaves a ring on ' + left.join(', '));
+      }
+      await sleep(3000);
+      const later = await places();
+      check(JSON.stringify(first) === JSON.stringify(later), 'top bar: the bar moved after the on-device AI answered: ' + JSON.stringify([first, later]));
+      await click(`document.querySelector('.editor-canvas section.scene h1')`); await click(`document.querySelector('.editor-canvas section.scene h1')`); await press('End'); await call('Input.insertText', { text: 'x' }); await sleep(600); await press('Escape');
+      check(JSON.stringify(first) === JSON.stringify(await places()), 'top bar: the bar moved after an edit: ' + JSON.stringify([first, await places()]));
+      await click(`document.querySelector('#editorMenu-ai')`);
+      check(await evaluate(`!!document.querySelector('.editor-menubar-menu [data-command="ai-status"]')`), 'top bar: the AI menu does not open with its On-device AI row');
+      await press('Escape');
+    }
+    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: lateAI });
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(300);
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 6 flows, ${problems.length} problems`);
+console.log(`ui_flows: 7 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;

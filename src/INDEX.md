@@ -66,20 +66,20 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 94 lines: Sections 11-12: reduced motion, accessibility baseline, print
 - css/editor-core.css [editor], 217 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
-- css/editor-canvas.css [editor], 104 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
+- css/editor-canvas.css [editor], 106 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 223 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
 - css/editor-dialogs.css [editor], 317 lines: Section 13: editor dialogs (versions, routes, tables, + New slide, export, captions)
-- css/editor-dialogs-2.css [editor], 164 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
-- css/editor-find-share.css [editor], 210 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
+- css/editor-dialogs-2.css [editor], 165 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs
+- css/editor-find-share.css [editor], 214 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
 - css/editor-translate.css [editor], 34 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 47 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-panels.css [editor], 196 lines: Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection
-- css/editor-gallery-tour.css [editor], 217 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
+- css/editor-gallery-tour.css [editor], 218 lines: Section 13: gallery pane, tiles, empty states, Insert gallery, guided tour, start screen, zoom
 - css/editor-design-ideas.css [editor], 34 lines: Section 13: the Design ideas panel (js 17 designIdeas): a calm side panel over the right panel, two columns of finished slides with a short name
 - css/editor-panels-2.css [editor], 186 lines: Section 13: quick animations, record, easing, motion paths, text styles, morph pairing, Layers tab, small screens, Slide / All slides / Layers tab cards, row drag, overview, lock, grid, panning (second half of editor-panels)
 - css/editor-code-textbar.css [editor], 315 lines: Section 13: Code tab, text bar, spelling, check rows, panel calm-down, icon library, interface motion, comments
 - css/editor-element.css [editor], 138 lines: Section 13: the Element tab's look: section heads with pictures, icon button rows, swatches, sliders, folded groups
-- css/editor-touch.css [editor], 305 lines: Section 13: tablets and phones: sheets, typing, pan mode, upright tablet filmstrip, swipe drawers, touch sizes
+- css/editor-touch.css [editor], 307 lines: Section 13: tablets and phones: sheets, typing, pan mode, upright tablet filmstrip, swipe drawers, touch sizes
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 26 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the status bar (the camera bubble is .cam-bubble of css/effects-live-camera.css), and what hides while it records
 - css/editor-outline-view.css [editor], 54 lines: Section 13: the Outline view (js 17-editor-outline-view editorOutline): every slide's title and points as one text, in the place of the slide
@@ -100,8 +100,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 365 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6162 lines, 373 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3966 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 6163 lines, 374 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3968 lines, 251 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -166,7 +166,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-rehearsals.js, 520 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
 - js/10-timer-rehearsal-audio.js, 472 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
 - js/10-rehearsal-coach.js, 315 lines: Section 10: rehearsalCoach, the Presenter Coach: speech recognised on this computer during a rehearsal (pace, filler words, slide read aloud, long pauses, silent slides), its report lines and the live pace hint
-- js/10-talk-routes.js, 227 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
+- js/10-talk-routes.js, 239 lines: Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order
 - js/10-speakers-cues.js, 161 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 185 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 67 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
@@ -339,7 +339,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code.js [editor], 450 lines: Section 20e: editorCode, the Code tab (CSS and JS of an element, slide, presentation)
 - js/20e-editor-code-2.js [editor], 313 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 160 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
-- js/20e-editor-welcome.js [editor], 179 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
+- js/20e-editor-welcome.js [editor], 178 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
 - js/20e-editor-share.js [editor], 157 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-video-export.js [editor], 473 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20e-editor-take.js [editor], 495 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole

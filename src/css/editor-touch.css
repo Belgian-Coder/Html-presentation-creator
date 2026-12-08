@@ -64,17 +64,18 @@
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
 .editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
-.editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent); }   /* (on: a tinted fill, never an amber ring: a ring is only the keyboard's focus) */
 .editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
 /* Save is the one filled button of the bar only while there is something to save (a dot too); else it is plain, as on a desktop */
 .editor.is-compact .editor-bar [data-action="save"] { position: relative; }
 .editor.is-compact.is-unsaved .editor-bar [data-action="save"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
-.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 8px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-bar button[data-action] { box-sizing: border-box; min-width: 44px; padding-inline: 0; justify-content: center; }   /* (the same width for every icon: even spacing, left Slides, Undo, +; right Play, Save, Menu, Panel) */
+.editor.is-compact:not(.is-narrow) .editor-bar [data-action="save"] { padding-inline: 10px 16px; }   /* (Save with its name: room on both sides, the unsaved dot clear of the word) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; }
 .editor.is-compact .editor-compact-button { flex: none; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
@@ -116,7 +117,7 @@
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(82%, 640px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
 .editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
@@ -187,12 +188,8 @@
    Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
 .editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
-/* a mouse: no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
-@media (hover: hover) {
-  .editor:not(.is-touch) .layout-tile { container-type: inline-size; }
-  .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 8px; }
-  .editor:not(.is-touch) .layout-tile-tools { top: 8px; bottom: auto; height: calc((100cqw - 16px) * 9 / 16); align-items: flex-end; padding: 8px; box-sizing: border-box; }
-  .editor:not(.is-touch) .layout-add-pill { left: 16px; bottom: auto; top: calc(100cqw * 9 / 16 - 42px); } }
+/* a mouse: the + Add / Preview / star row is a strip under the name of the tile it is on (never on the picture: its sign and the Suggested tag stay clear) */
+@media (hover: hover) { .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 46px; } }
 .editor .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
 .editor .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--fs-md); font-weight: 700; color: var(--color-text); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); }
@@ -200,11 +197,12 @@
 .editor.is-narrow .layout-add-pill { min-width: 0; padding: 0 10px; }
 .editor.is-touch .layout-add-pill { min-width: 76px; min-height: 40px; padding: 0 16px; font-size: var(--fs-md); }
 .editor.is-touch .editor-template-grid .layout-preview-pill { padding: 0 12px; }
-.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* a phone: two small layouts a row; a tap on one adds it (the tile is the Add button), so its row keeps only ▶ and ☆ */
+.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
-.editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
-.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-of-type { display: none !important; }
-.editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
+.editor.is-touch.is-narrow .layout-add-pill { display: none; }
+.editor.is-touch.is-narrow .editor-template-grid .layout-tile > button { font-size: var(--fs-sm); }
+.editor.is-touch.is-narrow .layout-suggested-tag { top: 10px; right: 10px; padding: 2px 8px; }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
@@ -303,3 +301,7 @@
 .editor.is-compact:not(.is-touch) .editor-slide-actions .editor-slide-more { display: none !important; }
 /* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */
 @media (pointer: coarse) { .editor-selection:not(.is-near-bottom) .editor-move { top: calc(100% - var(--handle) * .1); bottom: auto; } }
+/* a block in the layout selected with a finger: the grip stands outside its left edge, in the slide's margin, so it covers no words of the next element
+   (round 208); with no room at the slide's left side it sits above the block's top-left corner */
+.editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
+.editor.is-touch .editor-selection.can-reorder.is-near-left:not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }

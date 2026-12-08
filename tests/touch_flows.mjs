@@ -23,6 +23,11 @@ const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; th
   window.SpeechRecognition = window.webkitSpeechRecognition = R;
   window.__say = text => { const r = window.__recognition; if (!r || !r.started || !r.onresult) return false; const result = [{ transcript: text }]; result.isFinal = true; r.results.push(result); r.onresult({ resultIndex: r.results.length - 1, results: r.results }); return true; }; })();`;
 const check = (ok, text) => { if (!ok) problems.push(text); };
+/** The editor's buttons and cards that look like the keyboard's focus ring (an outline, or an accent border all round on an unfilled control) and are not a selected item: none may stay after a finger used them (round 208). */
+const RINGS = `(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.querySelector('.editor').appendChild(probe); const accent = getComputedStyle(probe).color; probe.remove();
+  return [...document.querySelectorAll('.editor :is(button, article, [role="button"], [tabindex]):not(.is-selected, [aria-selected="true"])')].filter(e => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e);
+    const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, border = [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor].every(c => c === accent) && parseFloat(s.borderTopWidth) > 0 && s.backgroundColor !== accent;
+    return outline || border; }).map(e => (e.className || e.tagName).toString().slice(0, 40)); })()`;
 
 /** A mobile screen of this size with a finger as the pointer, then the deck opened fresh (and a query for the address). */
 async function device(width, height, query = '') {
@@ -209,9 +214,11 @@ try {
         else {
           await tap(text[0], text[1]); await sleep(600);
           check(await evaluate(`!!document.querySelector('.editor-canvas :is(h1, h2, p).is-editor-selected, .editor-canvas .template-title.is-editor-selected') || !!document.querySelector('section.scene .is-editor-selected')`), 'editor: a tap on a text did not select it');
-          // (round 206: the move grip sits on the element's lower edge, never in the middle of its words; a tip toast stays above the strip; Esc asks nothing of a finger)
-          const geo = await evaluate(`(() => { const s = document.querySelector('.editor-selection'), m = document.querySelector('.editor-selection .editor-move'), t = document.querySelector('.toast'), b = document.querySelector('.editor-bottom'); const r = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null; const S = r(s), M = r(m), T = t && getComputedStyle(t).opacity > 0.3 ? r(t) : null, B = r(b); return { grip: S && M ? (M.top + M.height / 2 - S.top) / S.height : null, toastOverStrip: T && B ? T.bottom > B.top + 1 : false }; })()`);
-          if (geo.grip !== null) check(geo.grip > 0.85, 'editor: the move grip sits in the middle of the selected text (' + geo.grip.toFixed(2) + ' of its height, 0.85 or more wanted)');
+          // (round 208: the move grip of a block in the layout stands outside its left edge or above it, over no words of this or another text; a tip toast stays above the strip; Esc asks nothing of a finger)
+          const geo = await evaluate(`(() => { const s = document.querySelector('.editor-selection'), m = document.querySelector('.editor-selection .editor-move'), t = document.querySelector('.toast'), b = document.querySelector('.editor-bottom'); const r = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null; const S = r(s), M = r(m), T = t && getComputedStyle(t).opacity > 0.3 ? r(t) : null, B = r(b);
+            const covers = M ? [...document.querySelectorAll('.editor-canvas section.scene :is(h1, h2, h3, p, li, .eyebrow)')].filter(e => { const x = r(e); return x && x.width && M.left < x.right - 1 && M.right > x.left + 1 && M.top < x.bottom - 1 && M.bottom > x.top + 1; }).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 20)) : [];
+            return { grip: S && M ? { outside: M.right <= S.left + 1 || M.bottom <= S.top + 1, covers } : null, toastOverStrip: T && B ? T.bottom > B.top + 1 : false }; })()`);
+          if (geo.grip) check(geo.grip.outside && !geo.grip.covers.length, 'editor: the move grip of the selected text is not outside its left or top edge, or covers words: ' + JSON.stringify(geo.grip));
           check(!geo.toastOverStrip, 'editor: a tip toast lies over the slide strip');
           await evaluate(`for (let i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
           check(await evaluate(`![...document.querySelectorAll('.toast')].some(t => /Esc/.test(t.textContent))`), 'editor: Esc on a touch screen shows "Press Esc again" (a finger has no Esc)');
@@ -253,6 +260,11 @@ try {
             await tapOn(`.editor-panel [data-tab="${other}"]`); await sleep(400);
             check(await evaluate(`(e => !!e && (e.classList.contains('is-current') || e.getAttribute('aria-selected') === 'true'))(document.querySelector('.editor-panel [data-tab="${other}"]'))`), `editor: a tap on the ${other} tab did not select it`);
           }
+          const open = await evaluate(RINGS);
+          check(!open.length, 'editor: with the Properties sheet open a control shows a ring like the keyboard focus: ' + open.join(', '));
+          await tapOn('.editor-compact-panel'); await sleep(700);
+          const left = await evaluate(RINGS);
+          check(!left.length, 'editor: after the Properties sheet closed by a tap a ring stays on ' + left.join(', '));
         }
         (await tooSmall('.editor-bar button')).forEach(b => problems.push(`editor: top bar button ${b.id} is ${b.w}x${b.h} px, under 44x44`));
         await measure('editor', '.editor-bar button, .editor-panel [data-tab]');
@@ -283,6 +295,12 @@ try {
       check(await evaluate(`[...document.querySelectorAll('.editor-menu kbd')].every(e => !e.getClientRects().length)`), `menus ${w}: keyboard hints (Ctrl+S ...) show in a touch menu`);
       const sheet = await evaluate(`(m => { const r = m && m.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom), innerHeight] : null; })(document.querySelector('.editor-menu:not([hidden])'))`);
       if (sheet) check(sheet[0] >= 40 && sheet[1] <= sheet[2] + 1, `menus ${w}: the menu sheet runs off the screen: ` + sheet);
+      if (w < 700) {   // (round 208: the phone's form card and its Slide switch show their state without a ring like the keyboard's focus)
+        await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await sleep(400);
+        await evaluate(`document.querySelector('.menu-sheet-close, .editor-menu [aria-label="Close"]')?.click(); 1`); await sleep(400);
+        const rings = await evaluate(RINGS);
+        check(!rings.length, `menus ${w}: after the menu sheet closed a ring like the keyboard focus shows on ` + rings.join(', '));
+      }
     }
 
   // ---- 8. Phone lying down, 844x390: a slide played by touch keeps its bar away and every control has a 44 px hit area; Settings in a low window keeps only its tab row

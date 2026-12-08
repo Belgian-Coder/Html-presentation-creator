@@ -3,8 +3,8 @@
 //@ where: editor-only
   /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API;
-     when none of its APIs can run on this device, its place stays empty so the bar never shifts):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
+     drawn at the first draw when it has one: the bar never shifts):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -15,14 +15,14 @@
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
     { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer);
-      null while the browser has not answered yet (no button: the menu comes last, so its arrival moves nothing). */
+  /** True: the AI menu is drawn at once whenever the browser has an on-device AI API (AI_SHOWN, known at the first draw), so nothing in the bar moves later.
+      The browser's answer (asked here once) only redraws the rows of an open AI menu: a tool it cannot do is left out, the status row says why. */
   function aiMenuShown() {
-    onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    return onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState) ? true : null;   // (null: no button, nothing else moves)
+    onDeviceAI.refresh(() => { const open = editorCommands.menu; if (open && open.id === 'ai') { editorCommands.closeMenu(); editorCommands.openMenu('ai'); } });
+    return true;
   }
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
-  if (AI_SHOWN) MENUS.push(AI_MENU);   // (last, after Help: when the browser says yes, it only adds a button at the end and nothing moves)
+  if (AI_SHOWN) MENUS.push(AI_MENU);   // (last, after Help; decided before the first draw)
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
   ['ai-notes', 'ai-translate'].forEach(id => { COMMAND_ICONS[id] = 'star'; });   // (in the Slide menu too: the star says the browser's AI does it)
   AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = () => aiWriting.downloadMark(id); });   // (the mark only while the model must still be downloaded, once)

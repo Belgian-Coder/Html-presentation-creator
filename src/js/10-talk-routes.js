@@ -1,5 +1,5 @@
 //@ Section 10: talk versions (talkRoutes), the place in the talk, slides left out for this run (runSkips), Next and Back order.
-//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
+//@ uses: parseJsonOr, scenes, mainSlideCount, deck, showToast, ui, sendToPeer, sync, runSafely, slideFooter, editorIsOpen, plannedSeconds (from 03-helpers, 02-state, 03c-interface, 04-texts, 05-sync, 07-components-motion)
 //@ where: shared
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
      data-routes='[{"id":"v-1k2","name":"10-minute version","slides":["title","numbers"],"order":false,"minutes":10}]': a route
@@ -142,19 +142,31 @@
       const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !isSkipped(scenes[index]));
       return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
     },
-    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers. */
-    label(route) {
-      const { slides, seconds } = this.summary(route);
+    /** The same for the talk open in the editor (its model's slides and planned times: the page's own slides are the old ones after New or a slide added). */
+    editorSummary(route, talk) {
+      const shown = talk.filter(scene => !isSkipped(scene)), named = route ? route.slides.map(name => shown.find(scene => scene.getAttribute('data-name') === name)).filter(Boolean) : shown;
+      const picked = named.filter((scene, at) => named.indexOf(scene) === at);
+      return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + plannedSeconds(scene), 0) };
+    },
+    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers (`summary`: the editor's, else this page's). */
+    label(route, summary = this.summary(route)) {
+      const { slides, seconds } = summary;
       const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
       return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
     },
     /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
     fillPicker(select, holder) {
-      holder.hidden = !this.list.length;
-      if (!this.list.length) return;
+      let list = this.list, summary = route => this.summary(route);
+      if (editorIsOpen()) {   // (Settings over the editor: the talk being edited, so New presentation or a version made there shows at once)
+        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup'));
+        list = this.parse(editor.model.getElementById('deck')).filter(route => this.editorSummary(route, talk).slides);
+        summary = route => this.editorSummary(route, talk);
+      }
+      holder.hidden = !list.length;
+      if (!list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.id)));
-      select.value = this.activeId();
+      select.replaceChildren(new Option(this.label(null, summary(null)), ''), ...list.map(route => new Option(this.label(route, summary(route)), route.id)));
+      select.value = list.some(route => route.id === this.activeId()) ? this.activeId() : '';
     },
   };
   /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
