@@ -150,11 +150,10 @@
       bubble.classList.remove('is-right');
       bubble.style.setProperty('--arrow', clamp(box.left + box.width / 2 - area.left - left, 16, bubble.offsetWidth - 16) + 'px');
     },
-    /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
+    /** Esc or a choice: the keyboard goes on from the slide area (its frame only when Tab or F6 brought the keyboard there: focusRegion), never from a
+        button such as the folded slide list's edge tab, which would keep a ring after the start screen went. */
     focusSlide() {
-      if (!editor.isOpen()) return;
-      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.getClientRects().length && (!part.checkVisibility || part.checkVisibility({ visibilityProperty: true })));
-      if (slide) slide.focus({ preventScroll: true });   // (a folded slide list: its edge tab, else the canvas)
+      if (editor.isOpen()) editor.focusRegion(0, true);
     },
     /** Takes the coach mark away. */
     endCoach() {

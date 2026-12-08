@@ -6655,6 +6655,8 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 .editor-gap.is-x { height: 2px; margin-top: -1px; }
 .editor-gap.is-y { width: 2px; margin-left: -1px; }
 .editor-stage .is-previewing { transition: none !important; }
+/* words selected on the slide: a soft amber wash that keeps the text's own colour, readable on light and dark themes (not the browser's royal blue) */
+.editor-canvas ::selection { background: rgb(244 182 63 / .38); color: inherit; }
 
 /* panel */
 .editor-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); }
@@ -7199,6 +7201,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-lang-button::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .editor-lang-button[aria-expanded="true"]::after { rotate: 225deg; translate: 0 -10%; }
 .editor-lang-menu { width: 250px; }
+.editor-lang-menu-note { margin: 6px 10px 4px; font-size: var(--fs-xs); line-height: 1.4; color: var(--color-text-muted); }
 .editor .editor-lang-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
 .lang-chip .ic { width: 16px; height: 16px; }
@@ -7517,6 +7520,10 @@ html.is-reopening { background: var(--color-presenter-background); }
 .starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
 .starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
 @media (max-width: 900px) { .starter-themes { flex-wrap: wrap; } .starter-themes-label { flex: 1 0 100%; margin: 0; } .starter-theme-list { flex: 1 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* (a tablet or phone: the label above its control, the ten themes in an even 5 x 2 grid, the language chips wrap) */
+@media (max-height: 500px) { .editor .starter-themes { flex-wrap: nowrap; padding-block: 0 2px; } .editor .starter-themes-label { flex: none; min-width: 0; margin-right: 4px; }
+  .editor .starter-theme-list { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px; gap: 8px; }
+  .editor .starter-theme-list .starter-swatch { flex: none; width: 92px; }
+  .editor .starter-langs { flex-wrap: nowrap; overflow-x: auto; } }   /* (a low window, a phone lying down: the themes are one row that scrolls sideways and the languages one row, so the starters show without scrolling) */
 .editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
 .starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
 .starter-swatch .gallery-demo.gallery-theme > b { font-size: var(--fs-base); }
@@ -7842,6 +7849,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .gallery-own:is(:hover, :focus-within) > .gallery-remove { opacity: 1; }
 /* the Slide tab's two tiles: the slide's own picture (opens the layouts) and its transition playing (opens the transitions) */
 .gallery-group:has(> .gallery-tile[data-look]) { margin: 4px 0 10px; }
+.editor.is-compact .gallery-group:has(> .gallery-tile[data-look]) { grid-template-columns: repeat(2, minmax(0, 150px)); }   /* (a sheet on a tablet or phone: the layout and transition tiles stay small, so the slide's fields show without scrolling) */
 .gallery-slide-now { aspect-ratio: 16 / 9; padding: 0; }
 .gallery-slide-now :is(.editor-thumb, .editor-thumb-stage) { display: block; }
 .gallery-slide-now .editor-thumb { height: 100%; border: 0; border-radius: 0; }
@@ -8764,17 +8772,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
 .editor.hides-menubar .editor-more-menu-icon { display: inline; }
 .editor.is-compact .editor-bar [data-action="play"] { padding-inline: 12px; }
-.editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent); }   /* (on: a tinted fill, never an amber ring: a ring is only the keyboard's focus) */
 .editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
 /* Save is the one filled button of the bar only while there is something to save (a dot too); else it is plain, as on a desktop */
 .editor.is-compact .editor-bar [data-action="save"] { position: relative; }
 .editor.is-compact.is-unsaved .editor-bar [data-action="save"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
-.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
+.editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
 .editor.is-narrow .editor-bar :is([data-action="undo"], .editor-insert-button, [data-action="save"]) { padding-inline: 8px; }
 .editor.is-narrow .editor-bar .bar-label, .editor.is-compact .editor-bar [data-action="play"] .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (icons only: the names stay for a screen reader) */
 .editor.is-compact .editor-bar button[data-action] { box-sizing: border-box; min-width: 44px; padding-inline: 0; justify-content: center; }   /* (the same width for every icon: even spacing, left Slides, Undo, +; right Play, Save, Menu, Panel) */
+.editor.is-compact:not(.is-narrow) .editor-bar [data-action="save"] { padding-inline: 10px 16px; }   /* (Save with its name: room on both sides, the unsaved dot clear of the word) */
 .editor.is-compact .editor-compact-button > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; }
 .editor.is-compact .editor-compact-button { flex: none; }
 .editor.is-compact:not(.hides-menubar) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (next to the menu bar: the icon only) */
@@ -8816,7 +8825,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
-.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(82%, 640px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+.editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
 @media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
 .editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
@@ -8887,12 +8896,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
    Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
 .editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
-/* a mouse: no empty row under the name; the + Add / Preview / star row shows on the bottom of the picture of the tile it is on */
-@media (hover: hover) {
-  .editor:not(.is-touch) .layout-tile { container-type: inline-size; }
-  .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 8px; }
-  .editor:not(.is-touch) .layout-tile-tools { top: 8px; bottom: auto; height: calc((100cqw - 16px) * 9 / 16); align-items: flex-end; padding: 8px; box-sizing: border-box; }
-  .editor:not(.is-touch) .layout-add-pill { left: 16px; bottom: auto; top: calc(100cqw * 9 / 16 - 42px); } }
+/* a mouse: the + Add / Preview / star row is a strip under the name of the tile it is on (never on the picture: its sign and the Suggested tag stay clear) */
+@media (hover: hover) { .editor:not(.is-touch) .editor-template-grid .layout-tile > button { padding-bottom: 46px; } }
 .editor .layout-tile-tools { top: auto; left: 8px; right: 8px; bottom: 8px; aspect-ratio: auto; display: flex; justify-content: flex-end; gap: 8px; }
 .editor .editor-template-grid .layout-tile-tools button { position: static; }
 .editor .layout-add-pill { justify-self: start; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--fs-md); font-weight: 700; color: var(--color-text); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); }
@@ -8900,11 +8905,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-narrow .layout-add-pill { min-width: 0; padding: 0 10px; }
 .editor.is-touch .layout-add-pill { min-width: 76px; min-height: 40px; padding: 0 16px; font-size: var(--fs-md); }
 .editor.is-touch .editor-template-grid .layout-preview-pill { padding: 0 12px; }
-.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* a phone: two small layouts a row; a tap on one adds it (the tile is the Add button), so its row keeps only ▶ and ☆ */
+.editor.is-touch.is-narrow .editor-template-grid.is-layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editor.is-touch.is-narrow .layout-tile-tools { justify-content: flex-end; }
-.editor.is-touch.is-narrow .layout-preview-pill em { display: inline !important; }   /* (one column: room for "Preview") */
-.editor.is-touch.is-narrow .layout-preview-pill em + em, .editor.is-touch.is-narrow .is-previewing .layout-preview-pill em:first-of-type { display: none !important; }
-.editor.is-touch.is-narrow .is-previewing .layout-preview-pill em + em { display: inline !important; }
+.editor.is-touch.is-narrow .layout-add-pill { display: none; }
+.editor.is-touch.is-narrow .editor-template-grid .layout-tile > button { font-size: var(--fs-sm); }
+.editor.is-touch.is-narrow .layout-suggested-tag { top: 10px; right: 10px; padding: 2px 8px; }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
@@ -9003,6 +9009,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact:not(.is-touch) .editor-slide-actions .editor-slide-more { display: none !important; }
 /* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */
 @media (pointer: coarse) { .editor-selection:not(.is-near-bottom) .editor-move { top: calc(100% - var(--handle) * .1); bottom: auto; } }
+/* a block in the layout selected with a finger: the grip stands outside its left edge, in the slide's margin, so it covers no words of the next element
+   (round 208); with no room at the slide's left side it sits above the block's top-left corner */
+.editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
+.editor.is-touch .editor-selection.can-reorder.is-near-left:not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
 /* ==== Export as video: the tab that records itself (the card is the narrated Start card's look) ==== */
 .deck.is-video-export .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-video-recording { cursor: none; }
@@ -9136,7 +9146,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-form-doc { display: grid; gap: 20px; max-width: 900px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
 .editor-form-card { display: grid; min-width: 0; scroll-margin-top: 12px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 40%, transparent);
   transition: border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
-.editor-form-card.is-current { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent), var(--shadow-pop); }
+.editor-form-card.is-current { box-shadow: inset 4px 0 0 var(--color-accent), var(--shadow-pop); }   /* (the card being edited: an accent bar at its left edge, not a ring that reads as the keyboard's focus) */
 .editor-form-head { display: grid; grid-template-columns: minmax(0, 168px) minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 12px 14px 4px; user-select: none; -webkit-user-select: none; }
 .editor-form-thumb { cursor: pointer; }
 .editor-form-thumb:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -9189,7 +9199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .editor .editor-form-switch .ic { width: 16px; height: 16px; }
-.editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-form-switch[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent-text, var(--color-accent)); }   /* (on: a tinted fill, not an amber ring) */
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
 .editor.is-narrow .editor-form-switch .is-short { display: inline; }
@@ -15315,6 +15325,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "lang.original": "{name} (original)",
   "lang.unknown": "This presentation has no language \"{code}\": the original is shown.",
   "editor.langSwitchTooltip": "Show and edit the slides in another language",
+  "editor.langMenuUi": "The editor's menus and buttons stay in English; this list is the language of the slides.",
   "editor.langSwitchLabel": "Language of the slides",
   "editor.langOriginal": "{name} (original)",
   "editor.langTranslations": "Translations…",
@@ -20296,7 +20307,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.newBack": "Terug naar de starters",
 "editor.partColumn": "Kolom",
 "editor.partStep": "Stap",
-"brand.mainColour": "Hoofdkleur:"
+"brand.mainColour": "Hoofdkleur:",
+"editor.langMenuUi": "De menu’s en knoppen van de editor blijven in het Engels; deze lijst is de taal van de dia’s."
 },
 "fr": {
 "ui.language": "fr",
@@ -22270,7 +22282,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.newBack": "Retour aux modèles",
 "editor.partColumn": "Colonne",
 "editor.partStep": "Étape",
-"brand.mainColour": "Couleur principale :"
+"brand.mainColour": "Couleur principale :",
+"editor.langMenuUi": "Les menus et boutons de l’éditeur restent en anglais ; cette liste est la langue des diapositives."
 }
 }
 </script>
@@ -40543,19 +40556,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const indexes = route ? this.sequenceOf(route) : scenes.slice(0, mainSlideCount).map((scene, index) => index).filter(index => !isSkipped(scenes[index]));
       return { slides: route ? indexes.length : mainSlideCount, seconds: indexes.reduce((sum, index) => sum + (timePlan.seconds[index] || 0), 0) };   // (the full talk counts the slides as the counter does: a skipped one too)
     },
-    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers. */
-    label(route) {
-      const { slides, seconds } = this.summary(route);
+    /** The same for the talk open in the editor (its model's slides and planned times: the page's own slides are the old ones after New or a slide added). */
+    editorSummary(route, talk) {
+      const shown = talk.filter(scene => !isSkipped(scene)), named = route ? route.slides.map(name => shown.find(scene => scene.getAttribute('data-name') === name)).filter(Boolean) : shown;
+      const picked = named.filter((scene, at) => named.indexOf(scene) === at);
+      return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + plannedSeconds(scene), 0) };
+    },
+    /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers (`summary`: the editor's, else this page's). */
+    label(route, summary = this.summary(route)) {
+      const { slides, seconds } = summary;
       const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
       return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
     },
     /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
     fillPicker(select, holder) {
-      holder.hidden = !this.list.length;
-      if (!this.list.length) return;
+      let list = this.list, summary = route => this.summary(route);
+      if (editorIsOpen()) {   // (Settings over the editor: the talk being edited, so New presentation or a version made there shows at once)
+        const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup'));
+        list = this.parse(editor.model.getElementById('deck')).filter(route => this.editorSummary(route, talk).slides);
+        summary = route => this.editorSummary(route, talk);
+      }
+      holder.hidden = !list.length;
+      if (!list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null), ''), ...this.list.map(route => new Option(this.label(route), route.id)));
-      select.value = this.activeId();
+      select.replaceChildren(new Option(this.label(null, summary(null)), ''), ...list.map(route => new Option(this.label(route, summary(route)), route.id)));
+      select.value = list.some(route => route.id === this.activeId()) ? this.activeId() : '';
     },
   };
   /** A slide's place in the talk being presented: its index for the full talk; in a route its place there (a slide the
@@ -66430,7 +66455,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const row = ([value, name]) => '<button role="menuitem" data-action="pick-language" data-value="' + escapeHtml(value) + '"' + (value === this.code() ? ' aria-current="true"' : '') + '>' +
         '<i class="lang-chip" aria-hidden="true">' + (value.startsWith('@') ? uiIcon(value === '@add' ? 'plus' : 'globe') : escapeHtml(this.chipOf(value))) + '</i>' + '<span>' + escapeHtml(name) + '</span></button>';
       const choices = this.choices(), windows = choices.slice(-3);
-      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join(''));
+      editorLayers.openList(button, 'editor-lang-menu', choices.slice(0, -3).map(row).join('') + '<hr>' + windows.map(row).join('') + '<p class="editor-lang-menu-note">' + escapeHtml(ui('editor.langMenuUi')) + '</p>');   // (the editor is English by design: said here, where the slides' language is picked)
     },
     /** The switcher button shows the language being edited; the note over the canvas names it too. */
     renderBar() {
@@ -89064,8 +89089,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       // above the selection, else below it; a text in the way (the kicker over a title): past it, above or below the whole block, a few times at most
-      // (above: at most 40 px higher than its own place, else it floats far from what it belongs to: then below it)
-      const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > 40); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
+      // (above: at most one bar's height and 24 px higher than its own place, so it hops over a kicker line above a title, else it floats far from what it belongs to: then below it)
+      const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > height + 24); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
       return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
     },
@@ -89348,8 +89373,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
   /* ---- On-device AI in the menus and in Find an action ----
      One row per tool of aiWriting.TOOLS (a tool the browser cannot do is left out: editorCommands.isLeftOut asks
-     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API;
-     when none of its APIs can run on this device, its place stays empty so the bar never shifts):
+     aiWriting.leftOut), plus the On-device AI window. They sit in the AI menu (left out of the menu bar when the browser has no on-device AI API,
+     drawn at the first draw when it has one: the bar never shifts):
      the assistant, Rewrite, Write, Deck, then the status and download window. */
   const AI_COMMAND_IDS = ['ai-assistant'].concat(Object.keys(aiWriting.TOOLS), ['ai-status']);
   Object.keys(aiWriting.TOOLS).forEach(id => {
@@ -89360,14 +89385,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
     { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
-  /** True when the AI menu shows: the browser said an on-device AI API can run (asked once when the menu bar is drawn; the bar is drawn again with the answer);
-      null while the browser has not answered yet (no button: the menu comes last, so its arrival moves nothing). */
+  /** True: the AI menu is drawn at once whenever the browser has an on-device AI API (AI_SHOWN, known at the first draw), so nothing in the bar moves later.
+      The browser's answer (asked here once) only redraws the rows of an open AI menu: a tool it cannot do is left out, the status row says why. */
   function aiMenuShown() {
-    onDeviceAI.refresh(() => editorCommands.drawMenubar());
-    return onDeviceAI.checkedAt && Object.values(onDeviceAI.states).some(aiUsableState) ? true : null;   // (null: no button, nothing else moves)
+    onDeviceAI.refresh(() => { const open = editorCommands.menu; if (open && open.id === 'ai') { editorCommands.closeMenu(); editorCommands.openMenu('ai'); } });
+    return true;
   }
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
-  if (AI_SHOWN) MENUS.push(AI_MENU);   // (last, after Help: when the browser says yes, it only adds a button at the end and nothing moves)
+  if (AI_SHOWN) MENUS.push(AI_MENU);   // (last, after Help; decided before the first draw)
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
   ['ai-notes', 'ai-translate'].forEach(id => { COMMAND_ICONS[id] = 'star'; });   // (in the Slide menu too: the star says the browser's AI does it)
   AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = () => aiWriting.downloadMark(id); });   // (the mark only while the model must still be downloaded, once)
@@ -91384,11 +91409,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bubble.classList.remove('is-right');
       bubble.style.setProperty('--arrow', clamp(box.left + box.width / 2 - area.left - left, 16, bubble.offsetWidth - 16) + 'px');
     },
-    /** Esc or a choice: the keyboard goes on from the current slide, not from the page. */
+    /** Esc or a choice: the keyboard goes on from the slide area (its frame only when Tab or F6 brought the keyboard there: focusRegion), never from a
+        button such as the folded slide list's edge tab, which would keep a ring after the start screen went. */
     focusSlide() {
-      if (!editor.isOpen()) return;
-      const slide = [editor.element.querySelector('.editor-slides .is-selected'), editor.element.querySelector('.editor-edge-tab.is-left'), editor.element.querySelector('.editor-canvas')].find(part => part && part.getClientRects().length && (!part.checkVisibility || part.checkVisibility({ visibilityProperty: true })));
-      if (slide) slide.focus({ preventScroll: true });   // (a folded slide list: its edge tab, else the canvas)
+      if (editor.isOpen()) editor.focusRegion(0, true);
     },
     /** Takes the coach mark away. */
     endCoach() {

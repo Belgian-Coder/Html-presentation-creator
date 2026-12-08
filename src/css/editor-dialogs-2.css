@@ -10,6 +10,7 @@
 .editor-lang-button::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: rotate var(--motion-quick) var(--ease-out), translate var(--motion-quick) var(--ease-out); }
 .editor-lang-button[aria-expanded="true"]::after { rotate: 225deg; translate: 0 -10%; }
 .editor-lang-menu { width: 250px; }
+.editor-lang-menu-note { margin: 6px 10px 4px; font-size: var(--fs-xs); line-height: 1.4; color: var(--color-text-muted); }
 .editor .editor-lang-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
 .lang-chip .ic { width: 16px; height: 16px; }

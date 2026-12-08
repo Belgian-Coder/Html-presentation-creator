@@ -167,6 +167,10 @@ html.is-reopening { background: var(--color-presenter-background); }
 .starter-themes-label { flex: none; min-width: 9ch; font-size: var(--fs-md); color: var(--color-text-muted); margin-right: 4px; }
 .starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
 @media (max-width: 900px) { .starter-themes { flex-wrap: wrap; } .starter-themes-label { flex: 1 0 100%; margin: 0; } .starter-theme-list { flex: 1 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* (a tablet or phone: the label above its control, the ten themes in an even 5 x 2 grid, the language chips wrap) */
+@media (max-height: 500px) { .editor .starter-themes { flex-wrap: nowrap; padding-block: 0 2px; } .editor .starter-themes-label { flex: none; min-width: 0; margin-right: 4px; }
+  .editor .starter-theme-list { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px; gap: 8px; }
+  .editor .starter-theme-list .starter-swatch { flex: none; width: 92px; }
+  .editor .starter-langs { flex-wrap: nowrap; overflow-x: auto; } }   /* (a low window, a phone lying down: the themes are one row that scrolls sideways and the languages one row, so the starters show without scrolling) */
 .editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
 .starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
 .starter-swatch .gallery-demo.gallery-theme > b { font-size: var(--fs-base); }

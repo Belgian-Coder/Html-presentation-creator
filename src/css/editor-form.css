@@ -13,7 +13,7 @@
 .editor-form-doc { display: grid; gap: 20px; max-width: 900px; margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
 .editor-form-card { display: grid; min-width: 0; scroll-margin-top: 12px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 40%, transparent);
   transition: border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
-.editor-form-card.is-current { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent), var(--shadow-pop); }
+.editor-form-card.is-current { box-shadow: inset 4px 0 0 var(--color-accent), var(--shadow-pop); }   /* (the card being edited: an accent bar at its left edge, not a ring that reads as the keyboard's focus) */
 .editor-form-head { display: grid; grid-template-columns: minmax(0, 168px) minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 12px 14px 4px; user-select: none; -webkit-user-select: none; }
 .editor-form-thumb { cursor: pointer; }
 .editor-form-thumb:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -66,7 +66,7 @@
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .editor .editor-form-switch .ic { width: 16px; height: 16px; }
-.editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.editor .editor-form-switch[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent-text, var(--color-accent)); }   /* (on: a tinted fill, not an amber ring) */
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
 .editor.is-narrow .editor-form-switch .is-short { display: inline; }
