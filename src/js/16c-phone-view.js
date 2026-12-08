@@ -1,15 +1,15 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, dropToasts, ui, readingText, currentScene, touchView, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch, 03b-icons)
+//@ uses: root, deck, stage, state, sync, stepsOf, escapeHtml, dropToasts, ui, readingText, currentScene, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
 //@ where: shared
   /* ==== Phone view ====
-     A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
+     A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
      slide's words below it in large text (readingText, the reading view's text: what the clicks so far show), with a slim bar of
-     back, a dot per slide and next. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,
+     back, a scrubber line (a finger drags along it), the slide number (All slides), next and ⋯. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,
      an extra or audience window, a narrated or review copy (they have their own screens), nor in print (css/phone-view.css). */
 
-  /** True when the phone view applies: a finger, at most 600 px wide, upright, and a plain viewing window. */
+  /** True when the phone view applies: a finger, upright, at most 1024 px wide (a phone or a tablet held upright), and a plain viewing window. */
   function phoneViewApplies(view) {
-    return !!view.coarse && view.width <= 600 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
+    return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
   const phoneView = {
@@ -26,6 +26,9 @@
         this.menuWired = true;
         byId('btnPhoneMore').insertAdjacentHTML('afterbegin', uiIcon('more'));
         byId('btnPhoneMore').addEventListener('click', () => this.toggleMenu());
+        const redraw = () => { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 120); };   // (a slider or a − / + on the slide changes its numbers: the words follow)
+        stage.addEventListener('input', redraw);
+        stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
       if (!on) this.closeMenu();
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
@@ -34,7 +37,6 @@
       if (!on) return;
       this.drawnKey = '';
       this.update();
-      setTimeout(() => touchView.hintTurn(), CONFIG.viewerHint.delayMs + 500);   // (once: "turn your phone for a bigger slide"; after the swipe tip has come, so it waits for that one)
     },
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
     toggleMenu() {
@@ -76,6 +78,7 @@
     draw() {
       const scene = currentScene();
       if (!this.on || !scene) return;
+      if (root.hasAttribute('data-fonts')) { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'phone-text';
@@ -86,7 +89,7 @@
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
-        (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+        (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' : '');
       const eyebrow = scene.querySelector('.eyebrow'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;

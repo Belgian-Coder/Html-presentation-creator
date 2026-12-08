@@ -386,22 +386,24 @@
   const SPARK_GRAVITY = 0.06;
   const MAX_SPARKS = 1400;
 
-  /** True when a burst at this point would reach the eyebrow, the headline or the title (plus a margin). */
-  function fireworksOnText(fx, x, y) {
-    return fx.avoid.some(box => x > box.left - 120 && x < box.right + 120 && y > box.top - 120 && y < box.bottom + 120);
+  const FIREWORKS_CLEAR = 180;   // a burst's reach: its centre stays this far from every text
+  /** How far a point is from the nearest text of the slide (eyebrow, headings, lines, the title, the QR code; below 0: on it): a burst behind words makes them hard to read, most of all in a light theme. */
+  function fireworksClearance(fx, x, y) {
+    return fx.avoid.reduce((least, box) => Math.min(least, Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom)), Infinity);
   }
 
-  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own. */
+  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own, at the place clearest of the texts it tried. */
   function fireworksLaunch(fx) {
     const width = fx.cssWidth;
     const height = fx.cssHeight;
     let aimX = width * 0.1;
     let aimY = height * 0.12;
-    for (let tries = 0; tries < 60; tries++) {   // a burst centre stays clear of the texts
+    let best = -Infinity;
+    for (let tries = 0; tries < 60 && best < FIREWORKS_CLEAR; tries++) {
       const left = Math.random() < 0.5;
-      aimX = width * (left ? 0.04 + Math.random() * 0.24 : 0.72 + Math.random() * 0.24);
-      aimY = height * (0.1 + Math.random() * 0.55);
-      if (!fireworksOnText(fx, aimX, aimY)) break;
+      const x = width * (left ? 0.03 + Math.random() * 0.25 : 0.72 + Math.random() * 0.25), y = height * (0.06 + Math.random() * 0.59);
+      const clear = fireworksClearance(fx, x, y);
+      if (clear > best) { best = clear; aimX = x; aimY = y; }
     }
     const startX = aimX + (Math.random() - 0.5) * 120;
     const climb = Math.sqrt(2 * ROCKET_GRAVITY * (height - aimY));
@@ -573,7 +575,7 @@
       const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
       const canvasBox = fx.canvas.getBoundingClientRect();
       const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, .fx-fireworks-title, .thanks-qr')).map(item => {
+      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length).map(item => {
         const box = item.getBoundingClientRect();
         return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
       }) : [];

@@ -30,7 +30,6 @@
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
       else if (touches.length === 1 && !event.target.closest(this.own)) {
         this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
-        if (onSlide) this.hintTurn();
       }
       else this.gesture = null;
     },
@@ -60,7 +59,7 @@
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
@@ -128,9 +127,9 @@
       clearTimeout(this.glideTimer);
       this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
     },
-    /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
+    /** A few swipes on a phone held upright (never in its first seconds, so the swipe tip and the words come first): a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
-      if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (innerWidth > 600 || innerHeight < innerWidth || performance.now() < CONFIG.swipe.turnHintNotBeforeMs || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)

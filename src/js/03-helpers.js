@@ -95,6 +95,11 @@
     const words = translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content.textContent : heading ? heading.textContent : '';
     return words.replace(/\s+/g, ' ').trim() || titleOf(scene);
   }
+  /** A slide's name for a screen reader: its own heading, then its chapter when that says something else ("The numbers, See it"), so the slides of one chapter differ. */
+  function slideSpokenName(scene) {
+    const heading = slideHeadingOf(scene), chapter = titleOf(scene);
+    return chapter && chapter !== heading ? heading + ', ' + chapter : heading;
+  }
   /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
   function timerSecondsOf(scene) {
     const breakTime = scene.querySelector('.break-timer .break-time[data-minutes]'), countdown = scene.querySelector('.fx-timer .timer-minutes');

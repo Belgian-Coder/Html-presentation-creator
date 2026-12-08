@@ -567,6 +567,11 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
 /* six steps or more: smaller text and less padding, so each column keeps room for its words */
 .process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; }
+/* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background: transparent; background-image: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--color-text) 16%, transparent); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { color: color-mix(in srgb, var(--color-text) 28%, transparent); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step] > * { transition: opacity var(--duration-medium) var(--ease-out); }
+.scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) > * { opacity: 0; }
 
 /* click-reveal helper: data-reveal-step="1", "2", ... appear one per Next click (no script needed) */
 .scene [data-reveal-step] { opacity: 0; transform: translateY(18px); transition: opacity var(--duration-medium) var(--ease-out), transform var(--duration-medium) var(--ease-out); }
@@ -3370,7 +3375,13 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .fx-what-if.fx-live .has-live > span:not(.wi-live), .fx-what-if .is-fixed > span:not(.wi-live) { display: none; }   /* (live: the written number gives way to the one that follows the slider; a written number that is not what the model gives: the model's) */
 .fx-what-if .is-fixed > .wi-live { display: inline; }
 .fx-what-if .wi-controls { grid-area: ctl; align-items: center; gap: 12px; min-width: 0; }
-.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.fx-what-if .wi-controls input[type="range"] { flex: 1 1 auto; min-width: 0; height: 44px; margin: 0; accent-color: var(--color-accent); cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; --wi-rail: color-mix(in srgb, var(--color-text) 18%, transparent); }
+/* (drawn the same in every browser: Firefox showed a grey thumb on a white track with accent-color alone) */
+.fx-what-if .wi-controls input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--color-accent) var(--wi-fill, 50%), var(--wi-rail) var(--wi-fill, 50%)); }
+.fx-what-if .wi-controls input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 4px solid var(--color-accent); background: var(--color-surface); box-sizing: border-box; }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--wi-rail); }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--color-accent); }
+.fx-what-if .wi-controls input[type="range"]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--color-accent); background: var(--color-surface); box-sizing: border-box; }
 .fx-what-if .wi-controls button, .fx-what-if .wi-chips button { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); cursor: pointer; transition: background-color .2s var(--ease-out), border-color .2s var(--ease-out), color .2s var(--ease-out); }
 .fx-what-if .wi-controls .wi-step { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
 .fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }
@@ -3501,6 +3512,10 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .hero h1 span { display: inline-block; }
 .scene.is-visible .hero h1 span { animation: drop-in .9s var(--ease-drop) both; animation-delay: calc(var(--order) * 110ms + var(--scene-enter-delay)); }
 .hero .tagline { font-family: var(--font-display); font-weight: 700; font-size: 3.6rem; line-height: 1.05; }
+/* a line for keys (on-keys: "Press → to start") and its twin for a finger (on-touch: "Swipe left to start"): the live slide shows the one this screen uses,
+   pictures and print the keys line, the editor's canvas both (css/editor-canvas) */
+.scene .on-touch { display: none; }
+@media (pointer: coarse) { #stage .on-keys { display: none; } #stage .on-touch { display: revert; } }
 .missed { position: relative; display: inline-block; }
 .missed .missed-word { display: inline-block; opacity: 0; }
 .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + .5s), ghost-flicker 5s ease-in-out calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay) + 2.1s) infinite; }
@@ -5354,10 +5369,23 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
   .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
+  /* controls on the slide shrink with it (a quarter of their size): a finger-sized hit area around them, about 26-44 px on the phone */
+  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls input[type="range"] { height: 180px; margin-block: -68px; }
+  .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button) { position: relative; }
+  .deck.is-phone-view:not(.is-editing) :is(.fx-adjust button, .fx-what-if .wi-controls button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: 110px; height: 108px; transform: translate(-50%, -50%); }
+  .deck.is-phone-view:not(.is-editing) .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: -12px; transform: translateY(-50%); }   /* (−: out to the left, +: out to the right, so the two never overlap) */
+  .deck.is-phone-view:not(.is-editing) .fx-adjust button:not([data-fx-change^="-"])::after { left: -12px; transform: translateY(-50%); }
+  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button { position: relative; }
+  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-chips button::after { content: ''; position: absolute; inset: -60px -6px; }
+  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-step::after { width: 64px; height: 180px; }   /* (tall, not wide: the slider next to it keeps its ends) */
+  .deck.is-phone-view:not(.is-editing) .fx-what-if .wi-controls .wi-reset::after { width: calc(100% + 24px); height: 180px; }
   /* the slim bar: back, the dots, next */
   .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
-  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar) { display: none; }
-  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
+  .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar, .slide-counter) { display: none; }
+  /* the chapter bar is a thin scrubber: a finger dragged along it goes slide by slide (js buildChapterBar), a tap goes to that place; "5 / 26" opens All slides */
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
+  .deck.is-phone-view:not(.is-editing) .controls .chapter-bar button { pointer-events: none; }   /* (the bar is the one target, never a segment narrower than a finger) */
+  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 0; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
@@ -5367,9 +5395,17 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
-  .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
-  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out); }
-  .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current::before { width: min(18px, 100%); box-shadow: none; }
+  .deck.is-phone-view:not(.is-editing) .controls > button:not(.slide-counter) { width: 44px; height: 44px; flex: none; border-radius: 50%; }
+  /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
+  @media (min-width: 601px) {
+    .deck.is-phone-view:not(.is-editing) > .phone-text { padding-inline: max(32px, calc((100% - 720px) / 2)); }
+    .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
+  }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: 100%; height: 4px; border-radius: 0; transition: background var(--duration-fast) var(--ease-out); }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li:first-of-type button::before { border-radius: 2px 0 0 2px; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li:last-of-type button::before { border-radius: 0 2px 2px 0; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current { z-index: 1; }
+  .deck.is-phone-view:not(.is-editing) .chapter-bar li button.is-current::before { width: 14px; height: 14px; justify-self: center; border-radius: 50%; }   /* (the knob: where the talk is) */
 }
 /* ===========================================================================
    9b. STILL COPIES (always in the file)
@@ -6280,6 +6316,7 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: var(--fs-base); }
 .editor-stage .scene { cursor: default; }
+.editor-stage .scene .on-touch { display: revert; }   /* (a line only a finger's screen shows, css/slides: here to edit it, under its keys twin) */
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
 .editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */
@@ -8935,7 +8972,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
       <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s · Presentatorweergave · <span class='highlight'>Editor</span>" data-tr-fr="Diapositives · Mode présentateur · <span class='highlight'>Éditeur</span>">Slides · Presenter view · <span class="highlight">Editor</span></div>
-      <p class="subtitle reveal" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
+      <p class="subtitle reveal on-keys" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
+      <p class="subtitle reveal on-touch" style="--order:6" data-tr-nl="Veeg naar links om te starten" data-tr-fr="Balayez vers la gauche pour commencer">Swipe left to start</p>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten, of op P voor de presentatorweergave met deze notities.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer, ou sur P pour le mode présentateur avec ces notes.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start, or P for the presenter view with these notes.</p></aside>
   </section>
@@ -11303,10 +11341,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   <!-- ==================== CONTROLS BAR ==================== -->
   <nav class="controls" data-ui-aria-label="controls.label">
     <button id="btnPrevious" data-ui-aria-label="controls.previous"></button>
+    <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList"></button>
     <button id="btnNext" data-ui-aria-label="controls.next"></button>
     <button id="btnPhoneMore" data-ui-aria-label="phone.more" data-ui-title="phone.more" aria-haspopup="menu" aria-expanded="false"></button>
     <ol class="chapter-bar" id="chapterBar" data-ui-aria-label="controls.chapterBar"></ol>
-    <button class="slide-counter" id="slideCounter" aria-haspopup="dialog" aria-expanded="false" data-ui-title="controls.slideList"></button>
     <button id="btnCaptions" hidden aria-pressed="false" data-ui-aria-label="controls.captions" data-ui-title="controls.captions">CC</button>
     <button id="btnNarrated" data-ui-aria-label="controls.narrated" data-ui-title="controls.narrated"></button>
     <button id="btnPen" aria-pressed="false" data-ui-aria-label="controls.pen" data-ui-title="controls.pen"></button>
@@ -12937,8 +12975,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.phoneNavLabel": "Slide navigation",
   "sr.slide": "{title}. Slide {number} of {total}.",
   "sr.backupSlide": "{title}. Backup slide {number} of {total}.",
-  "sr.clicksOne": "1 click.",
-  "sr.clicksMany": "{count} clicks.",
+  "sr.clicksOne": "1 more step: press Next to show it.",
+  "sr.clicksMany": "{count} more steps: press Next to show them.",
   "sr.step": "Step {step} of {total}.",
   "sr.stepBack": "Back to step {step} of {total}.",
   "sr.stepStart": "Back to the start of the slide.",
@@ -15217,6 +15255,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
   "phone.words": "The words of this slide",
+  "phone.moreComes": "Tap or swipe for more.",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.edit": "Edit",
@@ -17373,6 +17412,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hint.swipe": "Swipe left or right to move between slides",
   "hint.edit": "edit",
   "hint.present": "present",
+  "hint.startOver": "start over",
   "editor.undidMany": "Undone {count} changes: {what}",
   "editor.sectionDeckPlay": "Footer, timing and progress",
   "cmd.boxBorder": "Border and space inside…",
@@ -18491,8 +18531,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.extraSlide": "Extra uitleg: {title}",
 "sr.slide": "{title}. Dia {number} van {total}.",
 "sr.backupSlide": "{title}. Reservedia {number} van {total}.",
-"sr.clicksOne": "1 klik.",
-"sr.clicksMany": "{count} klikken.",
+"sr.clicksOne": "Nog 1 stap: druk op Volgende om die te tonen.",
+"sr.clicksMany": "Nog {count} stappen: druk op Volgende om ze te tonen.",
 "sr.step": "Stap {step} van {total}.",
 "sr.stepBack": "Terug naar stap {step} van {total}.",
 "sr.stepStart": "Terug naar het begin van de dia.",
@@ -18727,6 +18767,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
 "phone.words": "De woorden van deze dia",
+"phone.moreComes": "Tik of veeg voor meer.",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.edit": "Bewerken",
@@ -18852,6 +18893,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hint.swipe": "Veeg naar links of rechts om van dia te wisselen",
 "hint.edit": "bewerken",
 "hint.present": "presenteren",
+"hint.startOver": "opnieuw beginnen",
 "chart.kindPie": "Ring (delen van een geheel)",
 "chart.kindStacked": "Gestapelde staven",
 "chart.kindStacked100": "100% gestapelde staven",
@@ -20430,8 +20472,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "transcript.extraSlide": "Aide supplémentaire : {title}",
 "sr.slide": "{title}. Diapositive {number} sur {total}.",
 "sr.backupSlide": "{title}. Diapositive de réserve {number} sur {total}.",
-"sr.clicksOne": "1 clic.",
-"sr.clicksMany": "{count} clics.",
+"sr.clicksOne": "Encore 1 étape : appuyez sur Suivante pour l’afficher.",
+"sr.clicksMany": "Encore {count} étapes : appuyez sur Suivante pour les afficher.",
 "sr.step": "Étape {step} sur {total}.",
 "sr.stepBack": "Retour à l’étape {step} sur {total}.",
 "sr.stepStart": "Retour au début de la diapositive.",
@@ -20666,6 +20708,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
 "phone.words": "Les mots de cette diapositive",
+"phone.moreComes": "Touchez ou balayez pour la suite.",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.edit": "Modifier",
@@ -20791,6 +20834,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hint.swipe": "Balayez vers la gauche ou la droite pour changer de diapositive",
 "hint.edit": "modifier",
 "hint.present": "présenter",
+"hint.startOver": "recommencer",
 "chart.kindPie": "Anneau (parts d’un tout)",
 "chart.kindStacked": "Barres empilées",
 "chart.kindStacked100": "Barres empilées à 100 %",
@@ -21918,7 +21962,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pushSpeedFactor: { fast: .5, slow: 1.85 },        // a gliding transition at a slide's data-transition-speed (fast, slow) runs this many times pushMs
     controls: { hideAfterMs: 2500, touchHideAfterMs: 4500, wakeZonePx: 110, wakeMovePx: 60, numberTypingMs: 1500 }, // the bottom bar hides when idle; the mouse near the bottom (a tap there on a phone), or a deliberate move of wakeMovePx anywhere, shows it; numberTypingMs: a typed slide number (9, Enter) is dropped after this pause
     cursorHideAfterMs: 2500,
-    swipe: { minDistancePx: 60, horizontalRatio: 1.5 },
+    swipe: { minDistancePx: 60, horizontalRatio: 1.5, turnHintAfter: 3, turnHintNotBeforeMs: 10000 },   // turnHint*: the tip to turn a phone comes after this many swipes, never this soon after opening
     countUp: {
       durationMs: 1400,
       staggerMs: 130,                                 // when the CSS gives no --reveal-stagger (it normally does: a slide's own pace too)
@@ -22440,6 +22484,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
     const words = translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content.textContent : heading ? heading.textContent : '';
     return words.replace(/\s+/g, ' ').trim() || titleOf(scene);
+  }
+  /** A slide's name for a screen reader: its own heading, then its chapter when that says something else ("The numbers, See it"), so the slides of one chapter differ. */
+  function slideSpokenName(scene) {
+    const heading = slideHeadingOf(scene), chapter = titleOf(scene);
+    return chapter && chapter !== heading ? heading + ', ' + chapter : heading;
   }
   /** The length of a slide's timer (a break's or an exercise countdown's) in seconds, or 0. */
   function timerSecondsOf(scene) {
@@ -31668,22 +31717,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const SPARK_GRAVITY = 0.06;
   const MAX_SPARKS = 1400;
 
-  /** True when a burst at this point would reach the eyebrow, the headline or the title (plus a margin). */
-  function fireworksOnText(fx, x, y) {
-    return fx.avoid.some(box => x > box.left - 120 && x < box.right + 120 && y > box.top - 120 && y < box.bottom + 120);
+  const FIREWORKS_CLEAR = 180;   // a burst's reach: its centre stays this far from every text
+  /** How far a point is from the nearest text of the slide (eyebrow, headings, lines, the title, the QR code; below 0: on it): a burst behind words makes them hard to read, most of all in a light theme. */
+  function fireworksClearance(fx, x, y) {
+    return fx.avoid.reduce((least, box) => Math.min(least, Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom)), Infinity);
   }
 
-  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own. */
+  /** One rocket: starts at the bottom and flies so that it slows down at a height of its own, at the place clearest of the texts it tried. */
   function fireworksLaunch(fx) {
     const width = fx.cssWidth;
     const height = fx.cssHeight;
     let aimX = width * 0.1;
     let aimY = height * 0.12;
-    for (let tries = 0; tries < 60; tries++) {   // a burst centre stays clear of the texts
+    let best = -Infinity;
+    for (let tries = 0; tries < 60 && best < FIREWORKS_CLEAR; tries++) {
       const left = Math.random() < 0.5;
-      aimX = width * (left ? 0.04 + Math.random() * 0.24 : 0.72 + Math.random() * 0.24);
-      aimY = height * (0.1 + Math.random() * 0.55);
-      if (!fireworksOnText(fx, aimX, aimY)) break;
+      const x = width * (left ? 0.03 + Math.random() * 0.25 : 0.72 + Math.random() * 0.25), y = height * (0.06 + Math.random() * 0.59);
+      const clear = fireworksClearance(fx, x, y);
+      if (clear > best) { best = clear; aimX = x; aimY = y; }
     }
     const startX = aimX + (Math.random() - 0.5) * 120;
     const climb = Math.sqrt(2 * ROCKET_GRAVITY * (height - aimY));
@@ -31855,7 +31906,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = el.closest('section.scene');   // the boxes of the texts, in canvas pixels
       const canvasBox = fx.canvas.getBoundingClientRect();
       const scale = canvasBox.width ? fx.cssWidth / canvasBox.width : 1;
-      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, .fx-fireworks-title, .thanks-qr')).map(item => {
+      fx.avoid = scene ? Array.from(scene.querySelectorAll('.eyebrow, h1, h2, h3, p, li, figure, .fx-fireworks-title, .thanks-qr')).filter(item => item.getClientRects().length).map(item => {
         const box = item.getBoundingClientRect();
         return { left: (box.left - canvasBox.left) * scale, right: (box.right - canvasBox.left) * scale, top: (box.top - canvasBox.top) * scale, bottom: (box.bottom - canvasBox.top) * scale };
       }) : [];
@@ -34116,6 +34167,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     const text = wi.inputLook.format(wi.slider.at(at), wi.inputDecimals);
     wi.range.value = at;
+    wi.range.style.setProperty('--wi-fill', (at / wi.slider.count) * 100 + '%');   // (the filled part of the track, css)
     wi.range.setAttribute('aria-valuetext', text);
     wi.reset.disabled = at === base;
     wi.chips.forEach(chip => { if (!chip.button) return; chip.button.classList.toggle('is-on', chip.index === at); chip.button.setAttribute('aria-pressed', chip.index === at ? 'true' : 'false'); });
@@ -35584,7 +35636,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     slide(scene, index) {
       if (this.silent()) return;
       const backup = isBackupSlide(index);
-      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: titleOf(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
+      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: slideSpokenName(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
       const steps = stepsOf(scene);
       if (steps > 0 && !state.step) text += ' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps });
       this.spoken = { scene, step: state.step };
@@ -36714,7 +36766,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The chapter titles in the bar (again after a title was changed in the Texts drawer). */
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
-      button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
+      button.setAttribute('aria-label', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ)
       button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();
@@ -38008,7 +38060,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
       else if (touches.length === 1 && !event.target.closest(this.own)) {
         this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
-        if (onSlide) this.hintTurn();
       }
       else this.gesture = null;
     },
@@ -38038,7 +38089,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
         this.glide(() => this.paint(0, 0, 1));
-        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
+        if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); this.swipes = (this.swipes || 0) + 1; if (this.swipes >= CONFIG.swipe.turnHintAfter) this.hintTurn(); }
       }
       else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
@@ -38106,9 +38157,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       clearTimeout(this.glideTimer);
       this.glideTimer = setTimeout(() => stage.classList.remove('is-gliding'), 260);
     },
-    /** The first touch on a slide held upright on a phone: a tip, once, that a slide lying down is bigger. */
+    /** A few swipes on a phone held upright (never in its first seconds, so the swipe tip and the words come first): a tip, once, that a slide lying down is bigger. */
     hintTurn(tries = 0) {
-      if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
+      if (innerWidth > 600 || innerHeight < innerWidth || performance.now() < CONFIG.swipe.turnHintNotBeforeMs || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
       const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
@@ -48187,6 +48238,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the panel (open: in English when the editor opened it). */
     show() {
       if (this.element.hidden) { this.returnFocus = focusReturn.take(this.element); this.afterClose = modalWindow.claim(); }   // (where the keyboard goes back to; afterClose: the Connect window that sent us here)
+      if (this.element.hidden && !editorIsOpen() && (!this.returnFocus || this.returnFocus === deck)) this.returnFocus = byId('btnSettings');   // (opened with S from the slides: Esc goes back to the Settings button, a place on the page)
       if (this.element.hidden && editorIsOpen()) editor.openThemeStep();   // (one undo step for the colours and theme changed here)
       this.render();
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
@@ -48213,6 +48265,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       else focusReturn.restore(target);
     },
 
+    /** Tab order: the keyboard starts in Find a setting, and Tab from there reaches Close next (top right, before the
+        settings; not after every one of them), then the page list. Shift+Tab keeps the order of the page. */
+    closeAfterSearch() {
+      const search = byId('settingsSearch'), close = byId('btnCloseSettings');
+      let fromSearch = false;
+      search.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || search.value) return;   // (a search typed: Tab goes on to what it found)
+        event.preventDefault();
+        fromSearch = true;
+        close.focus();
+      });
+      close.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.shiftKey || !fromSearch) return;
+        const page = byId('settingsNav').querySelector('.is-current') || byId('settingsNav').querySelector('button');
+        if (!page || !page.getClientRects().length) return;
+        event.preventDefault();
+        page.focus();
+      });
+      close.addEventListener('blur', () => { fromSearch = false; });
+    },
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
     openBesides(run, id) {
       const back = this.returnFocus, after = this.afterClose;
@@ -48247,6 +48319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
+      this.closeAfterSearch();
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
       this.onClick('btnResetVoice', () => this.resetVoice());
@@ -54576,10 +54649,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pairHtml(element) {
       if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
       const badge = part => getComputedStyle(part).position === 'absolute';   // (a stamp or ribbon laid over the card: read last, never the bold lead)
-      const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder')).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
+      const icon = part => !this.text(part) && !part.querySelector('img, [role="img"], [aria-label]');   // (a card's icon: a drawing with no words)
+      const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder') && !icon(part)).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
-      const lines = parts.map(part => this.inlineHtml(part));
-      if (lines.some(line => !line) || this.text(parts[0]).length > 12) return '';
+      const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
+      if (lines.some(line => !line) || (lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
       return '<p><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
@@ -54702,7 +54776,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('.fx-donut')) return this.donutHtml(element, ui('reading.donut'));
       if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
       if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
+      if (element.matches('.fx-what-if.fx-live') && element._wi) return this.whatIfHtml(element);
       return null;
+    },
+    /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
+    whatIfHtml(element) {
+      const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
+      const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
+      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), [ui('reading.colItem'), ui('reading.colValue')], rows.filter(row => row[0] && row[1]));
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
     waterfallHtml(element, name) {
@@ -55584,14 +55665,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /* ==== Phone view ====
-     A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
+     A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
      slide's words below it in large text (readingText, the reading view's text: what the clicks so far show), with a slim bar of
-     back, a dot per slide and next. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,
+     back, a scrubber line (a finger drags along it), the slide number (All slides), next and ⋯. Lying down, the phone keeps the full-screen slide. Not in the editor, the presenter view,
      an extra or audience window, a narrated or review copy (they have their own screens), nor in print (css/phone-view.css). */
 
-  /** True when the phone view applies: a finger, at most 600 px wide, upright, and a plain viewing window. */
+  /** True when the phone view applies: a finger, upright, at most 1024 px wide (a phone or a tablet held upright), and a plain viewing window. */
   function phoneViewApplies(view) {
-    return !!view.coarse && view.width <= 600 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
+    return !!view.coarse && view.width <= 1024 && view.height > view.width && !view.follows && !view.presenter && !view.narrated && !view.review;
   }
 
   const phoneView = {
@@ -55608,6 +55689,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.menuWired = true;
         byId('btnPhoneMore').insertAdjacentHTML('afterbegin', uiIcon('more'));
         byId('btnPhoneMore').addEventListener('click', () => this.toggleMenu());
+        const redraw = () => { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 120); };   // (a slider or a − / + on the slide changes its numbers: the words follow)
+        stage.addEventListener('input', redraw);
+        stage.addEventListener('click', event => { if (event.target.closest('.fx-what-if button, .fx-adjust button')) redraw(); });
       }
       if (!on) this.closeMenu();
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
@@ -55616,7 +55700,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!on) return;
       this.drawnKey = '';
       this.update();
-      setTimeout(() => touchView.hintTurn(), CONFIG.viewerHint.delayMs + 500);   // (once: "turn your phone for a bigger slide"; after the swipe tip has come, so it waits for that one)
     },
     /** The ⋯ button: opens or closes a sheet with Settings, All slides, Edit (with the editor) and the presenter view (the bar's buttons it hides). */
     toggleMenu() {
@@ -55658,6 +55741,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     draw() {
       const scene = currentScene();
       if (!this.on || !scene) return;
+      if (root.hasAttribute('data-fonts')) { clearTimeout(this.drawTimer); this.drawTimer = setTimeout(() => this.draw(), 80); return; }   // (at start-up the slide waits unseen for its fonts: read it once it shows)
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'phone-text';
@@ -55668,7 +55752,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
-        (more ? '<p class="phone-more">' + escapeHtml(ui('readview.moreComes')) + '</p>' : '');
+        (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' : '');
       const eyebrow = scene.querySelector('.eyebrow'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
@@ -94038,7 +94122,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.className = 'fullscreen-hint is-keys';
       hint.tabIndex = -1;
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
-      const parts = hasEditor() ? [part(['E'], 'hint.edit'), part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
+      const atEnd = state.currentIndex >= mainSlideCount - 1;   // (the last slide: → does nothing there, Home starts over)
+      const parts = hasEditor() ? [part(['E'], 'hint.edit'), atEnd ? part([keyLabel('Home')], 'hint.startOver') : part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);

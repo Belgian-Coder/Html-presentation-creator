@@ -167,10 +167,11 @@
     pairHtml(element) {
       if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
       const badge = part => getComputedStyle(part).position === 'absolute';   // (a stamp or ribbon laid over the card: read last, never the bold lead)
-      const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder')).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
+      const icon = part => !this.text(part) && !part.querySelector('img, [role="img"], [aria-label]');   // (a card's icon: a drawing with no words)
+      const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder') && !icon(part)).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
-      const lines = parts.map(part => this.inlineHtml(part));
-      if (lines.some(line => !line) || this.text(parts[0]).length > 12) return '';
+      const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
+      if (lines.some(line => !line) || (lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
       return '<p><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
@@ -293,7 +294,14 @@
       if (element.matches('.fx-donut')) return this.donutHtml(element, ui('reading.donut'));
       if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
       if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
+      if (element.matches('.fx-what-if.fx-live') && element._wi) return this.whatIfHtml(element);
       return null;
+    },
+    /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
+    whatIfHtml(element) {
+      const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
+      const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
+      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), [ui('reading.colItem'), ui('reading.colValue')], rows.filter(row => row[0] && row[1]));
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
     waterfallHtml(element, name) {

@@ -10,6 +10,7 @@
 /* every copy of a slide in the editor (the slide list, the layouts, the overview) in the presentation's text size too */
 .editor .scene { font-size: var(--fs-base); }
 .editor-stage .scene { cursor: default; }
+.editor-stage .scene .on-touch { display: revert; }   /* (a line only a finger's screen shows, css/slides: here to edit it, under its keys twin) */
 .editor-stage [contenteditable="true"] { cursor: text; outline: none; }
 .editor-stage .scene .image-placeholder { cursor: pointer; }   /* (a click on it chooses a picture: 18 fillPlaceholder) */
 /* example text (a layout's "Topic", Insert's "Point 3"): dotted underline until it is typed over (18 markSampleTexts) */

@@ -1,5 +1,5 @@
 //@ Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys.
-//@ uses: sheetHead, trapTab, deck, sync, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
+//@ uses: sheetHead, trapTab, deck, sync, state, mainSlideCount, keyLabel, presenter, CONFIG, storage, keyRowHtml, audienceNotebook, hasEditor, hasPresenterView, focusReturn, fadeOut, escapeHtml, ui (from 02-state, 05-sync, 10-timer, 01-config, 03-helpers, 09-controls-input, 16c-notebook, 09-controls-modal, 03c-interface, 04-texts)
 //@ where: shared
   /* ===========================================================================
      21b. KEYS FOR A VIEWER
@@ -89,7 +89,8 @@
       hint.className = 'fullscreen-hint is-keys';
       hint.tabIndex = -1;
       hint.setAttribute('aria-hidden', 'true');   // (a screen reader has the controls and the keys; this only reminds)
-      const parts = hasEditor() ? [part(['E'], 'hint.edit'), part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
+      const atEnd = state.currentIndex >= mainSlideCount - 1;   // (the last slide: → does nothing there, Home starts over)
+      const parts = hasEditor() ? [part(['E'], 'hint.edit'), atEnd ? part([keyLabel('Home')], 'hint.startOver') : part(['→'], 'hint.present')] : [part(['←', '→'], 'hint.move'), part(['F'], 'hint.fullscreen'), part(['?'], 'hint.allKeys')];
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);

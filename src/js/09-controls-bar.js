@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, openIdb, idbRun, askToConfirm, printSlides (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -98,7 +98,7 @@
   /** The chapter titles in the bar (again after a title was changed in the Texts drawer). */
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
-      button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
+      button.setAttribute('aria-label', slideNumberText(index) + '. ' + slideSpokenName(scenes[index]));   // (its heading: the slides of one chapter differ)
       button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();

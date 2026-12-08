@@ -1,5 +1,5 @@
 //@ Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene.
-//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code)
+//@ uses: state, scenes, stage, deck, sync, sendToPeer, motion, ui, titleOf, slideSpokenName, stepsOf, cueAccess, slideMorph, effects, slideComponents, talkRoutes, talkEnd, updatePresenterView, customCode, CONFIG, and from 08-navigation-2: cinematicOpening, showRevealSteps, leaveScene, selfRunning, updateUrlHash (from 01-config, 02-state, 03-helpers, 04-texts, 05-sync, 06-behaviours, 07-components-agenda-morph, 07-effects-registry, 08-talk-end, 10-talk-routes, 10-presenter-bridges, 16b-custom-code)
 //@ where: shared
   /* ===========================================================================
      8. NAVIGATION
@@ -16,7 +16,7 @@
     slide(scene, index) {
       if (this.silent()) return;
       const backup = isBackupSlide(index);
-      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: titleOf(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
+      let text = ui(backup ? 'sr.backupSlide' : 'sr.slide', { title: slideSpokenName(scene), number: backup ? index - mainSlideCount + 1 : slideNumberText(index), total: backup ? scenes.length - mainSlideCount : talkLength() });
       const steps = stepsOf(scene);
       if (steps > 0 && !state.step) text += ' ' + ui(steps === 1 ? 'sr.clicksOne' : 'sr.clicksMany', { count: steps });
       this.spoken = { scene, step: state.step };

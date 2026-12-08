@@ -10,9 +10,15 @@ test('phoneViewApplies: a phone held upright', () => {
   assert.equal(phoneViewApplies(phone), true);
 });
 
-test('phoneViewApplies: a phone lying down, a tablet, a mouse keep the full-screen slide', () => {
+test('phoneViewApplies: a tablet held upright too (no wide empty bands over and under the slide)', () => {
+  assert.equal(phoneViewApplies({ ...phone, width: 768, height: 1024 }), true);
+  assert.equal(phoneViewApplies({ ...phone, width: 1024, height: 1366 }), true);
+});
+
+test('phoneViewApplies: a phone or tablet lying down, a big touch screen, a mouse keep the full-screen slide', () => {
   assert.equal(phoneViewApplies({ ...phone, width: 844, height: 390 }), false);
-  assert.equal(phoneViewApplies({ ...phone, width: 820, height: 1180 }), false);
+  assert.equal(phoneViewApplies({ ...phone, width: 1180, height: 820 }), false);
+  assert.equal(phoneViewApplies({ ...phone, width: 1080, height: 1920 }), false);
   assert.equal(phoneViewApplies({ ...phone, coarse: false }), false);
 });
 
