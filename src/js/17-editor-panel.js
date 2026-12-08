@@ -300,6 +300,8 @@
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
+      dialog.querySelectorAll('.editor-dialog-back').forEach(back => back.remove());   // (the back step of a Share and export window is for that window only)
+      dialog.classList.remove('is-from-share');
       const grid = dialog.querySelector('.editor-template-grid');
       grid.whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       if (dialog.hidden) this.emptyGrid(grid);   // (the last window's content goes while hidden: showing it once more would lay out ~90 slide pictures for nothing)

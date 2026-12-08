@@ -302,14 +302,14 @@
     /** The coach's two switches under the Rehearsals view, with a note on privacy. */
     renderOptions(box) {
       const options = this.options();
-      [['on', 'coach.option'], ['hint', 'coach.hintOption']].forEach(([key, text]) => {
+      [['on', 'coach.option', liveCaptions.canRunLocally() ? 'coach.note' : 'coach.noteUnsupported'], ['hint', 'coach.hintOption', 'coach.hintNote']].forEach(([key, text, note]) => {
         const label = addNode(box, 'label', 'rehearsal-always'), checkbox = addNode(label, 'input');
         checkbox.type = 'checkbox';
         checkbox.checked = !!options[key];
         checkbox.dataset.coach = key;
         checkbox.addEventListener('change', () => this.setOption({ [key]: checkbox.checked }));
         addNode(label, 'span', '', ui(text));
+        addNode(box, 'p', 'rehearsal-voice-note', ui(note));   // (each note sits under the switch it explains)
       });
-      addNode(box, 'p', 'rehearsal-voice-note', ui(liveCaptions.canRunLocally() ? 'coach.note' : 'coach.noteUnsupported'));
     },
   };

@@ -4108,7 +4108,6 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-bar button[aria-expanded="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .review-panel { box-sizing: border-box; position: absolute; top: var(--review-panel-top, 56px); right: var(--review-panel-right, 10px); z-index: 46; width: var(--review-panel-width, min(340px, calc(100% - 20px))); max-height: var(--review-panel-max, calc(100% - var(--review-panel-top, 56px) - 74px)); overflow: auto; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); color: var(--color-text); font: var(--fs-md)/1.4 var(--font-body); box-shadow: var(--shadow-pop); --ui-shift: -8px; animation: ui-in var(--motion-base) var(--ease-out); user-select: text; -webkit-user-select: text; }
 .review-panel[hidden] { display: none; }
-.deck.has-review-room > .stage { left: calc(50% - var(--review-room, 0px) / 2); }   /* (a wide screen: the slide moves left, the comment window sits beside it; js 22b makeRoom) */
 .review-panel.is-sheet { top: auto; bottom: 0; right: 0; width: 100%; max-height: var(--review-panel-max, min(42%, 380px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; --ui-shift: 8px; }   /* (no room beside or under the slide: a sheet at the bottom) */
 .review-panel div:has(> .review-add) { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; background: inherit; }   /* (a phone: Add stays in view while the window scrolls) */
 .review-panel .review-add { background: var(--color-accent); color: var(--on-accent); font-weight: 700; }   /* (the main action: not like Pick an element) */
@@ -4248,7 +4247,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .quiz-answers > [data-lesson-card]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .scene .quiz-answers > .is-lesson-chosen { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .scene .quiz-answers > .is-lesson-chosen.is-lesson-wrong { outline-color: var(--color-rose); border-color: var(--color-rose); position: relative; }
-.scene .quiz-answers > [data-lesson-yours]::after { content: attr(data-lesson-yours); position: absolute; top: -.8em; right: .8em; padding: .1em .7em; border-radius: var(--r-pill); background: var(--color-rose); color: var(--color-background); font: 700 max(var(--fs-sm), calc(13px / var(--stage-scale, 1)))/1.4 var(--font-body); white-space: nowrap; pointer-events: none; }   /* (the wrong choice says it is yours, not only by colour) */
+.scene .quiz-answers > [data-lesson-yours]::after { content: attr(data-lesson-yours); position: absolute; top: -.8em; right: .8em; padding: .1em .7em; border-radius: var(--r-pill); background: var(--color-rose); color: var(--color-background); font: 700 max(var(--fs-sm), calc(13px / var(--stage-scale, 1)))/1.4 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 1.6em); box-sizing: border-box; pointer-events: none; }   /* (the wrong choice says it is yours, not only by colour) */
 .scene .quiz-answers > .is-lesson-pop { animation: lesson-pop .45s var(--ease-out); }
 .scene .quiz-answers > .is-lesson-shake { animation: lesson-shake .36s var(--ease-in-out); }
 @keyframes lesson-pop { 0% { scale: 1; } 40% { scale: 1.05; } 70% { scale: .99; } 100% { scale: 1; } }
@@ -5548,7 +5547,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
 .settings-card .settings-nav button > span { min-width: 0; white-space: nowrap; }
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
-.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 8px 2px; scroll-behavior: smooth; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
 .settings-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
@@ -6021,6 +6020,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (pointer: coarse) { .settings-card button { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; } .settings-card .cp-theme button { width: 32px; height: 32px; min-height: 0; } .settings-card .swatch-chip { width: 44px; } .settings-card :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, summary) { min-height: 44px; box-sizing: border-box; } .settings-card summary { display: flex; align-items: center; } }   /* (a finger: 44 px buttons, fields and folds) */
 #fontPane .gallery-name { white-space: normal; }   /* ("Fraunces + Hanken Grotesk": whole) */
 @media (max-height: 360px) { .settings-card { overflow-y: auto; } .settings-body { flex: none; } .settings-sections { overflow: visible; } }   /* (400% zoom, a very low window: the card scrolls as a whole) */
+
+#settingsModels > .models-fold > summary { display: none; }   /* (the card's heading already says it; the list is always open) */
 /* ---- Phone as remote: the pairing window on the laptop ---- */
 .phone-remote { position: absolute; inset: 0; z-index: 86; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgb(0 0 0 / .55); font-family: var(--font-body); color: var(--color-text); }
 .phone-remote[hidden] { display: none; }
@@ -7374,6 +7375,11 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-menubar-menu .menu-hint { display: block; margin-top: 1px; font-size: var(--fs-xs, .75rem); line-height: 1.3; color: var(--color-text-muted); }   /* (File › Save a copy: who each copy is for, js MENU_HINT_LINES) */
 .editor .editor-menubar button[data-menu-id="ai"], .editor-menubar-slot { width: 38px; box-sizing: border-box; text-align: center; }
 .editor-menubar-slot { visibility: hidden; padding: 5px 0; font-size: var(--fs-md); white-space: nowrap; min-height: 24px; box-sizing: border-box; }   /* (the AI menu's place while the browser has not answered: Help never jumps, js drawMenubar) */
+
+.editor-dialog-back { flex: none; font: inherit; font-size: var(--fs-md); min-height: 32px; padding: 2px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: transparent; color: var(--color-text); cursor: pointer; }   /* (js editorShare.addBack) */
+.editor-dialog-back:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor-dialog-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
 /* ==== Translations window: review (machine-translated, changed, glossary) ==== */
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
@@ -11596,7 +11602,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section id="modelsSection" data-keywords="settings.kw.models">
         <h3 data-ui="settings.modelsHeading"></h3>
         <p class="settings-note" data-ui="settings.modelsNote"></p>
-        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
+        <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold" open><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
       </section>
       <details class="settings-more">
         <summary data-ui="settings.moreVoice"></summary>
@@ -11705,11 +11711,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <!-- PRESENTER-ONLY-START -->
         <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b><small data-ui="settings.printWhiteHandoutHint"></small></span></label>
         <h4 data-ui="settings.cueSheetHeading"></h4>
-        <div class="settings-actions cue-settings">
-          <button id="btnPrintCues" data-ui="settings.printCues"></button>
+        <div class="cue-settings">
           <span class="theme-choice" role="group" aria-labelledby="cueStartLabel"><span id="cueStartLabel" data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></span>
         </div>
         <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
+        <div class="settings-actions"><button id="btnPrintCues" data-ui="settings.printCues"></button></div>
         <!-- PRESENTER-ONLY-END -->
       </section>
       <section data-keywords="settings.kw.file">
@@ -12893,6 +12899,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "coach.off": "The coach is off.",
   "coach.option": "Coach me while I rehearse (pace, filler words, reading aloud)",
   "coach.hintOption": "Show a pace hint in the presenter view",
+  "coach.hintNote": "A short note by the timer: slow down a little, or a little faster.",
   "coach.note": "The browser recognises your speech on this computer (Chrome or Edge). Nothing leaves the computer. Only the counts are kept with the rehearsal.",
   "coach.noteUnsupported": "The coach needs speech recognition on this computer: use Chrome or Edge (version 139 or later).",
   "coach.unsupported": "The coach needs speech recognition on this computer (Chrome or Edge 139+). The rehearsal goes on without it.",
@@ -18705,7 +18712,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.calmSystem": "Aan omdat je systeem om minder beweging vraagt.",
 "settings.letterHeading": "Sneltoetsen met één toets",
 "settings.letterOn": "Sneltoetsen met één letter of cijfer",
-"settings.letterHint": "Uit: alleen pijlen, Page Up/Down, spatie, Enter, Esc, Home, End en je clicker werken. Handig met spraakinvoer.",
+"settings.letterHint": "Uit: alleen pijlen, Page Up/Down, spatie, Enter, Esc, Home, End en je clicker werken nog. Handig met spraakinvoer.",
 "toast.themeUndo": "Ongedaan maken",
 "narrated.button": "Afspelen met stem",
 "narrated.tooltip": "Speel de ingesproken uitleg van elke dia af; klikstappen en diawissels volgen de opname",
@@ -19550,6 +19557,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "coach.off": "De coach staat uit.",
 "coach.option": "Coach me tijdens het oefenen (tempo, stopwoorden, voorlezen)",
 "coach.hintOption": "Een tempohint tonen in de presentatorweergave",
+"coach.hintNote": "Een korte tip bij de timer: iets trager of iets sneller.",
 "coach.note": "De browser herkent je spraak op deze computer (Chrome of Edge). Niets verlaat de computer. Alleen de tellingen blijven bij de repetitie.",
 "coach.noteUnsupported": "De coach heeft spraakherkenning op deze computer nodig: gebruik Chrome of Edge (versie 139 of later).",
 "coach.unsupported": "De coach heeft spraakherkenning op deze computer nodig (Chrome of Edge 139+). De repetitie gaat verder zonder coach.",
@@ -19610,7 +19618,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTexts": "Teksten exporteren",
 "settings.resetTexts": "Alle tekstwijzigingen ongedaan maken",
 "settings.textsHeading": "Teksten",
-"settings.textsNote": "Wijzig de teksten van de dia’s en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; Een bestand importeren… onder Delen en afdrukken leest het terug in.",
+"settings.textsNote": "Wijzig de teksten van de dia’s en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; een bestand importeren… onder Delen en afdrukken leest het terug in.",
 "speaker.handoffIn": "Overdracht aan {name} over {count} dia’s",
 "speaker.handoffNext": "Overdracht aan {name} op de volgende dia",
 "speaker.handoffPlan": "{time} gepland",
@@ -20279,7 +20287,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateNone": "Rien de modifié",
 "settings.searchCount": "{count} trouvé(s). Choisissez avec les flèches, Entrée l’utilise.",
 "settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
-"settings.resetDevicesHint": "Oublie les touches de télécommande apprises.",
+"settings.resetDevicesHint": "Oubliez les touches de télécommande apprises.",
 "settings.resetLookHint": "Remet le thème, les couleurs, le faisceau et le mouvement calme comme dans le fichier.",
 "settings.resetVoice": "Réinitialiser voix et sous-titres",
 "settings.resetVoiceHint": "Remet la langue, la pause, la place, la taille, les lignes et les traductions des sous-titres comme au départ.",
@@ -20480,7 +20488,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "subs.takeSave": "Enregistrer les sous-titres",
 "settings.captionsTranslatedOnlyHint": "Les mots prononcés sont masqués ; les lignes traduites restent. Activez d’abord une langue ci-dessus.",
 "settings.voiceNext": "Dire une phrase pour Suivant",
-"settings.voiceNextHint": "Utilise le micro : fonctionne pendant les sous-titres en direct. Dites la phrase, puis marquez une pause ; la présentation avance d’un clic, au plus une fois toutes les quelques secondes. Désactivé par défaut.",
+"settings.voiceNextHint": "Utilisez le micro : fonctionne pendant les sous-titres en direct. Dites la phrase, puis marquez une pause ; la présentation avance d’un clic, au plus une fois toutes les quelques secondes. Désactivé par défaut.",
 "settings.voicePhrase": "Phrase",
 "voice.next": "Suivant ?",
 "voice.nextTip": "Vous avez dit la dernière ligne des notes pour ce clic. Appuyez sur Suivant quand vous êtes prêt.",
@@ -20865,7 +20873,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printCues": "Imprimer une conduite…",
 "settings.cueStart": "Heure de début",
 "settings.cueThumbs": "Avec petites images",
-"settings.cueThumbsHint": "Ajoute une petite image de chaque diapositive à la conduite imprimée.",
+"settings.cueThumbsHint": "Ajoutez une petite image de chaque diapositive à la conduite imprimée.",
 "settings.clickerHeading": "Télécommande",
 "settings.clickerNote": "Appuyez une fois sur chaque bouton de votre télécommande, pour que cette présentation sache quelles touches elle envoie. Gardé dans ce navigateur ; les deux fenêtres l’utilisent.",
 "settings.clickerSetup": "Configurer une télécommande",
@@ -21491,6 +21499,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "coach.off": "Le coach est désactivé.",
 "coach.option": "Me coacher pendant la répétition (rythme, mots parasites, lecture à voix haute)",
 "coach.hintOption": "Afficher un conseil de rythme dans la vue présentateur",
+"coach.hintNote": "Un court conseil près du minuteur : ralentissez un peu, ou un peu plus vite.",
 "coach.note": "Le navigateur reconnaît votre parole sur cet ordinateur (Chrome ou Edge). Rien ne quitte l’ordinateur. Seuls les décomptes sont gardés avec la répétition.",
 "coach.noteUnsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur : utilisez Chrome ou Edge (version 139 ou ultérieure).",
 "coach.unsupported": "Le coach a besoin de la reconnaissance vocale sur cet ordinateur (Chrome ou Edge 139+). La répétition continue sans lui.",
@@ -39929,15 +39938,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The coach's two switches under the Rehearsals view, with a note on privacy. */
     renderOptions(box) {
       const options = this.options();
-      [['on', 'coach.option'], ['hint', 'coach.hintOption']].forEach(([key, text]) => {
+      [['on', 'coach.option', liveCaptions.canRunLocally() ? 'coach.note' : 'coach.noteUnsupported'], ['hint', 'coach.hintOption', 'coach.hintNote']].forEach(([key, text, note]) => {
         const label = addNode(box, 'label', 'rehearsal-always'), checkbox = addNode(label, 'input');
         checkbox.type = 'checkbox';
         checkbox.checked = !!options[key];
         checkbox.dataset.coach = key;
         checkbox.addEventListener('change', () => this.setOption({ [key]: checkbox.checked }));
         addNode(label, 'span', '', ui(text));
+        addNode(box, 'p', 'rehearsal-voice-note', ui(note));   // (each note sits under the switch it explains)
       });
-      addNode(box, 'p', 'rehearsal-voice-note', ui(liveCaptions.canRunLocally() ? 'coach.note' : 'coach.noteUnsupported'));
     },
   };
   /* ---- Talk versions (data-routes on #deck): named routes through the talk, e.g. "10-minute version" ----
@@ -48697,6 +48706,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element.hidden) byId('settingsSections').scrollTop = 0;   // (a panel that opens starts at the top by itself: no layout forced before its first frame)
       if (page === 'talk' && this.rehearsalsStale) this.renderRehearsals();
       if (page === 'look' && this.lookStale) this.renderLook();
+      if (page === 'voice') onDeviceModels.show(byId('modelsList'));   // (the On-device models card is open: its list is drawn with the page)
       this.renderNav();
       this.renderStates();   // (a card that showed itself meanwhile gets its state)
     },
@@ -50738,6 +50748,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       showToast(ui(matchMedia('(pointer: coarse)').matches ? 'narrated.playingTouch' : 'narrated.playing') + (fallback ? ' ' + ui('narrated.otherLanguage', { language: languageNameInInterface(deckLanguages.narrationCode(fallback)) }) : ''));
       const toast = deck.querySelector(':scope > .toast:last-of-type');
       if (toast) toast.classList.add('is-low');   // (low, above the controls bar: never over the slide's eyebrow or title)
+      if (typeof narratedLesson !== 'undefined' && narratedLesson.liftToast) narratedLesson.liftToast();   // (and above a quiz prompt)
       this.onSlide();
     },
     /** Ends it: the sound stops, the slide stays; `message` is the key of a text to show. */
@@ -51514,6 +51525,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       more.textContent = '';
       this.box.hidden = false;
       this.drawChoices();
+      this.liftToast();
+    },
+    /** The low play note rises above the prompt or the sheet, so the two never overlap. */
+    liftToast() {
+      const toast = deck.querySelector(':scope > .toast.is-low'), box = this.box;
+      if (!toast || !box || box.hidden || !box.classList.contains('is-prompt')) return;
+      toast.style.bottom = Math.round(window.innerHeight - box.getBoundingClientRect().top + 10) + 'px';
     },
     /** A phone held upright shows the slide small: the quiz's answers that are on the slide come again under it as big buttons (a press chooses). */
     drawChoices() {
@@ -60218,6 +60236,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
       const dialog = this.element.querySelector('.editor-dialog');
+      dialog.querySelectorAll('.editor-dialog-back').forEach(back => back.remove());   // (the back step of a Share and export window is for that window only)
+      dialog.classList.remove('is-from-share');
       const grid = dialog.querySelector('.editor-template-grid');
       grid.whenClosed = null;   // (a window that takes the place of the grid window does not write the grid back)
       if (dialog.hidden) this.emptyGrid(grid);   // (the last window's content goes while hidden: showing it once more would lay out ~90 slide pictures for nothing)
@@ -90699,6 +90719,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);
+      this.addBack();
+    },
+    /** A window that a card opened gets "‹ Share and export" at its top left: one step back, not only Cancel. */
+    addBack() {
+      const dialog = editor.element && editor.element.querySelector('.editor-dialog');
+      if (!dialog || dialog.hidden) return;
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'editor-dialog-back';
+      back.textContent = '\u2039 ' + ui('share.title');
+      back.addEventListener('click', () => { editor.closeDialog(); this.open(); });
+      dialog.querySelector('.editor-dialog-head').prepend(back);
+      dialog.classList.add('is-from-share');
     },
     /** Save a reading version…, with its "Include the speaker notes" tick set to the choice. */
     openReading(withNotes) {
@@ -94186,9 +94219,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
-    const room = container === deck && deck.classList.contains('has-review-room') ? parseFloat(deck.style.getPropertyValue('--review-room')) || 0 : 0;   // (a review copy's comment window beside the slide)
     const height = container === deck ? window.innerHeight : container.clientHeight;
-    stage.style.setProperty('--stage-scale', sharedStageScale || Math.min((width - room) / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
+    stage.style.setProperty('--stage-scale', sharedStageScale || Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height));   // (a side-by-side window: one scale for both panes)
     if (presenter.panel && presenter.panel.dataset.previewFor) scalePreview();
     if (hasPresenterView()) slidesDrawer.rescale();
   }
@@ -94426,12 +94458,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
-      this.makeRoom(!this.panel.hidden);
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
-      if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
+      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = '340px'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
+      else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
       else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
       else sheet = true;
@@ -94441,18 +94473,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       set('--review-panel-max', max);
       set('--review-panel-right', side);
       set('--review-panel-width', width);
-    },
-    ROOM: 360,   // (the window's width and its two gaps: what the slide gives up on a wide screen)
-    /** A wide screen (900 px and more) where the slide fills the width: the slide gets smaller and moves left, so the window sits
-        beside it instead of over it (as the transcript does). Gives the room back when the window closes. */
-    makeRoom(open) {
-      const width = deck.clientWidth, height = deck.clientHeight;
-      const natural = Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height) * CONFIG.stage.width;
-      const want = open && width >= 900 && (width - natural) / 2 < this.ROOM;
-      if (want === deck.classList.contains('has-review-room')) return;
-      deck.classList.toggle('has-review-room', want);
-      if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
-      fitStageToWindow();
     },
     /** Opens the comment panel and puts the focus in its field. */
     show() {
@@ -94467,7 +94487,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
-      this.makeRoom(false);
       deck.classList.remove('has-review-sheet');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');

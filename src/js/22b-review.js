@@ -115,12 +115,12 @@
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
-      this.makeRoom(!this.panel.hidden);
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
       let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
-      if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
+      if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = '340px'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
+      else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
       else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
       else sheet = true;
@@ -130,18 +130,6 @@
       set('--review-panel-max', max);
       set('--review-panel-right', side);
       set('--review-panel-width', width);
-    },
-    ROOM: 360,   // (the window's width and its two gaps: what the slide gives up on a wide screen)
-    /** A wide screen (900 px and more) where the slide fills the width: the slide gets smaller and moves left, so the window sits
-        beside it instead of over it (as the transcript does). Gives the room back when the window closes. */
-    makeRoom(open) {
-      const width = deck.clientWidth, height = deck.clientHeight;
-      const natural = Math.min(width / CONFIG.stage.width, height / CONFIG.stage.height) * CONFIG.stage.width;
-      const want = open && width >= 900 && (width - natural) / 2 < this.ROOM;
-      if (want === deck.classList.contains('has-review-room')) return;
-      deck.classList.toggle('has-review-room', want);
-      if (want) deck.style.setProperty('--review-room', this.ROOM + 'px'); else deck.style.removeProperty('--review-room');
-      fitStageToWindow();
     },
     /** Opens the comment panel and puts the focus in its field. */
     show() {
@@ -156,7 +144,6 @@
     hide() {
       this.stopPicking();
       this.panel.hidden = true;
-      this.makeRoom(false);
       deck.classList.remove('has-review-sheet');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');

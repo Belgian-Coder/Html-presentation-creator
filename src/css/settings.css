@@ -71,7 +71,7 @@
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
 .settings-card .settings-nav button > span { min-width: 0; white-space: nowrap; }
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
-.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 8px 2px; scroll-behavior: smooth; }
+.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
 .settings-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
