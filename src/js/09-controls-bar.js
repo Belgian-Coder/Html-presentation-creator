@@ -124,8 +124,14 @@
   let hideControlsTimer = null;
   let hideCursorTimer = null;
 
-  /** Shows the controls bar and hides it again after a while without use. */
-  function showControlsBriefly() {
+  /** True on a phone lying down, on a slide played by touch (a poll, a what-if...): the bar would cover its bottom rows, so it comes only when the finger asks. */
+  function barWaitsForTap() {
+    const scene = currentScene();
+    return isTouchScreen() && innerWidth > innerHeight && innerHeight <= 500 && !!scene && !!scene.querySelector(PHONE_PLAY);
+  }
+  /** Shows the controls bar and hides it again after a while without use (`asked`: a finger or key asked for it; else a slide on which the bar waits for a tap keeps it hidden). */
+  function showControlsBriefly(asked) {
+    if (!asked && deck.classList.contains('is-idle') && barWaitsForTap()) return;
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
     hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), isTouchScreen() ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
@@ -133,7 +139,7 @@
 
   /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
   function toggleControls() {
-    if (deck.classList.contains('is-idle')) { showControlsBriefly(); return; }
+    if (deck.classList.contains('is-idle')) { showControlsBriefly(true); return; }
     clearTimeout(hideControlsTimer);
     deck.classList.add('is-idle');
   }

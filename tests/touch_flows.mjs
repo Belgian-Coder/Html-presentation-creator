@@ -5,6 +5,7 @@
 //   4. Phone presenter view (More > Presenter view): Next / Back taps move the slide; the tools row shows.
 //   5. Editor on a tablet 768x1024: opens the touch way, a tap selects a text, a long press on a slide opens its menu, the bars work.
 //   6. Settings on a phone: opens as a sheet, the tabs scroll by swipe, a tap closes it.
+//   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
 //   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
@@ -283,11 +284,36 @@ try {
       if (sheet) check(sheet[0] >= 40 && sheet[1] <= sheet[2] + 1, `menus ${w}: the menu sheet runs off the screen: ` + sheet);
     }
 
+  // ---- 8. Phone lying down, 844x390: a slide played by touch keeps its bar away and every control has a 44 px hit area; Settings in a low window keeps only its tab row
+  if (await device(844, 390, '#what-if')) {
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(1800);
+    const small = await evaluate(`(() => { const sc = Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1;
+      return [...document.querySelectorAll('section.scene.is-active :is(.wi-step, .wi-reset, .wi-chips button, .fx-adjust button)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+        return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
+    for (const s of small) check(false, `landscape phone: ${s.name} has a ${s.w}x${s.h} hit area on a slide played by touch (44x44 wanted)`);
+    check(await evaluate(`document.querySelector('.fx-what-if button') !== null`), 'landscape phone: the what-if slide has no buttons to measure');
+    await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
+    await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
+    await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
+    check(await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), 'landscape phone: the bar came up by itself on a slide played by touch and covers its bottom rows');
+  }
+  await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  if (await openDeck({ call, waitFor }, page)) {
+    await sleep(1200);
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`document.querySelector('.settings-card').scrollTop = 300; 1`); await sleep(300);
+    const at = await evaluate(`(c => { const n = document.getElementById('settingsNav').getBoundingClientRect(), h = document.querySelector('.settings-header').getBoundingClientRect(), s = document.getElementById('settingsSearch').getBoundingClientRect(); return { navTop: n.top - c.getBoundingClientRect().top, headerBottom: h.bottom, searchBottom: s.bottom, scrolls: c.scrollHeight > c.clientHeight }; })(document.querySelector('.settings-card'))`);
+    check(at.scrolls, 'settings 683x384: the card does not scroll');
+    check(at.navTop < 14 && at.navTop >= 0, 'settings 683x384: the tab row does not stay at the top while the page scrolls (' + at.navTop + ' px from the top)');
+    check(at.headerBottom < 10 && at.searchBottom < 10, 'settings 683x384: the title and the search stay on screen while the page scrolls');
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 7 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 8 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

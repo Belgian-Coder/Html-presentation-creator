@@ -158,6 +158,11 @@
   .settings-body { flex: none; min-height: auto; }
   .settings-sections { overflow: visible; mask-image: none; }
 }
+@media (max-height: 500px) and (max-width: 760px) {   /* (a low, narrow window, e.g. a page zoomed to 200%: the title and the search scroll away with the page, only the row of tabs stays at the top) */
+  .settings-side { display: contents; }
+  .settings-body { grid-template-rows: auto auto auto; }
+  .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
+}
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }

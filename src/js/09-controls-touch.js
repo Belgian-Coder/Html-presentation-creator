@@ -23,13 +23,19 @@
     /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
       const touches = event.touches;
-      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
+      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(true); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
       if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
       if (this.busy()) { this.gesture = null; return; }
+      if (touches.length === 1 && touches[0].clientX < 24) { this.gesture = null; return; }   // (the browser's own Back swipe starts at the screen's edge: none of ours does)
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 2 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (two fingers on the presenter's preview: the spotlight circle grows and shrinks)
+        const [a, b] = touches;
+        this.gesture = { kind: 'spotpinch', size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 };
+      }
       else if (touches.length === 1 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (the presenter's slide with the spotlight or zoom on: a finger places it and drags it, no swipe)
         this.gesture = { kind: 'spot' };
+        if (!this.spotHinted) { this.spotHinted = true; showToast(ui('touch.spotHint'), 'search'); }
         pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
       }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
@@ -42,6 +48,13 @@
       const g = this.gesture, touches = event.touches;
       if (!g) return;
       if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (g.kind === 'spotpinch') {
+        if (touches.length !== 2) return;
+        const size = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY) || g.size;
+        pointerTools.resize(Math.log(size / g.size) / Math.log(CONFIG.pointer.wheelFactor));
+        g.size = size;
+        return;
+      }
       if (g.kind === 'spot') { if (touches.length === 1) pointerTools.moveTo(touches[0].clientX, touches[0].clientY); return; }
       if (touches.length !== 1) return;
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
@@ -60,7 +73,7 @@
         return;
       }
       this.gesture = null;
-      if (g.kind === 'spot') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
+      if (g.kind === 'spot' || g.kind === 'spotpinch') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
@@ -80,7 +93,7 @@
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
-      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();

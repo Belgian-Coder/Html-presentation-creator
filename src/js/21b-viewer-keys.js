@@ -101,8 +101,10 @@
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
+      if (touch && currentScene() && currentScene().querySelector(PHONE_PLAY)) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch: the pill would sit on its controls; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
+      deck.classList.add('has-key-hint');   // (a phone's words leave room under the pill: css/phone-view)
       const dismiss = () => this.dismissHint();
       setTimeout(() => {   // (the slide's parts were still rising when the first check ran: look again once they rest)
         if (touch || this.hintElement !== hint || !hint.isConnected || !hintNotNeeded(hint, currentScene())) return;
@@ -124,5 +126,6 @@
     dismissHint() {
       if (this.hintElement && this.hintElement.isConnected) fadeOut(this.hintElement);
       this.hintElement = null;
+      deck.classList.remove('has-key-hint');
     },
   };

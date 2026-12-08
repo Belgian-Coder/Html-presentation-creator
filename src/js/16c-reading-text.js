@@ -289,10 +289,10 @@
         bodies.map(rows => '<tbody>\n' + rows.map(row => rowHtml(row, false)).join('\n') + '\n</tbody>\n').join('') +
         (foot.length ? '<tfoot>\n' + foot.map(row => rowHtml(row, false)).join('\n') + '\n</tfoot>\n' : '') + '</table></div>\n';
     },
-    /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
+    /** A table from rows of plain values: columns (the header; null = no header row, the first cells are the row headers), rows ([first cell (a row header), other cells]). */
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
-      return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
+      return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
         rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(this.minusText(value)) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
@@ -309,7 +309,7 @@
     whatIfHtml(element) {
       const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
       const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
-      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), [ui('reading.colItem'), ui('reading.colValue')], rows.filter(row => row[0] && row[1]));
+      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), null, rows.filter(row => row[0] && row[1]));   // (no header row: the slide's own labels say what each number is)
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
     waterfallHtml(element, name) {
@@ -369,7 +369,7 @@
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
-      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer')], polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
+      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
