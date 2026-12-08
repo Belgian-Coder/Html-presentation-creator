@@ -56,7 +56,7 @@
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }   /* (8 px between buttons: a finger or a pointer never meets two) */
 .editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }
-@media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 42px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */
+@media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 44px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */

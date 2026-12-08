@@ -61,7 +61,7 @@
   /* the chapter bar is a thin scrubber: a finger dragged along it goes slide by slide (js buildChapterBar), a tap goes to that place; "5 / 26" opens All slides */
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar button { pointer-events: none; }   /* (the bar is the one target, never a segment narrower than a finger) */
-  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 0; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
+  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 44px; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */

@@ -5521,7 +5521,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   /* the chapter bar is a thin scrubber: a finger dragged along it goes slide by slide (js buildChapterBar), a tap goes to that place; "5 / 26" opens All slides */
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; height: 44px; gap: 0; touch-action: none; pointer-events: auto; cursor: pointer; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar button { pointer-events: none; }   /* (the bar is the one target, never a segment narrower than a finger) */
-  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 0; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
+  .deck.is-phone-view:not(.is-editing) .controls .slide-counter { order: 1; width: auto; min-width: 44px; height: 44px; padding: 0 4px; border-radius: var(--r-pill); font-size: var(--fs-sm); white-space: nowrap; }
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
@@ -8659,7 +8659,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-compact-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .editor.is-compact .editor-bar { flex-wrap: nowrap; gap: 8px; padding: 4px 6px; }   /* (8 px between buttons: a finger or a pointer never meets two) */
 .editor.is-compact .editor-bar-group:not(.is-history) { gap: 8px; }
-@media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 42px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */
+@media (max-width: 819px) { .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) .editor-compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .editor.is-compact .editor-bar :is(.editor-more-button, .editor-compact-panel) { min-width: 44px; padding-inline: 0; } }   /* (a narrow tablet: Menu and Properties are signs only; the name stays for a screen reader and the tooltip) */
 .editor.is-compact :is(.editor-title, .editor-find-button, .editor-history-button, .editor-bar [data-action="close"], .editor-pin) { display: none; }
 .editor.hides-menubar .editor-menubar { display: none; }
 .editor .editor-more-menu-icon, .editor.hides-menubar .editor-more-dots { display: none; }   /* (the menus live under this button: it says Menu) */
