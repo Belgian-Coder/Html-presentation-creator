@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* agenda: one button per chapter; a click goes there, Next at the chapter's end comes back */
 .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: center; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+.agenda-item { all: unset; cursor: pointer; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 40px 32px; border-radius: calc(18px * var(--radius-scale)); border: 1px solid var(--color-line); background: var(--color-surface); transition: border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
 .agenda-item:hover, .agenda-item:focus-visible { border-color: var(--color-accent); transform: translateY(-4px); }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 @media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */

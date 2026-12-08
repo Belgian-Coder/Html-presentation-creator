@@ -191,7 +191,7 @@
         if (effect) effect.refreshRows(el);
         if (effect && Math.round(value) > before) effect.bump(el, Math.round(value) - before);
       },
-      min: 0, max: 9999, step: 1, label: 'fx.adjustVotes',
+      min: 0, max: 9999, step: 1, label: 'fx.adjustVotes', tapAdds: true,
     },
     /** A vote added on the live slide: a "+1" rises from the row's count and its percent pops (not with less motion, not in a still copy). */
     bump(el, added) {
