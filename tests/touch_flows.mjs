@@ -292,6 +292,20 @@ try {
         return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
     for (const s of small) check(false, `landscape phone: ${s.name} has a ${s.w}x${s.h} hit area on a slide played by touch (44x44 wanted)`);
     check(await evaluate(`document.querySelector('.fx-what-if button') !== null`), 'landscape phone: the what-if slide has no buttons to measure');
+    // the poll: after the first click its steppers sit in the middle of their rows, and a tap on a row adds one vote (it never changes the slide)
+    await evaluate(`location.hash = 'poll'; 1`); await sleep(1800);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(2800);
+    const pollSmall = await evaluate(`(() => { const sc = Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1;
+      return [...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust button')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+        return { w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
+    check(pollSmall.length === 0, 'landscape phone: a poll stepper has a hit area under 44x44');
+    const offRow = await evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll')].some(row => { const a = row.querySelector('.fx-adjust').getBoundingClientRect(), r = row.getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - (r.y + r.height / 2)) > 4; })`);
+    check(!offRow, 'landscape phone: a poll stepper floats off the middle of its row');
+    const votesBefore = await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`);
+    const slideBefore = await index();
+    const bar = await middle(`document.querySelector('section.scene.is-active .fx-poll .poll-track')`);
+    if (bar) { await tap(bar[0], bar[1]); await sleep(900); }
+    check(Number(await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input').value`)) === Number(votesBefore) + 1 && await index() === slideBefore, 'landscape phone: a tap on a poll row does not add one vote (or it changed the slide)');
     await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
     await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
     await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
