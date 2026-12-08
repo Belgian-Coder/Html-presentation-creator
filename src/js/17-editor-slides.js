@@ -61,6 +61,8 @@
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
       const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
+      const chapter = fromLayout && !detached && after ? this.chapterAround(after) : '';
+      if (chapter && !/^template-(section|title|thanks|agenda)$/.test(source.getAttribute('data-name'))) scene.setAttribute('data-title', chapter);   // (put between two slides of one chapter: it joins that chapter, not splits it; a divider starts its own)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
       scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
@@ -79,14 +81,19 @@
       if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
-    /** A slide from a layout knows the talk: its example kicker ("Annual kickoff · Spring edition") becomes the first slide's own kicker once that
+    /** The chapter title a new slide after `after` falls inside: `after`'s title when the slide after it has the same one, else ''. */
+    chapterAround(after) {
+      const scenes = this.modelScenes(), next = scenes[scenes.indexOf(after) + 1], title = (after.getAttribute('data-title') || '').trim();
+      return title && next && (next.getAttribute('data-title') || '').trim() === title ? title : '';
+    },
+    /** A slide from a layout knows the talk: its example kicker ("Your event · Date") becomes the first slide's own kicker once that
         was typed, its example address (hello@yourteam.com) an address written in the talk. Words put in are no examples. */
     fillFromTalk(scene) {
       const lang = editorLanguages.originalCode(), first = this.modelScenes()[0];
       const isExample = (node, english) => [english, this.sampleWord(english, lang)].includes(node.textContent.replace(/\s+/g, ' ').trim());
       const kicker = first && first !== scene ? first.querySelector('.eyebrow') : null;
       const ownKicker = kicker && kicker.textContent.trim() && !kicker.closest('[data-sample]') && !kicker.querySelector('[data-sample]') && !this.isSampleHeading(kicker) ? kicker.textContent.replace(/\s+/g, ' ').trim() : '';
-      if (ownKicker) scene.querySelectorAll('.eyebrow').forEach(node => { if (isExample(node, 'Annual kickoff · Spring edition')) node.textContent = ownKicker; });
+      if (ownKicker) scene.querySelectorAll('.eyebrow').forEach(node => { if (isExample(node, 'Your event · Date')) node.textContent = ownKicker; });
       const mail = this.talkAddress();
       if (mail) scene.querySelectorAll('.contact-mail').forEach(node => { if (isExample(node, 'hello@yourteam.com')) node.textContent = mail; });
     },

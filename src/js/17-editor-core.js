@@ -294,13 +294,13 @@
       this.select(wanted || this.modelScenes()[0], true);   // (drawn once below, after the code tab has the file's CSS)
       editorCode.onOpen();   // the page shows the file's own CSS as the editor has it (section 20e)
       this.renderAll(null, 'open');   // the slide and the status
-      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long)
+      this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long); what you see first: the list and the panel
+        () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
+        () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
         () => {   // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
           if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
           if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
         },
-        () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
-        () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
         () => {
           runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
           editorHelp.onOpen();   // What's new, once after an update (section 20e)

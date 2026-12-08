@@ -510,6 +510,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ## 8. Layouts and effects
 
+**In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). Right-click a slide for *Duplicate*, *Skip this slide* and *Delete*.
+
 **+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 97 templates (98 layouts with the empty slide).
 - **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
@@ -523,7 +525,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **Find a layout.** Type in the search box over the tabs: a name or what you want to do (*show a trend*, *compare three options*, *timeline*, *quote*, *team*, *poll*, *wow*). Dutch and French words work too (*grafiek*, *tijdlijn*, *citation*, *sondage*, *témoignage*, *tarifs*). When nothing fits, the suggested words are in the slides' language. In a Dutch or French deck the tiles show the example words in that language. While you search, each tab shows how many of its layouts match; a tab with none is dimmed. **↓** goes to the layouts, the arrow keys move between them and **Enter** adds the first match. **☆** (or **F** on it) keeps a layout in *Favourites*. *Recent* holds the last six. Both stay in this browser. The tabs stay on one row and scroll sideways. A new slide knows your talk: its example kicker becomes the kicker you typed on your first slide, and its example address (hello@yourteam.com) an e-mail address written in your talk. Leave a slide after typing in some points of a list, and the example points you left in that list go (one undo step, with **Undo** in the message).
 
-**After a new slide.** The new slide pulses once in the slide list. The cursor is in its title with the words selected: type to replace them. One click on a picture placeholder opens the picture chooser. A double-click on the Layout card opens the layouts and does not pick one. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides.
+**After a new slide.** The new slide pulses once in the slide list. Added between two slides of one chapter, it joins that chapter (a section divider starts its own). The cursor is in its title with the words selected: type to replace them. One click on a picture placeholder opens the picture chooser. A double-click on the Layout card opens the layouts and does not pick one. The editor itself always uses one plain interface font; the theme's fonts and colours only draw the slides.
 
 **Slides from an outline.** *Slide › More ways to add › Slides from an outline…* (or **Ctrl+K**, *outline*) takes an outline you paste. The window lists the slides it will make and their layouts. **Insert** adds them after the selected slide as one step (Ctrl+Z takes them all out). At most 60 slides at once.
 - **Lines.** `# ` is a chapter, `## ` a slide title, `- ` a point, `> ` a quote, a line like *42% fewer errors* a big number, `notes:` speaker notes. Other lines become points.

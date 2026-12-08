@@ -279,6 +279,7 @@
         buttons.forEach(button => { const tile = button.parentElement; if (tile.matches('.layout-tile')) tile.hidden = button.hidden; });   // (the tile is what the grid places)
         layoutFinder.arrange(grid, buttons);   // (in the order shown: Tab and the arrows agree) and one Tab stop
         tabs.drawPick();
+        requestAnimationFrame(() => editorTouch.updateCues(segments));   // (more tabs than fit: a fade at the side where they are)
         if (shownBefore) grid.scrollTop = 0;   // (a tab starts at its top; the window just opened is there already: openDialog)
         shownBefore = true;
         scaleThumbnailsSoon(grid);

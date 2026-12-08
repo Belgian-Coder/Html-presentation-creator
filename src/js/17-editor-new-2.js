@@ -52,6 +52,10 @@
         first.setAttribute('data-name', 'title');
         first.setAttribute('data-title', this.newDeckTitle());
         first.classList.add('scene');
+        first.removeAttribute('data-category');   // (a layout's own marks, as a starter's slides drop them)
+        first.removeAttribute('data-keywords');
+        first.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+        first.querySelectorAll('[data-goto^="template-"]').forEach(link => link.removeAttribute('data-goto'));
         this.translateSamples(first, this.starterLang);
         editorTools.markLayoutSamples(first);
         slides = [first];

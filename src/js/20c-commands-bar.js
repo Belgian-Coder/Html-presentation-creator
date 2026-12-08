@@ -81,7 +81,8 @@
       const under = top => others.filter(rect => rect.left < left + width && rect.right > left && rect.top < top + height && rect.bottom > top);
       const fits = top => top >= area.top + 4 && top + height <= area.bottom - 4;
       // above the selection, else below it; a text in the way (the kicker over a title): past it, above or below the whole block, a few times at most
-      const clear = (top, up) => { for (let tries = 0; tries < 4 && fits(top); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
+      // (above: at most 40 px higher than its own place, else it floats far from what it belongs to: then below it)
+      const clear = (top, up) => { const start = top; for (let tries = 0; tries < 4 && fits(top) && !(up && start - top > 40); tries++) { const hit = under(top); if (!hit.length) return top; top = up ? Math.min(...hit.map(rect => rect.top)) - height - 8 : Math.max(...hit.map(rect => rect.bottom)) + 8; } return null; };
       // (never over another element: it would take the clicks meant for that one, e.g. a right-click)
       return { left, top: clear(box.top - height - (free ? handle * 3.6 : 10), true) ?? clear(box.bottom + (grip ? handle * 3 : 10), false) ?? area.top + 4 };
     },

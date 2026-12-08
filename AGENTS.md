@@ -118,7 +118,7 @@ unused files are dropped, and `assetRefsOf` (`15-images.js`) is the only walk ov
 - Pictures: `<img data-asset="img/name.png">`, with the data in the `ASSETS` JSON block.
 - Notes: `<aside class="speaker-notes"><p>…</p></aside>`; `data-note-step="2"` lights up on click 2.
 - Talk versions (`data-routes`, markup in `references/file-format.md`): `talkRoutes` (JS section 10) presents them, `editorRoutes` (section 17) edits them; `?route=id` or `?route=name` picks one.
-- `data-sample` (a text) and `data-samples` (its slide): the example words of a layout, until typed over. The slide keeps `data-samples` after the last mark is gone, so words typed on purpose are never taken for examples again. A slide without it is matched by the layout's words.
+- `data-sample` (a text) and `data-samples` (its slide): the example words of a layout, until typed over. The slide keeps `data-samples` after the last mark is gone. Only marked texts (and Insert's place-holders such as "Point 3") count as examples: a layout's words typed on a slide without marks (the shipped demo) are real texts.
 - `data-empty-text`: a text emptied by Check my slides; the editor keeps it editable ("Type here").
 - `data-check-quiet`: faded on purpose (the small print of a mock screen); Check my slides leaves its contrast alone.
 - **Data tables:** markup and rules in `references/file-format.md` 7.4b. The slide always holds the numbers itself (the running page never reads the table); the editor (All slides › Data tables…, Element tab › Data table) writes them again when a table changes. `deck.py validate` checks every reference.

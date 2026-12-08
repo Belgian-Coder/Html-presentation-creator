@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides.
 //@ inside: const editor = { ... } (from 17-editor-screen)
-//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers)
+//@ uses: editor, editorCanvas, editorTools, showToast, editorLanguages, motion, editorCommands, runSafely, slideRefs, setPlainText, editorTouch (from 17-editor-core, 18-editor-canvas, 19-tools-animations-2, 03c-interface, 17-editor-languages, 05-sync, 20c-commands-menus, 03-helpers, 20f-editor-touch)
 //@ where: editor-only
     runAction(action, button) {
       // while the slide plays on the canvas, a change first brings the still slide back (the playing copy is never written)
@@ -127,6 +127,14 @@
         if ((event.ctrlKey || event.metaKey || event.shiftKey) && scene && this.selected) { this.pickSlide(scene, event.shiftKey); return; }
         this.slidePicks = null;
         this.select(scene);
+        this.picksInHand = true;   // (Delete now deletes this slide, until you click or type elsewhere: onCanvasKey)
+      });
+      // right-click on a slide: its menu (Duplicate, Skip, Delete), as a long press on a touch screen
+      list.addEventListener('contextmenu', event => {
+        const item = event.target.closest('li[data-index]');
+        if (!item) return;
+        event.preventDefault();
+        editorTouch.openSlideMenu(item, event.clientX, event.clientY);
       });
       this.setUpSlideDrag(list);
     },

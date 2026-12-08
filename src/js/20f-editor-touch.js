@@ -151,7 +151,7 @@
     },
   };
   /** The rows that scroll sideways on a small screen and show a fade where more is hidden (editorTouch.updateCues). */
-  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-textbar, .editor-quickbar';
+  const SCROLL_CUE_ROWS = '.editor-template-tabs, .editor-template-tabs > .editor-segments, .editor-textbar, .editor-quickbar';
   const editorTouch = {
     on: false,          // a finger is the main pointer (pointer: coarse)
     panning: false,     // ✋ Pan: one finger scrolls the slide
