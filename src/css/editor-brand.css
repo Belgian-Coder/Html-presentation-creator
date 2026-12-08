@@ -19,8 +19,8 @@
 .brand-chip > span { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 22%, transparent); }
 .editor .brand-chip[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
 .brand-variant-slot { aspect-ratio: 5 / 4; border-radius: var(--r-lg); border: 1px dashed color-mix(in srgb, var(--color-text) 18%, transparent); }
-.editor .brand-kit .brand-apply:not(:disabled) { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }   /* (the window's one main step: filled) */
-.editor .brand-kit .brand-apply:not(:disabled):hover { background: var(--color-accent); filter: brightness(1.08); }
+.editor .brand-kit .brand-apply:not(:disabled) { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }   /* (the window's one main step: filled) */
+.editor .brand-kit .brand-apply:not(:disabled):hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .editor .brand-variant { display: grid; gap: 4px; height: auto; padding: 8px 8px 10px; text-align: left; white-space: normal; border-radius: var(--r-lg); background: transparent; animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(var(--n) * 80ms); }
 .brand-variant > small { color: var(--color-text-muted); font-size: var(--fs-sm); }
 .editor .brand-variant.is-current { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }

@@ -274,7 +274,7 @@
       modalWindow.wire(element);
       element.innerHTML =
         '<div class="tech-check-card" tabindex="-1">' +
-          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close" data-ui="dialog.close"></button></div>' +
+          '<div class="tech-check-bar">' + uiIcon('check', 'tech-check-icon') + '<h2 id="techCheckTitle" data-ui="tech.title"></h2><button type="button" class="tech-check-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="tech-check-note" data-ui="tech.note"></p>' +
           '<div class="tech-check-progress" aria-hidden="true"><u></u></div><ol class="tech-check-list"></ol>' +
           '<div class="tech-check-ask" aria-live="polite" hidden></div>' +

@@ -41,7 +41,7 @@
 .ctl-custom::-webkit-color-swatch-wrapper { padding: 0; opacity: 0; }
 .ctl-custom::-webkit-color-swatch { border: 0; }
 .editor .ctl-pipette { display: inline-grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; }
-.editor .ctl-pipette .ic { width: 15px; height: 15px; }
+.editor .ctl-pipette .ic { width: 16px; height: 16px; }
 .editor .ctl-custom.is-chosen { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent); border-color: var(--color-accent); }
 /* a number with a slider under it and a unit after it */
 .editor-field.ctl-range { grid-template-columns: minmax(0, 1fr) 4.4em auto; align-items: center; column-gap: 6px; row-gap: 6px; }
@@ -86,7 +86,7 @@
 .fx-preview-box[hidden] { display: none; }
 .fx-preview-box .editor-thumb { border: 0; border-radius: 0; }
 .editor-panel-body button.fx-play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: start; border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
-.fx-play .ic { width: 15px; height: 15px; }
+.fx-play .ic { width: 16px; height: 16px; }
 .fx-play[aria-pressed="false"] :is(.fx-when-on, .ic:nth-of-type(2)), .fx-play[aria-pressed="true"] :is(.fx-when-off, .ic:nth-of-type(1)) { display: none; }
 .fx-rows { position: relative; display: grid; gap: 4px; }
 :is(.fx-row, .fx-heads) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0 2px; border-radius: var(--r-sm); }
@@ -99,12 +99,12 @@
 .fx-row.is-lifted { opacity: .35; }
 .fx-grip { display: grid; place-items: center; width: 18px; height: 28px; color: var(--color-text-muted); cursor: grab; touch-action: none; border-radius: var(--r-sm); }
 .fx-grip:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.fx-grip .ic { width: 14px; height: 14px; }
+.fx-grip .ic { width: 16px; height: 16px; }
 :is(.editor-panel-body, .editor-form) .fx-row button.is-icon { width: 28px; height: 28px; min-width: 0; background: transparent; color: var(--color-text-muted); }
 :is(.editor-panel-body, .editor-form) .fx-row button.is-icon:hover:not(:disabled) { color: var(--color-rose, var(--color-text)); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.fx-row .ic { width: 14px; height: 14px; }
+.fx-row .ic { width: 16px; height: 16px; }
 :is(.editor-panel-body, .editor-form) button.fx-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; }
-.fx-add .ic { width: 14px; height: 14px; }
+.fx-add .ic { width: 16px; height: 16px; }
 .editor.is-touch .fx-grip, .editor-form .fx-grip { width: 32px; height: 44px; }
 .editor.is-touch .fx-row input, .editor-form .fx-row input { min-height: 44px; }
 .editor-field.has-help > .ctl-current { margin-right: 24px; }   /* (the caption of a segment row keeps clear of the ⓘ) */
@@ -112,15 +112,15 @@
 .media-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
 .media-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: var(--r-pill); cursor: pointer; font-size: var(--fs-sm); border: 1px solid var(--color-line); color: var(--color-text-muted); transition: var(--state-transition); }
 .media-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.media-toggle .ic { width: 15px; height: 15px; }
-.media-toggle:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-text); }
+.media-toggle .ic { width: 16px; height: 16px; }
+.media-toggle:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 .media-toggle:has(:checked) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .media-toggle:has(:focus-visible) { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .editor.is-touch .media-toggle { min-height: 44px; padding: 0 14px; }
 
 /* the right answer of a quiz: a small tick on its card in the editor (only the editor draws it; never saved) */
 .editor-stage .quiz-answers > :has(.quiz-correct) { position: relative; }
-.editor-stage .quiz-answers > :has(.quiz-correct)::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; font-size: var(--fs-lg); font-weight: 700; color: var(--color-background); background: var(--color-accent); pointer-events: none; }
+.editor-stage .quiz-answers > :has(.quiz-correct)::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; font-size: var(--fs-lg); font-weight: 700; color: var(--on-accent); background: var(--color-accent); pointer-events: none; }
 /* ---- Trim a video (js 18-canvas-video-trim): Start at and End at, the strip of frames with its two handles, the preview ---- */
 .video-trim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .video-trim .editor-row input { width: 100%; min-width: 0; }

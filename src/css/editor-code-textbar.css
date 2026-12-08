@@ -5,7 +5,7 @@
 .code-card { margin: 10px 0; border: 1px solid var(--color-line); border-radius: var(--r-lg); padding: 0 10px 8px; background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
 .code-card > :is(header, summary) { display: flex; align-items: center; gap: 8px; margin: 0 -10px 8px; padding: 9px 10px; border-bottom: 1px solid var(--color-line); border-radius: var(--r-lg) var(--r-lg) 0 0; cursor: default; list-style: none; }
 .editor .code-card > summary { cursor: pointer; transition: var(--state-transition); }
-.code-card > summary:hover { background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.code-card > summary:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .code-card:not([open]):is(details) { padding-bottom: 0; }
 .code-card:not([open]):is(details) > summary { margin-bottom: 0; border-bottom-color: transparent; border-radius: var(--r-lg); }
 .code-card > summary::-webkit-details-marker { display: none; }
@@ -17,7 +17,7 @@
 .code-lang { font: 600 var(--fs-xs)/1 var(--font-mono); letter-spacing: .06em; padding: 3px 6px; border-radius: var(--r-sm); color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .code-card .editor-empty { padding-block: 14px; }
 .code-field { display: flex; border: 1px solid var(--color-line); border-radius: var(--r-sm); overflow: hidden; background: color-mix(in srgb, var(--color-text) 6%, var(--color-background)); transition: var(--state-transition); }
-.code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.code-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
 .code-gutter { flex: none; min-width: 2.2em; box-sizing: border-box; padding: 8px 8px 24px 6px; overflow: hidden; text-align: right; white-space: pre; user-select: none; font: var(--fs-sm)/1.5 var(--font-mono); color: var(--color-text-muted); opacity: .7; background: color-mix(in srgb, var(--color-text) 5%, transparent); border-right: 1px solid var(--color-line); }
 .editor .code-field textarea.editor-code { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: var(--fs-sm)/1.5 var(--font-mono); white-space: pre; tab-size: 2; resize: vertical; min-height: 80px; }
 .code-run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--color-line); border-radius: var(--r-lg); }
@@ -32,7 +32,7 @@
 .editor-code-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .editor-code-foot select { width: auto; max-width: 60%; }
 .editor-code-hints { position: fixed; z-index: 96; min-width: 200px; max-width: 280px; max-height: 200px; overflow: auto; padding: 4px; border-radius: var(--r-sm);
-  background: var(--color-presenter-background); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); font: var(--fs-xs) var(--font-mono); }
+  background: var(--color-elevated); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); font: var(--fs-xs) var(--font-mono); }
 .editor-code-hints[hidden] { display: none; }
 .editor-code-hints div { padding: 3px 8px; border-radius: var(--r-sm); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .editor-code-hints div.is-current { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
@@ -53,7 +53,7 @@
 /* ==== The text bar (section 20c): above the words selected while typing ==== */
 /* Check spelling (20c): a bar over the status bar while it walks through the texts */
 .editor-spellbar { position: fixed; z-index: 73; left: calc((var(--left-width, 236px) + 100vw - var(--right-width, 420px)) / 2); bottom: 44px; translate: -50% 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: calc(100vw - var(--left-width, 236px) - var(--right-width, 420px) - 24px); box-sizing: border-box;
-  padding: 8px 12px; border-radius: var(--r-lg); background: var(--color-presenter-background); border: 1px solid var(--color-accent); box-shadow: var(--shadow-pop); }
+  padding: 8px 12px; border-radius: var(--r-lg); background: var(--color-elevated); border: 1px solid var(--color-accent); box-shadow: var(--shadow-pop); }
 .editor-spellbar[hidden] { display: none; }
 .editor-spellbar small { flex-basis: 100%; color: var(--color-text-muted); }
 .editor-textbar { position: fixed; z-index: 72; display: flex; gap: 2px; align-items: center; padding: 4px; border-radius: var(--r-lg);
@@ -64,8 +64,8 @@
 /* a menu open: a message waits under it (it would cover the menu's last rows) */
 .deck.has-menu > .toast { visibility: hidden; }
 .editor .editor-textbar button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 4px 9px; font-size: var(--fs-sm); border-radius: var(--r-lg); transition: var(--state-transition); }
-.editor .editor-textbar button .ic { width: 15px; height: 15px; }
-.editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.editor .editor-textbar button .ic { width: 16px; height: 16px; }
+.editor .editor-textbar button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-textbar .is-bold { font-weight: 800; } .editor-textbar .is-italic { font-style: italic; font-family: Georgia, serif; }
 .editor .editor-textbar-link { width: 220px; padding: 3px 8px; font-size: var(--fs-sm); }
 .editor-textbar .is-strike { text-decoration: line-through; }
@@ -184,9 +184,9 @@
 .icon-cell svg { width: 34px; height: 34px; color: var(--icon-colour, var(--color-text)); transition: transform var(--motion-quick) var(--ease-out); }
 .icon-cell mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--color-accent) 38%, transparent); color: inherit; }
 .icon-cell small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-text-muted); }
-.editor-template-grid .icon-cell:hover, .editor-template-grid .icon-cell:focus-visible { border-color: var(--color-accent); }
+.editor-template-grid .icon-cell:hover, .editor-template-grid .icon-cell:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-template-grid .icon-cell:not(.is-online) { border-color: transparent; }
-.editor-template-grid .icon-cell:not(.is-online):is(:hover, :focus-visible) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.editor-template-grid .icon-cell:not(.is-online):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-template-grid .icon-cell:is(:hover, :focus-visible) svg { transform: scale(1.35); }
 .icon-options, .icon-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .icon-options .ctl-swatches { gap: 6px; }
@@ -217,7 +217,7 @@
 .web-results[aria-busy="true"] { opacity: .6; cursor: progress; }
 .editor-template-grid .web-cell { position: relative; padding: 0; height: 116px; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .web-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.editor-template-grid .web-cell:is(:hover, :focus-visible) { border-color: var(--color-accent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.editor-template-grid .web-cell:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 8%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .web-licence { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; font-size: var(--fs-xs); background: rgb(0 0 0 / .72); color: #fff; }
 .web-message, .web-info { margin: 0; min-height: 1.2em; overflow-wrap: anywhere; }
 
@@ -236,7 +236,7 @@
 .editor-dialog[hidden] > .editor-dialog-card { translate: 0 10px; scale: .98; }
 .editor-menu[hidden] { translate: 0 var(--ui-shift, -6px); scale: var(--ui-scale, .97); }
 /* the quick label of the bars' buttons and the panel's tabs (editorTip, js/20c) */
-.editor-tip { position: fixed; z-index: 120; max-width: 260px; padding: 5px 9px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-presenter-background); color: var(--color-text); font-size: var(--fs-xs); line-height: 1.3; box-shadow: var(--shadow-pop); pointer-events: none; transition: var(--exit-transition); }
+.editor-tip { position: fixed; z-index: 120; max-width: 260px; padding: 5px 9px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-elevated); color: var(--color-text); font-size: var(--fs-xs); line-height: 1.3; box-shadow: var(--shadow-pop); pointer-events: none; transition: var(--exit-transition); }
 .editor-tip[hidden] { display: none; opacity: 0; translate: 0 -4px; }
 .editor-tip:not([hidden]) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-status.is-changed { --ui-shift: 4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
@@ -260,7 +260,8 @@
 @keyframes shimmer { to { background-position: 0 0; } }
 .editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 /* quiet scrollbars (they inherit) */
-.editor { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+.editor { scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+.editor, :where(.editor *) { scrollbar-width: thin; }   /* (not inherited: every part of the editor) */
 
 /* ==== Comments (js 20 editorComments): avatar pins on the canvas, the Comments tab with its thread cards ==== */
 .comment-avatar { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: hsl(var(--hue) 52% 38%); color: #fff; font: 600 var(--fs-xs) var(--font-body); letter-spacing: .02em; }
@@ -289,10 +290,10 @@
 .comment-card.is-pulsing { animation: ui-fade var(--motion-slow) var(--ease-out); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-violet) 45%, transparent); }
 .editor .comment-card .comment-target { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 3px 4px; border: 0; background: none; text-align: left; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor .comment-card .comment-target:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
-.comment-target .ic { width: 14px; height: 14px; flex: none; color: var(--color-violet); }
+.comment-target .ic { width: 16px; height: 16px; flex: none; color: var(--color-violet); }
 .comment-target b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 600; }
 .comment-target small { margin-left: auto; flex: none; font-size: var(--fs-xs); }
-.comment-target em { flex: none; padding: 0 7px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--color-background); font: 600 var(--fs-xs)/16px var(--font-mono); font-style: normal; text-transform: uppercase; }
+.comment-target em { flex: none; padding: 0 7px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--on-accent); font: 600 var(--fs-xs)/16px var(--font-mono); font-style: normal; text-transform: uppercase; }
 .comment-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .comment-lines li { display: flex; gap: 8px; align-items: flex-start; }
 .comment-lines li > div { min-width: 0; }
@@ -303,5 +304,5 @@
 .comment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
 .comment-actions .comment-reply, .comment-new { flex: 1 1 120px; min-width: 0; border-radius: var(--r-pill); padding: 4px 12px; }
 .editor .comment-actions button { display: inline-flex; align-items: center; gap: 5px; border-radius: var(--r-pill); }
-.comment-actions .ic, .comments-top + .editor-buttons .ic { width: 14px; height: 14px; }
+.comment-actions .ic, .comments-top + .editor-buttons .ic { width: 16px; height: 16px; }
 .editor .comments-top + .editor-buttons button { display: inline-flex; align-items: center; gap: 6px; }

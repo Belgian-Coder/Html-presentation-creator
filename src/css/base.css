@@ -84,6 +84,8 @@
   --focus-ring: 2px solid var(--color-accent-text, var(--color-accent)); --focus-offset: 2px;
   /* a raised surface (menus, dialogs, popovers): the theme's card colour; the editor's chrome has its own */
   --color-elevated: var(--color-surface);
+  /* the words on an accent fill (a primary button): the theme's ink for its accent (js inkOnFills) */
+  --on-accent: var(--ink-on-accent, var(--color-background));
 }
 /* the deck's own colours, kept at the root: the editor's chrome and the presenter view's own dark look change the --color-* names for their parts, and give these back to whatever draws a slide inside them */
 :root { --deck-background: var(--color-background); --deck-surface: var(--color-surface); --deck-line: var(--color-line); --deck-text: var(--color-text); --deck-text-muted: var(--color-text-muted); --deck-presenter-background: var(--color-presenter-background); --deck-accent: var(--color-accent); --deck-accent-text: var(--color-accent-text, var(--color-accent)); --deck-teal: var(--color-teal); --deck-rose: var(--color-rose); --deck-ink-on-accent: var(--ink-on-accent, var(--color-background)); }
@@ -110,9 +112,24 @@ html::after { content: ""; position: fixed; left: 50%; top: 50%; width: 40px; he
 html[data-ready]::after { opacity: 0; display: none; }
 html[data-fonts="loading"] .stage > .scene { visibility: hidden; }   /* (the theme's fonts first, js loadThemeFonts: the words then never move as they come) */
 html.is-reopening :is(#stage, .controls) { visibility: hidden; }   /* after Save: no flash of the deck before the editor is back (stage-start.html, js/23) */
+/* thin scrollbars in the interface's panels and windows (scrollbar-width is not inherited: every element in them gets it; the colour is) */
+:where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote) { scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
+:where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote), :where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote) * { scrollbar-width: thin; }
+/* the one Close of a window or sheet (Settings, the slide and key lists, the extra windows, the presenter view's Exit): a quiet 32 px cross; its name ("Close (Esc)") is the tooltip and what a screen reader says */
+:root button.close-x { all: unset; box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; transition: var(--state-transition); }
+:root button.close-x::before { content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root button.close-x[hidden] { display: none; }
+:root button.close-x:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+:root button.close-x:active { scale: var(--press-scale); }
+:root button.close-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (pointer: coarse) { :root button.close-x { width: 44px; height: 44px; } }
+@media (forced-colors: active) { :root button.close-x::before { background: ButtonText; } }
 ::placeholder { color: var(--color-text-muted); opacity: 1; }   /* the browser's grey (#757575) fails on the dark and the Launch themes; the muted text colour is checked in all ten */
-/* the interface's small line icons (js/03 UI_ICONS): the text colour, a 2 px round stroke, as tall as the text */
-.ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the interface's small line icons (js/03 UI_ICONS): the text colour, as tall as the text (the fixed ones are 16 or 20 px), one 1.6 px round stroke at every size */
+.ic { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
+.ic:where(:not(.scene *)) * { vector-effect: non-scaling-stroke; }   /* (not on a slide: there the icon scales with the stage) */
 
 /* ===========================================================================
    3. BASE AND STAGE

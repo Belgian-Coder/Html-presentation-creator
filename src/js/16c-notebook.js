@@ -107,7 +107,7 @@
       modalWindow.wire(element, () => this.close());   // (the keys belong to the window while it is open: the slides stay where they are)
       element.innerHTML =
         '<div class="notebook-card" tabindex="-1">' +
-          '<div class="notebook-bar"><h2 id="notebookTitle" data-ui="notebook.title"></h2><button type="button" class="notebook-close" data-ui="dialog.close"></button></div>' +
+          '<div class="notebook-bar"><h2 id="notebookTitle" data-ui="notebook.title"></h2><button type="button" class="notebook-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="notebook-note" data-ui="notebook.note"></p>' +
           '<p class="notebook-warn" data-ui="notebook.notSaved" hidden></p>' +
           '<section class="notebook-here"><h3 class="notebook-here-title"></h3>' +

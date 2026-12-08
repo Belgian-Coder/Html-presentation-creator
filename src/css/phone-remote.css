@@ -30,7 +30,7 @@
 .phone-remote-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .phone-remote-foot p { flex: 1 1 260px; }
 .phone-remote button { all: unset; cursor: pointer; font-size: var(--fs-base); padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); text-align: center; }
-.phone-remote button:hover { border-color: var(--color-accent); }
+.phone-remote button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .phone-remote button:focus-visible, .phone-remote textarea:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .phone-remote .phone-remote-connect { align-self: flex-start; }
 .presenter-phone-remote.is-on::after { content: " ●"; color: #2e9d5b; }

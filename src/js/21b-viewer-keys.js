@@ -52,7 +52,8 @@
       this.element.setAttribute('aria-label', ui('keys.title'));
       const head = sheetHead(() => this.close());   // (its title and a Close button: Tab stays between it and the list)
       head.querySelector('h2').textContent = ui('keys.title');
-      head.querySelector('button').textContent = ui('dialog.close');
+      const close = head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
+      close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
       this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
       this.element.prepend(head);
       this.element.hidden = false;

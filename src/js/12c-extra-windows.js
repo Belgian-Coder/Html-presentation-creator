@@ -274,7 +274,7 @@
       modalWindow.wire(element, () => this.closeDialog());   // (the keys belong to the dialog while it is open; the slides stay where they are)
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
+          '<div class="second-bar"><h2 id="secondWindowTitle" data-ui="second.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="second-note" data-ui="second.note"></p>' +
           '<p class="second-none" data-ui="second.noLanguages" hidden></p>' +
           '<div class="second-form">' +

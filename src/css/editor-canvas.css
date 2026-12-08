@@ -3,7 +3,7 @@
 /*@ where: editor-only */
 /* canvas */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
-.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: color-mix(in srgb, #000 25%, var(--color-presenter-background)); }   /* (darker than the chrome: the slide stands out) */
+.editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: light-dark(#e6e8ec, color-mix(in srgb, #000 25%, var(--color-presenter-background))); }   /* (darker than the chrome in a dark editor, a light cool grey in a light one: the slide stands out) */
 .editor-canvas-scroll { position: absolute; inset: 0; overflow: auto; display: grid; padding: 16px; box-sizing: border-box; }   /* the zoom bar has the strip below */
 .editor-stage-box { margin: auto; flex: none; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); border-radius: var(--r-sm); overflow: hidden; background: var(--color-background); }
 .editor-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; font-size: var(--fs-base); }   /* (as when presenting: the editor's own .95rem never reaches the slide) */

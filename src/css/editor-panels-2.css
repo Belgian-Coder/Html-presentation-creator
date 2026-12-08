@@ -62,7 +62,7 @@
 /* a section of the Slide and All slides tabs is a card: an icon, the heading that folds it, its fields */
 .editor-panel-body.is-cards { gap: 12px; }
 .editor-card, .editor-panel-body.is-cards .anim-pace { position: relative; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 4%, transparent); transition: var(--state-transition); }
-.editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-teal) 45%, var(--color-line)); }
+.editor-card:hover, .editor-panel-body.is-cards .anim-pace:hover { border-color: color-mix(in srgb, var(--color-text) 22%, var(--color-line)); }
 .editor-panel-body.is-cards .editor-card button:where(:not(.is-primary, [aria-pressed="true"], .is-current, .ctl-swatch, .ctl-custom, .editor-section-toggle)) { background: var(--color-background); border-color: var(--color-line); }   /* (a button on a card: the page colour, so it shows on the card tint in the light editor too) */
 .editor-card > .card-icon { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--color-teal); pointer-events: none; }
 .editor-panel-body.is-cards :is(.editor-card > .editor-section-head, .anim-pace > summary) { position: relative; margin: 0; padding: 10px 36px 10px 38px; border-radius: var(--r-lg); font-family: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text); }
@@ -72,7 +72,7 @@
 .editor-card > .editor-section { padding: 2px 12px 12px; gap: 10px; }
 /* a tick box of these tabs is a switch: the text on the left, the switch on the right */
 .editor-panel-body.is-cards .editor-check { flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; }
-.editor-panel-body.is-cards .editor-check > span { flex: 1 1 auto; min-width: 0; }   /* (a long label wraps and the row grows: two switches never overlap) */
+.editor-panel-body.is-cards .editor-check > span { flex: 1 1 auto; min-width: 0; font-size: var(--fs-md); line-height: 1.4; }   /* (a long label wraps and the row grows: two switches never overlap) */
 /* a number or time field with − and + (the field's name on the left, the stepper on the right) */
 .editor-field.has-stepper { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
 .editor-field.has-stepper > span { grid-area: 1 / 1; padding-right: 0; }
@@ -86,7 +86,7 @@
 .editor-stepper input::placeholder { font-family: var(--font-body); font-size: var(--fs-xs); }
 .editor-stepper input::-webkit-inner-spin-button, .editor-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .editor .editor-stepper button { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--color-text-muted); }
-.editor .editor-stepper button:hover { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-text); }
+.editor .editor-stepper button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 .editor .editor-stepper button:focus-visible { outline-offset: -2px; }
 .editor .editor-stepper [data-step="-1"] { order: 0; border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .editor .editor-stepper [data-step="1"] { order: 2; border-radius: 0 var(--r-sm) var(--r-sm) 0; }

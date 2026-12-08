@@ -15,7 +15,7 @@
 .editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* the one focus ring of the editor */
-.editor :is(input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"], [type="email"]), textarea, select):where(:not(.scene *)):focus-visible { outline: none; }   /* (a field keeps its calm 2 px ring of :focus, also when it opens focused) */
+.editor :is(input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"], [type="email"]), textarea, select):where(:not(.scene *)):focus-visible { outline: none; }   /* (a field keeps its accent border and halo of :focus, also when it opens focused) */
 .editor .editor-canvas:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
@@ -25,7 +25,7 @@
 .editor-path b { color: var(--color-text); font-weight: 600; }
 /* pictures dragged over the slide; a slide whose content runs off its bottom */
 .editor-canvas.is-dropping { outline: 3px dashed var(--color-accent); outline-offset: -10px; background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
-.editor-canvas.is-dropping::after { content: attr(data-drop-label); position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; padding: 8px 18px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--color-background, #000); font: 600 var(--fs-base) var(--font-body); box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-canvas.is-dropping::after { content: attr(data-drop-label); position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; padding: 8px 18px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--on-accent); font: 600 var(--fs-base) var(--font-body); box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-canvas :is(img, video, .video-frame, .sound-badge).is-drop-target { outline: 3px solid var(--color-accent); outline-offset: -3px; filter: brightness(.7); }
 /* a video with a file on the canvas (18 render shows its frame at 0.1 s): a soft shade at the foot and a glass play button, as a poster; the slide itself has neither */
 .editor-stage .video-frame:not(.is-free):has(> video:not([data-asset=""])) { position: relative; }
@@ -74,10 +74,10 @@
 .editor-cropbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; font-size: var(--fs-sm); border: 0; background: none; border-radius: var(--r-lg); transition: var(--state-transition); }
 .editor-cropbar button.is-icon { width: 30px; padding: 0; }
 .editor-cropbar .ic { width: 16px; height: 16px; }
-.editor-cropbar button:hover:not([aria-pressed="true"], .is-primary) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.editor-cropbar button:hover:not([aria-pressed="true"], .is-primary) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-cropbar button:active { scale: var(--press-scale); }
-.editor-cropbar button.is-primary { background: var(--color-accent); color: var(--color-background); }
-.editor-cropbar button.is-primary:hover { filter: brightness(1.1); }
+.editor-cropbar button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.editor-cropbar button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .editor.is-touch .editor-cropbar button { min-height: 44px; min-width: 44px; }
 /* Animations tab: a word before each order / click number; the Slide tab's transition list hidden (the pictures choose; its speed stays) */
 .anim-num { display: inline-flex; align-items: center; gap: 4px; }
@@ -124,21 +124,22 @@
 
 /* the question about unsaved work (js 17 askAboutDraft) */
 .draft-ask { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
-.draft-ask-card { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; display: grid; gap: 14px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-lg); font-family: var(--font-body); font-size: var(--fs-base); }
+.draft-ask-card { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; display: grid; gap: 14px; background: var(--color-elevated); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); font-family: var(--font-body); font-size: var(--fs-base); }
 .draft-ask-card p { margin: 0; line-height: 1.45; }
 .draft-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-ask button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); }
-.draft-ask button:hover { border-color: var(--color-accent); }
+.draft-ask button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .draft-ask button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-.draft-ask button.is-primary { border-color: var(--color-accent); font-weight: 600; }
+.draft-ask button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.draft-ask button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 /* a save write that hangs (js 17 showSaveStalled) */
-.save-stalled { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 12px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-rose); padding: 10px 16px; border-radius: var(--r-md); font-family: var(--font-body); font-size: var(--fs-base); white-space: nowrap; }
+.save-stalled { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 12px; background: var(--color-elevated); color: var(--color-text); border: 1px solid var(--color-rose); padding: 10px 16px; border-radius: var(--r-md); font-family: var(--font-body); font-size: var(--fs-base); white-space: nowrap; }
 .save-stalled button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); font-weight: 600; }
 .save-stalled button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 44; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
-.editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-presenter-background); border: 1px solid var(--color-line); border-radius: var(--r-lg); padding: 18px; display: grid; gap: 14px; }
+.editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + Slide tabs' cover shadow: Cancel is never cut) */
 .editor-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -146,10 +147,10 @@
 /* Insert slides from another presentation (17 openImportDialog): the bar over the slides, a chosen slide ringed */
 /* ==== Help and learning (js 20e): the shortcuts sheet, What's new, the pop-ups of the ⓘ ==== */
 .shortcuts-sheet { grid-column: 1 / -1; display: grid; gap: 14px; }
-.shortcuts-top { position: sticky; top: -18px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 0; background: var(--color-presenter-background); }
+.shortcuts-top { position: sticky; top: -18px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 0; background: var(--color-elevated); }
 .shortcuts-find { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 440px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-surface); transition: var(--state-transition); }
 .shortcuts-find:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
-.shortcuts-find .ic { width: 18px; height: 18px; color: var(--color-text-muted); }
+.shortcuts-find .ic { width: 20px; height: 20px; color: var(--color-text-muted); }
 .editor .shortcuts-find input, .editor .shortcuts-find input:focus-visible { flex: 1; min-width: 0; padding: 10px 0; border: 0; outline: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
 .shortcuts-system { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .shortcuts-cols { columns: 400px 2; column-gap: 28px; }
@@ -166,8 +167,8 @@
 .help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--color-text-muted); cursor: help; transition: var(--state-transition); }
 .help-dot .ic { width: 100%; height: 100%; }
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: var(--r-pill); background: none; color: var(--color-text-muted); font-size: var(--fs-sm); cursor: help; }
-.help-about .ic { width: 15px; height: 15px; }
-.help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-accent) 14%, transparent); border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
+.help-about .ic { width: 16px; height: 16px; }
+.help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: var(--fs-md); }
 .editor.is-touch .help-about { min-height: 44px; }
@@ -181,19 +182,19 @@
 .help-new li b { color: var(--color-text); }
 .help-new-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .editor .help-new-tour { border-color: transparent; background: transparent; color: var(--color-text-muted); }
-.editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-background); }
+.editor .help-new-ok { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); }
 @media (max-width: 700px) { .help-new { right: 12px; left: 12px; width: auto; bottom: 64px; } .shortcuts-sheet .keys-drawer-list > div { flex-direction: column; align-items: flex-start; gap: 3px; } .editor .shortcuts-sheet .keys-list { max-width: 100%; text-align: left; } }
 .editor-panel-body [data-action="anim-after-previous"] { white-space: normal; max-width: 100%; }   /* (a long label wraps: the panel never scrolls sideways) */
-.editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }   /* (Insert stays in view while you scroll the slides) */
+.editor-import-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: -18px; z-index: 2; padding-block: 6px; background: var(--color-elevated); }   /* (Insert stays in view while you scroll the slides) */
 .editor-import-note { grid-column: 1 / -1; margin: 0; }
 .editor.is-phone .editor-import-bar { top: -10px; }
 .editor-import-bar .editor-note { flex: 1 1 320px; margin: 0; }
 .editor-template-grid button[data-import-index][aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
-.editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--color-background); }
+.editor-import-go:not(:disabled) { background: var(--color-accent); color: var(--on-accent); }
 /* File > Earlier versions (17 editorVersions): a card a version, its first slide as a still picture over its time, what changed and its buttons */
 .editor-versions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, 242px); justify-content: start; gap: 14px; }
 .editor-version { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); transition: var(--state-transition), translate var(--motion-quick) var(--ease-out); }
-.editor-version:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: var(--shadow-pop); }
+.editor-version:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); translate: 0 -2px; box-shadow: var(--shadow-pop); }
 .editor-version .editor-thumb { flex: 0 0 100%; width: 224px; }
 .editor-template-grid .editor-version .editor-thumb-stage { --thumb-scale: .1167; }
 /* the note above the versions: an icon and the text in a soft panel */
@@ -202,16 +203,16 @@
 .editor-versions-note p { margin: 0; }
 .editor-versions-note:has(.editor-empty) { display: block; border: 0; background: none; }
 .editor-version > button { display: inline-flex; align-items: center; gap: 5px; padding-inline: 9px; }
-.editor-version > button .ic { width: 15px; height: 15px; }
+.editor-version > button .ic { width: 16px; height: 16px; }
 .editor-version-text { flex: 1 1 100%; display: grid; gap: 2px; min-width: 0; padding: 0 2px; }
 .editor-version-text b { font-family: var(--font-heading); }
 .editor-version-text span { color: var(--color-text-muted); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .editor-version-text > b:first-child:not(:has(.editor-version-badge)) { font-size: var(--fs-base); }
 .editor-version > button { flex: 1 1 auto; justify-content: center; }
-.editor-version > button[data-version="restore"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); font-weight: 600; }
+.editor-version > button[data-version="restore"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); font-weight: 600; }
 /* Earlier versions › Keep this version (17 editorVersions.dressPin): a kept version on top, marked, with its note */
 .editor-version.is-pinned { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); }
-.editor-version-text .editor-version-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: var(--r-pill); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--color-background); background: var(--color-accent); }
+.editor-version-text .editor-version-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: var(--r-pill); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; color: var(--on-accent); background: var(--color-accent); }
 .editor-version-text .editor-version-note { color: var(--color-text); font-style: italic; }
 .editor-version-pin-form { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .editor-version-pin-form input { flex: 1 1 180px; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 5px 8px; }

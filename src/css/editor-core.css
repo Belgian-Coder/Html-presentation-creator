@@ -17,7 +17,11 @@
 /* the editor's own fixed fonts: a theme's fonts only draw slides (the rule after the next one gives them back to a slide) */
 :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-family: var(--font-body); }
 :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { color-scheme: var(--chrome-scheme, light dark); color: var(--color-text); --color-background: light-dark(#ffffff, #101318); --color-surface: light-dark(#f4f5f7, #16191e); --color-presenter-background: light-dark(#eceef2, #0c0e12); --color-text: light-dark(#1b1f27, #e8ebf0); --color-text-muted: light-dark(#5a6372, #9aa3b2); --color-line: light-dark(#d5d9e0, #2a2f38);
-  --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text)); }
+  --color-accent: var(--chrome-accent, var(--deck-accent)); --color-accent-text: var(--chrome-accent-text, var(--deck-accent-text));
+  --color-elevated: light-dark(#ffffff, #1c2027); --on-accent: var(--chrome-ink, var(--deck-ink-on-accent)); --focus-ring: 2px solid var(--chrome-accent-text, var(--deck-accent-text)); }
+/* high contrast (the theme, or the system asks for more): the chrome's lines and muted words stand out (about 3:1 and 7:1) */
+:root[data-theme="High contrast"] :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { --color-line: light-dark(#6b7280, #7a8290); --color-text-muted: light-dark(#3a414c, #c3c9d3); }
+@media (prefers-contrast: more) { :is(.editor, .deck.is-editing :is(.toast, .settings-card)) { --color-line: light-dark(#6b7280, #7a8290); --color-text-muted: light-dark(#3a414c, #c3c9d3); } }
 :is(.editor, .deck.is-editing .settings-card) :is(.editor-stage-box, .editor-thumb, .scene, .insert-preview, .gallery-demo, .gallery-text, .gallery-font, .fx-preview-box, .theme-mini) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line); --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text); color: var(--color-text); --font-display: var(--font-theme-display); --font-body: var(--font-theme-body); --font-mono: var(--font-theme-mono); font-family: var(--font-body); }
 :is(.editor, .deck.is-editing .settings-card) .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) { --color-text: var(--slide-ink); --color-text-muted: var(--slide-ink); color: var(--color-text); }   /* (a colour slide keeps its ink in the editor: the rule above would give it the theme text colour back) */
 .deck.is-editing .toast { z-index: 90; top: auto; bottom: 64px; }   /* in the editor: low, never over the top bar */
@@ -36,17 +40,20 @@
   .deck.is-editing .is-side-sheet .settings-side { gap: 8px; }
 }
 .editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); white-space: nowrap; transition: var(--state-transition); }
-.editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
+.editor button:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
 /* a button is at least 24 px: just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
 .editor button:where(:not(.editor-stage *, .editor-thumb *, .scene *, .is-touch *)) { min-height: 24px; min-width: 24px; box-sizing: border-box; }
-.editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
-.editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
+.editor button.is-primary:where(:not(.scene *)) { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }   /* the one primary look: an accent fill with the theme's ink */
+.editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
+/* Save fills only while there are unsaved changes (js renderStatus: .is-unsaved on the editor); saved, it is as quiet as the other buttons of the bar */
+.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"] { border-color: transparent; background: transparent; color: var(--color-text); font-weight: 500; }
+.editor:not(.is-unsaved) .editor-bar button.is-primary[data-action="save"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: var(--fs-md); padding: 4px 10px; }
 .editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: var(--fs-md); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; box-sizing: border-box; width: 100%; }
 .editor textarea { resize: vertical; line-height: 1.4; }
-.editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (a calm 2 px ring, the same from a mouse, a key or a box that opens focused) */
+.editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }   /* (the one field focus of the interface (Settings too): accent border and a soft halo, the same from a mouse, a key or a box that opens focused) */
 
 /* top bar */
 .editor-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--color-line); user-select: none; }
@@ -54,7 +61,7 @@
 /* the menu bar (section 20c) */
 .editor-menubar { display: flex; gap: 0; }
 .editor .editor-menubar button { border: 0; background: none; padding: 5px 10px; border-radius: var(--r-sm); }
-.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.editor .editor-menubar button:hover, .editor .editor-menubar button.is-open { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor .editor-menubar button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
 .editor .editor-menubar-menu { width: min(340px, calc(100vw - 16px)); }   /* one width: a submenu that opens inside it never makes it jump wider (a long row wraps) */
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
@@ -79,7 +86,7 @@
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
 .editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: var(--state-transition), rotate var(--motion-quick) var(--ease-out); }
-.editor .editor-pin .ic { width: 15px; height: 15px; }
+.editor .editor-pin .ic { width: 16px; height: 16px; }
 .editor .editor-pin.is-pinned { color: var(--color-text); opacity: 1; rotate: 0deg; }
 .editor .editor-pin.is-pinned .ic { fill: currentColor; fill-opacity: .25; }
 .editor .editor-edge-tab { display: none; }   /* (.editor button would show it) only for a dock that hides */
@@ -107,7 +114,7 @@
 .editor :is(.status-group, .editor-icon-strip) { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .editor :is(.status-group, .editor-icon-strip) > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
 .editor :is(.status-group, .editor-icon-strip) > button + button { border-left: 1px solid var(--color-line) !important; }
-.editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 15px; height: 15px; color: var(--color-text-muted); transition: var(--state-transition); }
+.editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 16px; height: 16px; color: var(--color-text-muted); transition: var(--state-transition); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible) > .ic { color: var(--color-text); scale: 1.12; }
 .editor :is(.status-group, .editor-icon-strip) > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */
@@ -136,7 +143,7 @@
 @keyframes status-spin { to { rotate: 360deg; } }
 .editor-title { font-family: var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-teal); }
 .editor-file { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); }
-.editor-file .ic { width: 14px; height: 14px; }
+.editor-file .ic { width: 16px; height: 16px; }
 .status-slide { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); }
 .status-position { padding: 1px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); font-weight: 600; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .editor-bar-group { display: flex; gap: 6px; }
@@ -146,7 +153,7 @@
 .editor .editor-bar-group.is-history > button + button { border-left-width: 0; }
 .editor .editor-bar-group.is-history > :first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .editor .editor-bar-group.is-history > :last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-.editor .editor-history-button .ic.is-down { width: 14px; height: 14px; rotate: 90deg; }
+.editor .editor-history-button .ic.is-down { width: 16px; height: 16px; rotate: 90deg; }
 /* the top bar's buttons: an icon (js/03 UI_ICONS) before the name; where the room is short the name goes and only the icon stays (still read by a screen reader) */
 .editor-bar :is([data-action="undo"], [data-action="redo"], .editor-insert-button, .editor-find-button, [data-action="play"], [data-action="save"], [data-action="close"]) { display: inline-flex; align-items: center; gap: 6px; }
 .editor :is(.bar-label, .tab-label) { transition: opacity var(--motion-base) var(--ease-out); }
@@ -167,7 +174,7 @@
 .editor-slide-list > li:hover:not(.is-selected) { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid color-mix(in srgb, var(--color-text) 70%, transparent); outline-offset: 2px; }
+.editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 2px; }   /* (the open slide: accent is for what is chosen) */
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
 .editor-slide-list > li.is-dragging { opacity: .35; scale: .97; }
 .editor-slide-list > li.is-drop-before { translate: 0 3px; box-shadow: 0 -5px 0 -1px var(--color-teal), 0 -5px 14px -2px color-mix(in srgb, var(--color-teal) 70%, transparent); }

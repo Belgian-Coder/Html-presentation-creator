@@ -9,7 +9,7 @@
 .gallery-group > span:first-child { grid-column: 1 / -1; margin-top: 4px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .gallery-group > em { grid-column: 1 / -1; }
 .gallery-demo b { position: absolute; left: 50%; top: 50%; width: 120px; height: 80px; margin: -40px 0 0 -60px; transform: scale(.5); }   /* (an animation sample: the slide's px, made small) */
-.gallery-demo b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--r-lg); background: var(--color-accent); color: var(--color-background, #000); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
+.gallery-demo b > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--r-lg); background: var(--color-accent); color: var(--on-accent); font: 700 40px/1 system-ui, sans-serif; font-style: normal; }
 .gallery-text { display: grid; place-items: center; background: var(--color-background); color: var(--color-text); font-size: var(--fs-xl); }   /* a text style: its own look on a slide's background */
 .gallery-text > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 .gallery-own { position: relative; display: grid; }
@@ -28,7 +28,7 @@
 .editor .gallery-pick { position: relative; display: block; width: 100%; box-sizing: border-box; padding: 4px 26px 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font: inherit; font-size: var(--fs-md); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .gallery-pick::after { content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -70%; transition: translate var(--motion-quick) var(--ease-out); }
 .gallery-pick:is(:hover, :focus-visible):not(:disabled)::after { translate: 0 -40%; }
-.gallery-pick:hover:not(:disabled) { border-color: var(--color-accent); }
+.gallery-pick:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .gallery-sample { display: grid; place-items: center; }
 /* image looks: the selected picture under each filter */
 .gallery-demo.gallery-look { display: block; aspect-ratio: 3 / 2; }
@@ -105,7 +105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .insert-icon-pick.is-all { grid-template-columns: 1fr 1fr; padding: 4px; }
 .insert-icon-pick.is-all svg { width: 60%; height: 60%; justify-self: center; }
 .gallery-tile:is(:hover, :focus-visible) :is(.insert-shape, .insert-icon-pick) svg { transform: scale(1.18) rotate(-4deg); }
-.insert-chip { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; padding: 4px 12px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--color-background, #000); font-size: var(--fs-sm); font-weight: 600; box-shadow: var(--shadow-pop); }
+.insert-chip { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; padding: 4px 12px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--on-accent); font-size: var(--fs-sm); font-weight: 600; box-shadow: var(--shadow-pop); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.insert-shape, .insert-icon-pick) svg { transition: none; transform: none !important; } }
 /* the guided tour, the first time the editor opens (20c editorTour): a glowing hole on one part, a glass card beside it with a welcome picture, step dots and a coloured edge */
 .editor-tour { position: absolute; inset: 0; z-index: 90; animation: tour-fade var(--motion-slow) var(--ease-out); }
@@ -129,7 +129,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 22%, transparent); transition: width var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .editor-tour-dots i.is-done { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
 .editor-tour-dots i.is-on { width: 18px; background: var(--color-accent); }
-.editor .editor-tour-next { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent); }
+.editor .editor-tour-next { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 40%, transparent); }
 .editor-tour-skip { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-tour-card button[hidden] { display: none; }
 .editor-tour-art { display: none; width: 104px; height: 78px; margin: 0 auto 10px; fill: none; stroke-width: 1.6; stroke-linecap: round; }
@@ -180,14 +180,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .editor-coach > div > span { margin-right: auto; color: var(--color-text-muted); font-size: var(--fs-sm); }
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
-.editor-coach .coach-next { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); border-color: var(--color-accent); }
+.editor-coach .coach-next { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
 .editor-stage .scene .is-free:not([data-editor-locked]):not([contenteditable="true"]) { cursor: move; touch-action: none; }   /* touch: a drag moves it, it does not scroll */
 .editor.is-moving, .editor.is-moving * { user-select: none !important; -webkit-user-select: none !important; cursor: move !important; }
 .editor-menu button { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: var(--r-sm); }
-.editor-menu button:hover:not([disabled]), .editor-menu button:focus-visible { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.editor-menu button:hover:not([disabled]), .editor-menu button:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-menu hr { width: 100%; border: 0; border-top: 1px solid var(--color-line); margin: 4px 0; }
 /* zoom (section 19): - / the size / +, bottom right of the canvas; Ctrl+wheel and Ctrl+plus / minus / 0 too */
 .editor-zoom { position: absolute; right: 14px; bottom: 6px; z-index: 2; display: flex; gap: 4px; padding: 4px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); border: 1px solid var(--color-line); }

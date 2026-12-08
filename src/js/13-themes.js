@@ -273,7 +273,9 @@
       Object.entries(panelColors(colors, isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'])).forEach(([token, value]) => root.style.setProperty(token, value));
       if (!this.trial) {
         root.style.setProperty('--chrome-scheme', root.style.colorScheme);
-        root.style.setProperty('--chrome-accent', accentOn(colors['--color-accent'], 3));
+        const chromeAccent = accentOn(colors['--color-accent'], 3);
+        root.style.setProperty('--chrome-accent', chromeAccent);
+        root.style.setProperty('--chrome-ink', [colors['--color-background'], colors['--color-text'], '#000000', '#ffffff'].find(ink => hexContrast(ink, chromeAccent) >= 4.5) || '#000000');   // (the words on a filled button of the editor: the theme's own ink where it reads)
         root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)

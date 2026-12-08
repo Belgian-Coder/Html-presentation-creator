@@ -123,7 +123,7 @@
       modalWindow.wire(element, () => this.close());
       element.innerHTML =
         '<div class="phone-remote-card">' +
-          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close" data-ui="dialog.close"></button></div>' +
+          '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
             '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><p class="phone-remote-how"></p>' +

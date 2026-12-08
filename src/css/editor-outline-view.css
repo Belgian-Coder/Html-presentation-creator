@@ -48,7 +48,7 @@
 .oview-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 0 2px 52px; }
 .editor .oview-chip { max-width: 30ch; min-height: 0; padding: 2px 9px; overflow: hidden; font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap; text-overflow: ellipsis;
   color: var(--color-text-muted); background: color-mix(in srgb, var(--color-surface) 60%, transparent); border: 1px solid var(--color-line); border-radius: var(--r-pill); cursor: pointer; }
-.editor .oview-chip:hover { color: var(--color-text); border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-line)); }
+.editor .oview-chip:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 .oview-chip b { font-weight: 600; color: var(--color-text); }
 .oview-chip.is-more { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .oview-doc.is-entering { animation: none; } }

@@ -59,7 +59,7 @@
 .data-grid th button:hover, .data-grid th button:focus-visible { color: var(--color-rose); }
 .data-grid .data-rownum { width: 2.4em; text-align: center; }
 .data-grid tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-text) 3.5%, transparent); }   /* (a spreadsheet's banding) */
-.data-grid tbody tr:hover td { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.data-grid tbody tr:hover td { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
 @media (max-width: 600px) { .data-grid input { min-width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
 .data-grid td.data-flag input { width: auto; min-width: 0; accent-color: var(--color-accent); }
@@ -99,7 +99,7 @@
 .data-grid th .grid-sort { min-width: 0; margin-left: 4px; padding: 2px 3px; vertical-align: -2px; }
 .grid-sort-menu { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 11em; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-surface, var(--color-background)); box-shadow: var(--shadow-pop); }
 .grid-sort-menu button { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
-.grid-sort-menu button:hover, .grid-sort-menu button:focus-visible { background: color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
+.grid-sort-menu button:hover, .grid-sort-menu button:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); outline: none; }
 .grid-spark { display: block; width: 38px; height: 14px; margin: 0 auto 3px; overflow: visible; fill: none; stroke: var(--color-accent-text, var(--color-accent)); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 .grid-total th, .grid-total td { padding: 6px 8px; border-top: 2px solid var(--color-line); color: var(--color-text-muted); font-style: italic; font-variant-numeric: tabular-nums; }   /* (shown, never saved: greyed) */
 .grid-total th { font-size: var(--fs-sm); font-weight: 600; text-align: center; }
@@ -132,12 +132,12 @@
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
-.editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
+.editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; border-radius: var(--r-pill); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }   /* (one row that scrolls sideways: a new tab such as Recent never pushes the layouts down) */
 .editor-template-tabs > .editor-segments::-webkit-scrollbar { display: none; }
 .editor-template-tabs > .editor-segments > button { flex: none; white-space: nowrap; }
 .editor-template-tabs button { position: relative; padding: 6px 11px; border-radius: var(--r-pill); }
-.editor-template-tabs button[aria-selected="true"] { background: var(--color-text); color: var(--color-background); border-color: var(--color-text); }   /* (neutral: amber is only for Save) */
+.editor-template-tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); font-weight: 600; }   /* (a chosen chip: accent tint and accent words, as the Settings pages) */
 /* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */
 .editor-segments { position: relative; display: flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .editor-segments::before { content: ""; position: absolute; left: 0; top: 0; width: var(--seg-w, 0px); height: var(--seg-h, 0px); translate: var(--seg-x, 0px) var(--seg-y, 0px); border-radius: var(--r-pill); background: var(--color-text); box-shadow: var(--shadow-1); opacity: 0; pointer-events: none; }
@@ -179,7 +179,7 @@
 .editor.is-narrow .layout-finder .editor-template-tabs { display: none; }
 @media (max-height: 500px) and (pointer: coarse) { .editor .layout-category-pick { display: flex; } .editor .layout-finder .editor-template-tabs { display: none; } }   /* (a phone held sideways: the list too, the layouts get the room) */   /* (a narrow screen: the list instead of a cut-off row) */
 /* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
-.layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }
+.layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
 .editor .editor-template-tabs button[data-tab][hidden] { display: none; }
 .editor-template-tabs button.is-none:not([aria-selected="true"]) { opacity: .45; }   /* (a search found nothing in this tab) */   /* (Favourites, Recent with no layouts: also on touch screens) */
@@ -207,7 +207,7 @@
 .outline-preview { position: relative; min-width: 0; max-height: min(52vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
 .outline-summary { margin: 0 0 6px; font-weight: 700; }
 .outline-warn[hidden] { display: none; }
-.outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-presenter-background); }
+.outline-actions { justify-content: flex-end; position: sticky; bottom: -18px; z-index: 2; padding-block: 6px; background: var(--color-elevated); }
 .editor.is-narrow .outline-columns { grid-template-columns: minmax(0, 1fr); }
 .editor.is-narrow .outline-text { min-height: 34vh; }
 /* File › Import › Slides from a PowerPoint or Word file… (js 17 officeImport): the list of slides with tick boxes */
@@ -234,7 +234,7 @@
 .media-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .media-credits { margin-top: 12px; } .media-credits summary { cursor: pointer; font-weight: 600; } .media-credits ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--fs-sm); overflow-wrap: anywhere; }   /* Credits (pictures from the web, icons) */
 .media-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); min-width: 0; transition: border-color var(--motion-quick), box-shadow var(--motion-quick), transform var(--motion-quick); }
-.media-row:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
+.media-row:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .media-row { transition: none; transform: none !important; } }
 .media-thumb { flex: none; width: 100%; aspect-ratio: 3 / 2; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--color-surface); overflow: hidden; }
 .media-thumb canvas { width: 100%; height: 100%; display: block; }

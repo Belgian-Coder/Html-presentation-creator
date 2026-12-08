@@ -42,7 +42,7 @@
       element.innerHTML =
         '<div class="projector-check-bar"><h2 id="projectorCheckTitle" data-ui="projector.title"></h2>' +
           '<span class="projector-check-note" data-ui="projector.note"></span>' +
-          '<button class="projector-check-close" data-ui="dialog.close"></button></div>' +
+          '<button class="projector-check-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
         '<div class="projector-check-view"><div class="projector-check-screen">' +
           '<div class="projector-check-stage still-slide"></div><div class="projector-check-edges" aria-hidden="true"></div></div></div>' +
         '<div class="projector-check-foot">' +

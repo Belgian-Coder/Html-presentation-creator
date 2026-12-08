@@ -58,7 +58,7 @@
         '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
         '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
         (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
-        '<button type="button" class="presenter-exit">' + uiIcon('close') + '<span data-ui="presenter.exitButton"></span></button>' +   // (leaving is never hidden in a list)
+        '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
       '</div>');
   }
 
@@ -175,7 +175,7 @@
       '<span data-ui="' + label + '"></span>' + (key ? '<kbd aria-hidden="true">' + escapeHtml(keyLabel(KEYS[key][0])) + '</kbd>' : '') + '</button>';
     return (
       '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
-        '<button type="button" class="presenter-more-close" data-ui="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
+        '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
           item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
@@ -224,7 +224,7 @@
   /** One drawer: its close button (a phone), its edge tab (an icon; a button for the keyboard) and `inner`. */
   function presenterDrawerHtml(tag, kind, key, inner, icon, tip) {
     return '<' + tag + ' class="presenter-drawer ' + kind + '" data-ui-aria-label="' + key + '">' +
-      '<button type="button" class="presenter-sheet-close" data-ui="presenter.sheetClose"></button>' +
+      '<button type="button" class="presenter-sheet-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +
       '<button type="button" class="presenter-drawer-tab" aria-expanded="false" data-ui-aria-label="' + key + '" data-ui-title="' + tip + '">' + uiIcon(icon) + '</button>' + inner + '</' + tag + '>';
   }
 

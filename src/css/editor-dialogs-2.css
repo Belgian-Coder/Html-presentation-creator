@@ -12,8 +12,8 @@
 .editor-lang-menu { width: 250px; }
 .editor .editor-lang-menu button { display: flex; align-items: center; gap: 10px; }
 .editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
-.lang-chip .ic { width: 14px; height: 14px; }
-.editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--color-background); }
+.lang-chip .ic { width: 16px; height: 16px; }
+.editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--on-accent); }
 .editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }
 .editor-form > .editor-lang-note { position: sticky; top: 6px; left: auto; transform: none; margin: 0 auto 8px; width: fit-content; }
@@ -35,7 +35,7 @@
 .trans-head { font-size: var(--fs-sm); color: var(--color-text-muted); padding: 0 22px 0 8px; }   /* (22: the table's scrollbar) */
 .trans-table { display: grid; gap: 12px; max-height: min(52vh, 560px); overflow: auto; padding-right: 4px; }
 .trans-slide { display: grid; gap: 6px; }
-.trans-slide h4 { margin: 0; position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--color-presenter-background); border-bottom: 1px solid var(--color-line); font-size: var(--fs-md); }
+.trans-slide h4 { margin: 0; position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--color-elevated); border-bottom: 1px solid var(--color-line); font-size: var(--fs-md); }
 .trans-row { padding: 6px 8px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
 .trans-row[hidden], .trans-slide[hidden] { display: none; }
 .trans-row.is-missing { border-left: 3px solid var(--color-accent); }
@@ -96,7 +96,7 @@
 /* the take: play, the waveform with the marked clicks, re-record and delete */
 .narr-take { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-background); }
 .narr-take[hidden] { display: none; }
-.narr .narr-play { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-background); }
+.narr .narr-play { display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--on-accent); }
 .narr .narr-play:hover:not(:disabled) { filter: brightness(1.1); scale: 1.05; }
 .narr-wave { width: 100%; height: 64px; cursor: pointer; --rest: var(--color-text-muted); --played: var(--color-accent); --live: var(--color-rose); --mark: var(--color-teal); }
 .narr-length { font: var(--fs-sm) var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }

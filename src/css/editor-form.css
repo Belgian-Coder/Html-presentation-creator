@@ -51,8 +51,8 @@
 .editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* + New slide after the last card; a chart's rows field */
 .editor .editor-form-new-slide { gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--color-line); border-radius: var(--r-lg); background: none; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
-.editor .editor-form-new-slide:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
-.editor .editor-form-new-slide .ic { width: 18px; height: 18px; }
+.editor .editor-form-new-slide:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.editor .editor-form-new-slide .ic { width: 20px; height: 20px; }
 .editor-form [data-form-chart] { width: 100%; box-sizing: border-box; min-height: 120px; font-variant-numeric: tabular-nums; }
 .editor-form-table { display: grid; grid-template-columns: repeat(var(--columns, 2), minmax(6.5rem, 1fr)); gap: 4px; overflow-x: auto; touch-action: pan-x pan-y; padding-bottom: 4px; }
 .editor-form-table .editor-form-field { display: contents; }
@@ -65,7 +65,7 @@
 .editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
 .editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.editor .editor-form-switch .ic { width: 15px; height: 15px; }
+.editor .editor-form-switch .ic { width: 16px; height: 16px; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
 .editor .editor-form-switch .is-short, .editor.is-narrow .editor-form-switch .is-long { display: none; }
@@ -97,7 +97,7 @@
 .editor-form-label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .editor .editor-form-input { transition: var(--state-transition); }
 .editor .editor-form-input:hover:not(:focus):not(.is-linked) { border-color: color-mix(in srgb, var(--color-text) 30%, transparent); }
-.editor .editor-form-input:focus { border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }
+.editor .editor-form-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
 .editor-form-row { padding: 6px; margin: -6px; border-radius: var(--r-md); transition: var(--state-transition); }
 .editor-form-row:hover, .editor-form-row:focus-within { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .editor-form-row-tools { opacity: .55; transition: opacity var(--motion-quick); }

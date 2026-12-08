@@ -155,7 +155,7 @@
   function sheetHead(close) {
     const head = document.createElement('div');
     head.className = 'sheet-head';
-    head.innerHTML = '<h2></h2><button type="button" class="sheet-close"></button>';
+    head.innerHTML = '<h2></h2><button type="button" class="sheet-close close-x"></button>';
     head.querySelector('button').addEventListener('click', () => close());
     return head;
   }
@@ -190,7 +190,8 @@
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
       this.head.querySelector('h2').textContent = ui('phone.allSlides');
-      this.head.querySelector('button').textContent = ui('dialog.close');
+      const close = this.head.querySelector('button');   // (a quiet ×: its name in the tooltip and for screen readers)
+      close.title = ui('dialog.close'); close.setAttribute('aria-label', close.title);
       const list = document.createElement('ol'), pictures = phoneWidth.matches && matchMedia('(pointer: coarse)').matches;   // (a phone: a picture of each slide, under its chapter's title)
       this.element.classList.toggle('has-pictures', pictures);
       const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);

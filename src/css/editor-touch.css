@@ -64,7 +64,7 @@
 .editor.is-compact .editor-compact-button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
 .editor.is-compact .editor-lang-group, .editor.is-narrow .editor-bar :is([data-action="redo"], .editor-compact-label) { display: none; }   /* (the language, and on a phone Redo, are under the Menu sheet) */
 /* Save is the one filled button of the bar, with a dot while there is something to save */
-.editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-background); }
+.editor.is-compact .editor-bar [data-action="save"] { position: relative; background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
 .editor.is-compact.is-unsaved .editor-bar [data-action="save"]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-background); border: 2px solid var(--color-accent); box-sizing: border-box; }
 .editor .editor-more-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; font-size: var(--fs-md); }
 .editor .editor-more-lang select { max-width: 55%; }
@@ -105,7 +105,7 @@
 .editor.is-compact .editor-menu.is-tall { max-height: calc(100% - 56px) !important; }
 .editor.is-compact :is(.editor-menu, .editor-dock).is-dragging { transition: none !important; }
 .editor.is-compact.left-unpinned .editor-slides, .editor.is-compact.right-unpinned .editor-panel { transition: translate 360ms var(--spring), height 360ms var(--spring), visibility 360ms; }
-.editor-menu > .sheet-handle { position: sticky; top: -8px; z-index: 1; display: block; margin: -8px -8px 0; background: var(--color-presenter-background); }   /* (the handle itself: css/controls) */
+.editor-menu > .sheet-handle { position: sticky; top: -8px; z-index: 1; display: block; margin: -8px -8px 0; background: var(--color-elevated); }   /* (the handle itself: css/controls) */
 .editor.has-drawer .editor-scrim, .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim, .editor.is-sheet:has(.editor-panel.is-open.is-tall) .editor-scrim { display: block; position: absolute; inset: var(--editor-bar-height, 52px) 0 0; z-index: 65; background: rgb(0 0 0 / .45); animation: ui-fade var(--motion-base) var(--ease-out); }
 .editor.is-compact:has(> .editor-menu:not([hidden], .is-leaving)) .editor-scrim { z-index: 94; }   /* (under the menu, over everything else) */
 .editor.is-compact .editor-dialog { z-index: 80; }
@@ -143,7 +143,7 @@
 .editor.is-touch.is-typing .editor-statusbar .editor-zoom { visibility: hidden; }   /* (✓ Done sits there while typing) */
 .editor.is-phone .icon-options { display: grid; grid-template-columns: auto 1fr; }
 .editor.is-touch.is-typing .editor-typing-done { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 76; min-height: 48px; padding: 0 22px;
-  border-radius: var(--r-pill); font-weight: 700; background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); box-shadow: var(--shadow-pop); }
+  border-radius: var(--r-pill); font-weight: 700; background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); box-shadow: var(--shadow-pop); }
 /* ✋ Pan: one finger scrolls the slide (nothing on it takes the finger) */
 .editor .editor-pan-button { display: none; }
 .editor.is-touch .editor-pan-button { display: inline-flex; }
@@ -225,7 +225,7 @@
 .editor .film-item .editor-thumb { display: block; }
 .editor .film-item .editor-thumb-stage { display: block; }
 .editor .film-item .film-number { flex: none; font-size: var(--fs-md); color: var(--color-text-muted); }   /* (13.6 px: the touch audit wants 13 px or more) */
-.editor .film-item.is-selected { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); background: var(--color-surface); }
+.editor .film-item.is-selected { border-color: var(--color-accent); background: var(--color-surface); }
 .editor .film-item.is-selected .film-number { color: var(--color-text); font-weight: 700; }
 .editor .film-item.is-skipped .editor-thumb { opacity: .4; }
 /* the drawing of an effect on the canvas (js 18 editorFxDrawings): seen, never clicked or saved */

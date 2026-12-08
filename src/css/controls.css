@@ -13,7 +13,7 @@
   box-shadow: var(--shadow-pop), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
 .controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { .controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
+@media (hover: hover) { .controls button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
 .controls button:active:not(:disabled) { scale: var(--press-scale); }
 .controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
@@ -87,10 +87,6 @@
 .slide-jump > .sheet-handle, .settings-card > .sheet-handle, .slide-jump:not(.viewer-keys) > .sheet-head { display: none; }
 /* the head of the slide list (on a phone) and the key list: the title, and Close */
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.slide-jump .sheet-head .sheet-close { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); color: var(--color-text); font: var(--fs-md) var(--font-body); cursor: pointer; transition: var(--state-transition); }
-.slide-jump .sheet-head .sheet-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.slide-jump .sheet-head .sheet-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-@media (pointer: coarse) { .slide-jump .sheet-head .sheet-close { min-height: 44px; } }
 /* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
 @media (pointer: coarse) and (max-aspect-ratio: 4/5) {
   .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
@@ -107,7 +103,7 @@
 .slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
   color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.3; transition: var(--state-transition); }
 .slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
-.slide-jump button:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.slide-jump button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .slide-jump button:active { scale: var(--press-scale); }
 .slide-jump button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
@@ -198,7 +194,7 @@
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
 .audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; padding: 8px 18px; border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); color: #b4b4b4; font-family: var(--font-body); font-size: var(--fs-base); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }   /* audience window, black while it waits for the presenter's snapshot */
 .fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); padding: 9px 18px; border-radius: var(--r-pill); font-size: var(--fs-base); transition: var(--state-transition); }
-.fullscreen-hint:hover { border-color: var(--color-accent); }
+.fullscreen-hint:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .fullscreen-hint:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 .fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */

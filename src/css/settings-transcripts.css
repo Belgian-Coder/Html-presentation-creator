@@ -9,8 +9,8 @@
 .transcripts-dialog h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
 .transcripts-dialog button, .transcripts-dialog select, .transcripts-dialog input, .transcripts-dialog textarea { font: inherit; color: inherit; }
 .transcripts-dialog button, .transcripts-dialog select { min-height: 32px; padding: 3px 12px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: transparent; cursor: pointer; }
-.transcripts-dialog button:hover:not(:disabled) { border-color: var(--color-accent); }
-.transcripts-dialog button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
+.transcripts-dialog button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.transcripts-dialog button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); font-weight: 600; }
 .transcripts-dialog :is(button, select, input, textarea):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .transcripts-dialog .tx-close { min-width: 36px; font-size: 1.3rem; line-height: 1; }
 .transcripts-dialog .tx-privacy, .transcripts-dialog .tx-status { margin: 0 16px; font-size: var(--fs-md); opacity: .8; }
@@ -35,5 +35,5 @@
 .deck.is-editing ~ .transcripts-dialog { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); font-family: var(--font-body); font-size: var(--fs-base, 1rem); background: var(--color-presenter-background); border-radius: var(--r-lg); box-shadow: var(--shadow-pop, var(--shadow-dialog)); }
 .deck.is-editing ~ .transcripts-dialog h2 { font: 700 var(--fs-lg, 1.15rem)/1.3 var(--font-body); letter-spacing: normal; }
 .deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); background: var(--color-surface); font-size: var(--fs-md); }
-.deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
+.deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--on-accent); }
 .deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: var(--fs-md); }

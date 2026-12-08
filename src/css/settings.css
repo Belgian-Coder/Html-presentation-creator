@@ -63,8 +63,8 @@
 .settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
 .settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
 .settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-base); transition: var(--state-transition); }
-.settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
-.settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
+.settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.settings-card .settings-nav button.is-current { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 .settings-card .settings-nav button.is-attention::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-rose, #e5484d); }   /* (a page with something that needs you, e.g. a download) */
 .settings-nav-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--color-accent); }   /* (while searching: a page with a match) */
 .settings-nav-dot[hidden] { display: none; }
@@ -94,7 +94,7 @@
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
 .settings-card .theme-choice, .settings-card .theme-choice > :is(select, input) { min-width: 0; max-width: 100%; }   /* (a long voice or version name never scrolls the card sideways on a phone) */
 .settings-card button { all: unset; cursor: pointer; min-height: 32px; box-sizing: border-box; font-size: var(--fs-md); padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); transition: var(--state-transition); }
-.settings-card button:hover { border-color: var(--color-accent); }
+.settings-card button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .settings-card button:active:not(:disabled) { scale: var(--press-scale); }
 .settings-card button:focus-visible, .settings-card input:focus-visible, .settings-card select:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-card:focus { outline: none; }   /* (a touch screen opens Settings with the focus on the dialog itself: no ring) */
@@ -147,7 +147,7 @@
 /* the More fold of a page and the folds inside a card */
 .settings-sections .is-filtered-out, .settings-more[hidden] { display: none; }
 .settings-more > summary, .settings-fold > summary { cursor: pointer; width: fit-content; min-height: 32px; box-sizing: border-box; display: flex; align-items: center; padding: 6px 12px; border-radius: var(--r-sm); color: var(--color-text-muted); font-weight: 600; transition: var(--state-transition); }
-.settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.settings-more > summary:hover, .settings-fold > summary:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .settings-more > summary:focus-visible, .settings-fold > summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .settings-more > summary::marker, .settings-fold > summary::marker { content: ""; }
 .settings-more > summary::before, .settings-fold > summary::before { content: "\203A"; display: inline-block; width: 1em; margin-right: 4px; font-size: 1.2em; line-height: 1; transition: rotate var(--motion-quick) var(--ease-out); }
@@ -161,7 +161,7 @@
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }
-.swatch:hover { border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-line)); }
+.swatch:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .swatch > span { font-size: var(--fs-md); line-height: 1.2; }
 .swatch output { font: var(--fs-xs) var(--font-mono); text-transform: uppercase; color: var(--color-text-muted); }
 /* a card's heading: a small picture tile, the name and its state on the right ("On · Dutch"; js settingsPanel.buildHeads, renderStates) */
@@ -182,7 +182,7 @@
 .range-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .range-field > span { flex: 1; min-width: 0; }
 .range-field input { width: 180px; max-width: 36vw; accent-color: var(--color-accent); }
-.range-field output { min-width: 3.5em; font-family: var(--font-mono); }
+.range-field output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .range-field { flex-wrap: wrap; } .range-field > span { flex-basis: 100%; } .range-field input[type=range] { flex: 1; max-width: none; } }   /* (a phone: the name over its slider) */
 .spot-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .spot-fields { flex: 1 1 320px; display: grid; gap: 12px; }
@@ -212,16 +212,16 @@
 .estimate-table { width: 100%; min-width: 340px; border-collapse: collapse; }
 .estimate-table th { position: sticky; top: 0; z-index: 1; padding: 7px 12px; text-align: left; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .estimate-table td { padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
-.estimate-table tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
-.estimate-table td:first-child { width: 2.5em; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
+.estimate-table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.estimate-table td:first-child { width: 2.5em; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
 .estimate-table td:nth-child(2) { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .estimate-table th:nth-child(3), .estimate-table td:nth-child(3) { width: 6em; }
-.estimate-table input { width: 64px; font: inherit; font-family: var(--font-mono); text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 3px 6px; }
+.estimate-table input { width: 64px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 3px 6px; }
 .estimate-table input.is-invalid { border-color: var(--color-rose); }
-.estimate-table .realized-time { width: 8em; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--color-teal); }
+.estimate-table .realized-time { width: 8em; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--color-teal); }
 .estimate-table .realized-time.is-over-time { color: var(--color-rose); }
 @media (max-width: 599px) { .estimate-table { min-width: 0; } .estimate-table td:first-child { width: 1.8em; } .estimate-table th, .estimate-table td { padding: 4px 6px; } .estimate-table th:nth-child(3), .estimate-table td:nth-child(3), .estimate-table .realized-time { width: auto; } .estimate-table td:nth-child(2) { max-width: none; white-space: normal; overflow-wrap: break-word; } }   /* (a phone: the table fits and slide names wrap instead of "Ti…") */
-.estimate-total { font-family: var(--font-mono); color: var(--color-text-muted); }
+.estimate-total { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .estimate-total.is-over-time { color: var(--color-rose); font-weight: 600; }
 .talk-length { margin-top: 0; margin-bottom: 12px; }
 #realizedNote { margin-top: 10px; }

@@ -315,7 +315,7 @@
       modalWindow.wire(element, () => this.closeDialog());
       element.innerHTML =
         '<div class="second-card" tabindex="-1">' +
-          '<div class="second-bar"><h2 id="screenPickerTitle" data-ui="screens.title"></h2><button type="button" class="second-close" data-ui="dialog.close"></button></div>' +
+          '<div class="second-bar"><h2 id="screenPickerTitle" data-ui="screens.title"></h2><button type="button" class="second-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="second-note screen-state"></p>' +
           '<div class="screen-ask" hidden><button type="button" class="screen-allow second-open" data-ui="screens.allow"></button></div>' +
           '<ul class="second-open-list screen-list"></ul>' +

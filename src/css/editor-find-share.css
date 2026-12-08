@@ -46,7 +46,7 @@
 .trans-bar { align-items: stretch; }
 .trans-progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .trans-progress button { display: grid; gap: 6px; min-width: 12em; padding: 10px 14px; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface, var(--color-background)); transition: var(--state-transition); }
-.trans-progress button:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.trans-progress button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .trans-progress button[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .trans-meter { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-text) 14%, transparent); overflow: hidden; }
 .trans-meter::after { content: ""; display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--color-teal); transition: width var(--motion-slow) var(--ease-out); }
@@ -79,7 +79,7 @@
 .share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
 .share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }
 .share-later .share-ic { width: 30px; height: 30px; background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text-muted); }
-.share-later .share-ic .ic { width: 17px; height: 17px; }
+.share-later .share-ic .ic { width: 16px; height: 16px; }
 .share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
 .share-later .share-why { margin: 0; }
 .editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
@@ -113,7 +113,7 @@
 .share-facts .is-out span:focus { outline: none; }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
-.share-facts .ic { width: 15px; height: 15px; margin-top: 1px; }
+.share-facts .ic { width: 16px; height: 16px; margin-top: 1px; }
 .share-facts .is-in .ic { color: var(--color-teal); }
 .share-facts .is-out .ic { color: var(--color-rose); }
 .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
@@ -128,12 +128,12 @@
 .editor-dialog-head h2 { flex: 1; min-width: 0; }
 .editor-dialog-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-md); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); animation: ui-in var(--motion-slow) var(--ease-out); }
 .editor-dialog-icon[hidden] { display: none; }
-.editor-dialog-icon .ic { width: 19px; height: 19px; }
+.editor-dialog-icon .ic { width: 20px; height: 20px; }
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
 /* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
 .block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
-.block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: var(--shadow-pop); }
+.block-row:is(:hover, :focus-within) { background: color-mix(in srgb, var(--color-text) 8%, transparent); box-shadow: var(--shadow-pop); }
 .block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
 .block-row .insert-preview { width: 168px; }
 .block-info { display: grid; gap: 6px; min-width: 0; }

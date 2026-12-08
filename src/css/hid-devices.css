@@ -9,7 +9,7 @@
 .device-keys { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 4px; max-width: 420px; }
 .device-keys.is-buttons { display: flex; align-items: center; }
 .device-keys i { font-style: normal; font-size: .72rem; text-align: center; padding: 6px 2px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 10%, transparent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: background var(--motion-quick); }
-.device-keys i.is-lit { background: var(--color-accent); color: var(--color-bg); }
+.device-keys i.is-lit { background: var(--color-accent); color: var(--on-accent); }
 .device-motion { color: var(--color-text-muted); font-size: var(--fs-sm); }
 .device-field { display: grid; gap: 4px; font-size: var(--fs-md); }
 .device-slots, .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

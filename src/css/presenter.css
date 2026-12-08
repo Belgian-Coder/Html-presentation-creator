@@ -20,7 +20,7 @@
 .deck.is-presenter:not([data-presenter-look="match"]) { background: #091316; }
 .deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-side, .presenter-notes-pane, .presenter-drawer, .presenter-phone-nav, .presenter-audience-inset, .toast) { color-scheme: dark;
   --color-background: #0b1a20; --color-surface: #12242b; --color-line: #264149; --color-text: #ecf3f1; --color-text-muted: #9fb8bb; --color-presenter-background: #091316;
-  --color-accent: #f4b63f; --color-accent-text: #f4b63f; --color-teal: #45c1b6; --color-rose: #ef7d6d; --ink-on-accent: #0b1a20; --color-elevated: #12242b; --focus-ring: 2px solid #f4b63f; }
+  --color-accent: #f4b63f; --color-accent-text: #f4b63f; --color-teal: #45c1b6; --color-rose: #ef7d6d; --ink-on-accent: #0b1a20; --color-elevated: #12242b; --focus-ring: 2px solid #f4b63f; --on-accent: #0b1a20; }
 .deck.is-presenter:not([data-presenter-look="match"]) :is(.presenter-preview, .slide-card-picture, .presenter-audience) { --color-background: var(--deck-background); --color-surface: var(--deck-surface); --color-line: var(--deck-line);
   --color-text: var(--deck-text); --color-text-muted: var(--deck-text-muted); --color-presenter-background: var(--deck-presenter-background); --color-accent: var(--deck-accent); --color-accent-text: var(--deck-accent-text);
   --color-teal: var(--deck-teal); --color-rose: var(--deck-rose); --ink-on-accent: var(--deck-ink-on-accent); color-scheme: normal; }
@@ -46,11 +46,10 @@
 /* the top bar of the side column: Slides and Keys at the left, Full screen and Exit in the corner */
 .presenter-head { display: flex; align-items: center; gap: 6px; padding: 2px; }
 .presenter-head .presenter-nav-fullscreen { margin-left: auto; }
-.presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: 9px;
+.presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
   font-size: var(--fs-md); white-space: nowrap; color: var(--color-text-muted); transition: var(--state-transition); }
 .presenter-head > button:hover, .presenter-head > button[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface); }
 .presenter-head .presenter-open-drawer + .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner) */
-.presenter-head .presenter-exit { border: 1px solid var(--color-line); color: var(--color-text); }
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
@@ -61,8 +60,8 @@
 .presenter-countdown small { font-size: .42em; font-weight: 500; color: var(--color-text-muted); margin-left: 6px; }
 .presenter-countdown small:first-child { margin: 0 6px 0 0; }   /* (a language that puts the word first: "nog 14:30") */
 .presenter-countdown.is-over-time { color: var(--color-rose); }
-.presenter-time-main .presenter-pause { all: unset; cursor: pointer; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); white-space: nowrap; transition: var(--state-transition); }
-.presenter-time-main .presenter-pause:hover { border-color: var(--color-accent); }
+.presenter-time-main .presenter-pause { all: unset; cursor: pointer; padding: 4px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); white-space: nowrap; transition: var(--state-transition); }
+.presenter-time-main .presenter-pause:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-time-main .presenter-pause:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-time-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--fs-base); color: var(--color-text-muted); }
 .presenter-elapsed, .presenter-clock-box { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -84,8 +83,8 @@
 :is(.presenter-state[data-state="hold"], .presenter-state[data-state="offline"]) i { background: var(--color-accent); animation: none; }
 .presenter-state .presenter-rec, .presenter-state .presenter-coach-hint { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-state :is(.presenter-rec, .presenter-coach-hint)[hidden] { display: none; }
-.presenter-state-stop { all: unset; cursor: pointer; padding: 1px 10px; border-radius: var(--r-pill); background: var(--color-surface); border: 1px solid var(--color-line); font-weight: 500; font-size: var(--fs-sm); }
-.presenter-state-stop:hover { border-color: var(--color-accent); }
+.presenter-state-stop { all: unset; cursor: pointer; padding: 1px 10px; border-radius: var(--r-sm); background: var(--color-surface); border: 1px solid var(--color-line); font-weight: 500; font-size: var(--fs-sm); }
+.presenter-state-stop:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .deck.is-presenter .toast { top: auto; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); bottom: calc(100% - var(--pv-pad-y) - var(--pv-slide-h) + 18px); }   /* (a message sits over the bottom of the slide frame: never over the notes or the timer) */
@@ -93,7 +92,7 @@
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
 .presenter-notes-label { display: flex; align-items: center; gap: 8px; margin: 0; }
 .presenter-notes-label button { all: unset; cursor: pointer; box-sizing: border-box; min-width: 28px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-sm); letter-spacing: 0; padding: 0 7px; border-radius: var(--r-sm); border: 1px solid var(--color-line); color: var(--color-text-muted); }
-.presenter-notes-label button:hover { border-color: var(--color-accent); color: var(--color-text); }
+.presenter-notes-label button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
 .presenter-notes-label button:first-of-type { margin-left: auto; }
 .presenter-notes-label button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-notes { position: relative; flex: 1 1 0; min-height: 3em; overflow: auto; padding: 14px 20px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface);
@@ -124,7 +123,7 @@
 .presenter-tools > button .ic { width: 20px; height: 20px; }
 .presenter-tools > button:hover { background: var(--color-surface); }
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
-.presenter-tools > .presenter-hold.is-on { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
+.presenter-tools > .presenter-hold.is-on { background: var(--color-accent); color: var(--on-accent); }
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
 @media (pointer: fine) { @container pv-side (max-width: 440px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 36px; min-height: 40px; padding-inline: 3px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
@@ -132,10 +131,10 @@
 .presenter-more-panel[hidden] { display: none; }
 .presenter-more-group { display: grid; gap: 1px; }
 .presenter-more-group + .presenter-more-group { padding-top: 8px; border-top: 1px solid var(--color-line); }
-.presenter-more-heading { padding: 2px 8px 4px; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.presenter-more-heading { padding: 2px 8px 4px; }
 .presenter-more-panel button[hidden] { display: none; }   /* (the drawings' items before anything was drawn: all: unset below would show them) */
 .presenter-more-panel button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--fs-md); white-space: nowrap; color: var(--color-text); transition: var(--state-transition); }
-.presenter-more-panel button .ic { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
+.presenter-more-panel button .ic { flex: none; width: 20px; height: 20px; color: var(--color-text-muted); }
 .presenter-more-panel button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .presenter-more-panel button kbd { flex: none; margin-left: auto; font-family: var(--font-body); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-more-panel button:hover { background: var(--color-surface); }
@@ -148,23 +147,23 @@
 .rehearse-ask .ic { width: 1.3em; height: 1.3em; color: var(--color-accent-text, var(--color-accent)); }
 .rehearse-ask span { flex: 1 1 calc(100% - 2.5em); }
 .rehearse-ask [data-answer="yes"] { margin-left: auto; }
-.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
-.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
-.rehearse-ask button:hover { border-color: var(--color-accent); color: var(--color-text); }
-.rehearse-ask button[data-answer="yes"]:hover { color: var(--ink-on-accent, var(--color-background)); filter: brightness(1.1); }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
+.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.rehearse-ask button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
+.rehearse-ask button[data-answer="yes"]:hover { color: var(--on-accent); background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .rehearse-ask button:active { scale: var(--press-scale); }
 .rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
 .presenter-setup .presenter-setup-open { display: none; }   /* (a phone only: the box as one line) */
-.presenter-setup-title { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .presenter-setup-done { all: unset; cursor: pointer; justify-self: end; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); }
 .presenter-setup-done[hidden] { display: none; }
 .presenter-setup-done:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .presenter-rows { display: grid; gap: 8px; }
 .presenter-rows:empty { display: none; }
-.presenter-label { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-teal); }
+/* the one label of the presenter view (a group's name: notes, set up, speaker, chapters, the More list): small capitals in the text font, muted */
+:is(.presenter-label, .presenter-more-heading, .presenter-setup-title, .presenter-chapters-heading, .slide-grid-heading, .presenter-speaker-label, .presenter-audience-inset) { font-family: var(--font-body); font-size: var(--label-fs); font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--color-text-muted); }
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
 /* the next click: "Next slide" (or "2 clicks left") and where it goes, on one line; the picture of it under them, as wide as the column */
 .presenter-next-row { display: grid; grid-template-rows: auto minmax(96px, 1fr); gap: 8px; flex: 0 100 calc(100cqi * 9 / 16 + 3.2em); min-height: 0; }   /* (it gives way first in a full column, down to 96 px high) */
@@ -213,7 +212,7 @@
 .presenter-chapters .chapter-time { margin-left: 10px; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); white-space: nowrap; }
 .presenter-chapters .chapter-time.is-on-time { color: var(--color-teal); }
 .presenter-chapters .chapter-time.is-over-time { color: var(--color-rose); }
-.presenter-chapters-heading { margin: 10px 10px 2px; font-family: var(--font-mono); font-size: var(--fs-sm); letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.presenter-chapters-heading { margin: 10px 10px 2px; }
 .presenter-chapters button.is-backup b { color: var(--color-text-muted); }
 /* current slide: a thin bar fills up with the time spent on it compared to its estimate */
 .presenter-chapters button.is-current::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 1px;
@@ -254,7 +253,7 @@
 
 /* Slides drawer (G): every slide as a small picture in its end state */
 .slide-grid { display: grid; grid-template-columns: repeat(var(--slide-grid-columns, 4), minmax(0, 1fr)); gap: 14px; overflow: auto; min-height: 0; align-content: start; padding: 2px; }
-.slide-grid-heading { grid-column: 1 / -1; margin-top: 6px; font-family: var(--font-mono); font-size: var(--fs-md); letter-spacing: .12em; text-transform: uppercase; color: var(--color-text-muted); }
+.slide-grid-heading { grid-column: 1 / -1; margin-top: 6px; }
 .slide-card { all: unset; cursor: pointer; display: grid; gap: 6px; min-width: 0; }
 .slide-card-picture { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
 .slide-card-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
@@ -269,7 +268,7 @@
 .texts-tabs { display: flex; gap: 6px; }
 .texts-tabs button, .texts-actions button { all: unset; cursor: pointer; font-size: var(--fs-md); padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
 .texts-tabs button.is-selected { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.texts-tabs button:hover, .texts-actions button:hover { border-color: var(--color-accent); }
+.texts-tabs button:hover, .texts-actions button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .texts-tabs button:focus-visible, .texts-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .texts-actions button[hidden] { display: none; }
 .texts-search { font: inherit; font-size: var(--fs-base); padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); }
@@ -320,8 +319,7 @@
 .presenter-preview-end b { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }   /* (the talk's time, or "End of the presentation") */
 .presenter-preview-end span { font-size: var(--fs-md); }   /* (the pace line under it, muted) */
 /* what the audience sees (js 10b audienceView): a small picture in the slide's bottom right corner (the Q&A search and preview have their bar at the top) while it differs from the slide here */
-.presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none;
-  font: 600 .7rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--color-teal); }
+.presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }

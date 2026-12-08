@@ -94,10 +94,10 @@
 .notebook-text { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .notebook-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .notebook button { font: inherit; font-size: var(--fs-base); min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
-.notebook button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.notebook button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .notebook button:active:not(:disabled) { scale: var(--press-scale); }
 .notebook button:disabled { opacity: .45; cursor: default; }
-.notebook button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-background); border-color: var(--color-accent); }
+.notebook button[aria-pressed="true"] { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); }
 .notebook button.notebook-mark[aria-pressed="true"] { background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); border-color: var(--color-line); }   /* (a quiet toggle: the star says it is on) */
 .notebook-mark > span { color: var(--color-accent-text, var(--color-accent)); }
 .notebook button:focus-visible, .notebook textarea:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
