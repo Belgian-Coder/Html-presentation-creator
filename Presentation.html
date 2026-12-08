@@ -4498,6 +4498,13 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-setup-done { all: unset; cursor: pointer; justify-self: end; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); }
 .presenter-setup-done[hidden] { display: none; }
 .presenter-setup-done:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.presenter-setup-dot { flex: none; width: 9px; height: 9px; margin-left: 8px; margin-right: auto; border-radius: 50%; background: var(--color-accent); }   /* (the record question waits in the box) */
+.presenter-setup-dot[hidden], .rehearse-ask[hidden] { display: none; }
+.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--color-text); }
+.rehearse-ask > span { flex: 1 1 100%; }
+.rehearse-ask button { all: unset; cursor: pointer; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); color: var(--color-text); }
+.rehearse-ask .rehearse-ask-yes { border-color: var(--color-accent); font-weight: 600; }
+.rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .presenter-rows { display: grid; gap: 8px; }
 .presenter-rows:empty { display: none; }
 /* the one label of the presenter view (a group's name: notes, set up, speaker, chapters, the More list): small capitals in the text font, muted */
@@ -4696,14 +4703,14 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
    one column: the slide on top, the time card, the next cue and the tools, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
-.presenter-phone-nav, .deck .presenter-drawer .presenter-sheet-close { display: none; }
+.presenter-phone-nav, .deck .presenter-drawer .presenter-sheet-close, .deck.is-presenter .presenter-more-group .presenter-zoom-more { display: none; }
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: 96px; left: 50%; }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
   .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(0, 1fr); grid-template-areas: "slide" "side" "notes"; }
-  .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); }
+  .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); touch-action: none; }   /* (a finger on the slide places the spotlight: the page never scrolls under it) */
   .deck.is-presenter .presenter-side { max-height: 46dvh; gap: 6px; }   /* (room for the speaker row above the pinned tools on a tall phone; a short one scrolls) */
   .deck.is-presenter .presenter-head { order: -2; }
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
@@ -4715,7 +4722,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
-  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));   /* (the pinned Back / Next bar sits over the sheet's foot: the last rows end above it) */
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
   .deck.is-presenter .presenter-more-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .deck.is-presenter .presenter-more-group + .presenter-more-group { padding-top: 0; border-top: 0; }
@@ -4723,11 +4730,13 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-more-group button[hidden], .deck.is-presenter .presenter-more-group button kbd { display: none; }   /* (the drawings' items only once you drew; no keys on a phone) */
   .deck.is-presenter .presenter-more-group button > span { flex: 0 1 auto; white-space: normal; }
   .deck.is-presenter .presenter-more-group button { border: 1px solid var(--color-line); background: var(--color-surface); gap: 8px; flex: 1 1 calc(50% - 8px); min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; display: inline-flex; align-items: center; justify-content: center; }
-  .deck.is-presenter .presenter-more-panel .presenter-chapters-toggle:not([hidden]) { display: inline-flex; }   /* (no edge tabs on a phone) */
+  .deck.is-presenter .presenter-more-panel :is(.presenter-chapters-toggle, .presenter-zoom-more):not([hidden]) { display: inline-flex; }   /* (no edge tabs on a phone) */
   .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-grid; justify-self: end; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
+  .deck.is-presenter.is-blank .presenter-main::after { padding: 0 10px; font-size: var(--fs-sm); line-height: 1.3; }   /* (the small slide: the black-state words wrap inside it) */
+  .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
   .deck.is-presenter .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .deck.is-presenter .presenter-setup.is-open > .presenter-setup-open { display: none; }
@@ -4739,6 +4748,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-setup > * { min-width: 0; }   /* (long French and Dutch words wrap inside the box, never past the column) */
   .deck.is-presenter :is(.rehearse-ask, .presenter-route, .presenter-stage-row) { flex-wrap: wrap; min-width: 0; }
   .deck.is-presenter .presenter-route select { flex: 1 1 100%; width: 100%; }
+  .deck.is-presenter .presenter-captions-row:not(.is-roomy) { flex-wrap: nowrap; }   /* (Live captions, the badge and Stop: one line; the microphone list opens on a press of the label) */
+  .deck.is-presenter .presenter-captions-row .presenter-prompter-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .deck.is-presenter .presenter-captions-row { scroll-margin-bottom: 100px; }
+  .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
+  .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
+  .deck.is-presenter .presenter-captions-row.show-mic .mic-picker { flex: 1 1 100%; order: 5; }
   .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
   .deck.is-presenter .presenter-cue { font-size: var(--fs-base); }
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: var(--fs-lg); padding: 0; }
@@ -4757,12 +4772,21 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
     .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 20vh); }
     .deck.is-presenter .presenter-view { padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
     .deck.is-presenter .presenter-phone-nav { height: 44px; }
+    .deck.is-presenter .presenter-more-panel { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
     .presenter-phone-nav button { height: 44px; font-size: 1rem; }
     .presenter-phone-next-title { display: none; }
     .deck.is-presenter .toast { bottom: 58px; }   /* (just above the one-line bar) */
     .deck.is-presenter .presenter-side { max-height: 28dvh; }
     .deck.is-presenter .presenter-notes-label button { min-height: 36px; }
     .deck.is-presenter .presenter-notes { min-height: 0; padding-block: 6px; }
+  }
+  /* a low window lying down (683 x 384): two columns, the slide over the notes on the left, the timer, the next cue and a row of tools (icons only) on the right */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .deck.is-presenter { --pm-h: min(calc((50vw - 13px) * 9 / 16), 30vh); --pv-slide-w: calc(50vw - 13px); }
+    .deck.is-presenter .presenter-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: var(--pm-h) minmax(0, 1fr); grid-template-areas: "slide side" "notes side"; column-gap: 10px; }
+    .deck.is-presenter .presenter-side { max-height: none; min-height: 0; overflow: auto; }
+    .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: row; min-height: 44px; }
+    .deck.is-presenter .presenter-view .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* (icons only: five tools in half a window) */
   }
   .presenter-phone-nav button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .presenter-phone-count { font-family: var(--font-mono); font-size: var(--fs-base); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
@@ -4793,7 +4817,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (max-height: 500px) and (min-width: 700px) {
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
-  .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-setup { display: none; }
+  .deck.is-presenter .presenter-preview-box { display: none; }
+  .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
 }
 
@@ -5200,7 +5225,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-captions-row .mic-picker { flex: 1 1 8rem; min-width: 0; }
 .presenter-captions-row .mic-choice { flex-wrap: nowrap; }
 .presenter-captions-row .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the word Microphone stays for screen readers: the label still names the list) */
-.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; }
+.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; font-family: inherit; font-size: var(--fs-sm); padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); color-scheme: dark; }   /* (themed like the other lists of the side column, never the browser's white one) */
+.presenter-captions-row .net-badge { font-size: max(11px, .75em); }
 .presenter-captions-row .mic-note { display: none; }
 .presenter-captions-row .presenter-captions-stop { flex: none; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
@@ -5316,7 +5342,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity var(--motion-base) var(--ease-out); translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-white, .presenter-pen, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-white, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* a short window upright or sideways (a phone on its side): no next-slide picture for the time card to cover, and each tool keeps its name */
 @media (max-height: 500px) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } .deck.is-presenter .presenter-tools > button { min-width: 0; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
@@ -12138,7 +12164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.notesSmaller": "Smaller notes text",
   "presenter.notesBigger": "Bigger notes text",
   "presenter.blankScreen": "Audience screen is black · press B to show it",
-  "presenter.blankScreenTouch": "Audience screen is black · press B or Next to show it",
+  "presenter.blankScreenTouch": "Audience screen is black · tap Black to show it again",
   "notes.none": "No notes for this slide. Add them in the editor: {tab} tab › {field}.",
   "notes.sampleTip": "Example tip from the starter (not your own notes yet)",
   "notes.noneHere": "No notes for this slide.",
@@ -15528,6 +15554,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.buttonTooltip": "Records this run with the time per slide and per click, to compare with your plan (Settings › Talk › Rehearsals)",
   "rehearse.askText": "Record your runs to compare them with your plan? They stay on this device.",
   "rehearse.askYes": "Yes, record",
+  "rehearse.askNo": "No thanks",
   "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
   "rehearse.keptAtEnd": "Rehearsal kept: {slides} slides timed.",
@@ -19486,7 +19513,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "pace.planTotal": "totaal gepland {time}",
 "pace.waitingForFirstNext": "Totaal gepland {time} · titeldia telt niet mee",
 "presenter.blankScreen": "Publieksscherm is zwart · druk op B om het te tonen",
-"presenter.blankScreenTouch": "Publieksscherm is zwart · druk op B of Volgende om het te tonen",
+"presenter.blankScreenTouch": "Publieksscherm is zwart · tik op Zwart om het weer te tonen",
 "presenter.chaptersButton": "Hoofdstukken",
 "presenter.chaptersTooltip": "De hoofdstukkenlijst tonen of verbergen (of wijs de rechterrand aan)",
 "presenter.clicksLast": "Klikken over op deze laatste dia: {clicks}",
@@ -19616,6 +19643,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.always": "Elke doorloop opnemen in de presentatorweergave",
 "rehearse.askText": "Je oefenrondes bijhouden om ze met je planning te vergelijken? Ze blijven op dit apparaat.",
 "rehearse.askYes": "Ja, opnemen",
+"rehearse.askNo": "Nee, bedankt",
 "rehearse.button": "Oefenen",
 "rehearse.buttonTooltip": "Neemt deze doorloop op met de tijd per dia en per klik, om te vergelijken met je planning (Instellingen › Presentatie › Repetities)",
 "rehearse.clear": "De repetities verwijderen",
@@ -21445,7 +21473,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "pace.planTotal": "total prévu {time}",
 "pace.waitingForFirstNext": "Total prévu {time} · diapositive de titre non comptée",
 "presenter.blankScreen": "L’écran du public est noir · appuyez sur B pour l’afficher",
-"presenter.blankScreenTouch": "L’écran du public est noir · appuyez sur B ou Suivante pour l’afficher",
+"presenter.blankScreenTouch": "L’écran du public est noir · appuyez sur Noir pour l’afficher de nouveau",
 "presenter.chaptersButton": "Chapitres",
 "presenter.chaptersTooltip": "Afficher ou masquer la liste des chapitres (ou survolez le bord droit)",
 "presenter.clicksLast": "Clics restants sur cette dernière diapositive : {clicks}",
@@ -21575,6 +21603,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.always": "Enregistrer chaque passage dans la vue présentateur",
 "rehearse.askText": "Enregistrer vos passages pour les comparer à votre planning ? Ils restent sur cet appareil.",
 "rehearse.askYes": "Oui, enregistrer",
+"rehearse.askNo": "Non merci",
 "rehearse.button": "Répéter",
 "rehearse.buttonTooltip": "Enregistre ce passage avec le temps par diapositive et par clic, pour le comparer à votre plan (Réglages › Présentation › Répétitions)",
 "rehearse.clear": "Supprimer les répétitions",
@@ -37382,9 +37411,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.holdLaser(event.ctrlKey && !ink.mode);   // (Ctrl held: the laser dot while the mouse moves)
       if (!(this.isOn() || this.followEnabled || this.laser || this.laserHeld)) return;
       if (this.followEnabled && !this.isPinned()) this.showFollow();   // never over a pinned spotlight or a zoom
+      this.moveTo(event.clientX, event.clientY);
+    },
+    /** Puts the spotlight, zoom or laser at a point of the window (the mouse's place, or a finger's) and tells the other window. */
+    moveTo(clientX, clientY) {
       const box = stage.getBoundingClientRect();
-      this.x = clamp((event.clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
-      this.y = clamp((event.clientY - box.top) / box.height * CONFIG.stage.height, 0, CONFIG.stage.height);
+      this.x = clamp((clientX - box.left) / box.width * CONFIG.stage.width, 0, CONFIG.stage.width);
+      this.y = clamp((clientY - box.top) / box.height * CONFIG.stage.height, 0, CONFIG.stage.height);
       this.render();
       this.send();
     },
@@ -38424,6 +38457,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.busy()) { this.gesture = null; return; }
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 1 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (the presenter's slide with the spotlight or zoom on: a finger places it and drags it, no swipe)
+        this.gesture = { kind: 'spot' };
+        pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
+      }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
         this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       }
@@ -38434,6 +38471,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const g = this.gesture, touches = event.touches;
       if (!g) return;
       if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (g.kind === 'spot') { if (touches.length === 1) pointerTools.moveTo(touches[0].clientX, touches[0].clientY); return; }
       if (touches.length !== 1) return;
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
       if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 && g.onSlide ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap; only a finger on the zoomed slide moves it)
@@ -38451,6 +38489,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       this.gesture = null;
+      if (g.kind === 'spot') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
@@ -41203,6 +41242,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
     const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
     Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
+    const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
     presenterStates.render(panel);   // the live states in the time card
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
     chapterListButtons().forEach((button, buttonIndex) => {
@@ -41419,9 +41459,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function presenterSetupHtml() {
     return (
       '<div class="presenter-setup" role="group" data-ui-aria-label="setup.title">' +
-        '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
+        '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><i class="presenter-setup-dot" hidden></i><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
         '<div class="presenter-setup-title" data-ui="setup.title"></div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
+        '<div class="rehearse-ask" role="group" data-ui-aria-label="rehearse.askText" hidden><span data-ui="rehearse.askText"></span><button type="button" class="rehearse-ask-yes" data-ui="rehearse.askYes"></button><button type="button" class="rehearse-ask-no" data-ui="rehearse.askNo"></button></div>' +   // (the question about recording runs: asked here, never as a toast over the notes)
         '<button type="button" class="presenter-setup-done" data-ui="setup.done" hidden></button>' +   // (the camera row goes before it: liveCamera.updateRow)
       '</div>');
   }
@@ -41495,6 +41536,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
           item('white', 'square', 'presenter.whiteButton', 'presenter.whiteTooltip', 'white', 'aria-pressed="false"') +
+          item('zoom-more', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip', '', 'aria-pressed="false"') +   // (a phone only: the tools row has no Zoom there; a tap on the preview then zooms where you tap)
           item('hold-type', 'comment', 'hold.messageButton') +   // shows the hold message field, to type it before Hold
           item('reset', 'rotateCcw', 'presenter.reset') +
           item('ink-pdf', 'printer', 'presenter.inkPdf') +   // the slides with the lines drawn in this talk, as a PDF (section 9)
@@ -41634,6 +41676,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     breakControl.setUp(panel);
     onToolClick('.presenter-spotlight', () => pointerTools.toggleSpotlight());
     onToolClick('.presenter-zoom', () => pointerTools.toggleZoom());
+    onToolClick('.presenter-zoom-more', () => pointerTools.toggleZoom());
     onToolClick('.presenter-black', () => setBlank(!isBlank() || isWhite()));
     onToolClick('.presenter-white', () => setBlank(!isWhite(), true));
     onToolClick('.presenter-hold-type', () => audienceHold.reveal());
@@ -41666,10 +41709,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }));
   }
 
-  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" as a small message with one button (Settings › Rehearsals changes it later). */
+  /** Wires the question "Record your runs?" in the set-up box (a dot on the closed Set up line says it waits; Settings › Rehearsals changes the answer later). */
   function askToRecordRuns(panel) {
-    if (rehearsals.recordAlways() !== null) return;
-    showToast(ui('rehearse.askText'), 'timer', { label: ui('rehearse.askYes'), run: () => rehearsals.setRecordAlways(true) });
+    const ask = panel.querySelector('.rehearse-ask');
+    const answer = on => { rehearsals.setRecordAlways(on); presenterSetup.render(panel); };
+    ask.querySelector('.rehearse-ask-yes').addEventListener('click', () => answer(true));
+    ask.querySelector('.rehearse-ask-no').addEventListener('click', () => answer(false));
+    presenterSetup.render(panel);
   }
 
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
@@ -42171,6 +42217,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const toggle = panel.querySelector('.presenter-setup-toggle');
       toggle.setAttribute('aria-expanded', String(this.open));
       toggle.hidden = shown && !this.open;   // (More offers Set up only while the box is not on screen already)
+      const asking = rehearsals.recordAlways() === null;   // (the record question waits in the box: a dot on the closed line says so)
+      panel.querySelector('.rehearse-ask').hidden = !asking;
+      panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
     },
   };
 
@@ -53838,6 +53887,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const stop = panel.querySelector('.presenter-captions-stop');
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
       stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
+      const row = panel.querySelector('.presenter-captions-row');
+      row.querySelector('.presenter-prompter-label').addEventListener('click', () => row.classList.toggle('show-mic'));   // (a phone: the microphone list is behind the label)
       this.renderPresenter();
     },
     /** A translation language in the presenter view's row: "EN" when it works, else what it waits for ("FR downloading 40%", "FR needs a click"). */
@@ -53853,8 +53904,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderPresenter() {
       const panel = presenter.panel, row = panel && panel.querySelector('.presenter-captions-row');
       if (!row) return;
+      const wasHidden = row.hidden;
       row.hidden = !liveCaptions.on;
       if (row.hidden) return;
+      if (wasHidden) row.scrollIntoView({ block: 'nearest' });   // (a phone's side column scrolls: the new row comes into view, above the pinned tools)
       const targets = captionTranslation.targets().filter(code => captionTranslation.item(code).state !== 'unavailable');
       const state = row.querySelector('.presenter-captions-state');
       const text = this.stateText() + (targets.length ? ' · ' + ui('captions.translatedTo', { list: targets.map(code => this.targetText(code)).join(', ') }) : '');

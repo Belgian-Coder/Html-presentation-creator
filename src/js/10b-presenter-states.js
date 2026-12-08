@@ -75,6 +75,9 @@
       const toggle = panel.querySelector('.presenter-setup-toggle');
       toggle.setAttribute('aria-expanded', String(this.open));
       toggle.hidden = shown && !this.open;   // (More offers Set up only while the box is not on screen already)
+      const asking = rehearsals.recordAlways() === null;   // (the record question waits in the box: a dot on the closed line says so)
+      panel.querySelector('.rehearse-ask').hidden = !asking;
+      panel.querySelector('.presenter-setup-dot').hidden = !asking || this.open;
     },
   };
 

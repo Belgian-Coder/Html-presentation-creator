@@ -130,7 +130,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Buttons.** One row at the bottom of the side column: **‹**, the slide number (*4 / 38*), **›**, then **Black**, **Pen**, **Spotlight**, **Zoom**, **Hold** and **More**. Each is an icon over a short word; in a narrow window only the icons show (point at one for its name). A button that is on is lit. **Start** or **Pause** for the timer is in the time card.
 
-**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, whether to record every run. After the first Next it goes away. *More › Set up* brings it back; **Done** hides it. On a phone the box is one line, *Set up ›*, that opens as a sheet from the bottom. The More list shows each item with its icon and, where there is one, its key.
+**Set up.** Before your first Next, a *Set up* box shows the talk version, the camera and, the first time, the question whether to record every run (a dot on the closed line says it waits). After the first Next it goes away. *More › Set up* brings it back; **Done** hides it. On a phone the box is one line, *Set up ›*, that opens as a sheet from the bottom. The More list shows each item with its icon and, where there is one, its key.
 
 **Your own look.** The presenter view keeps calm dark colours, also with a light theme, so it never lights up a dark room. The slides keep their theme. To give the presenter view the colours of the slides, tick *Settings › Look › Presenter view in the colours of the slides*.
 
@@ -192,7 +192,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **On a phone or tablet.** Tap the presenter button. On a phone held upright, tap **⋯**, then **Presenter view**. No second window opens: the screen is your own view. The big **Next** button names what it does (the next click or the next slide) and ticks when the phone can vibrate.
 - **One column.** Under 700 px wide (and on an upright tablet): the slide, the time card, the next cue, **Black** and **More**, your notes in large type and big **Previous** and **Next** buttons where a thumb reaches.
-- **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on).
+- **Swipe and tap.** Swipe left for Next, right for Back. A tap on the right third of your slide goes on, the left third back (not while the pen or spotlight is on). With the spotlight or zoom on, a finger on your slide places it and drags it; *More › Zoom* turns the zoom on from a phone.
 - **More** opens a sheet from the bottom; it also holds **Chapters**. The **▭** button makes the slide preview smaller for more notes. The screen stays awake.
 - A tablet lying down keeps the side-by-side layout, with larger buttons and tabs for a finger.
 

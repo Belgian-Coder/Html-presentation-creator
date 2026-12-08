@@ -79,7 +79,8 @@
 .presenter-captions-row .mic-picker { flex: 1 1 8rem; min-width: 0; }
 .presenter-captions-row .mic-choice { flex-wrap: nowrap; }
 .presenter-captions-row .mic-choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the word Microphone stays for screen readers: the label still names the list) */
-.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; }
+.presenter-captions-row .mic-select { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; font-family: inherit; font-size: var(--fs-sm); padding: 3px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); color-scheme: dark; }   /* (themed like the other lists of the side column, never the browser's white one) */
+.presenter-captions-row .net-badge { font-size: max(11px, .75em); }
 .presenter-captions-row .mic-note { display: none; }
 .presenter-captions-row .presenter-captions-stop { flex: none; }
 .presenter-overlay-captions-label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--color-text-muted); }
@@ -195,7 +196,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity var(--motion-base) var(--ease-out); translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-white, .presenter-pen, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-white, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* a short window upright or sideways (a phone on its side): no next-slide picture for the time card to cover, and each tool keeps its name */
 @media (max-height: 500px) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } .deck.is-presenter .presenter-tools > button { min-width: 0; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */

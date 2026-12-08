@@ -28,6 +28,10 @@
       if (this.busy()) { this.gesture = null; return; }
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 1 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (the presenter's slide with the spotlight or zoom on: a finger places it and drags it, no swipe)
+        this.gesture = { kind: 'spot' };
+        pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
+      }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
         this.gesture = { kind: 'tap', onSlide, own: !onSlide && this.onOwnSlide(event.target), press: !!event.target.closest(this.press), x: touches[0].clientX, y: touches[0].clientY, lastX: touches[0].clientX, lastY: touches[0].clientY, at: event.timeStamp };
       }
@@ -38,6 +42,7 @@
       const g = this.gesture, touches = event.touches;
       if (!g) return;
       if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (g.kind === 'spot') { if (touches.length === 1) pointerTools.moveTo(touches[0].clientX, touches[0].clientY); return; }
       if (touches.length !== 1) return;
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
       if (g.kind === 'tap' && Math.hypot(dx, dy) > 10) g.kind = this.zoom > 1 && g.onSlide ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'other';   // (a finger that moved is no tap; only a finger on the zoomed slide moves it)
@@ -55,6 +60,7 @@
         return;
       }
       this.gesture = null;
+      if (g.kind === 'spot') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
