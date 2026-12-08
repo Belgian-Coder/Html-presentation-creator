@@ -120,7 +120,7 @@
           const words = element.textContent.trim();
           if (words.length >= 3 && !/^[\d\s.,:%+-]+$/.test(words)) layoutTexts.add(words);   // (not a bare number: real numbers look like that)
         }));
-        Object.entries(editor.sampleWords().words).forEach(([key, row]) => {   // the same examples in French or Dutch (+ Slide in a deck in that language)
+        Object.entries(editor.sampleWords().words).forEach(([key, row]) => {   // the same examples in French or Dutch (+ New slide in a deck in that language)
           if (layoutTexts.has(key.split('|').pop()) && Array.isArray(row)) row.forEach(word => { if (typeof word === 'string' && word.trim().length >= 3) layoutTexts.add(word.trim()); });
         });
         this.samples = { model: editor.model, layoutTexts, patterns: this.placeholderPatterns() };

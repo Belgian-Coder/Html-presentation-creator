@@ -1,13 +1,13 @@
-//@ Section 17: layoutFinder, the + Slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles).
+//@ Section 17: layoutFinder, the + New slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles).
 //@ uses: editor, scenes, ui, uiIcon, escapeHtml, scaleThumbnails, layoutPreview (from 17-editor-core, 02-state, 04-texts, 03b-icons, 03-helpers, 17-editor-layouts)
 //@ where: editor-only
-  /* ---- + Slide: find a layout ----
+  /* ---- + New slide: find a layout ----
      A search box over the category tabs filters the layouts at once by their name, their category and the short task
      words in data-keywords on each template ("show a trend", "compare three options", "quote"). ☆ on a layout (or F on
      it) makes it a favourite; the last six layouts used are Recent. Both lists live in this browser (localStorage),
      never in the file. ↓ from the box goes to the layouts, arrows move between them, Enter adds the first match. */
   /** Arrows, Home and End in a grid of tiles: the tile they lead to from tiles[index] (↑ ↓: the nearest one across in the
-      row above or below), or null at an edge. Shared by + Slide and the overview. */
+      row above or below), or null at an edge. Shared by + New slide and the overview. */
   function gridNeighbour(tiles, index, key) {
     if (key === 'Home') return tiles[0];
     if (key === 'End') return tiles[tiles.length - 1];
@@ -50,14 +50,14 @@
     write(kind, names) {
       try { localStorage.setItem('presentation-editor.layout-' + kind, JSON.stringify(names)); } catch (e) { /* not remembered */ }
     },
-    /** Reads both lists when + Slide opens; the search starts empty. */
+    /** Reads both lists when + New slide opens; the search starts empty. */
     load() {
       this.favourites = this.read('favourites');
       this.recent = this.read('recent');
       this.query = '';
       this.tabBeforeSearch = null;
     },
-    /** A layout was used (+ Slide or Change layout): first in Recent. */
+    /** A layout was used (+ New slide or Change layout): first in Recent. */
     used(name) {
       const names = this.read('recent').filter(other => other !== name);
       names.unshift(name);
@@ -224,7 +224,7 @@
       if (covered.size) points += extra ? -Math.min(0.5, 0.25 * extra) : 1;   // (never below a task word: a name match stays at 2.5 or more)
       return { matched, points };
     },
-    /** The layout most likely to come after the chosen slide (+ Slide adds after it): a title → an agenda (or a section once there
+    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or a section once there
         is one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
         Change layout. */
     suggestion() {

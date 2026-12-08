@@ -406,7 +406,7 @@
         const pairs = this.mergeable(groups, uses);
         pairs.forEach(([name, keeper]) => {
           this.repoint(name, keeper);
-          if (!uses.get(name).templates && !uses.get(name).elsewhere) delete assets[name];   // (a layout of + Slide still names it: it stays for that)
+          if (!uses.get(name).templates && !uses.get(name).elsewhere) delete assets[name];   // (a layout of + New slide still names it: it stays for that)
         });
         writeAssetsOf(editor.model, assets);
         return pairs.length;
@@ -444,7 +444,7 @@
         editorCanvas.readFile(file, dataUrl => this.relink(name, dataUrl), { kind: 'relink', name });
       });
     },
-    /** The file is kept under the missing name itself, so every reference (slides, logo, layouts of + Slide) is whole again with no markup changed. */
+    /** The file is kept under the missing name itself, so every reference (slides, logo, layouts of + New slide) is whole again with no markup changed. */
     relink(name, dataUrl) {
       const places = this.change(ui('media.historyRelink'), () => {
         const { assets, uses } = this.scan();

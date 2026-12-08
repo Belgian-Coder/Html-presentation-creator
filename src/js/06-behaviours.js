@@ -254,7 +254,7 @@
 
   /* ---- One cue state ----
      Every way of showing a slide at click `step` sets what depends on the click here: the live slide (revealStepsBehaviour.showStep),
-     the + Slide preview, ▶ Play on the canvas, still copies (makeStillCopy: thumbnails, print, previews), the picture export and the
+     the + New slide preview, ▶ Play on the canvas, still copies (makeStillCopy: thumbnails, print, previews), the picture export and the
      reading view. It sets the click items (is-revealed), the numbers, Dim the rest, the inert / aria-hidden marks (cueAccess) and the
      effects; what only a live slide does (counting, confetti, zoom, video) stays with the caller. cue_parity.mjs checks that they agree.
      Options: live (default true; false: a still copy, settled at once, items not yet shown get is-previewing so the page's own rules hide

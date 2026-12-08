@@ -32,7 +32,7 @@
         'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
         'add-template': () => {
           const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
-          if (source) layoutFinder.used(button.dataset.template);   // (+ Slide › Recent)
+          if (source) layoutFinder.used(button.dataset.template);   // (+ New slide › Recent)
           if (source && this.layoutChange) glide(() => this.changeLayout(source));   // Change layout…: this slide in that layout
           else if (source) this.addSlide(source);
         },

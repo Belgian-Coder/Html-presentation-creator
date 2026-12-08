@@ -19,7 +19,7 @@
        Shortcuts        Tab / Shift+Tab next / previous element, Alt+↑ parent,
                         Ctrl+↑ / Ctrl+↓ move it, ? shows all editor keys.
        Slide tab        background colour or image (with darkening), and Save
-                        as template (the slide becomes a layout in + Slide).
+                        as template (the slide becomes a layout in + New slide).
        Several elements Shift+click adds or removes an element: align (left,
                         centre, right, top, middle, bottom), spread them out,
                         move them together (arrows, or drag one), delete them.

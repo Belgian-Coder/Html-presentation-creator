@@ -170,7 +170,7 @@
     highestLayer() {
       return Array.from(editorCanvas.scene.querySelectorAll('.is-free')).reduce((highest, item) => Math.max(highest, parseInt(item.style.zIndex, 10) || 1), 1);
     },
-    /** The slide becomes a layout in "+ Slide" (a copy in the SLIDE TEMPLATES block of the file). */
+    /** The slide becomes a layout in "+ New slide" (a copy in the SLIDE TEMPLATES block of the file). */
     saveAsTemplate() {
       const scene = editor.selected;
       const block = editor.model.getElementById('slideTemplates');

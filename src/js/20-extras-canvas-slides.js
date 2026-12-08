@@ -205,7 +205,7 @@
       }), { root: card, rootMargin: '400px 0px' }) : null;
       grid.querySelectorAll('button[data-name]').forEach(item => { if (watch.observer) watch.observer.observe(item); else watch.queue.add(item); });
       watch.resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {   // (the window changed size: one box measured again, the pictures made so far scaled)
-        if (!grid.classList.contains('is-overview')) { watch.resize.disconnect(); return; }   // (the window now shows something else: + Slide scales its own)
+        if (!grid.classList.contains('is-overview')) { watch.resize.disconnect(); return; }   // (the window now shows something else: + New slide scales its own)
         const box = grid.querySelector('.editor-thumb');
         if (!box || !box.clientWidth || box.clientWidth / CONFIG.stage.width === watch.scale) return;
         watch.scale = box.clientWidth / CONFIG.stage.width;
@@ -246,7 +246,7 @@
     setUpOverview() {
       const grid = editor.element.querySelector('.editor-template-grid');
       let dragged = null;
-      grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + Slide)
+      grid.addEventListener('keydown', event => {   // arrows, Home and End move between the slides (as in + New slide)
         const tile = grid.classList.contains('is-overview') && event.target.closest && event.target.closest('button[data-name]');
         if (tile && event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {   // Alt+←/→ moves the slide, the focus follows it
           event.preventDefault();

@@ -1,4 +1,4 @@
-/*@ Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions). */
+/*@ Section 13: editor dialogs (versions, routes, tables, + New slide, export, captions). */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
@@ -131,7 +131,7 @@
 .editor-template-grid .editor-version button { display: inline-flex; padding: 6px 14px; }
 .editor-template-grid .editor-thumb-stage { --thumb-scale: .14; }
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
-/* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
+/* + New slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
 .editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; border-radius: var(--r-pill); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }   /* (one row that scrolls sideways: a new tab such as Recent never pushes the layouts down) */
 .editor-template-tabs > .editor-segments::-webkit-scrollbar { display: none; }
@@ -147,10 +147,10 @@
 .editor-segments.has-line button[aria-selected="true"] { color: var(--color-background); }
 .editor-segments.has-line button[aria-selected="false"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .editor-template-grid button[hidden] { display: none; }
-/* + Slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
+/* + New slide: a tile is the Add button (picture and name) with ▶ Preview and ☆ Favourite, buttons of their own, on the
    picture's corners (17 openTemplateDialog). The tools box has the picture's place and size; only its buttons take clicks */
 .layout-tile { position: relative; display: grid; min-width: 0; }
-.editor-template-grid.is-layouts > .layout-tile { content-visibility: auto; contain-intrinsic-size: auto 200px; overflow-clip-margin: 24px; }   /* (a tile out of view is not styled or laid out: + Slide opens without a long pause; the margin keeps the lift and shadow) */
+.editor-template-grid.is-layouts > .layout-tile { content-visibility: auto; contain-intrinsic-size: auto 200px; overflow-clip-margin: 24px; }   /* (a tile out of view is not styled or laid out: + New slide opens without a long pause; the margin keeps the lift and shadow) */
 /* a tile lifts and glows under the pointer, like the galleries' tiles, and its picture grows a little (the live preview is still only ▶ Preview's) */
 .layout-tile { transition: translate var(--motion-base) var(--ease-out); }
 .layout-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }   /* (the pointer stays on the tile that lifted from under it) */
@@ -165,7 +165,7 @@
 .layout-glyph svg { width: 52%; height: 52%; }
 .layout-glyph text { fill: currentColor; font: 700 26px/1 var(--font-display); }
 .is-previewing .layout-glyph { display: none; }
-.layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ Slide: the layout most likely next, 17 layoutFinder.suggestion) */
+.layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ New slide: the layout most likely next, 17 layoutFinder.suggestion) */
 .layout-suggested-tag { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
 .layout-suggested-tag[hidden] { display: none; }
 /* a mouse sees the + Add / Preview / star row only on the tile it is on (a filled star stays); a finger always sees it */
@@ -178,7 +178,7 @@
 .editor.is-narrow .layout-category-pick { display: flex; }
 .editor.is-narrow .layout-finder .editor-template-tabs { display: none; }
 @media (max-height: 500px) and (pointer: coarse) { .editor .layout-category-pick { display: flex; } .editor .layout-finder .editor-template-tabs { display: none; } }   /* (a phone held sideways: the list too, the layouts get the room) */   /* (a narrow screen: the list instead of a cut-off row) */
-/* + Slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
+/* + New slide: the search box over the tabs, the ☆ on each layout (17 layoutFinder); Slides from an outline (17 outlineSlides) */
 .layout-finder { grid-column: 1 / -1; display: grid; gap: 6px; position: sticky; top: -2px; z-index: 2; padding-top: 4px; background: var(--color-elevated); box-shadow: 0 -20px 0 var(--color-elevated); }
 .layout-finder .editor-template-tabs { position: static; box-shadow: none; padding-top: 0; }
 .editor .editor-template-tabs button[data-tab][hidden] { display: none; }

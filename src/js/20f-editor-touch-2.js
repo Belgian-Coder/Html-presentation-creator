@@ -185,7 +185,7 @@
       const keyboard = this.on && covered > 120 && (view.scale || 1) < 1.05;   // (not a page zoomed with two fingers)
       element.classList.toggle('has-keyboard', keyboard);
       element.classList.toggle('is-field-focus', keyboard && view.height < 480 && this.inPanelField());   // a short screen: the drawer fills the room above the keyboard (css/13)
-      element.classList.toggle('is-search-focus', keyboard && view.height < 480 && this.inLayoutSearch());   // a short screen: the + Slide search keeps only the search box, the category tabs step aside (css/13)
+      element.classList.toggle('is-search-focus', keyboard && view.height < 480 && this.inLayoutSearch());   // a short screen: the + New slide search keeps only the search box, the category tabs step aside (css/13)
       element.style.setProperty('--vv-top', keyboard ? Math.round(view.pageTop !== undefined ? view.pageTop : view.offsetTop) + 'px' : '');
       element.style.setProperty('--vv-height', keyboard ? Math.round(view.height) + 'px' : '');
       requestAnimationFrame(() => {
@@ -197,7 +197,7 @@
       setTimeout(() => editor.isOpen() && this.keepInView(), 400);   // (again once the sheet has its new size: .36 s)
     },
 
-    /** True when the keyboard is in the search box of the + Slide window. */
+    /** True when the keyboard is in the search box of the + New slide window. */
     inLayoutSearch() {
       const active = document.activeElement;
       return !!(active && active.matches('.layout-find'));
@@ -301,7 +301,7 @@
       body.addEventListener('change', event => this.onNumberChange(event), true);
       body.addEventListener('focusin', event => { if (this.live && this.live.input !== event.target) this.live = null; if (this.on) this.onViewport(); });
       body.addEventListener('focusout', () => { if (this.on) setTimeout(() => this.onViewport(), 0); });
-      // the + Slide search box takes or gives back the keyboard: its category tabs step aside on a short screen (css/13)
+      // the + New slide search box takes or gives back the keyboard: its category tabs step aside on a short screen (css/13)
       element.addEventListener('focusin', event => { if (this.on && event.target.matches('.layout-find')) this.onViewport(); });
       element.addEventListener('focusout', event => { if (this.on && event.target.matches('.layout-find')) setTimeout(() => this.onViewport(), 0); });
     },

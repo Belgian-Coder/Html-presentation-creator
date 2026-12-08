@@ -257,7 +257,7 @@
 @keyframes handle-in { from { scale: 0; } }
 .editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out); }
 .editor-selection.is-arriving :is(.editor-handle, .editor-rotate, .editor-move) { animation: handle-in var(--motion-slow) var(--ease-pop); }
-/* a picture that is built later shows a soft shimmer until it is drawn (+ Slide tiles, thumbnail grids) */
+/* a picture that is built later shows a soft shimmer until it is drawn (+ New slide tiles, thumbnail grids) */
 @keyframes shimmer { to { background-position: 0 0; } }
 .editor-thumb:has(> .editor-thumb-stage:empty) { background: linear-gradient(100deg, var(--color-background) 30%, color-mix(in srgb, var(--color-text) 10%, var(--color-background)) 50%, var(--color-background) 70%) 100% 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 /* quiet scrollbars (they inherit) */

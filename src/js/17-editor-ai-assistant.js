@@ -132,7 +132,7 @@
     scope: 'slide',
     result: null,      // { actions, rejected, message, log, known, scene, targets }
 
-    /** The layouts of + Slide for the guide: [{ name, category, keywords }] (their data-category and data-keywords). */
+    /** The layouts of + New slide for the guide: [{ name, category, keywords }] (their data-category and data-keywords). */
     layoutInfo() {
       return editor.templateScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' ') })).filter(item => item.name);
     },
@@ -180,7 +180,7 @@
     },
 
     /* ---- Off-screen checks of a proposal ---- */
-    /** A layout of + Slide by name (its model template), or null. */
+    /** A layout of + New slide by name (its model template), or null. */
     templateOf(name) { return editor.templateScenes().find(scene => scene.getAttribute('data-name') === 'template-' + name) || null; },
     /** A new slide as an addSlide or suggestChart asks, built off the slide list (its places filled): { scene, left } (left: example texts not filled). */
     buildSlide(action) {

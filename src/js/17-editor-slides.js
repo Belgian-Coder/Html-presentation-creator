@@ -62,8 +62,8 @@
       const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
-      scene.removeAttribute('data-category');   // (only the layouts in + Slide have one)
-      scene.removeAttribute('data-keywords');   // (the search words of + Slide: layoutFinder)
+      scene.removeAttribute('data-category');   // (only the layouts in + New slide have one)
+      scene.removeAttribute('data-keywords');   // (the search words of + New slide: layoutFinder)
       scene.classList.remove('is-active');
       // templates sit 2 spaces deeper in the file: the copy gets the indentation of a slide
       const walker = this.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
@@ -246,7 +246,7 @@
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
     },
-    /** After + Slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
+    /** After + New slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
     welcomeNewSlide(scene) {
       if (!this.isOpen() || this.selected !== scene) return;
       const item = this.element.querySelector('.editor-slide-list > li.is-selected');

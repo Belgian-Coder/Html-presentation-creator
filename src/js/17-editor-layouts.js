@@ -1,13 +1,13 @@
-//@ Section 17: thumbnail scaling, slide banners, layoutPreview (the + Slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder).
+//@ Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder).
 //@ uses: editor, stage, runSafely, scenes, runEffects, root, CONFIG, fitHeroTitles, countOnClick, escapeHtml (from 17-editor-core, 02-state, 03-helpers, 07-effects-registry, 01-config, 07-cover-title, 06-behaviours)
 //@ where: editor-only
   /** What can have the keyboard in the panel (to find it again after a redraw: renderPanel). */
   const PANEL_FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';
 
   /** Every small slide picture in `container` scaled to the width of its box. */
-  /** The categories of the layouts in + Slide, in their order (data-category on a template; none: mine). */
+  /** The categories of the layouts in + New slide, in their order (data-category on a template; none: mine). */
   const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
-  /** + Slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
+  /** + New slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
   const LAYOUT_GLYPHS = { '': 'plus', 'template-section': 'bookmark', 'template-quote': '“', 'template-question': '?', 'template-break': 'clock', 'template-big-number': '%' };
   /** The sign of a layout as HTML ('' when it has a picture of its own). */
   function layoutGlyphHtml(name) {
@@ -24,11 +24,11 @@
   /** Scales every small slide picture in `container` to its box, now (and fits their cover titles, unless `fitLater`: the caller does that in a task of its own). */
   function scaleThumbnailsNow(container, fitLater) {
     const boxes = [];
-    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + Slide scales the tiles it just built in one pass)
+    (Array.isArray(container) ? container : [container]).forEach(root => root.querySelectorAll('.editor-thumb').forEach(box => {   // (one container, or a list of them: + New slide scales the tiles it just built in one pass)
       const stage = box.querySelector(':scope > .editor-thumb-stage');
       if (stage) boxes.push([stage, box]);
     }));
-    const layoutWidths = new Map();   // (+ Slide: its layout tiles share one column width, so one shown tile per grid is measured)
+    const layoutWidths = new Map();   // (+ New slide: its layout tiles share one column width, so one shown tile per grid is measured)
     boxes.forEach(item => {
       const box = item[1], layout = box.closest('button[data-action="add-template"]'), grid = layout && layout.closest('.editor-template-grid');
       if (!grid) { item[1] = box.clientWidth; return; }   // (every width first, then the writes: the page is laid out once, not once a picture)
@@ -121,7 +121,7 @@
     row.classList.add('has-line');
     requestAnimationFrame(() => row.classList.add('is-placed'));   // (the first place is taken without a slide)
   }
-  /* ---- + Slide: a live preview of a layout ----
+  /* ---- + New slide: a live preview of a layout ----
      Only the layout's ▶ Preview button plays it (moving over the tiles keeps them still): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
      holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
@@ -160,7 +160,7 @@
       const box = button.querySelector('.editor-thumb'), holder = box && box.querySelector('.editor-thumb-stage');
       if (!scene || !holder || !button.isConnected || button.hidden) return;
       const grid = button.closest('.editor-template-grid');
-      if (grid && grid.mountPicture) grid.mountPicture(button);   // (+ Slide builds the pictures near the visible part only)
+      if (grid && grid.mountPicture) grid.mountPicture(button);   // (+ New slide builds the pictures near the visible part only)
       this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
       (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
       const pill = button.parentElement.querySelector('.layout-preview-pill');

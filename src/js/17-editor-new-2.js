@@ -19,7 +19,7 @@
       const row = (before && words[before + '|' + key]) || words[key];
       return Array.isArray(row) && typeof row[at] === 'string' ? row[at] : null;
     },
-    /** The names of the + Slide layouts, lower case, in English and in the slide language `code` (what a new slide is called before its heading is typed). */
+    /** The names of the + New slide layouts, lower case, in English and in the slide language `code` (what a new slide is called before its heading is typed). */
     layoutNames(code) {
       const names = this.templateScenes().map(template => (template.getAttribute('data-title') || '').replace(/^Template: /, '').trim()).map(name => name.charAt(0).toUpperCase() + name.slice(1));   // (as a new slide is named: 17-editor-slides)
       return names.concat(names.map(name => this.sampleWord(name, code)).filter(Boolean)).map(name => name.toLowerCase());

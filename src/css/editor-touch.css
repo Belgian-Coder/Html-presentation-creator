@@ -162,7 +162,7 @@
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
 .editor.is-compact :is(.editor-template-tabs, .editor-textbar).is-cut-left.is-cut-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
-/* + Slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
+/* + New slide with a finger: ▶ Preview on the picture, + Add under it (the whole tile adds) */
 .editor .layout-preview-pill, .editor .layout-add-pill { font-style: normal; }
 .editor .editor-template-grid .layout-preview-pill { right: 5px; bottom: 5px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0 10px; box-sizing: border-box; border-radius: var(--r-pill);
   font-size: var(--fs-xs); font-weight: 700; color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); box-shadow: var(--shadow-1); }
@@ -177,7 +177,7 @@
 .editor .layout-preview-pill em + em, .editor .is-previewing .layout-preview-pill em:first-of-type { display: none; }
 .editor .is-previewing .layout-preview-pill em + em { display: inline; }
 .editor .is-previewing .layout-preview-pill { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-/* + Slide on every screen: one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
+/* + New slide on every screen: one always-visible row under the picture and its name: + Add, ▶ Preview, ☆ (never over the picture, no hover needed).
    Nothing plays until ▶ Preview is pressed. A finger gets bigger buttons, a phone shows one layout a line so the words fit in the row */
 .editor .editor-template-grid .layout-tile > button { padding-bottom: 52px; }
 .editor.is-touch .editor-template-grid .layout-tile > button { padding-bottom: 60px; }
@@ -245,7 +245,7 @@
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { top: 0; z-index: 85; }
 .editor.is-sheet.right-unpinned.has-keyboard.is-field-focus .editor-panel.is-open { height: 100%; max-height: none; border-radius: 0; }
 .editor.right-unpinned.has-keyboard.is-field-focus .editor-panel :is(.editor-dock-head, .editor-tabs) { display: none; }
-/* the + Slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
+/* the + New slide search with the keyboard up on a short screen: only the search box stays on top, so the results have room (js 20f onViewport) */
 .editor.has-keyboard.is-search-focus .layout-finder .editor-template-tabs { display: none; }
 /* a small element selected with a finger: only the bottom-right corner (always outside it, also near an edge) and the move grip, so a drag on it moves it */
 .editor.is-touch .editor-selection.is-small :is(.editor-rotate, .editor-handle:not([data-dir="se"])) { display: none !important; }

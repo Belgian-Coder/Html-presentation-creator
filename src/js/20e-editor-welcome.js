@@ -75,7 +75,7 @@
     showCoach(index) {
       this.endCoach();
       if (index >= COACH_MARKS.length || !editor.isOpen()) return;
-      if (!index && !editorCommands.dockOf('left')?.classList.contains('is-open')) { editorCommands.openDock('left'); this.openedDock = true; }   // (a folded slide list: opened, so the ring sits on the real "+ Slide" button)
+      if (!index && !editorCommands.dockOf('left')?.classList.contains('is-open')) { editorCommands.openDock('left'); this.openedDock = true; }   // (a folded slide list: opened, so the ring sits on the real "+ New slide" button)
       const target = editorTour.firstVisible(COACH_MARKS[index][0]);
       if (!target) { this.showCoach(index + 1); return; }
       const ring = document.createElement('div'), bubble = document.createElement('div');

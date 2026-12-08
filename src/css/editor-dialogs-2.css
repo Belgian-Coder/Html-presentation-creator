@@ -1,4 +1,4 @@
-/*@ Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + Slide and New presentation starters, second half of editor-dialogs. */
+/*@ Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + New slide and New presentation starters, second half of editor-dialogs. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: editor-only */
 /* ==== Languages of the slides (js 17 editorLanguages): the switcher in the top bar, the note over the canvas, greyed texts and the Translations window ==== */
@@ -137,10 +137,10 @@
 .editor-compare-list .is-moved button { border-color: var(--color-accent); }
 .editor-compare-cols { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; padding: 0 8px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor-compare-cols span:nth-child(n+2) { text-align: center; }
-/* + Slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
+/* + New slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
 .editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
-/* + Slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
+/* + New slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
 .editor-template-grid .editor-thumb:not(.still-slide) .fx-adjust { display: none; }
 /* New presentation: the starters (17 openNewDialog): the line under a name */
 .editor-template-grid .editor-starter-info { opacity: .7; font-size: .85em; }

@@ -160,7 +160,7 @@
       this.select(first);
       showToast(ui(picked.length === 1 ? 'editor.importedOne' : 'editor.imported', { count: picked.length }));
     },
-    /** The + Slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
+    /** The + New slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {
       this.layoutChange = !!changing;   // Change layout… (the same window: this slide gets the chosen layout)
       const dialog = this.openDialog(ui(changing ? 'editor.chooseNewLayout' : 'editor.chooseTemplate'), { fixed: true, icon: 'layoutTemplate' });   // the same window also shows the editor keys and the overview
@@ -197,7 +197,7 @@
       layoutPreview.watch(grid, assets);   // (the tiles were scaled by the tabs just above and are again as they are built: mountPictures)
       this.mountPictures(grid, pictures);
     },
-    /** + Slide: a layout's picture is built when its tile comes near the visible part of the list (the first 8 at once),
+    /** + New slide: a layout's picture is built when its tile comes near the visible part of the list (the first 8 at once),
         not all 70 on opening. A search or a tab shows tiles: they are built then. */
     mountPictures(grid, pictures) {
       if (grid.pictureWatch) grid.pictureWatch.disconnect();
@@ -311,8 +311,8 @@
       button.textContent = ui(button.getAttribute('data-ui'));
       button.classList.toggle('is-primary', !!(options && options.done));   // (Done is the window's one main button)
       grid.classList.toggle('is-overview', !!(options && options.overview));
-      grid.classList.remove('is-layouts', 'is-starters');   // (+ Slide adds it again: its tiles are what one column a line is for)
-      dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ Slide: the same size on every tab)
+      grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
       this.dialogOpenedAt = performance.now();
@@ -329,7 +329,7 @@
       }, 0);
       return dialog;
     },
-    /** Empties the window's grid, and stops watching the + Slide tiles that were in it. */
+    /** Empties the window's grid, and stops watching the + New slide tiles that were in it. */
     emptyGrid(grid) {
       if (grid.pictureWatch) grid.pictureWatch.disconnect();
       grid.pictureWatch = null;
@@ -347,7 +347,7 @@
       this.element.classList.remove('has-dialog');
       modalWindow.hide(dialog);
       if (typeof back === 'function') { back(); setTimeout(back, 0); }   // (again after a panel drawn later)
-      this.layoutChange = false;   // (Change layout… cancelled: the next + Slide adds a slide again)
+      this.layoutChange = false;   // (Change layout… cancelled: the next + New slide adds a slide again)
       dialog.querySelector('.editor-template-grid').classList.remove('is-overview');
     },
     /** True while the overview (section 20) is open. */
