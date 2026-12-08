@@ -206,7 +206,7 @@
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
           '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
-        '<div class="presenter-notes"></div>' +
+        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesLabel"></div>' +
       '</section>');
   }
 

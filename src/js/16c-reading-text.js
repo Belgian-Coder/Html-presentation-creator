@@ -74,7 +74,9 @@
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && (this.cx.hidden(element) || this.otherDeviceLine(element))); },
+    /** On the live slide only the line of this device is read: the one for keys or the one for a finger. */
+    otherDeviceLine(element) { const coarse = window.matchMedia('(pointer: coarse)').matches; return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';

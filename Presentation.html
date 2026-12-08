@@ -4027,7 +4027,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .stage.is-laser { cursor: none; }
 
 /* pop-up messages */
-.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); color: var(--color-text); padding: 12px 18px; border-radius: var(--r-lg); font-size: var(--fs-base); pointer-events: none; }   /* a message: clicks go through it to what lies under it */
+.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); color: var(--color-text); padding: 12px 18px; border-radius: var(--r-lg); font-size: var(--fs-base); pointer-events: none; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }   /* a message: clicks go through it to what lies under it */
 .toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
 .toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
 .toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
@@ -4475,6 +4475,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-next-row.has-chip .presenter-label > span[data-ui] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the chip says it; screen readers still hear "Next") */
 .presenter-cue { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (two lines at most: a long slide title ends in …, its whole text is the tooltip, js updatePresenterView) */
 .presenter-cue b { color: var(--color-text); font-weight: 600; }
+@container pv-side (max-width: 480px) { .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a narrow column: the chip and one line of the cue, not three uneven lines; the whole text is the tooltip) */
 /* clicks left before the slide changes: a small pointer icon with the words */
 .presenter-clicks { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); letter-spacing: 0; font-size: var(--fs-md); white-space: nowrap; }
 .presenter-clicks[hidden] { display: none; }   /* the display above would otherwise beat the hidden attribute */
@@ -4672,8 +4673,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }   /* (no next-slide picture here: no room kept for it) */
   .deck.is-presenter .presenter-controls { margin-top: 0; }
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
-  .deck.is-presenter .presenter-tools > :is(.presenter-hold, .presenter-spotlight, .presenter-zoom, .presenter-pen), .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
-  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-base); border: 1px solid var(--color-line); }
+  .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
+  .deck.is-presenter .presenter-tools > button { flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: var(--fs-sm); border: 1px solid var(--color-line); }
+  .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; max-width: 100%; }   /* (a name under each icon, also when the column is narrow: Black, Pen, Spotlight, Hold, More) */
   /* More: a sheet over the screen from the bottom (the notes keep their room), with its own Close */
   .deck.is-presenter .presenter-more-panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 45; max-height: 70vh; overflow: auto; box-sizing: border-box; gap: 12px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
     border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); overscroll-behavior: contain; }   /* (the second shadow dims the page behind the sheet) */
@@ -4970,6 +4972,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .conf-message.is-new { animation: conf-flash .6s ease 3; }
 @keyframes conf-flash { 50% { background: var(--conf-fg); } }
 .conf-main { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vmin; overflow: hidden; }
+.conf-chapter { font-family: var(--font-mono); font-size: clamp(1rem, 2.8vmin, 2rem); letter-spacing: .1em; text-transform: uppercase; color: var(--conf-muted); }
 .conf-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 13vmin, 12rem); line-height: 1.04; overflow-wrap: break-word; hyphens: auto; }
 .conf-notes { flex: 1 1 0; min-height: 0; overflow: auto; font-size: clamp(1.3rem, 3.6vmin, 2.8rem); line-height: 1.3; color: var(--conf-fg); border-top: .3vmin solid var(--conf-line); padding-top: 1.4vmin; }
 .conf-notes p { margin: 0 0 .6em; }
@@ -4985,7 +4988,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* ==== The teleprompter (js 12c prompter): only the passage to say now, very large, white on black ==== */
 .prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
 .prompter [hidden] { display: none !important; }
-.pt-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
+.pt-view { position: absolute; inset: 0 0 2.4rem 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
 .pt-view.is-mirrored { transform: scaleX(-1); }
 .pt-body { box-sizing: border-box; padding: 38vh var(--pt-margin) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
 .pt-body p, .pt-body li { margin: 0 0 .6em; overflow-wrap: anywhere; }
@@ -4999,7 +5002,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .pt-flag { padding: .3vmin 1.4vmin; border: .3vmin solid #ffd84a; border-radius: var(--r-pill); color: #ffd84a; }
 .pt-flag-lost { border-color: #ff7b7b; color: #ff7b7b; }
 .prompter.is-paused .pt-body { opacity: .55; }
-.pt-help { position: absolute; left: 3vmin; right: 3vmin; bottom: 1.4vmin; font: clamp(.7rem, 1.6vmin, 1rem) var(--font-body); color: #8a8a8a; text-align: center; pointer-events: none; }
+.pt-help { position: absolute; left: 0; right: 0; bottom: 0; padding: .5rem 3vmin; background: #000; z-index: 2; font: clamp(.75rem, 1.6vmin, 1rem) var(--font-body); color: #a8a8a8; text-align: center; pointer-events: none; }   /* (a solid strip, 12 px at least: the text above never runs under it) */
 .presenter-prompter-label { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-stage-row[hidden] { display: none; }
@@ -5238,6 +5241,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity var(--motion-base) var(--ease-out); translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
 @media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-hold, .presenter-white, .presenter-pen, .presenter-spotlight, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+/* a short window upright or sideways (a phone on its side): no next-slide picture for the time card to cover, and each tool keeps its name */
+@media (max-height: 500px) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } .deck.is-presenter .presenter-tools > button { min-width: 0; } }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: var(--fs-base); }
@@ -12002,7 +12007,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "countdown.over": "{time} over",
   "chapters.title": "Chapters",
   "presenter.sideLabel": "Presenter tools",
-  "chapters.hint": "hover here, or C to keep open",
+  "chapters.hint": "hover here, or C to keep open, Esc to close",
   "chapters.planned": "Planned {time}",
   "chapters.took": "took {time}",
   "timebar.label": "Chapters: time used against the plan",
@@ -18086,7 +18091,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "countdown.left": "nog {time}",
 "countdown.over": "{time} te lang",
 "chapters.title": "Hoofdstukken",
-"chapters.hint": "wijs hier, of C om open te houden",
+"chapters.hint": "wijs hier, of C om open te houden, Esc om te sluiten",
 "chapters.planned": "Gepland {time}",
 "chapters.took": "duurde {time}",
 "timebar.label": "Hoofdstukken: gebruikte tijd tegenover de planning",
@@ -19116,7 +19121,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cuesheet.startEnd": "begint {start}, eindigt {end}",
 "cuesheet.time": "Tijd",
 "editor.narrationBusy": "Het bestand wordt bewaard. Probeer het zo meteen opnieuw.",
-"hold.button": "Wachten",
+"hold.button": "Pauzescherm",
 "hold.buttonOn": "Vrijgeven",
 "hold.messageLabel": "Bericht op het wachtscherm van het publiek",
 "hold.messageButton": "Bericht bij wachten…",
@@ -19148,7 +19153,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.heldWith": "Aan: {message}",
 "log.kind.blank": "Zwart scherm",
 "log.kind.captions": "Ondertitels",
-"log.kind.hold": "Wachten",
+"log.kind.hold": "Pauzescherm",
 "log.kind.slide": "Dia",
 "log.kind.timer": "Timer",
 "log.kind.view": "Presentatorweergave",
@@ -19236,7 +19241,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "end.reading": "Leesweergave",
 "presenter.endOfTalk": "Voordracht afgelopen",
 "presenter.exitButton": "Sluiten (Esc)",
-"presenter.holdShort": "Wachten",
+"presenter.holdShort": "Pauzescherm",
 "presenter.lastBackupSlide": "Laatste reservedia",
 "presenter.lastSlide": "Laatste dia",
 "presenter.moreButton": "Meer",
@@ -19532,7 +19537,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.clickerOther": "{key} kwam binnen, maar die verzet de dia’s niet (hij doet: {actions}). Instellingen › Schermen en apparaten › Clicker › Een clicker instellen leert de toetsen aan.",
 "tech.clickerPass": "{key} kwam binnen en doet: {action}.",
 "tech.clickerSkipped": "Overgeslagen.",
-"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Wachten) of is het vastgelopen?",
+"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Pauzescherm) of is het vastgelopen?",
 "tech.cuePass": "De cue kwam aan en was terug in {ms} ms.",
 "tech.cueShown": "Techniekcheck: de cue is aangekomen",
 "tech.failedAt": "Mislukt bij: {list}.",
@@ -20027,7 +20032,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "countdown.left": "reste {time}",
 "countdown.over": "{time} dépassé",
 "chapters.title": "Chapitres",
-"chapters.hint": "survolez ici, ou C pour garder ouvert",
+"chapters.hint": "survolez ici, ou C pour garder ouvert, Échap pour fermer",
 "chapters.planned": "Prévu {time}",
 "chapters.took": "a pris {time}",
 "timebar.label": "Chapitres : temps utilisé par rapport au plan",
@@ -41176,7 +41181,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button class="notes-smaller" data-ui-title="presenter.notesSmaller" data-ui-aria-label="presenter.notesSmaller">A−</button>' +
           '<button class="notes-bigger" data-ui-title="presenter.notesBigger" data-ui-aria-label="presenter.notesBigger">A+</button>' +
           '<button type="button" class="presenter-preview-size" aria-pressed="false"><span aria-hidden="true">▭</span></button></div>' +   // (a phone: a smaller slide, more room for the notes)
-        '<div class="presenter-notes"></div>' +
+        '<div class="presenter-notes" tabindex="0" role="region" data-ui-aria-label="presenter.notesLabel"></div>' +
       '</section>');
   }
 
@@ -42315,6 +42320,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         drawer.addEventListener('focusout', () => setTimeout(() => this.sync(drawer)));
         drawer.querySelector('.presenter-drawer-tab').addEventListener('click', () => this.toggle(drawer));   // (a click or a key keeps it open at once; a mouse resting on the tab opens it after a short wait: css presenter-glance)
       });
+      panel.addEventListener('pointerdown', event => { if (!event.target.closest('.presenter-drawer, [data-drawer]')) closeOpenDrawer(); });   // (a drawer kept open closes at a press outside it, as Esc does)
       panel.addEventListener('pointerover', syncAll);   // (a finger leaves no pointerleave behind its sticky hover: a touch elsewhere closes it again)
       syncAll();
     },
@@ -44065,7 +44071,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
-        '<div class="conf-main"><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
+        '<div class="conf-main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
         '<div class="conf-next">' +
           '<div class="conf-next-text"><div class="conf-label"><span data-ui="presenter.nextLabel"></span><span class="conf-clicks" hidden></span></div><div class="conf-cue"></div></div>' +
           '<div class="conf-next-thumb still-slide"></div>' +
@@ -44124,7 +44130,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.put('colours', JSON.stringify(colours), () => Object.keys(colours).forEach(name => box.style.setProperty(name, colours[name])));
       // the slide
       this.put('count', ui('conf.slideOf', { number: slideNumberText(index), total: mainSlideCount }), text => { box.querySelector('.conf-count').textContent = text; });
-      const title = titleOf(scene);
+      const title = slideHeadingOf(scene), chapter = titleOf(scene);   // (the slide's own heading large, its chapter small above it: Next shows the heading too)
+      this.put('chapter', chapter !== title ? chapter : '', words => { const part = box.querySelector('.conf-chapter'); part.hidden = !words; part.textContent = words; });
       if (this.put('title', title + '|' + box.clientWidth + 'x' + box.clientHeight, () => { box.querySelector('.conf-title').textContent = title; })) this.fitTitle();
       const speaker = this.data ? this.data.speaker : '';
       this.put('speaker', speaker, name => {
@@ -54582,7 +54589,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && (this.cx.hidden(element) || this.otherDeviceLine(element))); },
+    /** On the live slide only the line of this device is read: the one for keys or the one for a finger. */
+    otherDeviceLine(element) { const coarse = window.matchMedia('(pointer: coarse)').matches; return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';
