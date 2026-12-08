@@ -380,7 +380,7 @@
       if (!scene) return;
       if (scene !== editor.selected) editor.select(scene);
       const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
-      menu.innerHTML = row('duplicate-slide', 'editor.duplicateSlide') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('change-layout', 'editor.changeLayout') + row('slide-move-to', 'editor.touchMoveTo') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
       editor.element.appendChild(menu);
       menu.hidden = false;
       const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)

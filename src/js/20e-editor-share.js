@@ -96,7 +96,7 @@
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
-        '<div class="share-actions"><button type="button" class="is-primary" data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
+        '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },

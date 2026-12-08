@@ -1,6 +1,6 @@
 //@ Section 19: editorTools methods for Check my slides, part 3: groups and summary, the result list, Go and Fix, example and empty texts.
 //@ inside: const editorTools = { ... } (from 19-tools-check-findings)
-//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core, 02-state, 04-texts, 03-helpers, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media, 07-qr-code)
+//@ uses: editor, deck, countText, ui, whenIdle, escapeHtml, uiIcon, aiWriting, editorCanvas, mediaInventory, mediaShrink, editorCommands, editorCaptions, showToast, editorLayers, agenda, followQrLink, qrShortLink, editorLanguages, onlyLittleWords (from 17-editor-core, 02-state, 04-texts, 03-helpers, 03b-icons, 17-editor-ai-writing, 18-editor-canvas, 17-editor-links-media, 17-editor-shrink, 20c-commands-menus, 17-editor-captions, 03c-interface, 20-editor-extras, 07-components-media, 07-qr-code)
 //@ where: editor-only
     CHECK_MAX_WORDS: 70,
     CHECK_FIXES: { shrink: 'editor.checkFixShrink', split: 'editor.checkFixSplit', colour: 'editor.checkFixColour', alt: 'editor.checkFixAlt', remove: 'editor.checkFixRemove', drop: 'editor.checkFixRemove', captions: 'editor.checkFixCaptions', video: 'editor.checkFixVideo', big: 'editor.checkFixBig' },
@@ -93,7 +93,7 @@
     checkSlideName(scene) {
       const heading = scene.querySelector('h1, h2'), copy = heading ? heading.cloneNode(true) : null;
       if (copy) copy.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
-      const words = (copy ? copy.textContent.replace(/\s+/g, ' ').trim() : '') || (scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name');
+      const words = (copy ? copy.textContent.replace(/\s+/g, ' ').trim() : '') || editorLanguages.firstTextOf(scene) || (scene.getAttribute('data-title') || '').trim() || scene.getAttribute('data-name');
       const number = editor.modelScenes().indexOf(scene) + 1, short = words.length > 48 ? words.slice(0, 46) + '…' : words;
       return number ? number + ' · ' + short : short;
     },
@@ -120,7 +120,7 @@
         const firstSample = group.kind === 'sample' && (index === 0 || groups[index - 1].kind !== 'sample');
         const atHalf = group.kind === 'fit' && group.items.every(item => (item[3] || []).includes('minimum'));   // (all its texts are at half size: no Shrink button, this instead)
         return (firstSample ? '<p class="editor-check-heading">' + escapeHtml(ui('editor.checkSamplesHeading')) + '</p>' : '') +
-          '<div class="editor-check-item is-' + group.kind + '"><p>' + (group.scene ? '<b>' + escapeHtml(this.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
+          '<div class="editor-check-item is-' + group.kind + (group.scene ? ' is-go' : '') + '"' + (group.scene ? ' data-check-go="' + index + '"' : '') + '><p>' + (group.scene ? '<b>' + escapeHtml(this.checkSlideName(group.scene)) + '</b> ' : '') + escapeHtml(this.checkGroupText(group)) + (group.kind === 'route' && group.items.length > 1 ? '<ul class="editor-check-lines">' + group.items.map(item => '<li>' + escapeHtml(item[5]) + '</li>').join('') + '</ul>' : '') +'</p>' +
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
@@ -128,7 +128,7 @@
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? '<p class="editor-check-summary" tabindex="-1">' + escapeHtml(this.checkSummary(groups)) + '</p><div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-note">' + escapeHtml(ui('editor.checkAllGood')) + '</p>') +
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
         aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },

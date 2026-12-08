@@ -166,6 +166,7 @@
         ['.columns', 'editor.blockColumns'], ['.process-steps', 'editor.blockSteps'], ['.roadmap', 'editor.blockRoadmap'], ['ul, ol', 'editor.partList'], ['li', 'editor.partPoint'], ['table', 'editor.partTable'], ['tr', 'editor.partRow'], ['td, th', 'editor.partCell'], ['.chart', 'editor.sectionChart'],
         ['p, span, b, strong, i, em, small, label, a', 'editor.partText']];
       const kind = kinds.find(([selector]) => node.matches(selector));
+      if (!kind && !node.children.length && node.textContent.trim()) return ui('editor.partText');   // (a plain line of words in a card, a stat or a column: text, not a box)
       return ui(kind ? kind[1] : 'editor.partBox');
     },
     /** Insert › Today's date: typed at the cursor when you are typing in a text, else as a new text box. */

@@ -77,7 +77,12 @@
 .editor .editor-add-property { margin: 6px 0 2px; font-size: var(--fs-xs); }
 /* ✓ Check my slides (All slides tab): a summary line, then one row per slide and kind (its text, Go to and a Fix when
    there is one); real problems first with a rose edge, comments violet, example texts last and quiet */
-.editor-check-summary { scroll-margin-top: 52px; margin: 10px 0 8px; font-size: var(--fs-md); font-weight: 600; }
+.editor-check-summary { scroll-margin-top: 52px; margin: 10px 0 8px; font-size: var(--fs-md); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.editor-check-summary > .ic { flex: none; width: 20px; height: 20px; }
+.editor-check-summary.is-warn > .ic { color: var(--color-accent-text, var(--color-accent)); }
+.editor-check-summary.is-good > .ic { color: var(--color-teal); }
+.editor-check-item.is-go { cursor: pointer; }
+.editor-check-item.is-go:hover { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor .editor-check-summary:focus { outline: none; box-shadow: none; }   /* (a place the keyboard is put after a check, never tabbed to: no focus box) */
 .editor-check-heading { margin: 8px 0 0; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-check-list { display: grid; gap: 6px; }

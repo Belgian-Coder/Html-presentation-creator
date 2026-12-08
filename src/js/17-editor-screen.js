@@ -36,6 +36,8 @@
         // blur after a click: the element keys work right away; pressed with the keyboard (Enter, Space: no click count) it keeps the keyboard
         const tooSoon = button && button.dataset.action === 'add-template' && (event.detail > 1 || (event.detail && performance.now() - (this.dialogOpenedAt || 0) < 400));   // (the second click of a double-click on a card that opened this window is not a choice)
         if (button && element.contains(button) && !tooSoon) { if (event.detail) button.blur(); this.runAction(button.dataset.action, button); }
+        const checkRow = !button && event.target.closest('.editor-check-item[data-check-go]');   // (Check my slides: a press anywhere on a row, not only its Go button, goes to that slide)
+        if (checkRow && element.contains(checkRow) && !event.target.closest('a, input, select, textarea') && !(window.getSelection() && window.getSelection().toString())) editorTools.checkGo(Number(checkRow.dataset.checkGo));
         const tab = event.target.closest('.editor-tabs button[data-tab]');
         if (tab) { if (event.detail) tab.blur(); this.panelTab = tab.dataset.tab; this.renderPanel(); }
       });
