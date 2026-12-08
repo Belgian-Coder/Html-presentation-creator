@@ -109,6 +109,7 @@
 .is-leaving:not(.scene) { animation: ui-out var(--motion-quick) var(--ease-in) both; pointer-events: none; }
 .scene :is(h1, h2, h3, h4, p, li, b, strong, figcaption, dt, dd, td, th, .subtitle) { hyphens: auto; overflow-wrap: break-word; }   /* long Dutch and French words break with a hyphen (by <html lang>) instead of running off the slide */
 .scene :is(.card, .fx-card, .plan-card, .slide-card, .tm-card, .op-card, .anim-card) :is(p, li, span) { overflow-wrap: anywhere; }   /* in a card's narrow column a word too long even after hyphenation breaks anywhere: the last resort (a card's heading is made smaller instead: fitWordHead, js/07) */
+.scene :is(h1, h2, .fx-swap) { hyphenate-limit-chars: 10 4 4; }   /* a heading breaks only a long word, and keeps 4 letters on each side (no "trans-/late", "blij-/ven") */
 .is-word-measure { overflow-wrap: normal !important; hyphens: manual !important; }   /* (for a moment, while fitWordHead measures its longest word) */
 /* Start-up (js/23): while a big file opens, a small ring turns in the middle. It shows only after .45 s, so a file that opens quickly never
    shows it; js/23 puts data-ready on <html> when the first slide is up (the ring fades out), and a page whose script fails loses it after 10 s. */
@@ -3978,7 +3979,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: var(--fs-md); --ui-shift: 8px; }
-@media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
+@media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
+.fullscreen-hint.is-keys > span { white-space: nowrap; }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
@@ -11393,11 +11395,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <section class="captions-translate" id="captionsTranslate" hidden data-keywords="settings.kw.translate">
         <h3 data-ui="settings.captionsTranslate"></h3>
+        <div class="captions-translate-body" id="captionsTranslateBody">
         <p class="settings-note" data-ui="settings.captionsTranslateNote"></p>
         <div class="captions-targets" id="captionsTargets"></div>
         <label class="check-field"><input type="checkbox" id="captionsTranslatedOnly"><span><b data-ui="settings.captionsTranslatedOnly"></b><small data-ui="settings.captionsTranslatedOnlyHint"></small></span></label>
+        </div>
+        <p class="settings-note captions-translate-reason" id="captionsTranslateReason" hidden></p>
       </section>
-      <p class="settings-note captions-translate-reason" id="captionsTranslateReason" hidden></p>
       <section id="transcriptSection" data-keywords="settings.kw.transcript">
         <h3 data-ui="settings.transcriptHeading"></h3>
         <label class="check-field"><input type="checkbox" id="captionsShow"><span><b data-ui="settings.captionsShow"></b><small data-ui="settings.captionsShowHint"></small></span></label>
@@ -14137,6 +14141,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.statusSaved": "All changes are in the file",
   "editor.statusDraftsOff": "All changes are in the file (this browser's storage does not answer: no drafts are kept)",
   "editor.statusUnsaved": "Not saved yet (a draft is kept in this browser)",
+  "editor.statusDownloaded": "Downloaded as {file} (this browser cannot save into the file itself)",
   "editor.badgeBackup": "backup",
   "editor.slideTitle": "Slide title (shown in the chapter bar)",
   "editor.slideName": "Name (in the address, e.g. #results)",
@@ -16967,7 +16972,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "video.estimate": "The video will be about {length} long and at most about {mb} MB.",
   "video.breaksLeftOne": "The break slide ({length}) is left out, so the video is shorter than the time plan.",
   "video.breaksLeft": "The {count} break slides ({length}) are left out, so the video is shorter than the time plan.",
-  "video.limits": "Chrome or Edge on a computer. The new tab asks to share itself: choose This tab (with its sound). Keep that window visible and in front until the end; Esc there cancels. A window as big as the video (full screen on a 1080p screen) gives the sharpest picture.",
+  "video.limits": "Needs Chrome or Edge on a computer. The new tab asks to share itself: choose This tab (with its sound). Keep that window visible and in front until the end; Esc there cancels. A window as big as the video (full screen on a 1080p screen) gives the sharpest picture.",
   "video.record": "Open the recording tab",
   "video.opened": "The recording tab is open: press Start recording there.",
   "video.unsupported": "This browser cannot record a video of its own tab. Use Chrome or Edge on a computer.",
@@ -17002,7 +17007,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "take.intro": "Present the talk yourself in a new tab and it is recorded as a video: your voice, your clicks and, if you like, a round camera picture in a corner. After a take you see every slide with its time and can record again from any slide.",
   "take.camera": "Camera",
   "take.cameraNone": "No camera picture",
-  "take.limits": "Chrome or Edge on a computer. The new tab asks to share itself (choose This tab), then for the microphone and the camera. Everything stays on this computer until you save the video.",
+  "take.limits": "Needs Chrome or Edge on a computer. The new tab asks to share itself (choose This tab), then for the microphone and the camera. Everything stays on this computer until you save the video.",
   "take.opened": "The recording tab is open: press Start recording there.",
   "take.cardNote": "Press Start recording, then choose This tab. Present as usual: Next, Back, your clicker, your voice. Stop or Esc ends the take; nothing is lost.",
   "take.start": "Start recording",
@@ -42493,8 +42498,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const name = extraWindows.describe(item);
         items.push({ level: 'bad', text: ui(status === 'lost' ? 'checks.extraLost' : 'checks.extraOut', { name }), tip: ui(status === 'lost' ? 'checks.extraLostTip' : 'checks.extraOutTip', { name }), action: ui('checks.resync'), act: 'extra-resync' });
       });
-      if (connection === 'connected' && audienceConnection.answer) {
-        items.push(audienceConnection.answer.isFullscreen
+      const fullscreen = !!(audienceConnection.answer && audienceConnection.answer.isFullscreen);
+      if (connection === 'connected' && screenPlacement.dragHint && !fullscreen) items.push({ level: 'warn', text: ui('screens.hint'), tip: ui('checks.audienceNotFullscreenTip') });   // (where the browser cannot move windows: the tip stays here until the audience is full screen)
+      else if (connection === 'connected' && audienceConnection.answer) {
+        items.push(fullscreen
           ? { level: 'ok', text: ui('checks.audienceFullscreen'), tip: ui('checks.audienceFullscreenTip') }
           : { level: 'warn', text: ui('checks.audienceNotFullscreen'), tip: ui('checks.audienceNotFullscreenTip') });
       }
@@ -44388,6 +44395,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     names: [],            // the names of its screens (screenNames)
     status: '',           // 'unsupported', 'prompt', 'granted' or 'denied'
     hinted: false,        // the offer or the hint was shown in this page
+    dragHint: false,      // the hint "drag the slides window to the projector" stands in the presenter's check row (until the audience is full screen)
     placeOnHello: -1,     // the screen the audience window goes to when it says hello (it opened before the screens were read)
     shareOnHello: false,  // the audience window is the window for screen sharing: its size again after a hello (it was opened, or reloaded)
     placed: {},           // kind ('audience', 'confidence', ...) -> the screen name it was sent to in this page
@@ -44486,7 +44494,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       setTimeout(() => {
         if (!peerWindow()) return;
         if (this.status === 'prompt' && window.screen.isExtended) this.offer();
-        else showToast(ui('screens.hint'));
+        else this.dragHint = true;   // (in the check row, not a toast over the current slide)
       }, CONFIG.screens.toastDelayMs);
     },
     /** "A second screen is connected. Show the slides there?" with its button. */
@@ -52786,10 +52794,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The languages to translate to, each with its state (and Download or Try again when it needs a click); the ones that cannot be used now are hidden with a note.
         The rows are drawn again only when their choices or buttons change; a progress only changes their note (a row never moves under the pointer). */
     renderTargets() {
-      const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason');
+      const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason'), body = byId('captionsTranslateBody');   // (the reason why stands in the card, under its heading)
       if (!liveCaptions.isSupported() || !captionTranslation.supported()) {
-        box.hidden = true;
-        reason.hidden = !liveCaptions.isSupported();
+        box.hidden = !liveCaptions.isSupported();
+        body.hidden = true;
+        reason.hidden = false;
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
@@ -52809,7 +52818,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
       list.querySelectorAll('.captions-target small').forEach((small, i) => { if (small.textContent !== notes[i]) small.textContent = notes[i]; });
-      box.hidden = !rows;
+      body.hidden = !rows;
+      box.hidden = !rows && !hidden.length;
       const only = byId('captionsTranslatedOnly');
       only.checked = !!liveCaptions.saved().translatedOnly;
       only.disabled = !chosen.length;
@@ -57450,7 +57460,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.saving = on;
       const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'];
       if (on && !this.blockEvent) {
-        this.blockEvent = event => { if (event.target instanceof Element && event.target.closest('.save-stalled')) return; event.preventDefault(); event.stopImmediatePropagation(); };   // (the Cancel of a save that hangs works)
+        this.blockEvent = event => { if (event.target instanceof Element && event.target.closest('.save-stalled, a[download]')) return; event.preventDefault(); event.stopImmediatePropagation(); };   // (the Cancel of a save that hangs works, and the save's own download link)
         types.forEach(type => window.addEventListener(type, this.blockEvent, true));
       } else if (!on && this.blockEvent) {
         types.forEach(type => window.removeEventListener(type, this.blockEvent, true));
@@ -57470,6 +57480,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
         const html = this.serialize({ savedAt });
         downloadFile(currentFileName(), html, 'text/html');
+        this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
         showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
         editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
         return;
@@ -58834,7 +58845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderStatus() {
       if (!this.element) return;
       setPlainText(this.element.querySelector('.editor-file > span'), currentFileName());   // (in place: a replaced text makes the browser style the whole editor again, its :has() rules)
-      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
+      const status = this.element.querySelector('.editor-status'), statusText = this.saving ? ui('editor.statusSaving') : this.downloadedRevision === (this.revision || 0) ? ui('editor.statusDownloaded', { file: currentFileName() }) : this.dirty ? ui(this.draftFailed ? 'editor.statusDraftFailed' : 'editor.statusUnsaved') : ui(this.draftsOff ? 'editor.statusDraftsOff' : 'editor.statusSaved');
       const justSaved = status.classList.contains('is-saving') && !this.saving && !this.dirty;   // (a save just ended well: the dot turns into a check for a moment)
       if (status.textContent !== statusText) { status.textContent = statusText; playAgain(status, 'is-changed'); }   // (Saving, Saved, Unsaved: the words slide in when they change)
       if (justSaved) { status.classList.add('is-saved-now'); setTimeout(() => status.classList.remove('is-saved-now'), 2000); }
@@ -87708,6 +87719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const AI_SHOWN = onDeviceAI.any();   // (no on-device AI API at all: no AI menu; the commands stay in Find an action)
   if (AI_SHOWN) MENUS.splice(MENUS.findIndex(menu => menu[0] === 'help'), 0, AI_MENU);
   AI_COMMAND_IDS.forEach(id => { MENU_OF[id] = AI_SHOWN ? 'ai' : 'edit'; COMMAND_ICONS[id] = 'star'; });
+  ['ai-notes', 'ai-translate'].forEach(id => { COMMAND_ICONS[id] = 'star'; });   // (in the Slide menu too: the star says the browser's AI does it)
   AI_COMMAND_IDS.concat(['ai-notes', 'ai-translate']).forEach(id => { COMMAND_INTERNET[id] = () => aiWriting.downloadMark(id); });   // (the mark only while the model must still be downloaded, once)
   Object.assign(COMMAND_WORDS, {
     'ai-shorter': 'ai artificial intelligence rewrite shorten shorter fewer words concise trim', 'ai-clearer': 'ai rewrite clearer simpler plain language easier readable',
@@ -90011,8 +90023,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (first) first.focus();
     return box;
   }
-  /** True when this browser can share a tab and record it (Chrome and Edge on a computer). */
-  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches); }
+  /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
+  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
 
   /* ---- The editor's side: File › Export as video… ---- */
   const videoExport = {
@@ -93437,7 +93449,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     showHint() {
       if (presenter.panel || settingsPanel.isOpen() || document.fullscreenElement) return;   // (not in the way of a talk that has begun)
       const touch = matchMedia('(pointer: coarse)').matches;
-      const part = (caps, text) => caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text));
+      const part = (caps, text) => '<span>' + caps.map(key => '<kbd>' + key + '</kbd>').join('') + ' ' + escapeHtml(ui(text)) + '</span>';   // (one piece: a narrow screen wraps between the parts, never inside one)
       const hint = this.hintElement = document.createElement('button');
       hint.className = 'fullscreen-hint is-keys';
       hint.tabIndex = -1;

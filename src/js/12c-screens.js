@@ -79,6 +79,7 @@
     names: [],            // the names of its screens (screenNames)
     status: '',           // 'unsupported', 'prompt', 'granted' or 'denied'
     hinted: false,        // the offer or the hint was shown in this page
+    dragHint: false,      // the hint "drag the slides window to the projector" stands in the presenter's check row (until the audience is full screen)
     placeOnHello: -1,     // the screen the audience window goes to when it says hello (it opened before the screens were read)
     shareOnHello: false,  // the audience window is the window for screen sharing: its size again after a hello (it was opened, or reloaded)
     placed: {},           // kind ('audience', 'confidence', ...) -> the screen name it was sent to in this page
@@ -177,7 +178,7 @@
       setTimeout(() => {
         if (!peerWindow()) return;
         if (this.status === 'prompt' && window.screen.isExtended) this.offer();
-        else showToast(ui('screens.hint'));
+        else this.dragHint = true;   // (in the check row, not a toast over the current slide)
       }, CONFIG.screens.toastDelayMs);
     },
     /** "A second screen is connected. Show the slides there?" with its button. */

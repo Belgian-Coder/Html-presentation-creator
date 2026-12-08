@@ -149,8 +149,8 @@
     if (first) first.focus();
     return box;
   }
-  /** True when this browser can share a tab and record it (Chrome and Edge on a computer). */
-  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && !matchMedia('(pointer: coarse)').matches); }
+  /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
+  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
 
   /* ---- The editor's side: File › Export as video… ---- */
   const videoExport = {

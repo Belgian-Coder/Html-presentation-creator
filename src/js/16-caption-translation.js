@@ -359,10 +359,11 @@
     /** The languages to translate to, each with its state (and Download or Try again when it needs a click); the ones that cannot be used now are hidden with a note.
         The rows are drawn again only when their choices or buttons change; a progress only changes their note (a row never moves under the pointer). */
     renderTargets() {
-      const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason');
+      const box = byId('captionsTranslate'), reason = byId('captionsTranslateReason'), body = byId('captionsTranslateBody');   // (the reason why stands in the card, under its heading)
       if (!liveCaptions.isSupported() || !captionTranslation.supported()) {
-        box.hidden = true;
-        reason.hidden = !liveCaptions.isSupported();
+        box.hidden = !liveCaptions.isSupported();
+        body.hidden = true;
+        reason.hidden = false;
         reason.textContent = ui('captions.translate.unsupported');
         return;
       }
@@ -382,7 +383,8 @@
       const list = byId('captionsTargets');
       if (list.innerHTML !== rows) list.innerHTML = rows;
       list.querySelectorAll('.captions-target small').forEach((small, i) => { if (small.textContent !== notes[i]) small.textContent = notes[i]; });
-      box.hidden = !rows;
+      body.hidden = !rows;
+      box.hidden = !rows && !hidden.length;
       const only = byId('captionsTranslatedOnly');
       only.checked = !!liveCaptions.saved().translatedOnly;
       only.disabled = !chosen.length;

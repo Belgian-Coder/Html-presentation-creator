@@ -191,7 +191,7 @@
       this.saving = on;
       const types = ['keydown', 'keypress', 'beforeinput', 'paste', 'cut', 'drop', 'dragstart', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'];
       if (on && !this.blockEvent) {
-        this.blockEvent = event => { if (event.target instanceof Element && event.target.closest('.save-stalled')) return; event.preventDefault(); event.stopImmediatePropagation(); };   // (the Cancel of a save that hangs works)
+        this.blockEvent = event => { if (event.target instanceof Element && event.target.closest('.save-stalled, a[download]')) return; event.preventDefault(); event.stopImmediatePropagation(); };   // (the Cancel of a save that hangs works, and the save's own download link)
         types.forEach(type => window.addEventListener(type, this.blockEvent, true));
       } else if (!on && this.blockEvent) {
         types.forEach(type => window.removeEventListener(type, this.blockEvent, true));
@@ -211,6 +211,7 @@
         const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
         const html = this.serialize({ savedAt });
         downloadFile(currentFileName(), html, 'text/html');
+        this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
         showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
         editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
         return;
