@@ -333,7 +333,7 @@
         }, { render: false });
       } finally { editor.nextLabel = null; }
       editor.renderAll();
-      showToast(ui('editor.splitDone'));
+      editor.undoToast(ui('editor.splitDone'));
     },
     /** Put it on a new slide: a block that made the slide too full goes to a copy of the slide right after it, which keeps
         only the heading and that block (only the block itself when it sits in a group); the new slide opens. One undo step. */

@@ -61,12 +61,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/settings-theme-editor.css, 66 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
 - css/phone-remote.css, 73 lines: Section 10: Phone as remote (js 12d): the laptop's pairing window and the phone's remote page (?view=remote)
 - css/print.css, 90 lines: Sections 11-12: reduced motion, accessibility baseline, print
-- css/editor-core.css [editor], 187 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
-- css/editor-canvas.css [editor], 100 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
+- css/editor-core.css [editor], 199 lines: Section 13, editor start: opens the EDITOR-ONLY block; chrome scale and colours, top bar, menus, docks, status bar, slide list
+- css/editor-canvas.css [editor], 102 lines: Section 13, editor start: the canvas, example text, effect hints, selection handles, drag readouts and smart guides
 - css/editor-core-2.css [editor], 217 lines: Section 13, editor start: editor panel, Element tab and Crop styles, second half of editor-core
-- css/editor-dialogs.css [editor], 306 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
+- css/editor-dialogs.css [editor], 308 lines: Section 13: editor dialogs (versions, routes, tables, + Slide, export, captions)
 - css/editor-dialogs-2.css [editor], 160 lines: Section 13: editor dialogs: languages, narration, shrink pictures, compare talk versions, + Slide and New presentation starters, second half of editor-dialogs
-- css/editor-find-share.css [editor], 194 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
+- css/editor-find-share.css [editor], 196 lines: Section 13: editor windows: Find and replace bar, outline and translations polish, Share and export cards, window badges, Reusable blocks, after Save, New presentation theme strip and how to start
 - css/editor-translate.css [editor], 29 lines: Section 13: editor: reviewing translations (translationReview, js 17-editor-translate-review): row states, slide counts and preview, the glossary panel, and the faint mark of a machine translation on the canvas
 - css/editor-ai.css [editor], 43 lines: Section 13: on-device AI (js 17 onDeviceAI, aiPreview, aiWriting): the On-device AI window, the result window, the Element tab's AI buttons, proofreading in Check my slides
 - css/editor-panels.css [editor], 196 lines: Section 13: Animations tab, timeline, animation panel, right-click and long menus, history, find an action, the bar above the selection
@@ -79,7 +79,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/editor-video-export.css [editor], 15 lines: Section 13: Export as video (js 20e videoExport, videoRecorder): the recording tab's card, its calm progress line, and what hides while it records
 - css/editor-take.css [editor], 26 lines: Section 13: Record a take (js 20e takeExport, takeRecorder): the take's list of slides, the status bar (the camera bubble is .cam-bubble of css/effects-live-camera.css), and what hides while it records
 - css/editor-outline-view.css [editor], 54 lines: Section 13: the Outline view (js 17-editor-outline-view editorOutline): every slide's title and points as one text, in the place of the slide
-- css/editor-brand.css [editor], 28 lines: Section 13: Brand kit (js 20h brandKit): Theme from a brand and Make it mine: the drop place, the three theme tiles, the start screen's Make it mine button and the canvas's reveal
+- css/editor-brand.css [editor], 38 lines: Section 13: Brand kit (js 20h brandKit): Theme from a brand and Make it mine: the drop place, the three theme tiles, the start screen's Make it mine button and the canvas's reveal
 - css/editor-form.css [editor], 124 lines: Section 13: the Form view (js 20g editorForm), accessibility targets, form view polish, phone and tablet polish; closes the EDITOR-ONLY block
 - data/custom.html, 17 lines: Closes the CSS and holds the CUSTOM CSS and CUSTOM JAVASCRIPT blocks (the user's own code)
 - shell/stage-start.html, 13 lines: Start of #deck and #stage: glows, logo
@@ -96,8 +96,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 359 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 5959 lines, 363 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 3718 lines, 235 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 5975 lines, 363 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 3752 lines, 238 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -213,22 +213,22 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-read-aloud.js, 271 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 226 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-phone-view.js, 95 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
-- js/17-editor-storage.js [editor], 168 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
+- js/17-editor-storage.js [editor], 175 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 146 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 397 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 379 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 267 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
-- js/17-editor-core.js [editor], 383 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
-- js/17-editor-undo.js [editor], 231 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
+- js/17-editor-core.js [editor], 393 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
+- js/17-editor-undo.js [editor], 237 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 452 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 271 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
-- js/17-editor-new-2.js [editor], 208 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
-- js/17-editor-slides.js [editor], 329 lines: Section 17: editor methods for slides (select, insert, change layout, move)
+- js/17-editor-new-2.js [editor], 217 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
+- js/17-editor-slides.js [editor], 369 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 194 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
-- js/17-editor-slides-2.js [editor], 408 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
-- js/17-editor-panel.js [editor], 474 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
-- js/17-editor-panel-2.js [editor], 357 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel
-- js/17-editor-keys.js [editor], 179 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
+- js/17-editor-slides-2.js [editor], 418 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
+- js/17-editor-panel.js [editor], 476 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
+- js/17-editor-panel-2.js [editor], 371 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel
+- js/17-editor-keys.js [editor], 180 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
 - js/17-editor-layouts.js [editor], 240 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + Slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
 - js/17-editor-layout-finder.js [editor], 344 lines: Section 17: layoutFinder, the + Slide window's search, tabs, favourites and recent layouts, and gridNeighbour (arrow keys in a grid of tiles)
 - js/17-editor-design-ideas.js [editor], 305 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
@@ -239,7 +239,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-outline-view-2.js [editor], 386 lines: Section 17: editorOutline continued: writing the rows back into the slides (commit, titles, points, lists, order) and the keys, paste, grips and chips of the Outline view
 - js/17-editor-pptx.js [editor], 143 lines: Section 17: pptxExport (File › Export › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML)
 - js/17-editor-office-read.js [editor], 457 lines: Section 17: zipReader (reads a zip in the browser: stored and deflated entries), xmlTree (a small XML reader) and officeOutline (a PowerPoint or Word file as slides: titles, points, pictures, notes; pure)
-- js/17-editor-office-import.js [editor], 246 lines: Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
+- js/17-editor-office-import.js [editor], 247 lines: Section 17: officeImport, File › Import › Slides from a PowerPoint or Word file… (also a .pptx or .docx dropped on the slide): the window that lists what comes in, then the slides as one undo step
 - js/17-editor-carousel.js [editor], 191 lines: Section 17: carouselExport (chosen slides on square 1:1 or portrait 4:5 pages for a social post: a PDF and/or a zip of PNG pictures), carouselLayout and carouselPdf
 - js/17-editor-export.js [editor], 287 lines: Section 17: exportScope and editorShowPack (which slides go in a shared copy; the show pack)
 - js/17-editor-reading-version.js [editor], 261 lines: Section 17: readingVersion, File › Save a reading version… (one long accessible page of the talk: texts, tables, pictures, notes)
@@ -259,13 +259,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-ai-writing.js [editor], 398 lines: Section 17: aiWriting, the on-device AI writing tools: rewrite, write, summarize, proofread (also every slide in Check my slides), speaker notes and alt text (the prompts and text helpers are in 17-editor-ai-text)
 - js/17-editor-ai-deck.js [editor], 545 lines: Section 17: outlineLayouts (the extra layouts of Slides from an outline) and aiDeck (Slides from my notes, Translate the whole deck, the language check, with the browser's own AI)
 - js/17-editor-ai-assistant.js [editor], 401 lines: Section 17: aiAssistant, the on-device AI assistant (AI › AI assistant…): a guide made from the app itself, answers as checked actions, a self-check loop with Check my slides, Apply as one undo step
-- js/17-editor-translate-text.js [editor], 266 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
-- js/17-editor-translate-run.js [editor], 190 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
+- js/17-editor-translate-text.js [editor], 269 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
+- js/17-editor-translate-run.js [editor], 192 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
 - js/17-editor-translate-review.js [editor], 282 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
 - js/18-editor-canvas.js [editor], 364 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
-- js/18-editor-canvas-2.js [editor], 437 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
-- js/18-canvas-select.js [editor], 404 lines: Section 18: editorCanvas methods for selecting, numbers typed in place, picture placeholders, double-click, marquee and body drag
-- js/18-canvas-outline.js [editor], 192 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
+- js/18-editor-canvas-2.js [editor], 454 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
+- js/18-canvas-select.js [editor], 416 lines: Section 18: editorCanvas methods for selecting, numbers typed in place, picture placeholders, double-click, marquee and body drag
+- js/18-canvas-outline.js [editor], 194 lines: Section 18: editorCanvas methods for the selection outline, effect hints, click tags and free placement (setFree, Reset the layout)
 - js/18-canvas-select-2.js [editor], 127 lines: Section 18: editorCanvas methods for layout items (free placement of several, pictures and blocks in a layout, reordering by a drag), second half of 18-canvas-select
 - js/18-canvas-drag.js [editor], 313 lines: Section 18: editorCanvas methods for dragging a free element (move, resize, rotate) and snapping it to guides and equal gaps
 - js/18-canvas-element.js [editor], 234 lines: Section 18: editorCanvas methods for your own guides, moves by keys, and the top of the Element tab (kind, path, panel builders)
@@ -317,12 +317,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20b-motion-path.js [editor], 447 lines: Section 20b: editorMotion methods for Record, the easing window, motion path
 - js/20b-motion-path-2.js [editor], 355 lines: Section 20b: editorMotion methods for drawing a path and morph pairing, second half of 20b-motion-path
 - js/20c-editor-commands.js [editor], 190 lines: Section 20c: COMMANDS table (every action of Find an action, the menus and the bars)
-- js/20c-commands-menu-table.js [editor], 119 lines: Section 20c: wordCount, MENUS (the menu bar), MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
+- js/20c-commands-menu-table.js [editor], 121 lines: Section 20c: wordCount, MENUS (the menu bar), MENU_ONLY, SEARCH_WORDS, COMMAND_WORDS, MENU_OF
 - js/20c-editor-commands-2.js [editor], 323 lines: Section 20c: COMMAND_ICONS, COMMAND_INTERNET, SUBMENU_ICONS, PALETTE_GROUPS, commandScore, TIPS, editorTour (guided tour), editorA11y, editorTip, second half of 20c-editor-commands
-- js/20c-commands-menus.js [editor], 218 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
+- js/20c-commands-menus.js [editor], 230 lines: Section 20c: the start of `editorCommands`: set-up, the text bar (bold, size, colours, link) and tips
 - js/20c-commands-menubar.js [editor], 389 lines: Section 20c: editorCommands methods for the menu bar (menus, submenus, their keys), spelling, docks, status bar
 - js/20c-commands-palette.js [editor], 319 lines: Section 20c: editorCommands methods for find an action (the command palette: search, run, recent actions)
-- js/20c-commands-bar.js [editor], 361 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
+- js/20c-commands-bar.js [editor], 364 lines: Section 20c: editorCommands methods for the selection bar, number labels (drag to change), the empty slide (drop a file), overflow and tips. Closes `editorCommands`
 - js/20c-commands-ai.js [editor], 36 lines: Section 20c: the on-device AI commands: the AI menu of the menu bar, the rows of Find an action (Ctrl+K) and their search words, from aiWriting.TOOLS
 - js/20d-editor-timeline.js [editor], 442 lines: Section 20d: editorTimeline, the animation panel along the bottom. (first half; the rest is in 20d-editor-timeline-2)
 - js/20d-editor-timeline-2.js [editor], 506 lines: Section 20d: editorTimeline methods for right-click easing, zoom, snapping, drags (bar, keyframe, box, dot) and writing, second half of 20d-editor-timeline
@@ -337,7 +337,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20f-editor-touch.js [editor], 517 lines: Section 20f: editorTouch, tablets and phones
 - js/20f-editor-touch-2.js [editor], 506 lines: Section 20f: editorTouch, tablets and phones, second half (touch moves, hold, drawers, sheets). Closes `editorTouch`
 - js/20h-brand-kit.js [editor], 195 lines: Section 20h: the brand kit's pure helpers: the main colours of a logo (brandColours, median cut), the theme it is shown in first (brandLookOf), a brand's name from a logo's file name (brandNameOf), the brand read from them (brandOfColours), three themes from a brand (brandThemes: light, dark, bold), an Office theme read from theme1.xml (officeThemeOf), fonts for it (brandFontStack), and a small zip reader (zipEntriesOf, zipEntryText)
-- js/20h-brand-kit-window.js [editor], 257 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
+- js/20h-brand-kit-window.js [editor], 279 lines: Section 20h: brandKit, the Theme from a brand window (a logo or a PowerPoint theme: three themes to choose from, used as one undo step) and Make it mine (your logo: its theme, the logo in the corner, your name and today's date on the title slide, one undo step, a calm reveal)
 - js/20g-editor-form.js [editor], 443 lines: Section 20g: editorForm, the form view: the start of the object (cards and fields)
 - js/20g-editor-form-2.js [editor], 380 lines: Section 20g: editorForm methods for showing and updating the cards. Closes the EDITOR-ONLY block, second half of 20g-editor-form
 - js/21-audience-window.js, 165 lines: Section 21: the audience window (?audience=1)

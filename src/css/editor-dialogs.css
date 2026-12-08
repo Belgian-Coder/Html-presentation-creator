@@ -133,7 +133,9 @@
 .editor-template-grid > .rehearsal-view { grid-column: 1 / -1; }
 /* + Slide: the category tabs over the layouts (17 addCategoryTabs) */
 .editor-template-tabs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -2px; z-index: 2; padding: 4px 0 8px; background: var(--color-presenter-background); box-shadow: 0 -20px 0 var(--color-presenter-background); }   /* (the shadow covers the window's padding above it: no layouts show through when scrolled) */
-.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; border-radius: var(--r-lg); }   /* (the tabs wrap instead of widening the window) */
+.editor-template-tabs > .editor-segments { flex: 0 1 auto; min-width: 0; border-radius: var(--r-pill); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }   /* (one row that scrolls sideways: a new tab such as Recent never pushes the layouts down) */
+.editor-template-tabs > .editor-segments::-webkit-scrollbar { display: none; }
+.editor-template-tabs > .editor-segments > button { flex: none; white-space: nowrap; }
 .editor-template-tabs button { position: relative; padding: 6px 11px; border-radius: var(--r-pill); }
 .editor-template-tabs button[aria-selected="true"] { background: var(--color-text); color: var(--color-background); border-color: var(--color-text); }   /* (neutral: amber is only for Save) */
 /* the tabs are a segmented control: a track, and one mark that slides to the chosen tab (placeSegmentMark, js/17); without the mark the chosen tab fills itself */

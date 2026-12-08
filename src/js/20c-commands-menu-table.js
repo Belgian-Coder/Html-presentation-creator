@@ -10,13 +10,15 @@
     for (let node = walker.nextNode(); node; node = walker.nextNode()) count += (node.data.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || []).length;
     return count;
   }
+  /** "1 word" or "{count} words", for the status bar. */
+  function wordsText(count) { return count === 1 ? ui('editor.statusWordsOne') : ui('editor.statusWords', { count }); }
 
   /** The menus of the menu bar: [id, interface text, command ids] ('-' a line). The commands: COMMANDS (and MENU_ONLY). */
   const MENUS = [
     ['file', 'menu.file', ['share-export', '-', 'save', 'save-as', 'new', 'versions', '-',
       ['menu.subCopy', ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language']],
-      ['menu.subExport', ['export-pdf', 'print-handout', 'print-lines', 'print-cues', 'save-pictures', 'export-pptx', 'export-carousel', 'export-video', 'record-take', 'export-transcript', 'transcripts', 'reading-version']],
-      ['menu.subImport', ['review-import', 'import-office', 'import-slides', 'open-shared-copy']], 'media-inventory', '-',
+      ['menu.subExport', ['export-pdf', 'export-pptx', 'save-pictures', 'export-video', 'print-handout', 'print-lines', 'print-cues', 'reading-version', 'export-carousel', 'record-take', 'export-transcript', 'transcripts']],
+      ['menu.subImport', ['import-office', 'import-slides', 'open-shared-copy', 'review-import']], 'media-inventory', '-',
       'play', 'play-narrated', '-', 'settings', ['menu.subWindows', ['connect', '-', 'tech-check', 'operator-window', 'overlay-window']], '-', 'close']],
     ['edit', 'menu.edit', ['undo', 'redo', 'history', { heading: 'menu.secClipboard' }, 'cut', 'copy', 'paste', 'duplicate', 'delete', { heading: 'menu.secSelect' }, 'select-all', 'select-like', 'parent',
       { heading: 'menu.secFind' }, 'find', 'find-replace', 'check-spelling', 'check-deck', 'comment', ['menu.subFit', ['shrink-to-fit', 'split-slide']]]],
@@ -47,7 +49,7 @@
   ];
   /** Commands only in the menus (not in "find an action" twice). */
   const MENU_ONLY = [
-    ['theme-colours', 'cmd.themeColours', '', { action: 'settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
+    ['theme-colours', 'cmd.themeColours', '', { action: 'theme-settings' }],   // Format > Look: the theme designer, as the All slides tab's button (not twice in Find an action)
     ['brand-kit', 'cmd.brandKit', '', { action: 'brand-kit' }],   // Theme from a brand… (20h-brand-kit)
     ['make-it-mine', 'cmd.makeItMine', '', { action: 'make-it-mine' }],   // Make it mine… (logo, theme, name and date)
     ['slide-up', 'cmd.slideUp', '', { action: 'slide-up' }], ['slide-down', 'cmd.slideDown', '', { action: 'slide-down' }],

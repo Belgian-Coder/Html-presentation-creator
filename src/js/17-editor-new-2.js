@@ -69,7 +69,7 @@
       const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
       const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui('editor.newHowIntro' + (starterId ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count }))];
       if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
-      grid.innerHTML = '<div class="new-how"><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
+      grid.innerHTML = '<div class="new-how"><button type="button" class="new-how-back">' + uiIcon('back') + '<span></span></button><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
         this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
@@ -86,7 +86,18 @@
       };
       grid.querySelector('.new-here').addEventListener('click', () => this.newHere(starterId, themeName, minutes()));
       grid.querySelector('.new-file').addEventListener('click', () => { const chosen = minutes(); this.closeDialog(); this.newPresentationFile(starterId, themeName, chosen); });
+      grid.querySelector('.new-how-back > span').textContent = ui('editor.newBack');
+      grid.querySelector('.new-how-back').addEventListener('click', () => this.newPresentationBack(grid, starterId, themeName));
       grid.querySelector('.new-how-card').focus({ preventScroll: true });
+    },
+    /** Back in step 2: step 1 again, with the theme chosen there still chosen and the starter picked before in focus. */
+    newPresentationBack(grid, starterId, themeName) {
+      if (grid.whenClosed) { grid.whenClosed(); grid.whenClosed = null; }   // (the trial theme of step 2 goes first: step 1 tries it again)
+      this.openNewDialog(this.newFromWelcome);
+      const swatch = themeName && grid.querySelector('.starter-swatch[data-theme="' + CSS.escape(themeName) + '"]');
+      if (swatch) swatch.click();
+      const tile = grid.querySelector('.starter-tile[data-starter="' + CSS.escape(starterId || '') + '"]');
+      if (tile) tile.focus({ preventScroll: true });
     },
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
     newHere(starterId, themeName, minutes) {
@@ -112,9 +123,7 @@
         }, { render: false });
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
-      const step = this.history[this.history.length - 1];   // (its Undo takes back this step only: never a later one)
-      showToast(ui('editor.newHereDone'), null, { label: ui('editor.undo'), run: () => { if (this.history[this.history.length - 1] === step) this.undo(); } });
-      this.toastUntilChange = deck.querySelector('.toast.has-action');   // (the next change closes it: pushStep)
+      this.undoToast(ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
     useStarterLang(doc) {

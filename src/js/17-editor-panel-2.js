@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
+//@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
     toggleSection(head) {
@@ -117,24 +117,38 @@
     },
     /** The Theme line of the All slides tab: the theme in use and the button of the pane with all of them. */
     themeGalleryHtml() {
-      if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
+      if (!themeLibrary.usableNames().length) return '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button></div>';   // (no themes: Theme and colours… still here)
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return '<h4 data-ui="editor.sectionTheme"></h4>' + editorGallery.summary('<i class="gallery-dot" style="background: ' + escapeHtml(colorSettings.valueOf('--color-accent')) + '"></i>' + escapeHtml(active || ui('theme.customNotSaved')), 'bar-theme', 'editor.chooseTheme') +
         '<p class="editor-note is-tip">' + escapeHtml(ui('editor.themeGalleryNote')) + '</p>' +
-        '<div class="editor-buttons"><button data-action="settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: under the theme, where its note points; Theme from a brand…: js 20h)
+        '<div class="editor-buttons"><button data-action="theme-settings" data-ui="editor.themeButton"></button><button data-action="brand-kit" data-ui="brand.button"></button></div>';   // (Theme and colours…: under the theme, where its note points; Theme from a brand…: js 20h)
     },
     /** The pane of the themes: each a small slide in its colours and fonts (themeLibrary.tileHtml). */
     themePaneHtml() {
       const active = colorSettings.hasOverrides() ? null : colorSettings.activeThemeName();
       return inEnglish(() => editorGallery.group(ui('editor.sectionTheme'), themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, name === active, 'data-action="pick-theme"')).join('')));
     },
-    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed). */
+    /** Theme and colours…: Settings on its Look page, as a sheet at the side, so the slide stays in sight while the theme changes. */
+    openLook() {
+      settingsPanel.page = 'look';
+      settingsPanel.element.classList.add('is-side-sheet');
+      settingsPanel.open();
+    },
+    /** Settings opens: remembers the theme and colours (closeThemeStep makes one undo step "Theme and colours" when they changed),
+        and says on the Talk page when its slides, times and versions are those of the saved file, not of the talk open in the editor. */
     openThemeStep() {
       this.themeStep = this.snapshot();
+      const page = settingsPanel.element.querySelector('.settings-page[data-page="talk"]');
+      let note = page && page.querySelector('.settings-editor-stale');
+      const names = list => list.map(scene => scene.getAttribute('data-name')).join(' ');
+      const stale = !!page && names(this.modelScenes()) !== names(scenes);
+      if (stale && !note) { note = document.createElement('p'); note.className = 'settings-note settings-editor-stale'; note.setAttribute('role', 'note'); page.prepend(note); }
+      if (note) { note.hidden = !stale; note.textContent = ui('editor.settingsStale', { count: this.modelScenes().length }); }
     },
     /** Settings closes: when the theme or colours changed, the snapshot becomes one undo step (named `label`), the file counts as changed
         and the panel is drawn again (an open Check my slides checks the new colours). */
     closeThemeStep(label) {
+      settingsPanel.element.classList.remove('is-side-sheet');   // (the next Settings opens as the usual window)
       const step = this.themeStep;
       this.themeStep = null;
       if (!step || step.themeState === this.snapshot().themeState) return;

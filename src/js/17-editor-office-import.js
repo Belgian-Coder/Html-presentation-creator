@@ -85,6 +85,7 @@
           .catch(() => { go.disabled = false; showToast(ui('officeImport.unreadable', { file: fileName })); });
       });
       update();
+      if (!go.disabled) go.focus({ preventScroll: true });   // (Enter imports; Choose none is a step away, never the first key)
     },
     /** One line of the list: a tick box, the layout, the title, what it holds besides and its words. */
     row(slide, index) {
@@ -145,7 +146,7 @@
       const big = Array.from(pictures.values()).filter(dataUrl => dataUrl && dataUrl.length > CONFIG.editor.largePictureBytes && /^data:image\/(png|jpeg|webp)/.test(dataUrl));
       const message = countText(inserted.length, 'officeImport.importedOne', 'officeImport.imported');
       if (big.length) showToast(message + ' ' + countText(big.length, 'officeImport.bigPicturesOne', 'officeImport.bigPictures'), null, { label: ui('editor.pictureBigShrink'), run: () => { mediaInventory.open(); mediaShrink.open(); } });
-      else showToast(message);
+      else editor.undoToast(message);
     },
     /** One slide made from its plan: the title slide, a picture with its points, or the outline's layouts; sub-points keep their level, a hidden slide is skipped in the talk. */
     build(plan, options, assets, pictures, fileName) {

@@ -5,7 +5,7 @@ import { load } from './helpers.mjs';
 
 const t = load(['TYPOGRAPHY_KEPT', 'frenchTypographyPiece', 'frenchTypography', 'TRANSLATE_KEEP_WHOLE', 'TRANSLATE_VOID', 'TRANSLATE_PLACEHOLDER', 'TRANSLATE_KEPT_PATTERNS',
   'translateDecode', 'translateEncode', 'translateEscapeRegExp', 'translateCaseLike', 'protectForTranslation', 'restoreTranslation', 'translateFirstLetter', 'translateMatchCase',
-  'frenchTypographyHtml', 'translationHash', 'translationStates', 'translationStatesFilled', 'translationStateText', 'translationStatus', 'glossaryParse', 'glossaryJson', 'glossaryLines', 'glossaryFromLines',
+  'frenchTypographyHtml', 'translationHash', 'translationHashIsOld', 'translationStates', 'translationStatesFilled', 'translationStateText', 'translationStatus', 'glossaryParse', 'glossaryJson', 'glossaryLines', 'glossaryFromLines',
   'glossaryRules', 'registerCount', 'registerMismatch', 'formattingOnPlain']);
 
 /** A fake translator: each word in `words` swapped, placeholders left as they are. */
@@ -81,6 +81,18 @@ test('translationHash and states: the same words give the same hash, a change an
   assert.equal(t.translationStatus('Hello', 'Hallo', { hash, machine: true }), 'machine');
   assert.equal(t.translationStatus('Hello there', 'Hallo', { hash, machine: true }), 'outdated');
   assert.equal(t.translationStatus('Hello', 'Hallo', { hash, machine: false }), 'done');
+});
+
+test('translationHash: a mark of the older fingerprint (no link targets) still counts as up to date; a changed link target does not', () => {
+  const html = 'See <a href="https://a.example/x">the site</a>', old = t.translationHash(html, false);
+  assert.notEqual(old, t.translationHash(html));
+  assert.equal(t.translationHashIsOld(html, old), true);
+  assert.equal(t.translationStatus(html, 'Zie de site', { hash: old, machine: false }), 'done');
+  assert.equal(t.translationStatus(html, 'Zie de site', { hash: old, machine: true }), 'machine');
+  assert.equal(t.translationStatus('See <a href="https://a.example/x">the new site</a>', 'Zie de site', { hash: old, machine: false }), 'outdated');
+  const fresh = t.translationHash(html);
+  assert.equal(t.translationStatus('See <a href="https://b.example/y">the site</a>', 'Zie de site', { hash: fresh, machine: false }), 'outdated');
+  assert.equal(t.translationHashIsOld('Plain words', t.translationHash('Plain words', false)), false);   // (no links: both fingerprints are the same)
 });
 
 test('glossary: lines in and out, one language\'s pairs, JSON kept small and checked', () => {

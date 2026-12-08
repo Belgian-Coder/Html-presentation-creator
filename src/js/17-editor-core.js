@@ -242,6 +242,16 @@
       runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
       editorHelp.onOpen();   // What's new, once after an update (section 20e)
     },
+    /** Close asked for by the author (Esc twice, Close): with changes not in the file yet, a question first: keep editing, save, or close (the draft waits). */
+    async askToClose() {
+      if (!this.element || this.element.hidden) return;
+      if (!this.dirty) { this.close(); return; }
+      editorCanvas.finishTyping();
+      const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['stay', 'editor.closeAskStay'], ['save', 'editor.closeAskSave'], ['close', 'editor.closeAskClose']], 'stay');
+      if (choice === 'save') this.save();
+      else if (choice === 'close') this.close();
+      else this.focusRegion(0, true);
+    },
     /** Closes the editor: dialogs, menus and tours end, the presentation shows the slide that was being edited. */
     close() {
       if (!this.element) return;
@@ -265,7 +275,7 @@
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
       if (this.titleBefore) document.title = this.titleBefore;   // the presentation's own title again
-      if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'));
+      if (this.dirty) showToast(ui(this.draftFailed ? 'editor.draftFailed' : 'editor.closedWithDraft'), null, { label: ui('editor.closedReopen'), run: () => this.open() });   // (a button: the message stays long enough to be read)
     },
     /** The file as it was opened, or a draft kept from before (only a draft of this same file version). One question about
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it

@@ -32,6 +32,8 @@
       outline.classList.toggle('can-free-resize', this.canFreeResize(this.selected));   // a picture in the layout: its corners size it (css/13)
       outline.classList.toggle('is-group', this.selected.hasAttribute('data-group'));   // a group: its members scale with it when it is resized   // a block in the layout: the move grip
       outline.classList.toggle('is-locked', editorLayers.isLocked(this.selected));   // no drag handles (section 20)
+      if (this.typeHintFor && this.typeHintFor !== this.selected) this.typeHintFor = null;   // an item taken by a click on its text: the next click types (the hint goes with the selection)
+      if (this.typeHintFor) outline.setAttribute('data-hint', ui('editor.clickAgainToType')); else outline.removeAttribute('data-hint');
       const onScreen = { width: box.width * this.scale, height: box.height * this.scale };
       outline.classList.toggle('is-small', editorTouch.on && ((onScreen.width < 80 && onScreen.height < 80) || Math.min(onScreen.width, onScreen.height) < 32));   // (a finger: a small element keeps one corner and the grip, css/13)
       // near an edge of the slide the handles move inside, where they can be reached (the slide cuts off what is outside)
@@ -157,7 +159,7 @@
           homes.forEach(element => element.removeAttribute('data-editor-home'));
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
-      showToast(ui('editor.resetDone', { count: moved.length + new Set(homes.map(element => element.parentElement)).size }));
+      editor.undoToast(ui('editor.resetDone', { count: moved.length + new Set(homes.map(element => element.parentElement)).size }));
     },
     /** Where a text's size and line height go: a shape's text takes them from its shape (so they scale from its 28 px). */
     /** Gets circled draws its ring as the element's ::after, outside its box: not on a picture, a frame that cuts what

@@ -32,6 +32,8 @@
 .editor-step-tag { position: absolute; z-index: 1; translate: -50% -50%; min-width: calc(20px / var(--editor-scale, 1)); padding: 0 calc(5px / var(--editor-scale, 1)); box-sizing: border-box; border-radius: var(--r-pill); background: var(--color-violet); color: #fff; font: 700 calc(12px / var(--editor-scale, 1)) / calc(20px / var(--editor-scale, 1)) var(--font-body); text-align: center; pointer-events: none; }
 .editor-selection { position: absolute; box-sizing: border-box; outline: 3px solid var(--color-accent); outline-offset: 4px; border-radius: var(--r-sm); }
 .editor-selection[hidden] { display: none; }
+.editor-selection[data-hint]::after { content: attr(data-hint); position: absolute; left: 0; top: 100%; margin-top: calc(8px / var(--editor-scale, 1)); padding: calc(2px / var(--editor-scale, 1)) calc(8px / var(--editor-scale, 1)); border-radius: calc(5px / var(--editor-scale, 1)); white-space: nowrap; pointer-events: none;
+  font: 600 calc(11px / var(--editor-scale, 1)) / 1.3 var(--font-body); color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 24%, var(--color-background)); animation: ui-fade var(--motion-base) var(--ease-out) backwards; }   /* "Click again to type": a card taken by a click on its text (js drawSelection) */
 /* selection handles (section 18): 8 to resize, a round one above to turn, a grip below to move; the same size on screen
    at any zoom (--editor-scale is the canvas's scale). A block in the layout has only the grip: drag it to another place
    in the layout, or out of it to place it freely. */

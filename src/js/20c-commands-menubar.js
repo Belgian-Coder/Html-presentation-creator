@@ -367,7 +367,7 @@
       const index = scenes.indexOf(editor.selected);
       const slide = element.querySelector('.status-slide');
       if (slide) {
-        const html = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(ui('editor.statusWords', { count: wordCount(editor.selected) })) + '</span>' : '';
+        const html = index >= 0 ? '<b class="status-position">' + escapeHtml(ui('editor.statusSlide', { number: index + 1, count: scenes.length })) + '</b><span>' + escapeHtml(wordsText(wordCount(editor.selected))) + '</span>' : '';
         if (slide.dataset.html !== html) { slide.innerHTML = html; slide.dataset.html = html; }   // (written only when the words differ)
         if (!slide.dataset.wordsReady) {   // the words on all slides: counted when the pointer comes over it (its tooltip), not at every change
           slide.dataset.wordsReady = '1';
