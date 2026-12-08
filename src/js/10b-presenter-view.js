@@ -515,6 +515,6 @@
   function soloScreen() {
     const short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height);
     if (short < 700) return true;
-    return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches && long < 1100;
+    return isTouchScreen() && window.matchMedia('(hover: none)').matches && long < 1100;
   }
 

@@ -127,7 +127,7 @@ html.is-reopening :is(#stage, .controls) { visibility: hidden; }   /* after Save
 :where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote) { scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; }
 :where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote), :where(.settings-panel, .slide-jump, .presenter-view, .second-window, .notebook, .reading-view, .transcripts-dialog, .tech-check, .phone-remote) * { scrollbar-width: thin; }
 /* the one Close of a window or sheet (Settings, the slide and key lists, the extra windows, the presenter view's Exit): a quiet 32 px cross; its name ("Close (Esc)") is the tooltip and what a screen reader says */
-:root button.close-x { all: unset; box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; transition: var(--state-transition); }
+:root button.close-x { all: unset; box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; transition: var(--state-transition); }
 :root button.close-x::before { content: ""; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -4474,21 +4474,15 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
 .deck .presenter-side .presenter-tools > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
 .deck .presenter-side .presenter-nav > button:focus-visible { outline-offset: -3px; }   /* (inside the button: the ring never covers the slide count beside it) */
-/* Rehearse (js 10 rehearsals): the question asked once ("keep a record of each run?"), in the set-up box */
-.rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
-.rehearse-ask .ic { width: 1.3em; height: 1.3em; color: var(--color-accent-text, var(--color-accent)); }
-.rehearse-ask span { flex: 1 1 calc(100% - 2.5em); }
-.rehearse-ask [data-answer="yes"] { margin-left: auto; }
-.rehearse-ask button { all: unset; cursor: pointer; padding: 2px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: transparent; color: var(--color-text-muted); transition: var(--state-transition); }
-.rehearse-ask button[data-answer="yes"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
-.rehearse-ask button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
-.rehearse-ask button[data-answer="yes"]:hover { color: var(--on-accent); background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
-.rehearse-ask button:active { scale: var(--press-scale); }
-.rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Rehearse: the question "keep a record of each run?" is a small message (js 10b askToRecordRuns) */
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
-.presenter-setup .presenter-setup-open { display: none; }   /* (a phone only: the box as one line) */
+.presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
+.presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
+.presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 12px; cursor: pointer; border-radius: var(--r-md); border: 1px dashed var(--color-line); font-size: var(--fs-md); color: var(--color-text-muted); }
+.presenter-setup .presenter-setup-open:hover { color: var(--color-text); }
+.presenter-setup .presenter-setup-open:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .presenter-setup-done { all: unset; cursor: pointer; justify-self: end; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); }
 .presenter-setup-done[hidden] { display: none; }
 .presenter-setup-done:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
@@ -9285,6 +9279,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Laptop, tablet, telefoon" data-tr-fr="Ordinateur, tablette, téléphone">Laptop, tablet, phone</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Hetzelfde bestand, <span class='highlight'>elk scherm</span>" data-tr-fr="Le même fichier, <span class='highlight'>tous les écrans</span>">Same file, <span class="highlight">every screen</span></h2>
+      <p class="sr-only" data-tr-nl="Een laptop en een telefoon tonen dezelfde dia's, elk op zijn eigen formaat." data-tr-fr="Un ordinateur et un téléphone montrent les mêmes diapositives, chacun à sa taille.">A laptop and a phone show the same slides, each at its own size.</p>
       <div class="fx-device reveal" style="--order:2">
         <i class="fx-click" data-reveal-step="1"></i>
         <div class="fx-laptop">
@@ -15496,7 +15491,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.buttonTooltip": "Records this run with the time per slide and per click, to compare with your plan (Settings › Talk › Rehearsals)",
   "rehearse.askText": "Record your runs to compare them with your plan? They stay on this device.",
   "rehearse.askYes": "Yes, record",
-  "rehearse.askNo": "Not now",
   "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
   "rehearse.keptAtEnd": "Rehearsal kept: {slides} slides timed.",
@@ -19578,7 +19572,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.suggestPartial": "Sla {what} over om {time} terug te winnen. Meer kan er niet weg; je blijft {short} achter.",
 "recover.toast": "{count} weggelaten voor deze keer ({time} terug). Volgende: {cue}",
 "rehearse.always": "Elke doorloop opnemen in de presentatorweergave",
-"rehearse.askNo": "Niet nu",
 "rehearse.askText": "Je oefenrondes bijhouden om ze met je planning te vergelijken? Ze blijven op dit apparaat.",
 "rehearse.askYes": "Ja, opnemen",
 "rehearse.button": "Oefenen",
@@ -21533,7 +21526,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.suggestPartial": "Passez {what} pour regagner {time}. On ne peut rien omettre de plus ; vous restez à {short} de retard.",
 "recover.toast": "{count} omis pour ce passage (gain : {time}). Ensuite : {cue}",
 "rehearse.always": "Enregistrer chaque passage dans la vue présentateur",
-"rehearse.askNo": "Pas maintenant",
 "rehearse.askText": "Enregistrer vos passages pour les comparer à votre planning ? Ils restent sur cet appareil.",
 "rehearse.askYes": "Oui, enregistrer",
 "rehearse.button": "Répéter",
@@ -38996,7 +38988,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.rehearsing = !!this.run;
         if (this.rehearsing) {
           this.note(authorUi('rehearse.started'));
-          if (presenter.panel) presenter.panel.querySelectorAll('.rehearse-ask').forEach(ask => ask.remove());   // (every run of a rehearsal is recorded: the question is moot)
         }
       }
       this.renderButton();
@@ -41275,7 +41266,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function soloScreen() {
     const short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height);
     if (short < 700) return true;
-    return window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches && long < 1100;
+    return isTouchScreen() && window.matchMedia('(hover: none)').matches && long < 1100;
   }
 
   /** Builds the presenter view and starts its timer, clock and checks. */
@@ -41303,7 +41294,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     imageSwaps.setUpDropping(panel);
     slidesDrawer.setUp(panel);
     drawerAccess.setUp(panel);
-    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
+    askToRecordRuns(panel);
     rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
     presenter.refreshTimer = setInterval(() => {
@@ -41628,24 +41619,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }));
   }
 
-  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
+  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" as a small message with one button (Settings › Rehearsals changes it later). */
   function askToRecordRuns(panel) {
     if (rehearsals.recordAlways() !== null) return;
-    const ask = document.createElement('div');
-    ask.className = 'rehearse-ask';
-    ask.setAttribute('role', 'group');
-    ask.innerHTML = uiIcon('timer') + '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
-    ask.querySelector('span').textContent = ui('rehearse.askText');
-    ask.setAttribute('aria-label', ui('rehearse.askText'));
-    ask.querySelector('[data-answer="yes"]').textContent = ui('rehearse.askYes');
-    ask.querySelector('[data-answer="no"]').textContent = ui('rehearse.askNo');
-    ask.addEventListener('click', event => {
-      const button = event.target.closest('button[data-answer]');
-      if (!button) return;
-      rehearsals.setRecordAlways(button.dataset.answer === 'yes');
-      ask.remove();   // (the keyboard goes back to the slides)
-    });
-    panel.querySelector('.presenter-setup-title').after(ask);
+    showToast(ui('rehearse.askText'), 'timer', { label: ui('rehearse.askYes'), run: () => rehearsals.setRecordAlways(true) });
   }
 
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
@@ -41653,7 +41630,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.blankLabel = ui(isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
     panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
@@ -48584,7 +48561,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
       requestAnimationFrame(() => this.fitNavStrip());
-      if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
+      if (!isTouchScreen()) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
@@ -53402,7 +53379,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
       bar.classList.remove('is-measuring');
       const spot = captionSpot(place, free, height, room);
-      if (!/^band/.test(spot)) bar.style.removeProperty('--cap-zoom');
+      if (!/^band/.test(spot)) bar.style.setProperty('--cap-zoom', String(Math.min(1.6 * capScale, parseFloat(bar.style.getPropertyValue('--cap-zoom')))));   // (over the slide the words stay readable on a phone too, but grow less so they leave the slide's own words)
       bar.dataset.spot = spot;
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
@@ -56220,7 +56197,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
       this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' : '');
-      const eyebrow = scene.querySelector('.eyebrow'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
+      this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
+      const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
@@ -57934,13 +57912,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.openInSteps([   // the rest one task each, after a frame each (no task keeps a click waiting long); what you see first: the list and the panel
         () => { if (this.redrawParts.has('list')) this.renderSlideList(); },   // (drawn already, e.g. by a redraw after a change: not again)
         () => { if (this.redrawParts.has('panel')) this.renderPanel(); },
+        () => runSafely('welcome', () => editorWelcome.onOpen()),   // the first time in this browser: the start screen and coach marks (section 20e); before the slow step below, so it shows at once
         () => {   // the file as it was opened (with this browser's settings written in): a draft is only kept when the work differs from it
           if (this.cleanHtml === undefined && !this.dirty) this.cleanHtml = this.serialize();
           if (this.cleanHtml !== undefined) editorVersions.keepWhenOpened(this.cleanHtml);   // Earlier versions: "When you opened it"
         },
-        () => {
-          runSafely('welcome', () => editorWelcome.onOpen());   // the first time in this browser: the start screen and coach marks (section 20e)
-          editorHelp.onOpen();   // What's new, once after an update (section 20e)
+        () => { editorHelp.onOpen();   // What's new, once after an update (section 20e)
         },
       ]);
     },

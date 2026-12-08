@@ -1,5 +1,5 @@
 //@ Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block).
-//@ uses: deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
+//@ uses: showToast, deck, presenter, DEFAULT_TITLE, ui, captionControls, narratedPlay, prompter, stage, editor, soloScreen, qaPreview, drawerAccess (from 02-state, 10-timer, 04-texts, 16-caption-translation, 16-booth-captions, 12c-confidence-prompter, 17-editor-core, 10b-presenter-view, 11b-private-preview, 11-presenter-drawers)
 //@ where: presenter-only
   /** Builds the presenter view and starts its timer, clock and checks. */
   function buildPresenterPanel() {
@@ -26,7 +26,7 @@
     imageSwaps.setUpDropping(panel);
     slidesDrawer.setUp(panel);
     drawerAccess.setUp(panel);
-    askToRecordRuns(panel); const askTimer = setInterval(() => { const ask = panel.querySelector('.rehearse-ask'); if (ask && panel.isConnected && presenterTimer.waitingForFirstAdvance) return; if (ask) ask.remove(); clearInterval(askTimer); }, 400);   // (the question goes once the talk has started)
+    askToRecordRuns(panel);
     rehearsals.onPresenterOpen();   // every run is recorded once you said yes (section 10)
 
     presenter.refreshTimer = setInterval(() => {
@@ -351,24 +351,10 @@
     }));
   }
 
-  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" (Settings › Rehearsals changes it later). */
+  /** Asked once, the first time the presenter view opens: "Keep a record of each run?" as a small message with one button (Settings › Rehearsals changes it later). */
   function askToRecordRuns(panel) {
     if (rehearsals.recordAlways() !== null) return;
-    const ask = document.createElement('div');
-    ask.className = 'rehearse-ask';
-    ask.setAttribute('role', 'group');
-    ask.innerHTML = uiIcon('timer') + '<span></span><button type="button" data-answer="yes"></button><button type="button" data-answer="no"></button>';
-    ask.querySelector('span').textContent = ui('rehearse.askText');
-    ask.setAttribute('aria-label', ui('rehearse.askText'));
-    ask.querySelector('[data-answer="yes"]').textContent = ui('rehearse.askYes');
-    ask.querySelector('[data-answer="no"]').textContent = ui('rehearse.askNo');
-    ask.addEventListener('click', event => {
-      const button = event.target.closest('button[data-answer]');
-      if (!button) return;
-      rehearsals.setRecordAlways(button.dataset.answer === 'yes');
-      ask.remove();   // (the keyboard goes back to the slides)
-    });
-    panel.querySelector('.presenter-setup-title').after(ask);
+    showToast(ui('rehearse.askText'), 'timer', { label: ui('rehearse.askYes'), run: () => rehearsals.setRecordAlways(true) });
   }
 
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
@@ -376,7 +362,7 @@
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui(window.matchMedia('(pointer: coarse)').matches ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.blankLabel = ui(isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
     panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();

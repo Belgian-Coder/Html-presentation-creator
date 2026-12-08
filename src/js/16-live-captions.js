@@ -489,7 +489,7 @@
       const shownRows = Math.max(1, bar.querySelectorAll('.cap-text').length), height = bar.offsetHeight * Math.max(1, langs / shownRows);
       bar.classList.remove('is-measuring');
       const spot = captionSpot(place, free, height, room);
-      if (!/^band/.test(spot)) bar.style.removeProperty('--cap-zoom');
+      if (!/^band/.test(spot)) bar.style.setProperty('--cap-zoom', String(Math.min(1.6 * capScale, parseFloat(bar.style.getPropertyValue('--cap-zoom')))));   // (over the slide the words stay readable on a phone too, but grow less so they leave the slide's own words)
       bar.dataset.spot = spot;
       this.bandRoom = (place === 'top' ? free.above : free.below - room) - 16;
     },
