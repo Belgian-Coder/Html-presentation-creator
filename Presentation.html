@@ -439,6 +439,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 /* big list: large lines with an amber square in front (slides 8, 11, 15) */
 .big-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
 .big-list li { font-family: var(--font-display); font-weight: 700; font-size: var(--pic-list-size, 2.9rem); line-height: var(--pic-list-line, 1.1); display: flex; gap: 18px; align-items: baseline; }
+.big-list li { min-width: 0; overflow-wrap: anywhere; } .big-list li > * { min-width: 0; }   /* (a flex line: a very long word or link breaks instead of running off the slide) */
 .big-list li::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--color-accent); transform: translateY(-4px); }
 /* other bullets (editor, Element tab: Bullets): data-bullets on the list */
 .big-list[data-bullets] li::before { width: auto; min-width: 1.1em; height: auto; border-radius: 0; background: none; transform: none; color: var(--color-accent); text-align: center; }
@@ -3915,6 +3916,12 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
   content-visibility: auto; contain: strict; will-change: opacity; }   /* (no long frames: a tile out of view is not drawn, each fades on its own layer, the lit one glows once the 2.4 s zoom is done) */
 .talk-end-tile.is-current { will-change: opacity, scale; }
+/* a file without slides (js emptyDeck): one calm line in the middle of the stage */
+.empty-deck-note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 10%; text-align: center; font: 500 2.6rem/1.4 var(--font-body); color: var(--color-text-muted); }
+.deck.is-editing .empty-deck-note { display: none; }
+.talk-end.is-long .talk-end-grid { overflow: hidden auto; scrollbar-width: thin; overscroll-behavior: contain; }   /* (a long talk: readable tiles in a grid that scrolls, opened at its end; js talkEnd.tiles) */
+.talk-end.is-long.has-card .talk-end-grid { bottom: 130px; }   /* (the end card's room under it: talkEnd.CARD_ROOM) */
+.talk-end.is-long .talk-end-grid::after { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: var(--grid-height, 0); pointer-events: none; }   /* (the gap under the last row scrolls too) */
 .talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
 .talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
 .talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
@@ -4294,6 +4301,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-notes { position: relative; flex: 1 1 0; min-height: 3em; overflow: auto; padding: 14px 20px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface);
   font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; letter-spacing: .005em; color: var(--color-text); scrollbar-width: thin; user-select: text; -webkit-user-select: text; }
 .presenter-notes p, .presenter-notes ul { margin: 0 0 .6em; max-width: 52em; }
+.presenter-notes { overflow-wrap: anywhere; }   /* (a very long word or link breaks: the notes never scroll sideways) */
 .presenter-notes ul { padding-left: 1.2em; }
 .presenter-notes .notes-empty { color: var(--color-text-muted); font-size: var(--fs-base); }
 .presenter-notes [data-sample] { color: var(--color-text-muted); font-style: italic; opacity: .75; }   /* (a starter's example tip: not the speaker's own words) */
@@ -4312,7 +4320,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-nav button .ic { width: 22px; height: 22px; }
 .presenter-nav .presenter-nav-next { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.presenter-nav-count { min-width: 7ch; padding: 0 2px; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-nav-count { min-width: 5ch; padding: 0 4px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 5px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
@@ -4366,7 +4374,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-next-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .presenter-next-head .presenter-label { flex: none; display: flex; align-items: center; gap: 8px; }
 .presenter-next-row.has-chip .presenter-label > span[data-ui] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the chip says it; screen readers still hear "Next") */
-.presenter-cue { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.presenter-cue { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (two lines at most: a long slide title ends in …, its whole text is the tooltip, js updatePresenterView) */
 .presenter-cue b { color: var(--color-text); font-weight: 600; }
 /* clicks left before the slide changes: a small pointer icon with the words */
 .presenter-clicks { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); letter-spacing: 0; font-size: var(--fs-md); white-space: nowrap; }
@@ -4452,7 +4460,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .slide-grid-heading { grid-column: 1 / -1; margin-top: 6px; }
 .slide-card { all: unset; cursor: pointer; display: grid; gap: 6px; min-width: 0; }
 .slide-card-picture { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
-.slide-card-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+.slide-card-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--card-scale, .16)); pointer-events: none; }   /* (--card-scale: js slidesDrawer.rescale) */
 .slide-card-caption { font-size: var(--fs-base); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slide-card-caption b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); margin-right: 8px; }
 .slide-card:hover .slide-card-picture, .slide-card:focus-visible .slide-card-picture { border-color: var(--color-text); }
@@ -5390,6 +5398,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card h4 { margin: 16px 0 8px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: var(--fs-md); }
 .settings-head + .settings-note { margin-top: 2px; }
+.settings-storage-note { padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); color: var(--color-text); }   /* (storage blocked or full: js settingsPanel.renderStorageNote) */
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-actions > button[hidden] { display: none; }
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */
@@ -6120,8 +6129,9 @@ html.calm-motion .scene.is-finished .missed .missed-word { animation: none !impo
 /* under the slide list: + New slide on its own row, the other actions one strip of icons */
 .editor-slide-actions .editor-icon-strip { display: flex; }
 .editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
-.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
-.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
+.editor .editor-icon-strip > button.is-danger[aria-disabled="true"] { opacity: .45; }   /* (the last slide's trash: still takes a press, which says why it cannot go; js editor.renderStatus) */
+.editor .editor-icon-strip > button.is-danger:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
+.editor .editor-icon-strip > button.is-danger:not([aria-disabled="true"]):is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
 .editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); color: var(--color-text); font-weight: 600; }   /* (neutral: amber is only for Save) */
 .editor button.editor-add-slide:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
 .editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }
@@ -11786,6 +11796,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "controls.label": "Presentation controls",
   "stage.label": "Slides",
   "stage.talkEndLabel": "Every slide of the talk",
+  "stage.noSlides": "No slides yet. Press E to add one.",
+  "stage.noSlidesViewer": "This presentation has no slides yet.",
   "controls.previous": "Previous",
   "controls.next": "Next",
   "controls.chapterBar": "Go to slide",
@@ -12020,6 +12032,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "print.noNotes": "No notes.",
   "print.credits": "Picture credits",
   "toast.scriptError": "A slide script failed (details in the console, F12). Next and Back keep working.",
+  "toast.noSlideNamed": "No slide is named “{name}”.",
   "toast.noEditor": "This copy is for viewing only: it has no editor.",
   "toast.noPresenter": "This copy is for viewing only: it has no presenter view.",
   "toast.animationsOn": "Animations on",
@@ -12285,6 +12298,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "theme.miniMuted": "Muted note",
   "theme.miniButton": "Accent",
   "settings.timesHeading": "Talk length",
+  "settings.storageBlocked": "This browser keeps nothing for this file (its storage is blocked or full): settings and rehearsals last until the page closes.",
   "settings.timesNote": "The presenter view uses this plan to show if you are ahead or behind.",
   "settings.talkMinutes": "Talk length (minutes)",
   "settings.totalOf": "Total {time} of {talk}",
@@ -15045,6 +15059,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "versions.otherCopiesNote": "These were kept from another copy of this file (same presentation, saved on its own from where the copies parted). They are not part of this file's history.",
   "versions.otherCopyUnknown": "an unknown file",
   "versions.otherCopyOrigin": "From the copy {file}, saved {time}",
+  "editor.otherTabEditing": "This file is open in the editor in another tab too: the last save wins.",
+  "editor.otherTabClose": "Close the editor here",
   "editor.saveLockGaveUp": "The file did not answer for a minute: the save you cancelled may still land. Saving is possible again; check the file.",
   "editor.saveStillWriting": "the save you cancelled is still being written; try again in a moment",
   "route.heading": "Talk version",
@@ -17817,6 +17833,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "nl": {
 "ui.language": "nl",
 "ui.labelSep": ": ",
+"editor.otherTabEditing": "Dit bestand is ook in een ander tabblad open in de editor: wie het laatst bewaart, wint.",
+"editor.otherTabClose": "Sluit de editor hier",
 "projector.title": "Projectorcontrole",
 "projector.note": "Gesimuleerd · er wordt niets bewaard",
 "projector.previous": "Vorige dia (←)",
@@ -17913,6 +17931,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.label": "Bediening van de presentatie",
 "stage.label": "Dia’s",
 "stage.talkEndLabel": "Alle dia’s van deze presentatie",
+"stage.noSlides": "Nog geen dia’s. Druk op E om er een toe te voegen.",
+"stage.noSlidesViewer": "Deze presentatie heeft nog geen dia’s.",
 "controls.previous": "Vorige",
 "controls.next": "Volgende",
 "controls.chapterBar": "Ga naar dia",
@@ -17999,6 +18019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "print.noNotes": "Geen notities.",
 "print.credits": "Beeldbronnen",
 "toast.scriptError": "Een script van een dia liep fout (details in de console, F12). Volgende en Terug blijven werken.",
+"toast.noSlideNamed": "Geen dia heet “{name}”.",
 "toast.noEditor": "Deze kopie is alleen om te bekijken: er zit geen editor in.",
 "toast.noPresenter": "Deze kopie is alleen om te bekijken: er zit geen presentatorweergave in.",
 "toast.animationsOn": "Animaties aan",
@@ -18136,6 +18157,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.saveTheme": "Bewaren als thema",
 "settings.resetColours": "Kleuren herstellen",
 "settings.timesHeading": "Duur van de presentatie",
+"settings.storageBlocked": "Deze browser bewaart niets voor dit bestand (de opslag is geblokkeerd of vol): instellingen en repetities blijven tot je de pagina sluit.",
 "settings.timesNote": "De presentatorweergave toont met deze planning of je voor of achter ligt.",
 "settings.talkMinutes": "Duur van de presentatie (minuten)",
 "settings.totalOf": "Totaal {time} van {talk}",
@@ -19735,6 +19757,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fr": {
 "ui.language": "fr",
 "ui.labelSep": " : ",
+"editor.otherTabEditing": "Ce fichier est aussi ouvert dans l’éditeur d’un autre onglet : le dernier enregistrement l’emporte.",
+"editor.otherTabClose": "Fermer l’éditeur ici",
 "projector.title": "Vérification du projecteur",
 "projector.note": "Simulation · rien n’est enregistré",
 "projector.previous": "Diapositive précédente (←)",
@@ -19831,6 +19855,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.label": "Commandes de la présentation",
 "stage.label": "Diapositives",
 "stage.talkEndLabel": "Toutes les diapositives de la présentation",
+"stage.noSlides": "Pas encore de diapositives. Appuyez sur E pour en ajouter une.",
+"stage.noSlidesViewer": "Cette présentation n’a pas encore de diapositives.",
 "controls.previous": "Précédente",
 "controls.next": "Suivante",
 "controls.chapterBar": "Aller à la diapositive",
@@ -19917,6 +19943,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "print.noNotes": "Pas de notes.",
 "print.credits": "Crédits des images",
 "toast.scriptError": "Un script de diapositive a échoué (détails dans la console, F12). Suivante et Retour fonctionnent toujours.",
+"toast.noSlideNamed": "Aucune diapositive ne s’appelle « {name} ».",
 "toast.noEditor": "Cette copie sert uniquement à regarder : elle n’a pas d’éditeur.",
 "toast.noPresenter": "Cette copie sert uniquement à regarder : elle n’a pas de mode présentateur.",
 "toast.animationsOn": "Animations activées",
@@ -20054,6 +20081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.saveTheme": "Enregistrer comme thème",
 "settings.resetColours": "Rétablir les couleurs",
 "settings.timesHeading": "Durée de l’exposé",
+"settings.storageBlocked": "Ce navigateur ne conserve rien pour ce fichier (son stockage est bloqué ou plein) : réglages et répétitions durent jusqu’à la fermeture de la page.",
 "settings.timesNote": "La vue présentateur indique avec ce plan si vous êtes en avance ou en retard.",
 "settings.talkMinutes": "Durée de l’exposé (minutes)",
 "settings.totalOf": "Total {time} sur {talk}",
@@ -21790,6 +21818,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       lowBatteryPercent: 40,                          // below this (and not charging) the battery check turns amber
     },
     slideGrid: { columns: 4 },                        // Slides drawer (G): thumbnails per row
+    talkEndGrid: { scrollAbove: 60, columns: 6 },     // the closing grid: above this many slides it scrolls, this many readable tiles per row
     textEditor: { saveAfterMs: 250 },                 // Texts drawer (T): a change is applied and saved this long after the last key
     booth: {                                          // booth mode (Settings, or ?booth=20): the deck plays by itself
       slideSeconds: 20,                               // time per slide (Settings can change it)
@@ -22307,6 +22336,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
 
+  /** A queue of small jobs done a few milliseconds in each frame (the pictures of a long list as they come into view: no long frame). */
+  function frameQueue(work, budgetMs = 8) {
+    const items = [];
+    let running = false;
+    const frame = () => {
+      const until = performance.now() + budgetMs;
+      while (items.length && performance.now() < until) { const item = items.shift(); runSafely('picture', () => work(item)); }
+      if (items.length) requestAnimationFrame(frame); else running = false;
+    };
+    return {
+      /** Adds a job; the next frames do it. */
+      add(item) { items.push(item); if (!running) { running = true; requestAnimationFrame(frame); } },
+      /** Drops the jobs not done yet. */
+      clear() { items.length = 0; },
+    };
+  }
+
   /** Runs `work` when the browser has nothing else to do (at the latest after `timeout` ms): for work nobody waits for, so it never delays a slide or a key. */
   function whenIdle(work, timeout = 3000) {
     if (window.requestIdleCallback) requestIdleCallback(work, { timeout });
@@ -22429,6 +22475,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       } catch (e) {
         return null;
       }
+    },
+    /** True when this browser keeps nothing (storage blocked, or full): settings and rehearsals then last until the page closes. */
+    blocked() {
+      try { localStorage.setItem('deck-storage-probe', '1'); localStorage.removeItem('deck-storage-probe'); return false; } catch (e) { return true; }
     },
     /** Drops the in-memory copy, so the next read sees what another window saved. */
     forget(key) { this.memory.delete(key); },
@@ -35210,33 +35260,51 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b';
   const WORD_FIT_FLOOR = .6;
   /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
-  function fitWordHead(head) {
-    head.style.removeProperty('--word-fit');
-    if (head.getAttribute('style') === '') head.removeAttribute('style');
-    head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
-    const room = head.clientWidth, wide = head.scrollWidth;
-    head.classList.remove('is-word-measure');
-    if (!head.classList.length) head.removeAttribute('class');
-    if (!room || wide <= room + 1) return;
-    head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+  function fitWordHead(head) { fitWordHeads([head]); }
+  /** Fits many box headings at once: all writes, then all reads, then all writes (two layouts in all, not two per heading). */
+  function fitWordHeads(heads) {
+    heads.forEach(head => {
+      head.style.removeProperty('--word-fit');
+      if (head.getAttribute('style') === '') head.removeAttribute('style');
+      head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
+    });
+    const sizes = heads.map(head => [head.clientWidth, head.scrollWidth]);
+    heads.forEach((head, index) => {
+      head.classList.remove('is-word-measure');
+      if (!head.classList.length) head.removeAttribute('class');
+      const [room, wide] = sizes[index];
+      if (room && wide > room + 1) head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+    });
   }
-  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again. */
+  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
+      each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
     if (!container) return;
-    container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
-    container.querySelectorAll(WORD_HEADS).forEach(head => runSafely('box heading', () => fitHeroTitle(head)));
+    const titles = Array.from(container.querySelectorAll('.hero h1, .fx-fill-word')).filter(title => title.isConnected);
+    const heads = Array.from(container.querySelectorAll(WORD_HEADS)).filter(head => head.isConnected);
+    if (!titles.length && !heads.length) return;
+    const shown = new Set();
+    titles.concat(heads).forEach(element => {
+      const waiting = element.closest('.scene:not(.is-active):not(.is-leaving)');
+      if (waiting && !waiting.style.contentVisibility) { waiting.style.contentVisibility = 'visible'; shown.add(waiting); }
+    });
+    try {
+      titles.forEach(title => runSafely('cover title', () => fitHeroTitleNow(title)));
+      if (heads.length) runSafely('box heading', () => fitWordHeads(heads));
+    } finally {
+      shown.forEach(waiting => { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); });
+    }
   }
 
   const slideComponents = {
-    /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
+    /** At start-up: draws the QR codes (the charts are drawn when their slide is first measured: settle), and listens for agenda clicks. */
     init() {
       runSafely('animations', () => customAnimations.apply());
       runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
       runSafely('progress line', () => progressLine.init());
       stage.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
       stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
-      stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
-      runEffects(stage, 'build');
+      runEffects(stage, 'build');   // (charts: in settle, as each slide comes on, is copied or printed, or in a free moment; a deck of 300 slides starts sooner)
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
@@ -35784,6 +35852,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
+    if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
     if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
     picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
@@ -35802,6 +35871,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
+    if (!scenes.length) { emptyDeck.say(); return; }
     if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
@@ -35903,6 +35973,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
     return index < 0 ? firstSlideOfTalk() : index;
+  }
+  /** A link to a slide name the file does not have (renamed or deleted): a toast says so, instead of a silent first slide (not for #print-…, nor in another window, whose address carries its own words). */
+  function sayUnknownSlide() {
+    const name = hashName();
+    if (!name || /^print-/.test(name) || !scenes.length || sync.view || sync.isAudience || scenes.some(scene => scene.dataset.name === name)) return;
+    showToast(ui('toast.noSlideNamed', { name: name.slice(0, 60) }));
   }
 
   /* ---- Picture pop-out ----
@@ -36087,8 +36163,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** True when slide `index` is the last slide of the talk: not a backup slide, and Next has no slide to go to (skipped ones passed over). */
   function endsTheTalk(index) { return index >= 0 && index < mainSlideCount && nextSlideIndex(index) < 0; }
 
-  /** Where `count` 16:9 tiles go in a `width` x `height` box: columns, rows, tile width and height, and the left and top of the grid (centred). */
-  function endGridLayout(count, width, height, gap) {
+  /** Where `count` 16:9 tiles go in a `width` x `height` box: columns, rows, tile width and height, and the left and top of the grid (centred).
+      With `fixedColumns` (a long talk) the tiles keep a readable size in that many columns and the grid scrolls (`scrolls`, its `contentHeight`). */
+  function endGridLayout(count, width, height, gap, fixedColumns) {
+    if (fixedColumns) {
+      const tileWidth = (width - gap * (fixedColumns + 1)) / fixedColumns, tileHeight = tileWidth * 9 / 16, rows = Math.max(1, Math.ceil(count / fixedColumns));
+      return { columns: fixedColumns, rows, tileWidth, tileHeight, left: gap, top: gap, scrolls: true, contentHeight: gap + rows * (tileHeight + gap) };
+    }
     const columns = Math.max(1, Math.ceil(Math.sqrt(count))), rows = Math.max(1, Math.ceil(count / columns));
     const tileWidth = Math.min((width - gap * (columns + 1)) / columns, ((height - gap * (rows + 1)) / rows) * 16 / 9);
     const tileHeight = tileWidth * 9 / 16;
@@ -36112,10 +36193,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
     leaving: null,  // the grid that is zooming back (removed at the end)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
-    built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
+    built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles, scrollTop (a long talk: where its grid opens), firstShown, room }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
+    SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
+    watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
+    queue: null,      // the pictures to draw, a few in each frame (frameQueue)
 
     /** True when the end shows the viewer's card: a copy without the editor and the presenter view, in its own window (not the audience or an extra window). */
     hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
@@ -36143,17 +36227,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
       return true;
     },
-    /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by fill(). */
+    /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by drawTile().
+        A long talk (more than CONFIG.talkEndGrid.scrollAbove slides) gets readable tiles in a grid that scrolls, opened at its end. */
     tiles() {
       const order = [];
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
-      if (!this.built || this.built.key !== key) this.built = { key, order, layout: endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), this.GAP), tiles: [] };
+      if (this.built && this.built.key === key) return this.built;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
+      const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
+      const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
+      const firstShown = long ? Math.floor(Math.max(0, scrollTop - layout.top) / (layout.tileHeight + this.GAP)) * layout.columns : 0;
+      this.built = { key, order, layout, tiles: [], scrollTop, firstShown, room };
       return this.built;
     },
-    /** Makes the missing tiles while `more()` says there is time. */
-    fill(built, more) {
-      while (built.tiles.length < built.order.length && more()) {
+    /** Makes the missing tiles (empty: their pictures come with drawTile). */
+    fill(built) {
+      while (built.tiles.length < built.order.length) {
         const at = built.tiles.length, index = built.order[at], layout = built.layout, place = endGridPlace(layout, at, built.order.length, this.GAP);
         const tile = document.createElement('button');
         tile.type = 'button';
@@ -36161,31 +36252,46 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tile.dataset.index = index;
         tile.setAttribute('aria-label', (at + 1) + '. ' + (scenes[index].dataset.title || scenes[index].dataset.name));
         Object.assign(tile.style, { left: place.left + 'px', top: place.top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
-        tile.style.setProperty('--wave', at);   // (the tiles light one by one in talk order as the grid opens: css/controls)
+        tile.style.setProperty('--wave', clamp(at - built.firstShown, 0, 60));   // (the tiles in view light one by one in talk order as the grid opens: css/controls)
         const slide = document.createElement('div');   // (a 1600 x 900 box, as the Slides drawer's pictures: the slide's own rules find it by data-slide)
         slide.className = 'talk-end-slide';
         slide.dataset.slide = scenes[index].dataset.name;
         slide.style.transform = 'scale(' + layout.tileWidth / CONFIG.stage.width + ')';
-        slide.appendChild(makeStillCopy(index));
         tile.appendChild(slide);
         built.tiles.push(tile);
       }
     },
-    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, a few tiles in each idle moment, so it opens at once. */
+    /** The still picture of one tile, made once. */
+    drawTile(tile) {
+      const slide = tile.firstChild;
+      if (slide && !slide.firstChild) slide.appendChild(makeStillCopy(Number(tile.dataset.index)));
+    },
+    /** The tiles seen when the grid opens (a long talk: the screen at its end, and a row more on each side), in talk order. */
+    firstTiles(built) {
+      const { layout, scrollTop, room } = built, below = scrollTop + room + layout.tileHeight;
+      return built.tiles.filter(tile => { const top = parseFloat(tile.style.top); return top + layout.tileHeight >= scrollTop - layout.tileHeight && top <= below; });
+    },
+    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, and the pictures seen first are drawn
+        a few in each idle moment, so it opens at once. */
     prepare() {
       if (this.waiting) { this.waiting.remove(); this.waiting = null; }   // (it lit the slide shown before)
-      if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; return; }
+      if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; this.unwatch(); return; }
       const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 50));
+      let ahead = null;
       const work = deadline => {
         if (this.element || !endsTheTalk(state.currentIndex) || editorIsOpen()) return;
+        if (!this.waiting) this.waiting = this.build(null);
+        if (this.built.layout.scrolls && !this.waiting.firstChild.scrolledToEnd) { this.waiting.firstChild.scrollTop = this.built.scrollTop; this.waiting.firstChild.scrolledToEnd = true; }   // (a long talk: scrolled to its end ahead)
+        ahead = ahead || this.firstTiles(this.built).reverse();   // (the lit last slide first, then the ones nearest to it)
         let made = 0;
-        this.waiting = this.build(this.waiting, () => made++ < 3 && deadline.timeRemaining() > 4);   // (a few at a time: the browser styles the new ones in the next frame)
-        if (this.built.tiles.length < this.built.order.length) idle(work);
+        while (ahead.length && made++ < 3 && deadline.timeRemaining() > 4) this.drawTile(ahead.shift());   // (a few at a time: the browser styles the new ones in the next frame)
+        if (ahead.length) idle(work);
       };
       setTimeout(() => idle(work), CONFIG.warmUpAfterMs);   // (after the slide's own entrance)
     },
-    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with the tiles made while `more()` says yes, the slide on show lit. */
-    build(view, more) {
+    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with all its tiles, the slide on show lit. */
+    build(view) {
+      const built = this.tiles();
       if (!view) {
         view = document.createElement('div');
         view.className = 'talk-end is-waiting';
@@ -36198,14 +36304,36 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.hasCard()) view.appendChild(this.cardElement());
         stage.appendChild(view);
       }
-      const built = this.tiles(), grid = view.firstChild;
+      const grid = view.firstChild;
+      if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)
+      view.classList.toggle('is-long', !!built.layout.scrolls);
+      view.classList.toggle('has-card', this.hasCard());
       Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
-      this.fill(built, more);
+      this.fill(built);
       built.tiles.forEach(tile => {
         tile.classList.toggle('is-current', Number(tile.dataset.index) === state.currentIndex);
         if (tile.parentNode !== grid) grid.appendChild(tile);
       });
+      if (built.layout.scrolls) grid.style.setProperty('--grid-height', built.layout.contentHeight + 'px');
       return view;
+    },
+    /** A scrolling grid: each tile that comes near the view gets its picture (in the next frames). */
+    watchTiles(grid, built) {
+      this.unwatch();
+      const queue = this.queue = frameQueue(tile => this.drawTile(tile));
+      this.firstTiles(built).forEach(tile => queue.add(tile));   // (the tiles in view first, in talk order: they light in that order)
+      if (!built.layout.scrolls) return;
+      if (typeof IntersectionObserver !== 'function') { built.tiles.forEach(tile => queue.add(tile)); return; }
+      this.watch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { this.watch.unobserve(entry.target); queue.add(entry.target); }
+      }), { root: grid, rootMargin: '300px 0px' });
+      built.tiles.forEach(tile => { if (!tile.firstChild.firstChild) this.watch.observe(tile); });
+    },
+    /** Stops drawing and watching the tiles. */
+    unwatch() {
+      if (this.watch) this.watch.disconnect();
+      if (this.queue) this.queue.clear();
+      this.watch = this.queue = null;
     },
     /** Keys while the grid is open: the arrows move between the tiles (Left on the lit tile goes back to its slide), Enter and Space go to the focused one. True when the key is taken. */
     onKey(event) {
@@ -36222,9 +36350,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return false;
     },
     /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
-    zoomOn(tile) {
+    zoomOn(tile, scrolled = tile.parentNode.scrollTop) {
       const zoom = CONFIG.stage.width / parseFloat(tile.style.width);
-      const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top);
+      const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top) - scrolled;   // (a scrolling grid: where the tile is in view)
       return zoom > 1 ? { origin: zoom * left / (zoom - 1) + 'px ' + zoom * top / (zoom - 1) + 'px', transform: 'scale(' + zoom + ')' } : null;
     },
     /** Shows every slide of the talk as a grid over the stage, zooming out from the last one (fading in with calm or reduced motion). */
@@ -36235,12 +36363,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       liveCamera.stopAll();   // (the talk is over: the camera goes off, here and in the audience window, which opens its closing grid too)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
-      const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
+      const view = this.build(this.waiting);
       this.waiting = null;
-      const grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
+      const built = this.built, grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
+      if (lit) this.drawTile(lit);   // (the slide the grid zooms out of: its picture at once; the others come in the next frames)
+      if (built.layout.scrolls && !grid.scrolledToEnd) grid.scrollTop = built.scrollTop;   // (a long talk: its end in view; laid out ahead when there was time, prepare)
+      this.watchTiles(grid, built);
       const calm = motion.reduced || root.classList.contains('calm-motion');
       view.classList.add(calm ? 'is-fading' : 'is-zooming');
-      const zoom = !calm && lit && this.zoomOn(lit);
+      const zoom = !calm && lit && this.zoomOn(lit, built.layout.scrolls ? built.scrollTop : 0);
       if (zoom) Object.assign(grid.style, { transformOrigin: zoom.origin, transform: zoom.transform });   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
       view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
@@ -36275,6 +36406,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Takes the grid `view` away; on the last slide the next one is laid out ahead again. */
     remove(view) {
       view.remove();
+      if (!this.element || this.element === view) this.unwatch();
       if (this.leaving === view) this.leaving = null;
       this.release(view);
       if (!this.element) this.prepare();
@@ -36361,8 +36493,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
   function markDenseChapterBar() {
-    const shown = chapterBarButtons().filter(button => button.getClientRects().length).length;
-    chapterBar.classList.toggle('is-dense', shown > 0 && chapterBar.clientWidth / shown < 24);
+    const shown = chapterBar.querySelectorAll('button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
+    chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {
@@ -40002,7 +40134,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** Redraws the reading view, the phone view and, with a presenter view, the presenter view and the connected devices. */
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
-  function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
+  function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
@@ -40428,6 +40560,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
+    const cueLine = panel.querySelector('.presenter-cue');
+    cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       if (panel.dataset.previewFor === '') upNextStrip.clear();   // (a text or picture changed: the Coming up pictures are made again)
       panel.dataset.previewFor = index;
@@ -41957,13 +42091,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Slides (left, from the top bar): every slide as a small picture; a click goes there ----
-     The pictures are still copies (like the next-slide preview), drawn the first time the
-     drawer opens and again after a text change. Backup slides have their own heading. */
+     The pictures are still copies (like the next-slide preview); each is made when its card scrolls near (a deck of
+     300 slides opens the drawer at once), and again after a text change. Backup slides have their own heading. */
   /* ---- The Texts drawer (left edge, icon tab): its editor is section 14 ---- */
   const textsDrawer = makeDrawer('.texts-drawer', () => textEditor.render());
 
-  const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {
+  const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => { slidesDrawer.render(); slidesDrawer.markCurrent(true); }), {
     isDrawn: false,
+    pictureWatch: null,   // IntersectionObserver: a card that comes near the drawer's view gets its picture
 
     /** A new presenter view: the drawer's columns, and its pictures drawn when the pointer comes near. */
     setUp(panel) {
@@ -41992,6 +42127,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!grid || this.isDrawn) return;
       this.isDrawn = true;
       grid.innerHTML = '';
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      const queue = frameQueue(picture => this.drawPicture(picture));
+      this.pictureWatch = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { this.pictureWatch.unobserve(entry.target); queue.add(entry.target); }   // (drawn a few in each frame: the drawer slides in smoothly)
+      }), { root: grid, rootMargin: '300px 0px' }) : null;
       let leftOutShown = false;
       talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, then the backup slides)
         const scene = scenes[index];
@@ -42017,9 +42157,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const pictureStage = document.createElement('div');
         pictureStage.className = 'slide-card-stage';
         pictureStage.dataset.slide = scene.dataset.name;
-        const copy = makeStillCopy(index);
-        if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-        pictureStage.appendChild(copy);
         picture.appendChild(pictureStage);
         const caption = document.createElement('span');
         caption.className = 'slide-card-caption';
@@ -42031,26 +42168,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           goToSlide(index);
         });
         grid.appendChild(card);
+        if (this.pictureWatch) this.pictureWatch.observe(picture); else this.drawPicture(picture);
       });
       this.rescale();
-      this.markCurrent();
+      this.markCurrent(true);
     },
-    /** Each picture is a 1600 x 900 slide, scaled down to the width of its card. */
+    /** The still copy in one card's picture, made once. */
+    drawPicture(picture) {
+      const pictureStage = picture.firstChild;
+      if (!picture.isConnected || !pictureStage || pictureStage.firstChild) return;
+      const index = Number(picture.parentElement.dataset.index);
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      pictureStage.appendChild(copy);
+    },
+    /** Each picture is a 1600 x 900 slide, scaled down to the width of its card (all cards are as wide: one is measured, --card-scale). */
     rescale() {
-      if (!presenter.panel) return;
-      presenter.panel.querySelectorAll('.slide-card-picture').forEach(picture => {
-        picture.firstChild.style.transform = 'scale(' + picture.clientWidth / CONFIG.stage.width + ')';
-      });
+      const grid = presenter.panel && presenter.panel.querySelector('.slide-grid'), picture = grid && grid.querySelector('.slide-card-picture');
+      if (picture && picture.clientWidth) grid.style.setProperty('--card-scale', picture.clientWidth / CONFIG.stage.width);
     },
-    /** Marks the picture of the slide on show. */
-    markCurrent() {
+    /** Marks the picture of the slide on show; `centre`: the drawer opens, so its list scrolls that picture to the middle. */
+    markCurrent(centre) {
       if (!presenter.panel || !this.isDrawn) return;
+      let current = null;
       presenter.panel.querySelectorAll('.slide-card').forEach(card => {
-        card.classList.toggle('is-current', Number(card.dataset.index) === state.currentIndex);
+        const isCurrent = Number(card.dataset.index) === state.currentIndex;
+        card.classList.toggle('is-current', isCurrent);
+        if (isCurrent) current = card;
       });
+      const grid = current && current.parentElement;
+      if (!centre || !grid) return;
+      const box = current.getBoundingClientRect(), view = grid.getBoundingClientRect();
+      grid.scrollTop += box.top - view.top - (grid.clientHeight - box.height) / 2;
     },
     /** A text changed: draw the pictures again the next time the drawer opens. */
-    markOutOfDate() { this.isDrawn = false; },
+    markOutOfDate() { this.isDrawn = false; if (this.pictureWatch) this.pictureWatch.disconnect(); this.pictureWatch = null; },
   });
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
@@ -48614,8 +48766,22 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /** Shows the current values. */
+    /** One line at the top when this browser keeps nothing (storage blocked or full): what is set here goes when the page closes. */
+    renderStorageNote() {
+      let note = byId('storageBlockedNote');
+      if (!storage.blocked()) { if (note) note.remove(); return; }
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'storageBlockedNote';
+        note.className = 'settings-note settings-storage-note';
+        note.setAttribute('role', 'status');
+        byId('settingsSections').prepend(note);
+      }
+      note.textContent = ui('settings.storageBlocked');
+    },
     render() {
       applyInterfaceTexts(this.element);
+      this.renderStorageNote();
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
@@ -55246,7 +55412,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const run = async (mode, action) => {
       if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;
       try {
-        const database = await open();
+        const database = await open().catch(() => null);   // (blocked: the editor says no drafts are kept, as when it does not answer)
         if (!database) { editorStorage.stalledAt = Date.now(); return undefined; }
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }
@@ -55465,6 +55631,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (result.error) throw result.error;
     return result.value;
   }
+
+  /** Two tabs editing the same file: the last save would win without a word. While the editor is open this tab holds a Web Lock
+      named after the deck and the file; a tab that cannot take it says so, and tells the tab that has it (BroadcastChannel). */
+  const editorTabLock = {
+    release: null,   // lets the lock go (the editor closes)
+    channel: null,
+    /** The lock's (and the channel's) name: this deck and this file. */
+    name() { return 'presentation-edit:' + DECK_ID + ':' + currentFileName(); },
+    /** The editor opens: take the lock, or warn that another tab edits this file. */
+    take() {
+      const locks = typeof navigator !== 'undefined' && navigator.locks;
+      if (this.release || !locks || typeof locks.request !== 'function') return;
+      const name = this.name();
+      try {
+        if (!this.channel) this.channel = new BroadcastChannel(name);
+        this.channel.onmessage = event => { if (event.data === 'second-editor' && editor.isOpen()) this.warn(); };
+      } catch (error) { this.channel = null; }
+      const kept = new Promise(resolve => { this.release = () => { this.release = null; resolve(); }; });
+      locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => {
+        if (lock) return kept;   // (held until the editor closes)
+        this.release = null;
+        this.warn();
+        if (this.channel) this.channel.postMessage('second-editor');
+        return null;
+      }).catch(() => { this.release = null; });
+    },
+    /** The message, with a button that closes this editor. */
+    warn() { showToast(ui('editor.otherTabEditing'), null, { label: ui('editor.otherTabClose'), run: () => editor.askToClose() }); },
+    /** The editor closes: the lock goes. */
+    drop() { if (this.release) this.release(); },
+  };
 
   /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
       and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
@@ -56857,6 +57054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      editorTabLock.take();   // (another tab editing this file: a warning, here and there)
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
@@ -56916,6 +57114,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      editorTabLock.drop();
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
@@ -58857,7 +59056,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.isOpen()) document.title = (this.dirty ? '● ' : '') + currentFileName() + ' — ' + ui('editor.title');   // as a desktop program's window
       this.element.querySelector('[data-action="undo"]').disabled = !this.history.length;
       this.element.querySelector('[data-action="redo"]').disabled = !this.future.length;
-      this.element.querySelectorAll('.editor-slide-actions [data-action="delete-slide"]').forEach(button => { button.disabled = this.modelScenes().length <= 1; });   // (the only slide cannot go: the trash is off)
+      const lastSlide = this.modelScenes().length <= 1;
+      this.element.querySelectorAll('.editor-slide-actions [data-action="delete-slide"]').forEach(button => {   // (the only slide cannot go: the trash looks off, yet a press says why: editor.lastSlideStays)
+        if (lastSlide) button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
+        button.title = ui(lastSlide ? 'editor.lastSlideStays' : 'editor.deleteSlide');
+      });
       this.element.dataset.undoSteps = this.history.length;   // (how many undo steps there are: lets a test see whether an action changed the work)
     },
 
@@ -83205,8 +83408,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const assets = editor.modelAssets();
+      const assets = editor.modelAssets(), byName = new Map();
       editor.modelScenes().forEach((scene, index) => {
+        byName.set(scene.getAttribute('data-name'), scene);
         const item = document.createElement('button');
         item.dataset.action = 'overview-open';
         item.dataset.name = scene.getAttribute('data-name');   // by name: a stale picture can never open or move another slide
@@ -83215,19 +83419,49 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
-        item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
         grid.appendChild(item);
       });
-      scaleThumbnails(grid);
+      this.watchOverviewPictures(grid, card, byName, assets);   // (each picture made as it comes near: 300 slides open at once)
       const keep = focusName && grid.querySelector('button[data-name="' + CSS.escape(focusName) + '"]');
       if (redraw) {
         card.scrollTop = scrolled;
         if (keep) keep.focus({ preventScroll: true });
       } else {
         const current = grid.querySelector('.is-selected');
-        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus(); this.flyOverviewPicture(current, true); }
+        if (current) { this.drawOverviewPicture(current); current.scrollIntoView({ block: 'nearest' }); current.focus(); this.flyOverviewPicture(current, true); }
       }
     },
+    overviewWatch: null,   // { observer, resize, draw }: the overview's pictures, made as they come into view
+    /** The overview's pictures: all boxes are as wide (one is measured), each picture is made when its tile comes near the view, a few in each frame. */
+    watchOverviewPictures(grid, card, byName, assets) {
+      const old = this.overviewWatch;
+      if (old) { if (old.observer) old.observer.disconnect(); if (old.resize) old.resize.disconnect(); old.queue.clear(); }
+      const first = grid.querySelector('.editor-thumb'), watch = { scale: first && first.clientWidth ? first.clientWidth / CONFIG.stage.width : 0 };
+      /** Makes one tile's picture (once), scaled, its cover title fitted. */
+      watch.draw = item => {
+        const stage = item.querySelector('.editor-thumb-stage'), scene = byName.get(item.dataset.name);
+        if (!stage || stage.firstChild || !scene || !item.isConnected) return;
+        if (watch.scale) stage.style.setProperty('--thumb-scale', watch.scale);
+        stage.appendChild(editorCanvas.stillCopyOf(scene, assets));
+        fitHeroTitles(stage);
+      };
+      watch.queue = frameQueue(watch.draw);
+      watch.observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { watch.observer.unobserve(entry.target); watch.queue.add(entry.target); }
+      }), { root: card, rootMargin: '400px 0px' }) : null;
+      grid.querySelectorAll('button[data-name]').forEach(item => { if (watch.observer) watch.observer.observe(item); else watch.queue.add(item); });
+      watch.resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {   // (the window changed size: one box measured again, the pictures made so far scaled)
+        if (!grid.classList.contains('is-overview')) { watch.resize.disconnect(); return; }   // (the window now shows something else: + Slide scales its own)
+        const box = grid.querySelector('.editor-thumb');
+        if (!box || !box.clientWidth || box.clientWidth / CONFIG.stage.width === watch.scale) return;
+        watch.scale = box.clientWidth / CONFIG.stage.width;
+        grid.querySelectorAll('.editor-thumb-stage').forEach(stage => { if (stage.firstChild) stage.style.setProperty('--thumb-scale', watch.scale); });
+      }) : null;
+      if (watch.resize) watch.resize.observe(grid);
+      this.overviewWatch = watch;
+    },
+    /** The overview tile's picture now (the open slide: it flies to it). */
+    drawOverviewPicture(item) { if (this.overviewWatch) this.overviewWatch.draw(item); },
     /** A simple FLIP: a copy of a slide's picture flies between the slide on the canvas and its tile in the overview
         (`opening`: out to the grid, the tile waits for it; else from the tile back to the canvas). Nothing with reduced motion. */
     flyOverviewPicture(tile, opening) {
@@ -93876,7 +94110,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     listenToInput();
     buildChapterBar();
     controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
-    talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
+    if (talkRoutes.sequence) talkRoutes.paintBar();   // (a route chosen in the address: its segments only; the full talk is as buildChapterBar made it)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
     mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
@@ -93898,6 +94132,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
+    emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
+    sayUnknownSlide();             // (#name of no slide: a toast, the talk starts at its first slide)
     if (keptPlace) resumeKeptPlace(keptPlace);
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
@@ -93917,6 +94153,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
 
+  /** A file without slides (all deleted, or made by hand): one calm line in the middle of the stage instead of a blank page, and
+      the same words as a toast when Next, Back or the presenter view is asked for. */
+  const emptyDeck = {
+    /** The words: with the editor, how to add a slide. */
+    text() { return ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },
+    /** Puts the line on the stage (start-up, no slides). */
+    show() {
+      if (scenes.length || stage.querySelector('.empty-deck-note')) return;
+      const note = document.createElement('p');
+      note.className = 'empty-deck-note';
+      note.setAttribute('role', 'status');
+      note.textContent = this.text();
+      stage.appendChild(note);
+    },
+    /** The line as a toast (a key that has nothing to do). */
+    say() { showToast(this.text()); },
+  };
+
   /** Start-up: the keys, buttons, touch, pointer tools, settings changed in another tab and links to a slide (#name). */
   function listenToInput() {
     window.addEventListener('storage', handleStorageChange);
@@ -93929,7 +94183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing
       const name = hashName();
       if (scenes.some(scene => scene.dataset.name === name)) goToSlide(slideIndexFromHash());
-      else if (currentScene()) updateUrlHash(currentScene());
+      else if (currentScene()) { sayUnknownSlide(); updateUrlHash(currentScene()); }
     });
   }
 

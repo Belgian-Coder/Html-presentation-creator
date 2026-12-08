@@ -162,8 +162,9 @@
       const dialog = editor.openDialog(ui('editor.overviewTitle'), { overview: true, done: true, icon: 'deck' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '';
-      const assets = editor.modelAssets();
+      const assets = editor.modelAssets(), byName = new Map();
       editor.modelScenes().forEach((scene, index) => {
+        byName.set(scene.getAttribute('data-name'), scene);
         const item = document.createElement('button');
         item.dataset.action = 'overview-open';
         item.dataset.name = scene.getAttribute('data-name');   // by name: a stale picture can never open or move another slide
@@ -172,19 +173,49 @@
         item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
         item.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><span></span>';
         item.querySelector('span').textContent = (index + 1) + '. ' + (scene.getAttribute('data-title') || scene.getAttribute('data-name')) + (scene.hasAttribute('data-backup') ? ' · ' + ui('editor.badgeBackup') : '');
-        item.querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, assets));
         grid.appendChild(item);
       });
-      scaleThumbnails(grid);
+      this.watchOverviewPictures(grid, card, byName, assets);   // (each picture made as it comes near: 300 slides open at once)
       const keep = focusName && grid.querySelector('button[data-name="' + CSS.escape(focusName) + '"]');
       if (redraw) {
         card.scrollTop = scrolled;
         if (keep) keep.focus({ preventScroll: true });
       } else {
         const current = grid.querySelector('.is-selected');
-        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus(); this.flyOverviewPicture(current, true); }
+        if (current) { this.drawOverviewPicture(current); current.scrollIntoView({ block: 'nearest' }); current.focus(); this.flyOverviewPicture(current, true); }
       }
     },
+    overviewWatch: null,   // { observer, resize, draw }: the overview's pictures, made as they come into view
+    /** The overview's pictures: all boxes are as wide (one is measured), each picture is made when its tile comes near the view, a few in each frame. */
+    watchOverviewPictures(grid, card, byName, assets) {
+      const old = this.overviewWatch;
+      if (old) { if (old.observer) old.observer.disconnect(); if (old.resize) old.resize.disconnect(); old.queue.clear(); }
+      const first = grid.querySelector('.editor-thumb'), watch = { scale: first && first.clientWidth ? first.clientWidth / CONFIG.stage.width : 0 };
+      /** Makes one tile's picture (once), scaled, its cover title fitted. */
+      watch.draw = item => {
+        const stage = item.querySelector('.editor-thumb-stage'), scene = byName.get(item.dataset.name);
+        if (!stage || stage.firstChild || !scene || !item.isConnected) return;
+        if (watch.scale) stage.style.setProperty('--thumb-scale', watch.scale);
+        stage.appendChild(editorCanvas.stillCopyOf(scene, assets));
+        fitHeroTitles(stage);
+      };
+      watch.queue = frameQueue(watch.draw);
+      watch.observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { watch.observer.unobserve(entry.target); watch.queue.add(entry.target); }
+      }), { root: card, rootMargin: '400px 0px' }) : null;
+      grid.querySelectorAll('button[data-name]').forEach(item => { if (watch.observer) watch.observer.observe(item); else watch.queue.add(item); });
+      watch.resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {   // (the window changed size: one box measured again, the pictures made so far scaled)
+        if (!grid.classList.contains('is-overview')) { watch.resize.disconnect(); return; }   // (the window now shows something else: + Slide scales its own)
+        const box = grid.querySelector('.editor-thumb');
+        if (!box || !box.clientWidth || box.clientWidth / CONFIG.stage.width === watch.scale) return;
+        watch.scale = box.clientWidth / CONFIG.stage.width;
+        grid.querySelectorAll('.editor-thumb-stage').forEach(stage => { if (stage.firstChild) stage.style.setProperty('--thumb-scale', watch.scale); });
+      }) : null;
+      if (watch.resize) watch.resize.observe(grid);
+      this.overviewWatch = watch;
+    },
+    /** The overview tile's picture now (the open slide: it flies to it). */
+    drawOverviewPicture(item) { if (this.overviewWatch) this.overviewWatch.draw(item); },
     /** A simple FLIP: a copy of a slide's picture flies between the slide on the canvas and its tile in the overview
         (`opening`: out to the grid, the tile waits for it; else from the tile back to the canvas). Nothing with reduced motion. */
     flyOverviewPicture(tile, opening) {

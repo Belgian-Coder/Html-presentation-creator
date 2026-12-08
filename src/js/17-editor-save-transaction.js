@@ -84,6 +84,37 @@
     return result.value;
   }
 
+  /** Two tabs editing the same file: the last save would win without a word. While the editor is open this tab holds a Web Lock
+      named after the deck and the file; a tab that cannot take it says so, and tells the tab that has it (BroadcastChannel). */
+  const editorTabLock = {
+    release: null,   // lets the lock go (the editor closes)
+    channel: null,
+    /** The lock's (and the channel's) name: this deck and this file. */
+    name() { return 'presentation-edit:' + DECK_ID + ':' + currentFileName(); },
+    /** The editor opens: take the lock, or warn that another tab edits this file. */
+    take() {
+      const locks = typeof navigator !== 'undefined' && navigator.locks;
+      if (this.release || !locks || typeof locks.request !== 'function') return;
+      const name = this.name();
+      try {
+        if (!this.channel) this.channel = new BroadcastChannel(name);
+        this.channel.onmessage = event => { if (event.data === 'second-editor' && editor.isOpen()) this.warn(); };
+      } catch (error) { this.channel = null; }
+      const kept = new Promise(resolve => { this.release = () => { this.release = null; resolve(); }; });
+      locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => {
+        if (lock) return kept;   // (held until the editor closes)
+        this.release = null;
+        this.warn();
+        if (this.channel) this.channel.postMessage('second-editor');
+        return null;
+      }).catch(() => { this.release = null; });
+    },
+    /** The message, with a button that closes this editor. */
+    warn() { showToast(ui('editor.otherTabEditing'), null, { label: ui('editor.otherTabClose'), run: () => editor.askToClose() }); },
+    /** The editor closes: the lock goes. */
+    drop() { if (this.release) this.release(); },
+  };
+
   /** A draft of this file from an earlier session is mentioned once: looked for some seconds after the first slide is shown, in free moments,
       and only when the browser holds a draft at all (finding which drafts are this file's means reading the whole file once). Not when the
       editor is already open, and never this page's own draft (typed in the first seconds). */

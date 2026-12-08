@@ -41,6 +41,7 @@
       lowBatteryPercent: 40,                          // below this (and not charging) the battery check turns amber
     },
     slideGrid: { columns: 4 },                        // Slides drawer (G): thumbnails per row
+    talkEndGrid: { scrollAbove: 60, columns: 6 },     // the closing grid: above this many slides it scrolls, this many readable tiles per row
     textEditor: { saveAfterMs: 250 },                 // Texts drawer (T): a change is applied and saved this long after the last key
     booth: {                                          // booth mode (Settings, or ?booth=20): the deck plays by itself
       slideSeconds: 20,                               // time per slide (Settings can change it)

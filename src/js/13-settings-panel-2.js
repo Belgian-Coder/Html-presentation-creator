@@ -233,8 +233,22 @@
     },
 
     /** Shows the current values. */
+    /** One line at the top when this browser keeps nothing (storage blocked or full): what is set here goes when the page closes. */
+    renderStorageNote() {
+      let note = byId('storageBlockedNote');
+      if (!storage.blocked()) { if (note) note.remove(); return; }
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'storageBlockedNote';
+        note.className = 'settings-note settings-storage-note';
+        note.setAttribute('role', 'status');
+        byId('settingsSections').prepend(note);
+      }
+      note.textContent = ui('settings.storageBlocked');
+    },
     render() {
       applyInterfaceTexts(this.element);
+      this.renderStorageNote();
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();

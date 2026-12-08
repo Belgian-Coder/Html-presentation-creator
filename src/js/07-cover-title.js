@@ -75,33 +75,51 @@
   const WORD_HEADS = ':is(.card, .agenda-item, .process-steps > li, .roadmap > li) > b';
   const WORD_FIT_FLOOR = .6;
   /** Fits a box's heading now: the zoom at which its longest word is as wide as the box at most. */
-  function fitWordHead(head) {
-    head.style.removeProperty('--word-fit');
-    if (head.getAttribute('style') === '') head.removeAttribute('style');
-    head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
-    const room = head.clientWidth, wide = head.scrollWidth;
-    head.classList.remove('is-word-measure');
-    if (!head.classList.length) head.removeAttribute('class');
-    if (!room || wide <= room + 1) return;
-    head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+  function fitWordHead(head) { fitWordHeads([head]); }
+  /** Fits many box headings at once: all writes, then all reads, then all writes (two layouts in all, not two per heading). */
+  function fitWordHeads(heads) {
+    heads.forEach(head => {
+      head.style.removeProperty('--word-fit');
+      if (head.getAttribute('style') === '') head.removeAttribute('style');
+      head.classList.add('is-word-measure');   // (no break inside a word for a moment: a long word runs out and shows how long it is)
+    });
+    const sizes = heads.map(head => [head.clientWidth, head.scrollWidth]);
+    heads.forEach((head, index) => {
+      head.classList.remove('is-word-measure');
+      if (!head.classList.length) head.removeAttribute('class');
+      const [room, wide] = sizes[index];
+      if (room && wide > room + 1) head.style.setProperty('--word-fit', Math.max(WORD_FIT_FLOOR, Math.floor(room / wide * 100) / 100));
+    });
   }
-  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again. */
+  /** Every cover title, giant gradient word and box heading in `container` (a slide, the stage, a list of pictures) fitted again;
+      each waiting slide among them is shown once for the measuring (not once per title). */
   function fitHeroTitles(container) {
     if (!container) return;
-    container.querySelectorAll('.hero h1, .fx-fill-word').forEach(title => runSafely('cover title', () => fitHeroTitle(title)));
-    container.querySelectorAll(WORD_HEADS).forEach(head => runSafely('box heading', () => fitHeroTitle(head)));
+    const titles = Array.from(container.querySelectorAll('.hero h1, .fx-fill-word')).filter(title => title.isConnected);
+    const heads = Array.from(container.querySelectorAll(WORD_HEADS)).filter(head => head.isConnected);
+    if (!titles.length && !heads.length) return;
+    const shown = new Set();
+    titles.concat(heads).forEach(element => {
+      const waiting = element.closest('.scene:not(.is-active):not(.is-leaving)');
+      if (waiting && !waiting.style.contentVisibility) { waiting.style.contentVisibility = 'visible'; shown.add(waiting); }
+    });
+    try {
+      titles.forEach(title => runSafely('cover title', () => fitHeroTitleNow(title)));
+      if (heads.length) runSafely('box heading', () => fitWordHeads(heads));
+    } finally {
+      shown.forEach(waiting => { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); });
+    }
   }
 
   const slideComponents = {
-    /** At start-up: draws the QR codes and charts, and listens for agenda clicks. */
+    /** At start-up: draws the QR codes (the charts are drawn when their slide is first measured: settle), and listens for agenda clicks. */
     init() {
       runSafely('animations', () => customAnimations.apply());
       runSafely('footer', () => scenes.forEach((scene, index) => slideFooter.apply(scene, slideNumberText(index), deck)));
       runSafely('progress line', () => progressLine.init());
       stage.querySelectorAll('[data-split]').forEach(element => runSafely('text by word', () => splitText(element)));
       stage.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
-      stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
-      runEffects(stage, 'build');
+      runEffects(stage, 'build');   // (charts: in settle, as each slide comes on, is copied or printed, or in a free moment; a deck of 300 slides starts sooner)
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
