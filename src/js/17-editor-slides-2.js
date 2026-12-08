@@ -267,8 +267,8 @@
           (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
           (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
         item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
-          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.titleOf(scene) || scene.getAttribute('data-name')) + '</span>' + badges;
-        item.setAttribute('aria-label', [(index + 1) + '. ' + (editorLanguages.titleOf(scene) || scene.getAttribute('data-name'))].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+        item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         item.listPicture = picture;
         if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;

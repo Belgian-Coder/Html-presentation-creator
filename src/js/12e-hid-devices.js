@@ -1,4 +1,4 @@
-//@ Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Devices, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block.
+//@ Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block.
 //@ uses: byId, storage, ui, escapeHtml, showToast, sync, deck, settingsPanel, techCheck, CONFIG, isBlank, setBlank, goNext, goBack, pointerTools, ink, presenterTimer, editorIsOpen, audienceIsHeld, updatePresenterView, streamDeck, streamDeckModel, spotlightRemote, devicePointer, hapticSchedule, LOGITECH_PRODUCTS (from 02-state, 03-helpers, 04-texts, 03c-interface, 05-sync, 13-settings-panel, 12-checks, 09-controls-bar, 08-navigation, 10-timer, 12e-stream-deck, 12e-spotlight)
 //@ where: presenter-only
   /* ---- Devices: Stream Deck and Logitech Spotlight over WebHID (section 12e) ----
@@ -8,7 +8,7 @@
   const HID_FILTERS = [{ vendorId: 0x0fd9 }, { vendorId: 0x046d, usagePage: 0xff00 }, { vendorId: 0x046d, usagePage: 0xff43 }];
   const DEVICE_ACTIONS = ['none', 'next', 'back', 'blank', 'timer', 'spotlight', 'zoom', 'pointer', 'preview'];
 
-  /* ---- Device diagnostics: a log of raw reports and what discovery found (memory only, Copy in Settings › Devices) ---- */
+  /* ---- Device diagnostics: a log of raw reports and what discovery found (memory only, Copy in Settings › Screens and devices › Stream Deck and Logitech Spotlight) ---- */
   const deviceLog = {
     lines: [],
     MAX: 600,
@@ -170,7 +170,7 @@
       if (row) row.textContent = ui('devices.motion', { dx: move.dx, dy: move.dy });
     },
 
-    /* ---- Settings › Devices ---- */
+    /* ---- Settings › Screens and devices › Stream Deck and Logitech Spotlight ---- */
     /** A select of device actions. */
     selectHtml(name, value, extra) {
       return '<select data-set="' + name + '"' + (extra || '') + '>' + DEVICE_ACTIONS.map(action => '<option value="' + action + '"' + (action === value ? ' selected' : '') + '>' + escapeHtml(ui('devices.action.' + action)) + '</option>').join('') + '</select>';

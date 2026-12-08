@@ -403,7 +403,7 @@
           const scene = this.modelScenes().find(candidate => candidate.getAttribute('data-name') === name);
           if (scene && Number.isFinite(times[name])) scene.setAttribute('data-estimate', times[name]);
         });
-        const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Time)
+        const talk = storage.read(CONFIG.storageKeys.talkMinutes);   // (the talk length of Settings › Talk › Talk length)
         if (Number.isFinite(talk) && applied.talk !== talk) { applied.talk = talk; this.setTalkAttribute(talk); }
         const texts = slideTexts.saved();
         const newTexts = Object.keys(texts).filter(key => applied.texts[key] !== JSON.stringify(texts[key]));

@@ -1,7 +1,7 @@
 //@ Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step.
 //@ uses: deck, ui, byId, escapeHtml, modalWindow, focusReturn, settingsPanel, applyInterfaceTexts, screenPlacement, showPresenterView, soloScreen, audienceConnection, extraWindows, broadcastOverlay, phoneRemoteHost, hidDevices, microphone, techCheck, updatePresenterView, liveCaptions (from 02-state, 04-texts, 03-helpers, 09-controls-modal, 03c-interface, 12c-screens, 10b-presenter-view, 12-checks, 12c-extra-windows, 12c-broadcast-overlay, 12d-phone-remote, 12e-hid-devices, 16-microphone, 16-live-captions)
 //@ where: presenter-only
-  /* ---- Connect (presenter More › Connect…, Settings › Before you present, the editor's File › Windows › Connect…) ----
+  /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
      as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
      window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the extra windows are left out, and on

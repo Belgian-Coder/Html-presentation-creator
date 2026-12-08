@@ -407,7 +407,7 @@
   /** The chapter titles in the chapter list (again after a title was changed in the Texts drawer). */
   function retitleChapterList() {
     chapterListButtons().forEach((button, index) => {
-      button.querySelector('.chapter-title').textContent = titleOf(scenes[index]);
+      button.querySelector('.chapter-title').textContent = slideHeadingOf(scenes[index]);   // (the slide's own heading: the slides of one chapter differ)
     });
   }
 

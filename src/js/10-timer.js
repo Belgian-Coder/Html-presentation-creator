@@ -146,7 +146,7 @@
       const order = talkRoutes.sequence || scenes.map((scene, at) => at).filter(at => at < mainSlideCount && !isSkipped(scenes[at]));
       return order.map(at => ({ name: scenes[at].dataset.name, seconds: this.seconds[at], fixed: timerSecondsOf(scenes[at]) > 0 }));
     },
-    /** Spreads the planned times over the talk length (Settings › Time: Spread over N min); with the editor open ONE undo step. Returns false without a talk length. */
+    /** Spreads the planned times over the talk length (Settings › Talk › Talk length: Spread over N min); with the editor open ONE undo step. Returns false without a talk length. */
     fitToTalk() {
       const minutes = this.talkMinutes();
       if (!minutes) return false;

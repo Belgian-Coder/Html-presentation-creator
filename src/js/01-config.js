@@ -162,7 +162,7 @@
       themes: 'themes',
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
-      talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Time (data-talk-minutes of the file otherwise)
+      talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
       notesScale: 'notesScale',
       presenterLook: 'presenterLook',                  // the presenter view in the slides' colours (true) or its own dark look
       previewSmall: 'previewSmall',                    // the phone presenter view's smaller slide preview

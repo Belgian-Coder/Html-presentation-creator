@@ -1,7 +1,7 @@
-/*@ Section 9: Settings › Devices (Stream Deck and Logitech Spotlight over WebHID). Whole file is PRESENTER-ONLY. */
+/*@ Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY. */
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: presenter-only */
-/* PRESENTER-ONLY-START: Settings › Devices and the device laser dot (section 12e) */
+/* PRESENTER-ONLY-START: Settings › Screens and devices › Stream Deck and Logitech Spotlight and the device laser dot (section 12e) */
 .device-list { display: grid; gap: 10px; margin: 0 0 8px; }
 .device-row { border: 1px solid color-mix(in srgb, var(--color-text) 18%, transparent); border-radius: var(--r-sm); padding: 8px 10px; display: grid; gap: 8px; }
 .device-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
