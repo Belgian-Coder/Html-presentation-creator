@@ -1,5 +1,5 @@
 //@ Section 20f: editorTouch, tablets and phones.
-//@ uses: editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
+//@ uses: isTouchScreen, editor, editorCanvas, editorCommands, scenes, runSafely, stage, interfaceTexts, escapeHtml, slideHeadingOf, titleOf, slideSpokenName (from 17-editor-core, 18-editor-canvas, 20c-commands-menus, 02-state, 03-helpers, 04-texts)
 //@ where: editor-only
   /* ===========================================================================
      20f. TABLETS AND PHONES (editorTouch; css/13 "Tablets and phones")
@@ -208,7 +208,7 @@
     /** The screen and the pointer decide the layout (called by applyLayout, js 20c); returns the sides that must be drawers. */
     update() {
       const element = editor.element, width = window.innerWidth, height = window.innerHeight;
-      this.on = !!(this.coarse && this.coarse.matches);
+      this.on = isTouchScreen();
       this.compact = width < 1000 || height < 560 || (this.on && width < 1300);
       this.sheet = this.compact && height > width;
       element.classList.toggle('is-touch', this.on);

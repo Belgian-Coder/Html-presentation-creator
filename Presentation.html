@@ -56233,7 +56233,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function offerEarlierDrafts() {
     setTimeout(() => whenIdle(() => {
       editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
-        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(isTouchScreen() ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
       })));
     }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
   }
@@ -90925,7 +90925,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return box;
   }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
-  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
+  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !isTouchScreen()); }
 
   /* ---- The editor's side: File › Share and export… as video… ---- */
   const videoExport = {
@@ -92012,7 +92012,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The screen and the pointer decide the layout (called by applyLayout, js 20c); returns the sides that must be drawers. */
     update() {
       const element = editor.element, width = window.innerWidth, height = window.innerHeight;
-      this.on = !!(this.coarse && this.coarse.matches);
+      this.on = isTouchScreen();
       this.compact = width < 1000 || height < 560 || (this.on && width < 1300);
       this.sheet = this.compact && height > width;
       element.classList.toggle('is-touch', this.on);
@@ -93389,7 +93389,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The editor opens: on a phone in the form view, unless a view was picked in this page already. */
     onOpen() {
       if (!this.chosen) {
-        const finger = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const finger = isTouchScreen();
         const phone = finger && (window.innerWidth < 600 || window.innerHeight < 500);
         if (phone !== this.on) this.setView(phone, false);
       }

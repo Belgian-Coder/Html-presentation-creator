@@ -1,5 +1,5 @@
 //@ Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file.
-//@ uses: editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages)
+//@ uses: isTouchScreen, editor, editorCanvas, editorLanguages, deckLanguages, narratedPlay, stepsOf, clicksLeft, goNext, goToSlide, nextPlayedIndex, isBreakSlide, firstSlideOfTalk, currentScene, state, stage, deck, scenes, downloadFile, exportFileName, formatMinutesSeconds, uiIcon, markInterface, showToast, runSafely, shownTitle (from 17-editor-core, 18-editor-canvas, 16-booth-captions, 03-helpers, 10-timer, 08-navigation, 10-talk-routes, 02-state, 13-files-import, 03b-icons, 03c-interface, 17-editor-languages, 04b-languages)
 //@ where: editor-only
   /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
@@ -150,7 +150,7 @@
     return box;
   }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
-  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
+  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !isTouchScreen()); }
 
   /* ---- The editor's side: File › Share and export… as video… ---- */
   const videoExport = {
