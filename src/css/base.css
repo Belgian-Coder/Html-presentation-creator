@@ -175,7 +175,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 .deck[data-slide="quality"] .glow-teal, .deck[data-slide="flow"] .glow-teal, .deck[data-slide="takeaways"] .glow-rose { opacity: 1; }
 .deck[data-slide="quality"] .glow-amber, .deck[data-slide="flow"] .glow-amber, .deck[data-slide="takeaways"] .glow-amber { opacity: 0; }
 
-.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(var(--touch-x, 0px), var(--touch-y, 0px)) translate(-50%, -50%) scale(calc(var(--stage-scale, 1) * var(--touch-zoom, 1))); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
+.stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(var(--touch-x, 0px), var(--touch-y, 0px)) translate(-50%, -50%) scale(calc(var(--stage-scale, 1) * var(--touch-zoom, 1) * var(--bar-shrink, 1))); transform-origin: center; touch-action: none; }   /* (a finger on the slide: swipe, tap and pinch are the script's, js 9 touchView) */
 
 /* logo: large on the first and last slide, small in the corner on all others.
    Its settings sit on the <div class="logo"> itself (editor: Presentation tab, Logo):

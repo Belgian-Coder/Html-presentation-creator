@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: root, deck, stage, state, sync, stepsOf, escapeHtml, dropToasts, ui, readingText, currentScene, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
+//@ uses: root, deck, stage, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, ui, readingText, currentScene, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -74,6 +74,30 @@
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
     },
+    /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come. */
+    tap(event) {
+      if (event.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection()).length) return;
+      const scene = currentScene();
+      if (scene && state.step < stepsOf(scene)) goNext();
+    },
+    /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
+    tidy(scene) {
+      const own = new Set([...scene.querySelectorAll('.on-touch')].map(line => readingText.text(line)).filter(Boolean));
+      const qr = ui('reading.qr');
+      for (const p of this.box.querySelectorAll('p')) {
+        const link = p.querySelector('a[href]');
+        if (own.has(p.textContent.trim())) p.remove();
+        else if (link && p.textContent.startsWith(qr)) {
+          link.textContent = ui('phone.openOnline');
+          p.textContent = '';
+          p.appendChild(link);
+          const bare = link.getAttribute('href').replace(/^https?:\/\//, '');
+          for (const twin of this.box.querySelectorAll('p')) { const t = twin.textContent.replace(/\s+/g, ''); if (twin !== p && t.length > 8 && bare.startsWith(t)) twin.remove(); }   // (the address printed under the code)
+          const caption = p.closest('figure') && p.closest('figure').querySelector('figcaption');
+          if (caption) caption.remove();   // ("Scan to try it": nothing to scan on a phone)
+        }
+      }
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
@@ -85,6 +109,7 @@
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
+        this.box.addEventListener('click', event => this.tap(event));
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
@@ -94,6 +119,9 @@
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
+      this.tidy(scene);
+      const next = nextSlideIndex(state.currentIndex);
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: scenes[next].dataset.title || scenes[next].dataset.name })) + '</p>');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },
