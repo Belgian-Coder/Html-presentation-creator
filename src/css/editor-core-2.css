@@ -12,11 +12,11 @@
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
 .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
-.editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 1px; }
+.editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
-.editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }   /* the one focus ring of the editor */
+.editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* the one focus ring of the editor */
 .editor :is(input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"], [type="email"]), textarea, select):where(:not(.scene *)):focus-visible { outline: none; }   /* (a field keeps its calm 2 px ring of :focus, also when it opens focused) */
-.editor .editor-canvas:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -3px; }
+.editor .editor-canvas:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
 /* the path at the top of the Element tab: plain words, each part a button that selects it */
@@ -75,7 +75,7 @@
 .editor-cropbar button.is-icon { width: 30px; padding: 0; }
 .editor-cropbar .ic { width: 16px; height: 16px; }
 .editor-cropbar button:hover:not([aria-pressed="true"], .is-primary) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.editor-cropbar button:active { scale: .92; }
+.editor-cropbar button:active { scale: var(--press-scale); }
 .editor-cropbar button.is-primary { background: var(--color-accent); color: var(--color-background); }
 .editor-cropbar button.is-primary:hover { filter: brightness(1.1); }
 .editor.is-touch .editor-cropbar button { min-height: 44px; min-width: 44px; }
@@ -129,12 +129,12 @@
 .draft-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-ask button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); }
 .draft-ask button:hover { border-color: var(--color-accent); }
-.draft-ask button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.draft-ask button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .draft-ask button.is-primary { border-color: var(--color-accent); font-weight: 600; }
 /* a save write that hangs (js 17 showSaveStalled) */
 .save-stalled { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 12px; background: var(--color-presenter-background); color: var(--color-text); border: 1px solid var(--color-rose); padding: 10px 16px; border-radius: var(--r-md); font-family: var(--font-body); font-size: var(--fs-base); white-space: nowrap; }
 .save-stalled button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); font-weight: 600; }
-.save-stalled button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.save-stalled button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 44; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }

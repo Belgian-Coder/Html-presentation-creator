@@ -217,7 +217,7 @@
 .web-results[aria-busy="true"] { opacity: .6; cursor: progress; }
 .editor-template-grid .web-cell { position: relative; padding: 0; height: 116px; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .web-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.editor-template-grid .web-cell:is(:hover, :focus-visible) { border-color: var(--color-accent); outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.editor-template-grid .web-cell:is(:hover, :focus-visible) { border-color: var(--color-accent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .web-licence { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; font-size: var(--fs-xs); background: rgb(0 0 0 / .72); color: #fff; }
 .web-message, .web-info { margin: 0; min-height: 1.2em; overflow-wrap: anywhere; }
 
@@ -242,7 +242,7 @@
 .editor-status.is-changed { --ui-shift: 4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 .editor-panel-body.is-switching { --ui-shift: 6px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* pressed: a button gives a little; a row (menu item, tab, slide line) darkens instead */
-.editor button:where(:not(.scene *)):active:not(:disabled) { scale: .96; }
+.editor button:where(:not(.scene *)):active:not(:disabled) { scale: var(--press-scale); }
 .editor :is(.editor-menu, .editor-menubar, .editor-tabs) button:active:not(:disabled) { scale: 1; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
 .editor-slide-list > li:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
 /* the line under the open tab slides to the next one (placeTabLine, js/17); without it the open tab keeps its own underline */

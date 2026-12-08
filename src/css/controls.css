@@ -9,13 +9,13 @@
    =========================================================================== */
 /* a floating glass bar: it blurs the slide behind it, lifts and fades out when idle, and comes back with the same soft landing as the other interface */
 .controls { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 5; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 10px;
-  border-radius: 18px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 12px 36px rgb(0 0 0 / .32), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-radius: var(--r-xl); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 58%, transparent); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--shadow-pop), inset 0 1px 0 color-mix(in srgb, var(--color-text) 9%, transparent);
   transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out); }
-.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.controls button { all: unset; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; border: 1px solid transparent; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); transition: var(--state-transition); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .controls button:hover { border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); } }   /* (a tap on a phone leaves no hover colour behind) */
-.controls button:active:not(:disabled) { scale: .92; }
-.controls button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.controls button:active:not(:disabled) { scale: var(--press-scale); }
+.controls button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .controls .ic { width: 20px; height: 20px; }
 .deck.is-idle .controls { opacity: 0; translate: 0 16px; pointer-events: none; transition: opacity var(--duration-medium) var(--ease-in-out), translate var(--duration-medium) var(--ease-in-out); }   /* (slower going than coming) */
 .deck.is-cursor-hidden { cursor: none; }
@@ -37,11 +37,11 @@
 @media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
 .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 12px 30px rgb(0 0 0 / .35); color: var(--color-text); font-family: var(--font-body); font-size: .95rem; border-radius: 12px;
-  opacity: 0; transition: opacity var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); }
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); border-radius: var(--r-md);
+  opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
 .chapter-bar .chapter-tip b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin: 0 8px 0 2px; }
 .chapter-tip span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: 6px; background: var(--color-background); }
+.chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); }
 .chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
 @media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
 .chapter-bar li:first-of-type .chapter-tip { left: 0; transform: translateY(6px); }
@@ -58,7 +58,7 @@
   .controls #btnPen { margin-left: auto; }
   .toast { width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (as wide as its words, not a narrow column) */
 }
-.slide-counter { font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.slide-counter { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
@@ -72,12 +72,12 @@
   .controls .chapter-bar { height: 44px; touch-action: none; }
 }
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
-.slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px rgb(0 0 0 / .35); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
+.slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .slide-number-hint[hidden] { display: none; }
 .slide-number-hint.is-unknown { border-color: var(--color-rose); color: var(--color-text-muted); }
 .slide-jump { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 12; --ui-shift: 10px; transform-origin: bottom right;
   width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 560px); max-height: min(60dvh, 560px); overflow: auto; scrollbar-width: thin; box-sizing: border-box; padding: 6px;
-  background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, .4); }
+  background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
 .slide-jump:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 /* ==== A phone or tablet in the hand (js 9 touchView) ==== */
 .stage.is-gliding { transition: transform var(--motion-slow) var(--ease-out); }   /* (the slide snaps back after a swipe, or fits again after a pinch) */
@@ -87,9 +87,9 @@
 .slide-jump > .sheet-handle, .settings-card > .sheet-handle, .slide-jump:not(.viewer-keys) > .sheet-head { display: none; }
 /* the head of the slide list (on a phone) and the key list: the title, and Close */
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.slide-jump .sheet-head .sheet-close { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); color: var(--color-text); font: .85rem var(--font-body); cursor: pointer; transition: var(--state-transition); }
+.slide-jump .sheet-head .sheet-close { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); color: var(--color-text); font: var(--fs-md) var(--font-body); cursor: pointer; transition: var(--state-transition); }
 .slide-jump .sheet-head .sheet-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.slide-jump .sheet-head .sheet-close:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.slide-jump .sheet-head .sheet-close:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @media (pointer: coarse) { .slide-jump .sheet-head .sheet-close { min-height: 44px; } }
 /* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
 @media (pointer: coarse) and (max-aspect-ratio: 4/5) {
@@ -98,29 +98,29 @@
 }
 /* a phone upright: the slide list comes up from the bottom as a sheet */
 @media (max-width: 600px) {
-  .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
+  .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
   .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
-  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 1.15rem var(--font-body); color: var(--color-text); }
+  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 var(--fs-lg) var(--font-body); color: var(--color-text); }
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
-.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  color: var(--color-text); font-family: var(--font-body); font-size: 1rem; line-height: 1.3; transition: var(--state-transition); }
-.slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: .85rem; color: var(--color-text-muted); text-align: right; }
+.slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); cursor: pointer;
+  color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); line-height: 1.3; transition: var(--state-transition); }
+.slide-jump button b { flex: none; min-width: 3ch; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); text-align: right; }
 .slide-jump button:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
-.slide-jump button:active { scale: .98; }
-.slide-jump button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.slide-jump button:active { scale: var(--press-scale); }
+.slide-jump button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
 /* a phone: the sheet shows a picture of each slide, two in a row, under its chapter's title (js slideJump.drawPictures) */
 .slide-jump.has-pictures ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
-.slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 .9rem var(--font-body); color: var(--color-text); }
+.slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 var(--fs-md) var(--font-body); color: var(--color-text); }
 .slide-jump.has-pictures button { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
-.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slide-jump.has-pictures button.is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
 .slide-jump.has-pictures button b { min-width: 0; text-align: start; }
 .slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
-.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); border: 2px solid var(--color-line); background: var(--color-background); }
 .slide-jump button[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
 .slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
@@ -135,14 +135,14 @@
 .talk-end.is-waiting { visibility: hidden; opacity: 0; }   /* (laid out ahead on the last slide, unseen: opening it only changes classes, js talkEnd.build; opacity too, as the still slides in its tiles are visible themselves; */
 .deck.is-editing .talk-end.is-waiting { display: none; }   /*  not in the editor) */
 .talk-end-grid { position: absolute; inset: 0; transform-origin: 0 0; }
-.talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
+.talk-end-tile { position: absolute; overflow: hidden; box-sizing: border-box; padding: 0; margin: 0; appearance: none; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); color: inherit; font: inherit; text-align: start; cursor: pointer;
   transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
   content-visibility: auto; contain: strict; will-change: opacity; }   /* (no long frames: a tile out of view is not drawn, each fades on its own layer, the lit one glows once the 2.4 s zoom is done) */
 .talk-end-tile.is-current { will-change: opacity, scale; }
 .talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
 .talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
 .talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-.talk-end-tile:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
+.talk-end-tile:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .talk-end-slide { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .talk-end.is-zooming:not(.is-open) .talk-end-tile:not(.is-current) { opacity: 0; }   /* (they light up as the grid opens, and go as it closes) */
 .talk-end.is-zooming:not(.is-open) .talk-end-tile.is-current { border-color: transparent; border-radius: 0; background-color: transparent; }   /* (the lit tile is the stage while zoomed in: no frame scaled up with it) */
@@ -152,9 +152,9 @@
 .talk-end.is-fading.is-open { background-color: var(--color-background); transition: background-color .5s; }
 .talk-end.is-fading.is-open .talk-end-grid { opacity: 1; transition: opacity .8s .5s; }
 .talk-end.is-fading .talk-end-tile:not(.is-current) { opacity: .45; transition: none; }
-.talk-end.is-closing .talk-end-tile { transition: opacity .2s, box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
+.talk-end.is-closing .talk-end-tile { transition: opacity var(--motion-base), box-shadow .4s, scale .4s, border-color .4s, border-radius .4s, background-color .4s; }
 .talk-end.is-zooming.is-closing .talk-end-grid { transition: transform .9s var(--ease-in-out); }
-.talk-end.is-fading.is-closing { opacity: 0; transition: opacity .25s; }
+.talk-end.is-fading.is-closing { opacity: 0; transition: opacity var(--motion-slow); }
 
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark; .ink-kept: the same lines kept in a slide (data-ink) or on a print page */
@@ -167,19 +167,19 @@
 .scene .ink-kept g[data-reveal-step] { transform: none; }   /* (kept lines of a later click: they fade in at it, without the rise) */
 #btnPen[aria-pressed="true"] { color: var(--color-accent-text, var(--color-accent)); }
 .deck.is-kiosk #btnPen { display: none; }   /* a kiosk (?booth=): visitors do not draw on the slides */
-.spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) ease;
+.spotlight { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out);
   background: radial-gradient(circle var(--spotlight-radius, 180px) at var(--pointer-x, 50%) var(--pointer-y, 50%), transparent 96%, rgba(0, 0, 0, var(--spotlight-dim, .78)) 100%); }
 .stage.is-spotlight .spotlight { opacity: 1; }
 /* the laser dot: Ctrl held or Ctrl+L with the mouse (js 9 pointerTools), or a Logitech Spotlight (js 12e devicePointer) */
-.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity .12s; }
+.device-laser { position: absolute; left: var(--pointer-x); top: var(--pointer-y); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 10px 4px rgb(255 40 40 / .55); pointer-events: none; z-index: 60; opacity: 0; transition: opacity var(--motion-quick); }
 .stage:is(.is-device-laser, .is-laser) .device-laser { opacity: 1; }
 .stage.is-laser { cursor: none; }
 
 /* pop-up messages */
-.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--color-text); padding: 12px 18px; border-radius: 14px; font-size: 1rem; pointer-events: none; }   /* a message: clicks go through it to what lies under it */
+.toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 50; background: color-mix(in srgb, var(--color-surface) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--color-line); box-shadow: var(--shadow-pop); color: var(--color-text); padding: 12px 18px; border-radius: var(--r-lg); font-size: var(--fs-base); pointer-events: none; }   /* a message: clicks go through it to what lies under it */
 .toast:has(> .ic) { display: flex; align-items: center; gap: 10px; }   /* (Undo, Redo: a small picture before the words) */
 .toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
-.toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
+.toast.has-action button { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); cursor: pointer; white-space: nowrap; transition: var(--state-transition); }
 .toast.has-action button:hover { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
 @media (pointer: coarse) { .toast.has-action button { min-height: 44px; } }   /* (a finger: Highlighter, Wipe, Undo are easy to hit) */
 .toast > .ic { color: var(--color-accent-text, var(--color-accent)); }
@@ -196,22 +196,22 @@
 .deck[data-no-editor] #btnEditor { display: none; }   /* a copy without the editor ("Export without editor") */
 .deck[data-no-presenter] #btnPresenter { display: none; }   /* a copy without the presenter view */
 .pace-marker { display: none; }   /* the pace mark on the chapter bar: only the presenter view shows it (css/09) */
-.audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; padding: 8px 18px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); color: #b4b4b4; font-family: var(--font-body); font-size: .95rem; pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }   /* audience window, black while it waits for the presenter's snapshot */
-.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .3); color: var(--color-text); padding: 9px 18px; border-radius: 999px; font-size: .95rem; transition: var(--state-transition); }
+.audience-waiting { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 21; padding: 8px 18px; border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .06); color: #b4b4b4; font-family: var(--font-body); font-size: var(--fs-base); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }   /* audience window, black while it waits for the presenter's snapshot */
+.fullscreen-hint { all: unset; position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 30; cursor: pointer; background: color-mix(in srgb, var(--color-surface) 84%, transparent); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); padding: 9px 18px; border-radius: var(--r-pill); font-size: var(--fs-base); transition: var(--state-transition); }
 .fullscreen-hint:hover { border-color: var(--color-accent); }
 .fullscreen-hint:not([hidden]) { animation: ui-in var(--motion-base) var(--ease-out); }
 .fullscreen-hint.is-leaving { animation: ui-out var(--motion-quick) var(--ease-in) both; }
 /* a viewer's first-visit key hint (js 21b): small, at the bottom above the bar, it fades by itself; ? opens the list (.viewer-keys, the slide list's glass) */
-.fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: .85rem; --ui-shift: 8px; }
+.fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: var(--fs-md); --ui-shift: 8px; }
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
-.viewer-keys h2 { margin: 0; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: .9rem; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+.viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: var(--fs-md); border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
-.viewer-keys .keys-list, .shortcuts-sheet .keys-list { flex: none; width: max-content; max-width: 62%; text-align: right; color: var(--color-text-muted); font-size: .85rem; line-height: 1.9; }
-.viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: 7px; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 .78rem/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
+.viewer-keys .keys-list, .shortcuts-sheet .keys-list { flex: none; width: max-content; max-width: 62%; text-align: right; color: var(--color-text-muted); font-size: var(--fs-md); line-height: 1.9; }
+.viewer-keys kbd, .shortcuts-sheet kbd, .clicker-keys-list kbd, .fullscreen-hint kbd { display: inline-block; min-width: 1.5em; margin: 0 1.5px; padding: 1px 7px 2px; border: 1px solid var(--color-line); border-bottom-width: 3px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); font: 600 var(--fs-xs)/1.5 var(--font-mono); text-align: center; white-space: nowrap; }
 
 

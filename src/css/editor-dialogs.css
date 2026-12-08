@@ -35,20 +35,20 @@
 .data-box .editor-note, .block-box .editor-note { margin: 0; }
 .data-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .data-tabs button { display: grid; gap: 2px; text-align: left; }
-.data-tabs button small { color: var(--color-text-muted); font-size: .8rem; }
+.data-tabs button small { color: var(--color-text-muted); font-size: var(--fs-sm); }
 .data-tabs button[aria-selected="true"] { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
 .data-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .data-head .editor-field { min-width: 180px; }
-.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-background); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent); }
+.data-grid-wrap { overflow: auto; max-height: 46vh; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-background); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent); }
 .data-grid { border-collapse: collapse; width: max-content; min-width: 100%; }
 .data-grid th, .data-grid td { padding: 0; border: 1px solid var(--color-line); }
-.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; padding: 6px 8px; font-size: .82rem; font-weight: 600; text-align: left; color: var(--color-text-muted); }   /* (column names in their own case: a screen reader reads them as written) */
+.data-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface, var(--color-background)); white-space: nowrap; padding: 6px 8px; font-size: var(--fs-sm); font-weight: 600; text-align: left; color: var(--color-text-muted); }   /* (column names in their own case: a screen reader reads them as written) */
 .data-grid thead th:has(input) { padding: 0; }
 .data-grid input { box-sizing: border-box; width: 100%; min-width: 9.5em; margin: 0; padding: 6px 8px; border: 0; border-radius: 0; background: transparent; color: var(--color-text); font: inherit; font-variant-numeric: tabular-nums; }
 .data-grid thead input { font-weight: 600; min-width: 8em; }
-.data-grid input:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.data-grid input:focus-visible { outline: var(--focus-ring); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .data-grid td.has-note { background: linear-gradient(225deg, var(--color-accent) 0 7px, transparent 7px); }   /* (a chart cell with a callout) */
-.grid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface, var(--color-background)); }
+.grid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface, var(--color-background)); }
 .grid-note-name { flex: 1 1 100%; font-size: .85em; color: var(--color-text-muted); }
 .grid-note [data-note-text] { flex: 1 1 14em; min-width: 0; }
 .grid-note label { display: flex; align-items: center; gap: 6px; font-size: .9em; }
@@ -72,14 +72,14 @@
 /* the grid window's tools, picked range, drop target, row and series tools */
 .data-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .data-tools { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1 1 18em; }
-.grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
+.grid-preview { flex: 0 0 min(100%, 260px); pointer-events: none; border: 1px solid var(--color-line); border-radius: var(--r-sm); overflow: hidden; }
 @media (max-width: 700px) { .grid-preview { display: none; } }
 .data-tools button { display: inline-flex; align-items: center; gap: 6px; }
 .data-tools .ic { width: 1.05em; height: 1.05em; }
 .data-box.is-drop .data-grid-wrap { outline: 2px dashed var(--color-accent); outline-offset: 2px; }
 .data-grid td.is-picked { background: color-mix(in srgb, var(--color-accent) 22%, transparent) !important; }
 .data-grid .data-corner { width: 1.6em; cursor: pointer; }
-.data-grid .data-corner:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+.data-grid .data-corner:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .data-row-tools, .data-col-tools { display: inline-flex; align-items: center; gap: 0; }
 .data-grid th .ic { width: .9em; height: .9em; }
 .data-grid th button:disabled { opacity: .3; cursor: default; }
@@ -97,16 +97,16 @@
 .grid-fill { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--color-background); background: var(--color-accent); cursor: crosshair; touch-action: none; }   /* (drag it down to fill, as in Excel) */
 .editor.is-touch .grid-fill { width: 18px; height: 18px; right: -9px; bottom: -9px; border-radius: 50%; }
 .data-grid th .grid-sort { min-width: 0; margin-left: 4px; padding: 2px 3px; vertical-align: -2px; }
-.grid-sort-menu { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 11em; padding: 4px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface, var(--color-background)); box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+.grid-sort-menu { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 11em; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-surface, var(--color-background)); box-shadow: var(--shadow-pop); }
 .grid-sort-menu button { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
 .grid-sort-menu button:hover, .grid-sort-menu button:focus-visible { background: color-mix(in srgb, var(--color-accent) 16%, transparent); outline: none; }
 .grid-spark { display: block; width: 38px; height: 14px; margin: 0 auto 3px; overflow: visible; fill: none; stroke: var(--color-accent-text, var(--color-accent)); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 .grid-total th, .grid-total td { padding: 6px 8px; border-top: 2px solid var(--color-line); color: var(--color-text-muted); font-style: italic; font-variant-numeric: tabular-nums; }   /* (shown, never saved: greyed) */
-.grid-total th { font-size: .82rem; font-weight: 600; text-align: center; }
+.grid-total th { font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 .data-paste summary { cursor: pointer; font-weight: 600; }
-.data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: .85rem; }
+.data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-md); }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-background); min-width: 0; }
+.block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); min-width: 0; }
 .block-row > small { color: var(--color-text-muted); overflow-wrap: anywhere; }
 .block-master { display: grid; gap: 6px; }
 /* ==== Fit to a time slot (js 17 editorRoutes.fitHtml): the window's block under the versions ==== */
@@ -195,7 +195,7 @@
 .editor .editor-template-grid .layout-fav { top: 5px; right: 5px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: var(--r-pill); font-style: normal; font-size: var(--fs-base); line-height: 1;
   color: var(--color-text); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); border: 1px solid var(--color-line); cursor: pointer; }
 .editor .editor-template-grid .layout-fav { display: inline-grid; place-items: center; padding: 0; }
-.editor .editor-template-grid .layout-fav .ic { width: 16px; height: 16px; transition: fill var(--state-transition); }
+.editor .editor-template-grid .layout-fav .ic { width: 16px; height: 16px; transition: var(--state-transition), fill var(--motion-quick) var(--ease-out); }
 .editor .editor-template-grid .layout-fav.is-on { color: var(--color-accent-text, var(--color-accent)); border-color: currentColor; }
 .editor .editor-template-grid .layout-fav.is-on .ic { fill: currentColor; }
 .editor.is-touch .editor-template-grid .layout-fav { width: 40px; height: 40px; }

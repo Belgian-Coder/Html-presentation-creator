@@ -2,38 +2,38 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ==== Transcripts (Settings › Live captions › Transcripts…, the presenter view's transcript row, the editor's Transcripts command) ==== */
-.transcripts-dialog { box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 20px 60px rgb(0 0 0 / .45); font-family: var(--font-body); }
+.transcripts-dialog { box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-dialog); font-family: var(--font-body); }
 .transcripts-dialog[open] { display: flex; flex-direction: column; }
 .transcripts-dialog::backdrop { background: rgb(0 0 0 / .5); }
 .transcripts-dialog header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 4px; }
 .transcripts-dialog h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
 .transcripts-dialog button, .transcripts-dialog select, .transcripts-dialog input, .transcripts-dialog textarea { font: inherit; color: inherit; }
-.transcripts-dialog button, .transcripts-dialog select { min-height: 32px; padding: 3px 12px; border: 1px solid var(--color-line); border-radius: 8px; background: transparent; cursor: pointer; }
+.transcripts-dialog button, .transcripts-dialog select { min-height: 32px; padding: 3px 12px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: transparent; cursor: pointer; }
 .transcripts-dialog button:hover:not(:disabled) { border-color: var(--color-accent); }
-.transcripts-dialog button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent, #fff); font-weight: 600; }
-.transcripts-dialog :is(button, select, input, textarea):focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+.transcripts-dialog button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); font-weight: 600; }
+.transcripts-dialog :is(button, select, input, textarea):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .transcripts-dialog .tx-close { min-width: 36px; font-size: 1.3rem; line-height: 1; }
-.transcripts-dialog .tx-privacy, .transcripts-dialog .tx-status { margin: 0 16px; font-size: .85rem; opacity: .8; }
+.transcripts-dialog .tx-privacy, .transcripts-dialog .tx-status { margin: 0 16px; font-size: var(--fs-md); opacity: .8; }
 .transcripts-dialog .tx-bar, .transcripts-dialog .tx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
 .transcripts-dialog .tx-editor { display: contents; }
-.transcripts-dialog .tx-search { flex: 1 1 160px; min-height: 32px; padding: 3px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: transparent; }
+.transcripts-dialog .tx-search { flex: 1 1 160px; min-height: 32px; padding: 3px 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: transparent; }
 .transcripts-dialog .tx-delete { margin-left: auto; }
 .transcripts-dialog .tx-lines { flex: 1; min-height: 120px; overflow: auto; margin: 6px 0 0; padding: 0 16px 16px; list-style: none; }
-.transcripts-dialog .tx-slide { margin: 12px 0 4px; font-weight: 700; font-size: .9rem; color: var(--color-accent-text, var(--color-accent)); }
+.transcripts-dialog .tx-slide { margin: 12px 0 4px; font-weight: 700; font-size: var(--fs-md); color: var(--color-accent-text, var(--color-accent)); }
 .transcripts-dialog .tx-line { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; align-items: start; margin: 2px 0; }
-.transcripts-dialog .tx-time { padding-top: 5px; font-variant-numeric: tabular-nums; font-size: .85rem; opacity: .75; }
-.transcripts-dialog textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; resize: vertical; line-height: 1.4; }
+.transcripts-dialog .tx-time { padding-top: 5px; font-variant-numeric: tabular-nums; font-size: var(--fs-md); opacity: .75; }
+.transcripts-dialog textarea { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; resize: vertical; line-height: 1.4; }
 .transcripts-dialog textarea:hover, .transcripts-dialog textarea:focus { border-color: var(--color-line); }
 .transcript-row { flex-wrap: wrap; }
 /* the presenter view: a red dot while the microphone listens (also when the captions are hidden) */
-.presenter-transcript-row .transcript-mic { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: 0; font-size: .85rem; }
+.presenter-transcript-row .transcript-mic { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: 0; font-size: var(--fs-md); }
 .presenter-transcript-row .transcript-mic i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line); flex: none; }
 .presenter-transcript-row .transcript-mic.is-on i { background: #e5484d; box-shadow: 0 0 0 3px rgb(229 72 77 / .3); animation: transcript-mic 1.6s ease-in-out infinite; }
 @keyframes transcript-mic { 50% { box-shadow: 0 0 0 6px rgb(229 72 77 / .1); } }
 @media (prefers-reduced-motion: reduce) { .presenter-transcript-row .transcript-mic.is-on i { animation: none; } }
 /* opened from the editor (File › Transcripts…): the editor's dialog look, not the audience Settings look */
-.deck.is-editing ~ .transcripts-dialog { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); font-family: var(--font-body); font-size: var(--fs-base, 1rem); background: var(--color-presenter-background); border-radius: var(--r-lg, 14px); box-shadow: var(--shadow-pop, 0 20px 60px rgb(0 0 0 / .45)); }
+.deck.is-editing ~ .transcripts-dialog { --font-display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; --font-body: var(--font-display); font-family: var(--font-body); font-size: var(--fs-base, 1rem); background: var(--color-presenter-background); border-radius: var(--r-lg); box-shadow: var(--shadow-pop, var(--shadow-dialog)); }
 .deck.is-editing ~ .transcripts-dialog h2 { font: 700 var(--fs-lg, 1.15rem)/1.3 var(--font-body); letter-spacing: normal; }
-.deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: 8px; background: var(--color-surface); font-size: .9rem; }
-.deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--color-on-accent, #fff); }
-.deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: .9rem; }
+.deck.is-editing ~ .transcripts-dialog :is(button, select) { min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); background: var(--color-surface); font-size: var(--fs-md); }
+.deck.is-editing ~ .transcripts-dialog button.is-primary { background: var(--color-accent); color: var(--ink-on-accent, var(--color-background)); }
+.deck.is-editing ~ .transcripts-dialog .tx-search { min-height: 28px; background: var(--color-surface); font-size: var(--fs-md); }

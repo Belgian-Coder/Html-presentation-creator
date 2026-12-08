@@ -12,9 +12,6 @@
   position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: var(--left-width) minmax(0, 1fr) var(--right-width); grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: clip;   /* clip: a scrollIntoView never shifts the whole editor */
   background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); user-select: text; -webkit-user-select: text; }
 .editor[hidden] { display: none; }
-/* the editor chrome's scale: four radii, two shadows, six text sizes; every editor rule uses these (a slide's own look does not) */
-:root { --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px; --shadow-1: 0 1px 2px rgb(0 0 0 / .25); --shadow-pop: 0 12px 32px rgb(0 0 0 / .35);
-  --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 /* neutral editor chrome: the editor's own colours never follow the deck's theme (a theme tried in a gallery repaints only slides); the accent is the theme's (js/13 colorSettings.apply sets --chrome-accent where it would read too weakly).
    :root keeps the deck's own colours as --deck-* (css/base); whatever draws a slide or a sample of one gets them back (the rule after this one) */
 /* the editor's own fixed fonts: a theme's fonts only draw slides (the rule after the next one gives them back to a slide) */
@@ -38,7 +35,7 @@
   .deck.is-editing .is-side-sheet .settings-nav .ic { display: none; }
   .deck.is-editing .is-side-sheet .settings-side { gap: 8px; }
 }
-.editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: .9rem; white-space: nowrap; transition: var(--state-transition); }
+.editor button:where(:not(.scene *)) { all: unset; cursor: pointer; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); white-space: nowrap; transition: var(--state-transition); }
 .editor button:where(:not(.scene *)):hover:not(:disabled) { border-color: var(--color-accent); }
 .editor button:where(:not(.scene *)):disabled { opacity: var(--disabled-opacity); cursor: default; }
 /* a button is at least 24 px: just after the reset above and before the classes that size their own, so each of those (a 44 px form button, a 34 px pill) still wins; a touch editor sizes its own */
@@ -47,7 +44,7 @@
 .editor button.is-primary:where(:not(.scene *)):hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
 /* v216: buttons in the panel are quiet (no outline until you point at them); a chosen one keeps its accent (later rules) */
 .editor-panel-body button { border-color: transparent; background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); font-size: var(--fs-md); padding: 4px 10px; }
-.editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: .92rem; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; padding: 4px 8px; box-sizing: border-box; width: 100%; }
+.editor :is(input, select, textarea):where(:not(.scene *)) { font: inherit; font-size: var(--fs-md); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; box-sizing: border-box; width: 100%; }
 .editor textarea { resize: vertical; line-height: 1.4; }
 .editor :is(input, select, textarea):where(:not(.scene *)):focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (a calm 2 px ring, the same from a mouse, a key or a box that opens focused) */
 
@@ -63,7 +60,7 @@
 .editor-menubar-menu button { display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto; white-space: normal; overflow-wrap: anywhere; gap: 8px; align-items: center; }
 .editor-menubar-menu .menu-check { color: var(--color-accent-text, var(--color-accent)); }
 /* a menu icon sits in a small tile; a switch that is on lights its tile; a row's icon warms up under the pointer */
-.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--r-sm); color: var(--color-text-muted); transition: color var(--state-transition), background var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor-menubar-menu button > .ic { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--r-sm); color: var(--color-text-muted); transition: var(--state-transition); }
 .editor-menubar-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) > .ic { color: var(--color-accent-text, var(--color-accent)); scale: 1.1; }
 .editor-menubar-menu [aria-checked="true"] > .ic { color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .editor-menubar-menu .menu-sub-head > .ic { width: 16px; height: 16px; padding: 0; background: none; scale: 1; justify-self: center; }
@@ -81,7 +78,7 @@
 :where(.menu-sub-rows:not([hidden])) { --ui-shift: -4px; --ui-scale: 1; animation: ui-in var(--motion-base) var(--ease-out); }
 /* the docks: the slide list (left) and the panel (right); not pinned, they hide to a tab at the edge */
 .editor-dock-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--color-line); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); user-select: none; }
-.editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: rotate .15s, color var(--state-transition), opacity var(--state-transition); }
+.editor .editor-pin { display: inline-grid; place-items: center; border: 0; background: none; padding: 2px 6px; color: var(--color-text-muted); opacity: .7; rotate: 45deg; transition: var(--state-transition), rotate var(--motion-quick) var(--ease-out); }
 .editor .editor-pin .ic { width: 15px; height: 15px; }
 .editor .editor-pin.is-pinned { color: var(--color-text); opacity: 1; rotate: 0deg; }
 .editor .editor-pin.is-pinned .ic { fill: currentColor; fill-opacity: .25; }
@@ -93,7 +90,7 @@
 .editor .editor-edge-tab.is-right { grid-column: 3; }
 .editor-edge-tab span { writing-mode: vertical-rl; rotate: 180deg; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .editor-edge-tab.is-right span { rotate: 0deg; }
-.editor.left-unpinned .editor-slides, .editor.right-unpinned .editor-panel { grid-row: 2 / 4; z-index: 32; background: var(--color-presenter-background); box-shadow: 0 0 40px rgba(0, 0, 0, .5); transition: translate .14s var(--ease-out), visibility .14s; visibility: hidden; }
+.editor.left-unpinned .editor-slides, .editor.right-unpinned .editor-panel { grid-row: 2 / 4; z-index: 32; background: var(--color-presenter-background); box-shadow: 0 0 40px rgba(0, 0, 0, .5); transition: translate var(--motion-quick) var(--ease-out), visibility var(--motion-quick); visibility: hidden; }
 .editor.left-unpinned .editor-slides { grid-column: 1 / 3; justify-self: start; width: 236px; translate: -100% 0; }
 .editor.right-unpinned .editor-panel { grid-column: 2 / 4; justify-self: end; width: 420px; translate: 100% 0; }
 .editor.left-unpinned .editor-slides.is-open, .editor.right-unpinned .editor-panel.is-open { translate: 0 0; visibility: visible; }
@@ -110,7 +107,7 @@
 .editor :is(.status-group, .editor-icon-strip) { display: inline-flex; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
 .editor :is(.status-group, .editor-icon-strip) > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0 !important; border-radius: 0 !important; background: transparent; }
 .editor :is(.status-group, .editor-icon-strip) > button + button { border-left: 1px solid var(--color-line) !important; }
-.editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 15px; height: 15px; color: var(--color-text-muted); transition: color var(--state-transition), scale var(--motion-quick) var(--ease-out); }
+.editor :is(.status-group, .editor-icon-strip) > button > .ic { width: 15px; height: 15px; color: var(--color-text-muted); transition: var(--state-transition); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
 .editor :is(.status-group, .editor-icon-strip) > button:is(:hover, :focus-visible) > .ic { color: var(--color-text); scale: 1.12; }
 .editor :is(.status-group, .editor-icon-strip) > button:focus-visible { outline-offset: -3px; }   /* (the group clips: the ring goes inside) */

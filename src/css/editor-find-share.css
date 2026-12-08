@@ -12,7 +12,7 @@
 .editor-find-row[hidden] { display: none; }
 .editor .editor-find button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: var(--state-transition); }
 .editor .editor-find button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 10%, transparent); color: var(--color-text); }
-.editor .editor-find button:active:not(:disabled) { scale: .94; }
+.editor .editor-find button:active:not(:disabled) { scale: var(--press-scale); }
 .editor .editor-find button:disabled { opacity: .4; cursor: default; }
 .editor .editor-find button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); border-color: color-mix(in srgb, var(--color-accent) 60%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .editor .editor-find [data-find="toggle"] { align-self: stretch; min-width: 22px; padding: 0; }
@@ -132,7 +132,7 @@
 .editor-dialog .editor-empty { padding-block: 26px; }
 .editor-dialog .empty-art { width: 150px; height: auto; }
 /* Reusable blocks window (js 19c): a card per block, a live picture of its master beside the name, uses and buttons */
-.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: border-color var(--state-transition), box-shadow var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
+.block-row { grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px; transition: var(--state-transition); animation: ui-in var(--motion-base) var(--ease-out) both; }
 .block-row:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); box-shadow: var(--shadow-pop); }
 .block-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }   /* (a card off screen is not laid out: opening or closing one HTML stays quick with many blocks) */
 .block-row .insert-preview { width: 168px; }
@@ -161,14 +161,14 @@ html.is-reopening { background: var(--color-presenter-background); }
 .starter-theme-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 8px; }
 .editor .starter-themes .starter-swatch { display: grid; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-xs); text-align: center; cursor: pointer; }   /* a theme as a mini slide in its colours and font, its name under it */
 .starter-swatch .gallery-demo.gallery-theme { gap: 3px; padding: 0 8px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); transition: translate var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out); }
-.starter-swatch .gallery-demo.gallery-theme > b { font-size: 1rem; }
+.starter-swatch .gallery-demo.gallery-theme > b { font-size: var(--fs-base); }
 .starter-swatch .gallery-theme > span { right: 6px; bottom: 5px; }
 .starter-swatch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor .starter-themes .starter-swatch:hover .gallery-demo { translate: 0 -2px; }
 .editor .starter-themes .starter-swatch[aria-checked="true"] { color: var(--color-text); font-weight: 600; }
 .editor .starter-themes .starter-swatch[aria-checked="true"] .gallery-demo { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-text); }
 .editor .starter-themes .starter-swatch:focus-visible { outline: none; }
-.editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 5px; }   /* (the keyboard's place among the themes keeps its ring) */
+.editor .starter-themes .starter-swatch:focus-visible .gallery-demo { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* (the keyboard's place among the themes keeps its ring) */
 .editor .starter-langs .starter-lang { min-width: 44px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-md); border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }   /* the language of the new deck (17 New presentation) */
 .editor .starter-langs .starter-lang[aria-checked="true"] { border-color: var(--color-text); outline: none; }
 /* step 2, how to start: the chosen starter and the talk length on one line, then the two ways as two large cards (the first is the main one) */

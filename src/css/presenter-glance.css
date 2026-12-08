@@ -6,8 +6,8 @@
 .presenter-time-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
 .presenter-time-seg { position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 4px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); outline: none; transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { height: 7px; }
-.presenter-time-seg:focus-visible { height: 8px; outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
-.presenter-time-seg::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, background-color var(--duration-medium) ease; }   /* (it fills smoothly, second by second) */
+.presenter-time-seg:focus-visible { height: 8px; outline: var(--focus-ring); outline-offset: -2px; }
+.presenter-time-seg::after { content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: var(--seg-color, var(--pace-color, var(--color-teal))); transition: transform 1s linear, background-color var(--duration-medium) var(--ease-out); }   /* (it fills smoothly, second by second) */
 .presenter-time-seg[data-status="ahead"] { --seg-color: var(--color-teal); }
 .presenter-time-seg[data-status="on-time"] { --seg-color: color-mix(in srgb, var(--color-teal) 70%, var(--color-text)); }
 .presenter-time-seg[data-status="behind"] { --seg-color: var(--color-accent); }
@@ -15,9 +15,9 @@
 .presenter-time-seg.is-current::after { animation: timebar-breathe 2.8s ease-in-out infinite; }
 @keyframes timebar-breathe { 50% { opacity: .55; } }
 /* the tip over a segment: the chapter's title and its time, on one line */
-.presenter-time-tip { position: absolute; bottom: 14px; left: 8px; z-index: 2; max-width: calc(100% - 16px); box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: 8px;
-  border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 8px 22px rgb(0 0 0 / .32); pointer-events: none;
-  font-size: .8rem; line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; --ui-shift: 4px; animation: ui-in var(--motion-base) var(--ease-out); }
+.presenter-time-tip { position: absolute; bottom: 14px; left: 8px; z-index: 2; max-width: calc(100% - 16px); box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: var(--r-sm);
+  border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: var(--shadow-pop); pointer-events: none;
+  font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text-muted); white-space: nowrap; --ui-shift: 4px; animation: ui-in var(--motion-base) var(--ease-out); }
 .presenter-time-tip[hidden] { display: none; }
 .presenter-time-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--color-text); }
 .presenter-time-tip span { flex: none; font-variant-numeric: tabular-nums; }
@@ -27,14 +27,14 @@
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext-row { display: flex; gap: 10px; }
-.presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: 8px; }
-.presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--color-background);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), 0 6px 16px rgb(0 0 0 / .22); transition: var(--state-transition); }
+.presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
+.presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }
 .presenter-upnext-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--upnext-scale, .125)); pointer-events: none; }
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-picture::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; width: 3px; background: var(--color-accent); }
-.presenter-upnext-tile:hover .presenter-upnext-picture { box-shadow: 0 0 0 1px var(--color-text), 0 6px 16px rgb(0 0 0 / .22); }
-.presenter-upnext-tile:active .presenter-upnext-picture { scale: .98; }
-.presenter-upnext-caption { display: flex; gap: 6px; min-width: 0; font-size: .8rem; line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; }
+.presenter-upnext-tile:hover .presenter-upnext-picture { box-shadow: 0 0 0 1px var(--color-text), var(--shadow-pop); }
+.presenter-upnext-tile:active .presenter-upnext-picture { scale: var(--press-scale); }
+.presenter-upnext-caption { display: flex; gap: 6px; min-width: 0; font-size: var(--fs-sm); line-height: 1.2; color: var(--color-text-muted); white-space: nowrap; }
 .presenter-upnext-caption b { flex: none; font-family: var(--font-mono); font-weight: 500; }
 .presenter-upnext-caption span { overflow: hidden; text-overflow: ellipsis; }
 .presenter-upnext-tile.is-chapter-start .presenter-upnext-caption { color: var(--color-text); }
@@ -49,21 +49,21 @@
 .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex-grow: 1; }   /* (the summary takes the room Coming up leaves: every chapter in view) */
 .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-upnext { display: none; }
 .presenter-summary { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; overflow: auto; display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; gap: 10px; padding: 14px 16px;
-  border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
+  border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); scrollbar-width: thin; font-variant-numeric: tabular-nums; }
 .presenter-summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .presenter-summary-title { font-weight: 600; color: var(--color-text); }
-.presenter-summary-pace { font-size: .9rem; font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
-.presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--color-line); font-size: .85rem; color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-pace { font-size: var(--fs-md); font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
+.presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-save .ic { width: 16px; height: 16px; }
 .presenter-summary-save:hover { border-color: var(--color-accent); }
-.presenter-summary-save:active { scale: .96; }
-.presenter-summary-save:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.presenter-summary-legend { display: flex; gap: 16px; font-size: .75rem; color: var(--color-text-muted); }
+.presenter-summary-save:active { scale: var(--press-scale); }
+.presenter-summary-save:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
 .presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
 .presenter-summary-legend .is-real::before { background: var(--color-teal); }
 .presenter-summary-chart { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 8px; }
-.presenter-summary-chart li { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: .85rem; }
+.presenter-summary-chart li { display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: var(--fs-md); }
 .presenter-summary-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); }
 .presenter-summary-bars { display: grid; gap: 3px; }
 .presenter-summary-bars i { display: block; height: 6px; min-width: 2px; border-radius: 3px; width: calc(var(--share, 0) * 100%); transform-origin: left; }
@@ -72,7 +72,7 @@
 .presenter-summary-chart [data-status="behind"] .is-real { background: var(--color-accent); }
 .presenter-summary-chart [data-status="well-behind"] .is-real { background: var(--color-rose); }
 .presenter-summary-chart [data-status="idle"] .is-real { visibility: hidden; }
-.presenter-summary-time { font-size: .8rem; color: var(--color-text-muted); white-space: nowrap; }
+.presenter-summary-time { font-size: var(--fs-sm); color: var(--color-text-muted); white-space: nowrap; }
 @keyframes summary-grow { from { transform: scaleX(0); } }
 
 /* a phone or an upright tablet: no Coming up (the column scrolls); the summary gets a box of its own when the talk ended */

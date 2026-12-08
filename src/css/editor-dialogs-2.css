@@ -79,12 +79,12 @@
 .narr .narr-rec { display: grid; place-items: center; box-sizing: border-box; width: 76px; height: 76px; min-height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--color-rose); color: var(--color-on-rose); transition: var(--state-transition); }
 .narr .narr-rec .ic { width: 32px; height: 32px; stroke-width: 2.2; }
 .narr .narr-rec:hover:not(:disabled) { scale: 1.06; }
-.narr .narr-rec:active { scale: .95; }
+.narr .narr-rec:active { scale: var(--press-scale); }
 .narr-studio[data-state="recording"] .narr-rec { animation: narr-pulse 1.5s ease-out infinite; }
 .narr-studio[data-state="counting"] .narr-rec { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 3px var(--color-rose); }
 .narr-count { font: 700 2.4rem var(--font-mono); animation: narr-pop 1s ease-out; }
 .narr-rec-label { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
-.narr-countin { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--color-text-muted); cursor: pointer; }
+.narr-countin { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--color-text-muted); cursor: pointer; }
 .narr-countin input { width: auto; margin: 0; accent-color: var(--color-accent); }
 .narr-live { display: grid; gap: 8px; min-width: 0; justify-items: start; }
 .narr-time { margin: 0; font: 600 2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -144,11 +144,11 @@
 .editor-template-grid.is-starters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px 4px 10px; }
 .editor-template-grid.is-starters .starter-tile { position: relative; gap: 8px; padding: 14px 16px 14px; isolation: isolate; text-align: left; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 45ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
-.editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-text) 28%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); box-shadow: 0 14px 32px -12px rgb(0 0 0 / .45); }   /* (a neutral lift; the accent ring is for the keyboard alone) */
-.editor-template-grid.is-starters .starter-tile:focus-visible:not(.is-first-focus) { outline: 2px solid var(--chrome-accent, var(--color-accent)); outline-offset: 2px; }
+.editor-template-grid.is-starters .starter-tile:is(:hover, :focus-visible) { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-text) 28%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 4%, var(--color-surface)); box-shadow: var(--shadow-pop); }   /* (a neutral lift; the accent ring is for the keyboard alone) */
+.editor-template-grid.is-starters .starter-tile:focus-visible:not(.is-first-focus) { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .editor-template-grid.is-starters .starter-tile.is-first-focus:focus-visible { outline: none; }   /* (the focus the window put there when it opened: the calm lift, not a keyboard ring) */
 .starter-fan { display: grid; place-items: center; aspect-ratio: 16 / 7.4; }
-.starter-fan > .editor-thumb { grid-area: 1 / 1; width: 60%; z-index: calc(3 - var(--at)); box-shadow: 0 8px 22px -8px rgb(0 0 0 / .55); transform-origin: 50% 90%; transition: transform var(--motion-slow) var(--ease-out); }
+.starter-fan > .editor-thumb { grid-area: 1 / 1; width: 60%; z-index: calc(3 - var(--at)); box-shadow: var(--shadow-pop); transform-origin: 50% 90%; transition: transform var(--motion-slow) var(--ease-out); }
 .starter-fan > .editor-thumb:nth-child(2) { transform: translate(-36%, 5%) rotate(-8deg) scale(.92); }
 .starter-fan > .editor-thumb:nth-child(3) { transform: translate(36%, 5%) rotate(8deg) scale(.92); }
 .starter-tile:is(:hover, :focus-visible) .starter-fan > .editor-thumb:nth-child(1) { transform: translateY(-5%) scale(1.04); }

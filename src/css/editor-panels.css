@@ -190,7 +190,7 @@
 .editor-quickbar button.is-icon { width: 30px; padding: 0; }
 .editor-quickbar .ic { width: 16px; height: 16px; }
 .editor-quickbar button:hover:not([disabled]) { background: color-mix(in srgb, var(--color-accent) 20%, transparent); }
-.editor-quickbar button:active:not([disabled]) { scale: .92; }
+.editor-quickbar button:active:not([disabled]) { scale: var(--press-scale); }
 .editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
 .quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }

@@ -9,11 +9,11 @@
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
-    color: var(--color-text); font-family: var(--font-body); font-size: 1.15rem; line-height: 1.6; user-select: text; -webkit-user-select: text; }
+    color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
-  .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+  .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
-  .phone-text h3 { margin: 1.2em 0 .3em; font-size: 1.15rem; line-height: 1.3; }
+  .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
   .phone-text ul, .phone-text ol { padding-left: 1.3em; }
   .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
@@ -27,20 +27,20 @@
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
-  .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
+  .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
   .deck.is-phone-view:not(.is-editing) > .toast { top: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (a message just above the bar: never over the slide nor its heading below) */
   /* the slim bar: back, the dots, next */
-  .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: 22px; }
+  .deck.is-phone-view:not(.is-editing) .controls { flex-wrap: nowrap; gap: 8px; padding: 6px; border-radius: var(--r-xl); }
   .deck.is-phone-view:not(.is-editing) .controls > :not(#btnPrevious, #btnNext, #btnPhoneMore, .chapter-bar) { display: none; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-bar { order: 0; flex: 1 1 auto; gap: 0; pointer-events: none; }   /* (the dots show the way through the talk: too small to aim at with a finger) */
   .deck.is-phone-view:not(.is-editing) .controls #btnNext { order: 1; }
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
   .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
-    border-radius: 18px; border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: 0 10px 30px rgb(0 0 0 / .4); animation: ui-in var(--motion-base) var(--ease-out); }
-  .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--color-text); font: 1rem var(--font-body); cursor: pointer; }
+    border-radius: var(--r-xl); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); animation: ui-in var(--motion-base) var(--ease-out); }
+  .phone-menu button { all: unset; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); color: var(--color-text); font: var(--fs-base) var(--font-body); cursor: pointer; }
   .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-  .phone-menu button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
+  .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
   .deck.is-phone-view:not(.is-editing) .controls > button { border-radius: 50%; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: min(6px, 100%); height: 6px; justify-self: center; border-radius: 3px; transition: width var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out); }
