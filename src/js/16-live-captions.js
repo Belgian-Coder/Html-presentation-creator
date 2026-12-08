@@ -118,8 +118,8 @@
       const saved = this.saved();
       return typeof saved.language === 'string' ? saved.language : captionDefaultLanguage(CONFIG.captions.languages, document.documentElement.lang);
     },
-    /** The name of the language the captions listen for ("Nederlands"). */
-    languageName() { return captionLanguageLabel(CONFIG.captions.languages, this.language(), false); },
+    /** The name of the language the captions listen for, as a sentence of the interface takes it ("Nederlands"; French: "néerlandais"). */
+    languageName() { return languageInText(captionLanguageLabel(CONFIG.captions.languages, this.language(), false), this.language(), interfaceLanguage()); },
     /** Keeps the chosen language, checks it on this computer and restarts the captions when they are on. */
     async saveLanguage(code) {
       this.save({ language: code });
@@ -333,6 +333,25 @@
     sizeChoice() { const size = this.saved().size; return size === 's' || size === 'l' ? size : 'm'; },
     /** The rows each language may take in the box: 1, or 2 (default; Settings › Live captions). */
     rowsChoice() { return Number(this.saved().rows) === 1 ? 1 : 2; },
+    /** The choices Settings › Voice and captions puts back with its Reset (the transcript and the spoken Next stay as they are). */
+    CHOICES: ['language', 'pauseMs', 'place', 'size', 'rows', 'noFillers', 'targets', 'translatedOnly'],
+    /** Those choices as this browser keeps them now ({} when none). */
+    choices() { const saved = this.saved(); return Object.fromEntries(this.CHOICES.filter(key => hasOwn(saved, key)).map(key => [key, saved[key]])); },
+    /** Keeps exactly the choices `values` (one left out goes back to the start's), listens again when the language changed and shows the words in the new way. */
+    async putChoices(values) {
+      const language = this.language(), kept = this.saved();
+      this.CHOICES.forEach(key => { delete kept[key]; });
+      Object.assign(kept, values);
+      storage.write(CONFIG.storageKeys.captions, Object.keys(kept).length ? kept : null);
+      if (this.language() !== language) {
+        const was = this.on;
+        if (was) this.stop();
+        await this.checkLocal();
+        if (was) this.start();
+      }
+      captionTranslation.check();
+      this.resend();
+    },
     /** The part of `text` (in language `lang`) the box shows: rolled up in whole pieces (captionRoll), never a word at a time. */
     rolled(lang, text) {
       const roll = this.rolls[lang] = captionRoll(text, this.rolls[lang], CONFIG.captions.showWords, CONFIG.captions.rollWords);

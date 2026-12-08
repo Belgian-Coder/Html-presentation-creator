@@ -171,7 +171,6 @@
 .connect-mic .second-open-list { margin-top: 4px; }
 .connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); }
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
-.connect-mic .mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .connect-group[hidden] { display: none; }
 .connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 1rem; padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */
 .connect-more > summary::-webkit-details-marker { display: none; }

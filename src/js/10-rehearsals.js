@@ -270,7 +270,7 @@
       if (!box) return;
       if (inEditor && !interfaceTexts.english) { inEnglish(() => this.renderView(box, inEditor)); return; }   // (the editor is English, also in a Dutch or French deck)
       const runs = this.saved();
-      const slides = this.slideList(inEditor);
+      const slides = this.slideList(inEditor || editorIsOpen());   // (Settings while the editor is open: the slides and speakers of its talk)
       const noteClass = inEditor ? 'editor-note' : 'settings-note';
       box.innerHTML = '';
       rehearsalAudio.decorate(box, inEditor);   // (the voice recordings: the player, press-to-hear and the list; they come after the box is drawn)

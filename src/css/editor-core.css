@@ -28,8 +28,6 @@
 /* from inside the editor, Settings is for the theme and settings: the Presentation file card (Save a copy, templates), booth mode work from the presentation; printing runs the editor's PDF */
 .deck.is-editing #settingsSections > section:has(#btnSaveCopy), .deck.is-editing #btnStartBooth { display: none !important; }
 .deck.is-editing .settings-panel { z-index: 80; }
-.settings-editor-stale { padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); }
-.settings-editor-stale[hidden], .deck:not(.is-editing) .settings-editor-stale { display: none; }
 /* Format › Theme and colours…: Settings as a sheet at the right side (js editor.openLook), the slide stays in sight while the theme changes; the pages are one row of tabs */
 @media (min-width: 900px) {
   .deck.is-editing .settings-panel.is-side-sheet { place-items: stretch end; background: linear-gradient(to right, transparent 40%, rgb(0 0 0 / .35)); }

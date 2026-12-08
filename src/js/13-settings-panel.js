@@ -17,7 +17,7 @@
     'settings.themeHeading': () => [colorSettings.hasOverrides() || !colorSettings.activeThemeName() ? ui('theme.customNotSaved') : themeLibrary.labelOf(colorSettings.activeThemeName())],
     'lang.heading': () => [selectedText('slideLanguage')],
     'route.heading': () => [selectedText('routeSelect').split(' \u00b7 ')[0]],   // (the version's name, without its slides and time)
-    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(timePlan.totalMs() / 60000)) })],
+    'settings.timesHeading': () => [ui('settings.stateMinutes', { minutes: timePlan.talkMinutes() || Math.max(1, Math.round(settingsPanel.planTotalSeconds() / 60)) })],
     'rehearse.heading': () => [rehearsals.saved().length ? ui('settings.stateKept', { count: rehearsals.saved().length }) : ''],
     'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
     'settings.captionsHeading': () => captionsState(),
@@ -29,8 +29,8 @@
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
     'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
-  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
-  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],
+  /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows), its words (else: the card's state)]; the rest only when not the usual. */
+  const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value, () => languageInText(selectedText('slideLanguage'), byId('slideLanguage').value, interfaceLanguage())],
     ['settings.captionsHeading', 'settings.nowCaptions'], ['settings.themeHeading', 'settings.nowTheme'], ['settings.calmHeading', 'settings.calmHeading', () => byId('calmMotion').checked],
     ['settings.keptHeading', 'settings.nowKept', () => !editorIsOpen() && settingsPanel.browserValues().length > 0]];
   /** The text of the chosen option of the select `id` ('' when there is none). */
@@ -43,6 +43,16 @@
     if (!liveCaptions.on) return [ui('settings.stateOff')];
     if (captionControls.downloadLabel()) return [ui('settings.stateNeedsDownload'), true];
     return [ui('settings.stateOn') + ' \u00b7 ' + liveCaptions.languageName()];
+  }
+  /** A language's name inside a sentence of the interface in `uiLanguage`: French writes it in French and in lower case ("Télécharger néerlandais",
+      "Diapositives en français"); other languages keep `name`. `code`: the language's code ("nl-BE"). A name that stands alone (a list) keeps its capital. */
+  function languageInText(name, code, uiLanguage) {
+    if (!/^fr\b/i.test(String(uiLanguage || ''))) return name;
+    const base = String(code || '').split('-')[0].toLowerCase();
+    let french = '';
+    try { french = base ? new Intl.DisplayNames(['fr'], { type: 'language' }).of(base) : ''; } catch (error) { french = ''; }   // (an unknown code: the name given)
+    const text = french && french.toLowerCase() !== base ? french : String(name || '');
+    return text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
   }
   /** A text as the settings search compares it: accents and case left out, every run of other signs (spaces, dashes, quotes, commas) one space. */
   function foldSearchText(text) { return String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
@@ -57,9 +67,8 @@
     stopThemePreview: null,   // ends the preview of the theme, palette or font under the pointer (watchGalleryPreview)
     paletteBase: null,    // the accent the palette suggestions start from (null: the accent on screen)
     paletteDark: null,    // true or false: the suggestions are for a dark or a light page (null: as the page is now)
-    estimateInputs: [],   // one per slide
-    realizedLabels: [],   // "took 1:06" next to each time field
-    estimateTitles: [],   // the slide title next to each time field
+    estimateRows: [],     // one per slide of the plan: { name, row, input, title, realized ("took 1:06") }
+    estimateNames: null,  // the slide names the rows were made for (buildEstimateFields makes them again when they change)
 
     isOpen() { return !this.element.hidden; },
     /** Lays the panel out once, unseen, in an idle moment after start-up: the first opening then plays without long frames. */
@@ -138,6 +147,8 @@
       byId('btnCloseSettings').addEventListener('click', () => this.close());
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
+      this.onClick('btnResetVoice', () => this.resetVoice());
+      this.wireUndo();
       byId('btnEditorFonts').addEventListener('click', () => { this.close(true); editor.showDeckFonts(); });   // (in the editor the fonts are the file's: All slides › Fonts)
       // a click outside the card closes the panel (only when the press also started outside it,
       // so selecting text in a field and releasing outside does not close it)
@@ -228,13 +239,21 @@
         updatePresenterView();
       });
       onClick('btnResetEstimates', () => this.resetTalk());
-      onClick('btnFitTalk', () => { if (timePlan.fitToTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
+      onClick('btnFitTalk', () => { if (this.fitTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
       onClick('btnUsePlanFrom', () => {
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
         if (!count) { showToast(source === 'talk' ? ui('toast.noRealizedTimes', { seconds: CONFIG.pace.minimumRealizedSeconds }) : ui('rehearse.noTimes')); return; }
         if (!editorIsOpen() && !askToConfirm(ui('settings.confirmPlanFrom', { count }))) return;   // (in the editor Ctrl+Z takes it back)
         showToast(ui('settings.planUsed', { count: applyPlanSeconds(seconds) }));
       });
+    },
+    /** Spread over N min: the planned times fit the talk length (with the editor open: its talk, one undo step). False without a talk length. */
+    fitTalk() {
+      if (!editorIsOpen()) return timePlan.fitToTalk();
+      if (!timePlan.talkMinutes()) return false;
+      editor.fitTimesTo(timePlan.talkMinutes());
+      timePlan.load();   // (the times kept in this browser for those slides gave way to the file's)
+      return true;
     },
     /** The choices of Plan from: this talk's realized times, the average of the kept rehearsals, each rehearsal (newest first). */
     planSources() {
@@ -341,11 +360,11 @@
         next.focus();
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
-      byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
-        if (event.key !== 'Enter' || !event.target.value.trim()) return;
-        event.preventDefault();
-        const first = this.firstHit();
-        if (first) { this.search(''); this.reveal(first); }
+      byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
+        if (!event.target.value.trim() || !this.results.length) return;
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (step) { event.preventDefault(); this.markResult((this.activeResult + step + this.results.length) % this.results.length); }
+        else if (event.key === 'Enter') { event.preventDefault(); this.useResult(this.results[this.activeResult]); }
       });
       byId('settingsSections').addEventListener('change', () => this.renderStates());
       byId('settingsSearchSuggest').addEventListener('click', event => {
@@ -431,8 +450,9 @@
       });
       this.renderSource();   // (Kept in this browser: what is kept now)
       byId('btnResetEstimates').disabled = !this.talkChanged();
-      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
-        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
+      byId('btnResetVoice').disabled = !Object.keys(liveCaptions.choices()).length;
+      const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label, , words]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
+        escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(words ? words() : states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
       if (now.innerHTML !== chips) now.innerHTML = chips;
       byId('settingsNav').querySelector('[data-page="voice"]').classList.toggle('is-attention', !!(states['settings.captionsHeading'] || [])[1]);
@@ -480,12 +500,21 @@
       list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
       let found = 0;
+      list.querySelectorAll('.is-search-hidden').forEach(part => part.classList.remove('is-search-hidden'));
+      const results = [];
       cards.forEach(card => {
         const hit = settingsMatch(query, this.cardText(card));
         card.classList.toggle('is-filtered-out', !hit);
         if (hit && !card.hidden) found++;
-        this.rowsOf(card).forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        const rows = this.rowsOf(card);
+        rows.forEach(row => row.classList.toggle('is-hit', searching && hit && settingsMatch(query, row.textContent)));
+        if (!searching || !hit || card.hidden) return;
+        const head = rows.find(row => row.matches('.settings-head')), foundRows = rows.filter(row => row !== head && row.classList.contains('is-hit') && !card.contains(row.closest('[hidden]')));   // (a row hidden inside the card is no result; the pages are not shown yet)
+        if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
+        else results.push(head || card);
       });
+      this.results = results;
+      this.markResult(searching ? Math.max(0, results.indexOf(this.firstHit())) : -1);
       list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
         page.hidden = !searching && page.dataset.page !== this.page;
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
@@ -496,6 +525,39 @@
       this.renderSuggestions(query);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** The results of the search shown now, in page order: the rows found, or a card's heading row when the card is found as a whole. */
+    results: [],
+    /** The result Enter uses (an index of results; -1 none). */
+    activeResult: -1,
+    /** In card `card`, hides everything but its heading and the rows `rows` (and what holds them): a search result shows the control itself. */
+    onlyRows(card, rows) {
+      const kept = new Set();
+      rows.forEach(row => { for (let part = row; part && part !== card; part = part.parentElement) kept.add(part); });
+      [card, ...kept].forEach(holder => {
+        if (rows.includes(holder)) return;
+        Array.from(holder.children).forEach(child => { if (!kept.has(child) && !child.matches('.settings-head')) child.classList.add('is-search-hidden'); });
+      });
+    },
+    /** Marks result `index` as the one Enter uses (the field names it to a screen reader) and scrolls it into sight. */
+    markResult(index) {
+      this.element.querySelectorAll('#settingsSections .is-active-result').forEach(row => { row.classList.remove('is-active-result'); if (row.id === 'settingsActiveResult') row.removeAttribute('id'); });
+      this.activeResult = index;
+      const row = this.results[index], field = byId('settingsSearch');
+      if (!row) { field.removeAttribute('aria-activedescendant'); return; }
+      row.classList.add('is-active-result');
+      if (!row.id) row.id = 'settingsActiveResult';
+      field.setAttribute('aria-activedescendant', row.id);
+      row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    },
+    /** Enter on a result: a switch turns over, a button is pressed, a choice, slider or field gets the keyboard; a card found as a whole opens on its page with the keyboard on its first control. The results of a row stay. */
+    useResult(row) {
+      if (!row) return;
+      const control = row.matches('button') ? row : row.querySelector('input:not([type=hidden], :disabled), select:not(:disabled), button:not([hidden], :disabled)');
+      if (row.matches('.settings-head') || !control) { this.search(''); this.reveal(row); return; }   // (a whole card: to it, on its page)
+      if (this.undoable(control)) this.undoBefore.set(control, this.valueOf(control));   // (its change gets the Undo message too)
+      if (control.matches('button, input[type=checkbox], input[type=radio]')) control.click();
+      else control.focus();
     },
     /** True when this browser keeps slide times or a talk length of its own. */
     talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
@@ -529,6 +591,78 @@
       spotlightSettings.reset();
       pointerTools.applySpotlightSettings();
       calmMotion.set(false);
+    },
+    /** Reset of the Voice and captions page: the captions' language, pause, place, size, rows and translations go back as they start, with Undo in the message. */
+    resetVoice() {
+      const before = liveCaptions.choices();
+      if (!Object.keys(before).length) return;
+      liveCaptions.putChoices({}).then(() => this.redraw());
+      this.undoToast(ui('settings.voiceReset'), () => liveCaptions.putChoices(before));
+    },
+    /** Draws the panel (when it is open) and the presenter view again. */
+    redraw() {
+      if (this.isOpen()) this.render();
+      updatePresenterView();
+    },
+    /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
+    undoToast(message, undo) {
+      showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+    },
+    /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
+        the page, nor the lists drawn by other parts: rehearsals, models, devices). */
+    undoable(control) {
+      return !!control && control.matches('input[type=checkbox], input[type=radio], input[type=range], input[type=number], select, .estimate-table input') && !control.matches('[data-no-undo]') &&
+        !!control.closest('#settingsSections section') && !control.closest('#rehearsalView, #modelsList, #deviceList');
+    },
+    /** The value each control had before its change (wireUndo). */
+    undoBefore: new WeakMap(),
+    /** What a control holds now (a switch: true or false). */
+    valueOf(control) { return control.matches('[type=checkbox], [type=radio]') ? control.checked : control.value; },
+    /** Every change of a card's control gets a message "Name: value" with Undo (one step: back to the value before, through the control's own handler); typing in the search or a page change gets none. */
+    wireUndo() {
+      const sections = byId('settingsSections'), before = this.undoBefore;
+      const controlOf = target => (target.closest('label') && target.closest('label').control) || target.closest('input, select');
+      const remember = event => {   // (the value before a change: when the control gets the keyboard or a press; a field that is typed in only when it gets the keyboard)
+        const control = controlOf(event.target);
+        if (!this.undoable(control) || (event.type !== 'focusin' && control.matches('input[type=number], .estimate-table input'))) return;
+        before.set(control, this.valueOf(control));
+      };
+      ['focusin', 'pointerdown', 'keydown'].forEach(type => sections.addEventListener(type, remember, true));
+      sections.addEventListener('change', event => {
+        const control = event.target;
+        if (this.undoing || !this.undoable(control) || !before.has(control)) return;
+        const was = before.get(control), now = this.valueOf(control);
+        before.set(control, now);
+        if (was === now) return;
+        const find = this.finder(control);
+        this.undoToast(ui('settings.undoChanged', { name: this.controlName(control), value: this.controlValue(control) }), () => {
+          const target = control.isConnected ? control : find();   // (a list drawn again since: the same choice in it)
+          if (!target) return;
+          if (target.matches('[type=checkbox], [type=radio]')) target.checked = was; else target.value = was;
+          before.set(target, was);
+          if (target.matches('[type=range]')) target.dispatchEvent(new Event('input', { bubbles: true }));
+          target.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    },
+    /** A way to find `control` again after its list was drawn anew (by its id, or its data-target in its list). */
+    finder(control) {
+      const holder = control.closest('[id]'), selector = control.id ? '#' + control.id : control.dataset.target && holder ? '#' + holder.id + ' [data-target="' + control.dataset.target + '"]' : '';
+      return () => (selector ? this.element.querySelector(selector) : null);
+    },
+    /** The name of a control in its Undo message: its row's words (a slide's title for a time), else the card's heading. */
+    controlName(control) {
+      const slide = control.closest('tr');
+      if (slide) return slide.children[1].textContent;
+      const label = control.closest('label:not(.head-switch)'), words = label && (label.querySelector('b') || label.querySelector('span'));   // (a switch's bold name, not its hint)
+      return ((words && words.textContent) || control.closest('section').querySelector('h3').textContent).trim();
+    },
+    /** What a control is set to, in words: On or Off, the choice, the slider's shown value or the field's text. */
+    controlValue(control) {
+      if (control.matches('[type=checkbox], [type=radio]')) return ui(control.checked ? 'settings.stateOn' : 'settings.stateOff');
+      if (control.matches('select')) return control.selectedOptions[0] ? control.selectedOptions[0].text : control.value;
+      const shown = control.matches('[type=range]') && control.parentElement.querySelector('output');
+      return shown && shown.textContent ? shown.textContent : control.value;
     },
     /** True when the Look page has something of this browser's to reset. */
     lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
