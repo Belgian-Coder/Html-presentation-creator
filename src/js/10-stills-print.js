@@ -56,7 +56,7 @@
       const words = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT), fxSelector = effects.map(effect => effect.selector).join(', ');
       while (walker.nextNode()) {   // (an effect draws its own words: they are in its parts)
         const parent = walker.currentNode.parentElement;
-        if (parent && !parent.closest('script, style, template, .speaker-notes, ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
+        if (parent && !parent.closest('script, style, template, .speaker-notes, [data-verdict], ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
       }
       return {
         steps: stepsOf(scene), focus: scene.classList.contains('has-focus'), text: words.join(' ').replace(/\s+/g, ' ').trim(),

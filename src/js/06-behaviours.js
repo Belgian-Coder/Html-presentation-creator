@@ -85,7 +85,10 @@
     syncAll(root) { root.querySelectorAll('[data-reveal-step]').forEach(element => this.apply(element)); this.sayVerdicts(root); },
     /** A list of crossed-out myths and their facts: each line starts with words for a screen reader (myth, crossed out / fact), a run-time part never saved. */
     sayVerdicts(root) {
-      root.querySelectorAll('ul:has(> li[data-reveal-effect="strike"]) > li[data-reveal-effect="strike"], ul:has(> li[data-reveal-effect="strike"]) > li[data-reveal-effect="pop"]').forEach(item => {
+      root.querySelectorAll('ul > li[data-reveal-effect="strike"]').forEach(first => {
+        const list = first.parentElement, items = Array.from(list.children);
+        if (!items.every(item => item.matches('li[data-reveal-effect="strike"], li[data-reveal-effect="pop"]'))) return;   // (only a list that is all myths and facts)
+        items.forEach(item => {
         if (item.querySelector(':scope > [data-verdict]')) return;
         const said = document.createElement('span');
         said.className = 'sr-only';
@@ -93,6 +96,7 @@
         said.setAttribute('data-verdict', '');
         said.textContent = '(' + ui(item.getAttribute('data-reveal-effect') === 'strike' ? 'reading.myth' : 'reading.fact') + ') ';
         item.insertBefore(said, item.firstChild);
+        });
       });
     },
     /** Takes the marks off a copy of a slide (a saved file, a still copy): its own state is set by whoever shows it. */

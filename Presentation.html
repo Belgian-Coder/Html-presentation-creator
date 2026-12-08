@@ -25076,7 +25076,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     syncAll(root) { root.querySelectorAll('[data-reveal-step]').forEach(element => this.apply(element)); this.sayVerdicts(root); },
     /** A list of crossed-out myths and their facts: each line starts with words for a screen reader (myth, crossed out / fact), a run-time part never saved. */
     sayVerdicts(root) {
-      root.querySelectorAll('ul:has(> li[data-reveal-effect="strike"]) > li[data-reveal-effect="strike"], ul:has(> li[data-reveal-effect="strike"]) > li[data-reveal-effect="pop"]').forEach(item => {
+      root.querySelectorAll('ul > li[data-reveal-effect="strike"]').forEach(first => {
+        const list = first.parentElement, items = Array.from(list.children);
+        if (!items.every(item => item.matches('li[data-reveal-effect="strike"], li[data-reveal-effect="pop"]'))) return;   // (only a list that is all myths and facts)
+        items.forEach(item => {
         if (item.querySelector(':scope > [data-verdict]')) return;
         const said = document.createElement('span');
         said.className = 'sr-only';
@@ -25084,6 +25087,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         said.setAttribute('data-verdict', '');
         said.textContent = '(' + ui(item.getAttribute('data-reveal-effect') === 'strike' ? 'reading.myth' : 'reading.fact') + ') ';
         item.insertBefore(said, item.firstChild);
+        });
       });
     },
     /** Takes the marks off a copy of a slide (a saved file, a still copy): its own state is set by whoever shows it. */
@@ -40864,7 +40868,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const words = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT), fxSelector = effects.map(effect => effect.selector).join(', ');
       while (walker.nextNode()) {   // (an effect draws its own words: they are in its parts)
         const parent = walker.currentNode.parentElement;
-        if (parent && !parent.closest('script, style, template, .speaker-notes, ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
+        if (parent && !parent.closest('script, style, template, .speaker-notes, [data-verdict], ' + fxSelector) && shown(parent)) words.push(walker.currentNode.data.trim());
       }
       return {
         steps: stepsOf(scene), focus: scene.classList.contains('has-focus'), text: words.join(' ').replace(/\s+/g, ' ').trim(),
