@@ -4158,16 +4158,18 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .live-captions.is-shown { opacity: 1; }
 .live-captions.is-shown { pointer-events: auto; }   /* (so the size buttons can be reached; the box is never over a button of the slide: it sits at the foot or in a band) */
 /* the size buttons A- and A+ (js 16 sizeTools): above the box at its right edge, on hover or focus, or after a tap (is-tools); never saved */
-.live-captions .cap-tools { position: absolute; right: 0; bottom: 100%; display: flex; gap: .25em; padding-bottom: .25em; font-size: .55em; line-height: 1; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
+.live-captions .cap-tools { position: absolute; right: 0; bottom: 100%; display: flex; align-items: center; gap: .25em; padding-bottom: .25em; font-size: calc(14px / var(--stage-scale, 1)); line-height: 1; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
 .live-captions:is(:hover, :focus-within, .is-tools) .cap-tools { opacity: 1; pointer-events: auto; }
+.live-captions .cap-size { min-width: 5.5em; padding: .35em .5em; border-radius: .5em; background: rgba(0, 0, 0, .82); color: #fff; font-size: .85em; font-weight: 600; text-align: center; white-space: nowrap; }
 .live-captions .cap-tools button { min-width: 2.6em; min-height: 2.2em; border: 1px solid rgba(255, 255, 255, .5); border-radius: .5em; background: rgba(0, 0, 0, .82); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .live-captions .cap-tools button:hover { background: rgba(40, 40, 40, .95); }
 .live-captions .cap-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (pointer: coarse) { .live-captions .cap-tools { font-size: calc(18px / var(--stage-scale, 1)); } .live-captions .cap-tools button { min-width: 2.5em; min-height: 2.5em; } }   /* (a finger: at least 44 by 44 px on screen, whatever the slide's scale or the caption size) */
 .live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
 .live-captions[data-spot="band-top"] { bottom: calc(100% + 8px); }
-.live-captions[data-spot="bottom"], .live-captions:not([data-spot]) { translate: 0 -72px; }   /* (always above the controls bar's place, so the bar appearing never moves the box from under the pointer and its A- A+ buttons) */
+.live-captions[data-spot="bottom"], .live-captions:not([data-spot]) { translate: 0 calc(-100px / var(--stage-scale, 1)); }   /* (always above the controls bar and its chapter dots, a size on screen,  so the bar appearing never moves the box from under the pointer and its A- A+ buttons) */
 .deck.has-live-captions .fullscreen-hint { visibility: hidden; }   /* (the key hint pill never covers the captions) */
 /* each language keeps its last 1 or 2 rows (Settings › Caption timing and place): the words sit at the foot of their box, older rows go out at the top */
 .live-captions .cap-text { display: block; }
@@ -5451,7 +5453,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end { display: none; }
 @media screen {
-  .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; }
+  .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; z-index: 1; }   /* (above the words: the live captions sit below the slide and must not go under them) */
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: block; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
     border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); background: linear-gradient(var(--color-surface), var(--color-background) 160px);
@@ -52947,6 +52949,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const liveCaptions = {
     recognition: null,
     on: false,            // the presenter wants captions
+    introTools: false,    // captions just started: the size buttons show once for a few seconds
     hideTimer: null,
     bandRoom: 0,          // the height of the band the bar was put in (a bar that grows taller is placed again)
     finalText: '',
@@ -53080,6 +53083,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
+      this.introTools = true;
       this.starting = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       transcriptKeeper.listening(true);   // (Keep a transcript: 16-transcript-keeper)
@@ -53211,13 +53215,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The caption size chosen in Settings › Live captions or with the buttons and keys: 's', 'm' (default), 'l' or 'xl'. */
     sizeChoice() { return captionSizeOf(this.saved().size); },
     /** Takes the caption size one step smaller (-1) or bigger (1): saved, sent on, shown in the box and Settings, and said in a small toast. */
-    stepSize(direction) { this.setSize(captionSizeStep(this.sizeChoice(), direction)); },
+    stepSize(direction, fromButton = false) { this.setSize(captionSizeStep(this.sizeChoice(), direction), fromButton); },
     /** Keeps the caption size (s, m, l or xl) from the buttons, the keys or Settings; every caption box follows. */
-    setSize(size) {
+    setSize(size, fromButton = false) {
       const next = captionSizeOf(size), name = ui('settings.captionsSize' + next.toUpperCase());
       this.save({ size: next }); applyCaptionScale(next); this.resend();
       const select = byId('captionsSize'); if (select) select.value = next;
-      showToast(ui('toast.captionSize', { size: name }));
+      this.paintSizeLabel();
+      const bar = stage.querySelector('.live-captions');
+      if (bar && bar.classList.contains('is-shown') && bar.querySelector('.cap-tools')) { if (!fromButton) this.revealTools(bar, 2500); }   // (the size shows between the buttons: no toast far away)
+      else showToast(ui('toast.captionSize', { size: name }));
+    },
+    /** Shows the A- and A+ buttons (with the size between them) for `ms`, then lets them fade. */
+    revealTools(bar, ms = 4000) {
+      bar.classList.add('is-tools'); clearTimeout(this.toolsTimer);
+      this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), ms);
+    },
+    /** Writes the chosen size's name between the A- and A+ buttons. */
+    paintSizeLabel() {
+      const label = stage.querySelector('.live-captions .cap-size');
+      if (label) label.textContent = ui('settings.captionsSize' + this.sizeChoice().toUpperCase());
     },
     /** True while captions are on or on show (the keys for the size work then). */
     showing() { return this.on || deck.classList.contains('has-live-captions'); },
@@ -53291,7 +53308,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
-        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => { bar.classList.add('is-tools'); clearTimeout(this.toolsTimer); this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), 4000); }); }   // (a tap shows the size buttons for a moment)
+        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => this.revealTools(bar)); }   // (a tap shows the size buttons for a moment)
         stage.appendChild(bar);
       }
       const wasShown = bar.classList.contains('is-shown'), look = String(size || '') + String(rows);
@@ -53300,6 +53317,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
       deck.classList.toggle('has-live-captions', shown);   // (the key hint pill steps aside)
+      if (shown && !wasShown && this.introTools) { this.introTools = false; if (bar.querySelector('.cap-tools')) this.revealTools(bar); }   // (a start of captions: the size buttons show for 4 s, so people find them)
       if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
       if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
@@ -53310,13 +53328,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       tools.className = 'cap-tools';
       tools.setAttribute('role', 'group');
       tools.setAttribute('aria-label', ui('captions.sizeTools'));
-      [['\u2212', -1, 'captions.smaller'], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+      [['\u2212', -1, 'captions.smaller'], ['', 0, ''], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+        if (!step) { const label = document.createElement('span'); label.className = 'cap-size'; label.setAttribute('aria-hidden', 'true'); label.textContent = ui('settings.captionsSize' + this.sizeChoice().toUpperCase()); tools.append(label); return; }
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'A' + mark;
         button.setAttribute('aria-label', ui(key));
         button.title = ui(key);
-        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step); });
+        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step, true); });
         tools.append(button);
       });
       return tools;
@@ -53329,7 +53348,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = stage.getBoundingClientRect(), outer = (stage.parentElement || document.body).getBoundingClientRect();
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
-      const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
+      const room = deck.classList.contains('is-idle') ? 0 : 100 / scale;   // (the controls bar at the window's foot)
       const capScale = parseFloat(document.documentElement.style.getPropertyValue('--caption-scale')) || 1, font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) / capScale * scale;   // (the words' size on screen at the slide's scale)
       const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight))) * capScale;   // (in a band the words are set to a size on screen, times the chosen size)
       bar.style.setProperty('--cap-zoom', String(Math.min(3 * capScale, Math.max(1, wanted / (font || wanted)))));
@@ -54927,7 +54946,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         return memo.get(element);
       };
-      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
+      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, thisDevice: true, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
         backgroundUrl: name => { const url = String(assetUrl(name)); return /^(data:image\/|https?:|file:|blob:)/i.test(url) || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url) ? url : ''; } });
       // (the reading window hides its stage, which every part inherits: lift that for the moment this reads, nothing is painted in between)
       const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
@@ -54940,8 +54959,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && (this.cx.hidden(element) || this.otherDeviceLine(element))); },
-    /** On the live slide only the line of this device is read: the one for keys or the one for a finger. */
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {

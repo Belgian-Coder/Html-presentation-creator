@@ -81,6 +81,7 @@
   const liveCaptions = {
     recognition: null,
     on: false,            // the presenter wants captions
+    introTools: false,    // captions just started: the size buttons show once for a few seconds
     hideTimer: null,
     bandRoom: 0,          // the height of the band the bar was put in (a bar that grows taller is placed again)
     finalText: '',
@@ -214,6 +215,7 @@
       if (this.checkedFor !== this.language()) await this.checkLocal();   // (first, while off: a check fed while on but not yet listening would turn the captions off)
       if (this.on || token !== this.startToken) return;   // (Off was pressed meanwhile, or another start runs)
       this.on = true;
+      this.introTools = true;
       this.starting = true;
       rehearsalCoach.captionsChanged();   // (a coached rehearsal: the coach stops its own recognition and reads the captions)
       transcriptKeeper.listening(true);   // (Keep a transcript: 16-transcript-keeper)
@@ -345,13 +347,26 @@
     /** The caption size chosen in Settings › Live captions or with the buttons and keys: 's', 'm' (default), 'l' or 'xl'. */
     sizeChoice() { return captionSizeOf(this.saved().size); },
     /** Takes the caption size one step smaller (-1) or bigger (1): saved, sent on, shown in the box and Settings, and said in a small toast. */
-    stepSize(direction) { this.setSize(captionSizeStep(this.sizeChoice(), direction)); },
+    stepSize(direction, fromButton = false) { this.setSize(captionSizeStep(this.sizeChoice(), direction), fromButton); },
     /** Keeps the caption size (s, m, l or xl) from the buttons, the keys or Settings; every caption box follows. */
-    setSize(size) {
+    setSize(size, fromButton = false) {
       const next = captionSizeOf(size), name = ui('settings.captionsSize' + next.toUpperCase());
       this.save({ size: next }); applyCaptionScale(next); this.resend();
       const select = byId('captionsSize'); if (select) select.value = next;
-      showToast(ui('toast.captionSize', { size: name }));
+      this.paintSizeLabel();
+      const bar = stage.querySelector('.live-captions');
+      if (bar && bar.classList.contains('is-shown') && bar.querySelector('.cap-tools')) { if (!fromButton) this.revealTools(bar, 2500); }   // (the size shows between the buttons: no toast far away)
+      else showToast(ui('toast.captionSize', { size: name }));
+    },
+    /** Shows the A- and A+ buttons (with the size between them) for `ms`, then lets them fade. */
+    revealTools(bar, ms = 4000) {
+      bar.classList.add('is-tools'); clearTimeout(this.toolsTimer);
+      this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), ms);
+    },
+    /** Writes the chosen size's name between the A- and A+ buttons. */
+    paintSizeLabel() {
+      const label = stage.querySelector('.live-captions .cap-size');
+      if (label) label.textContent = ui('settings.captionsSize' + this.sizeChoice().toUpperCase());
     },
     /** True while captions are on or on show (the keys for the size work then). */
     showing() { return this.on || deck.classList.contains('has-live-captions'); },
@@ -425,7 +440,7 @@
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'live-captions';
-        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => { bar.classList.add('is-tools'); clearTimeout(this.toolsTimer); this.toolsTimer = setTimeout(() => bar.classList.remove('is-tools'), 4000); }); }   // (a tap shows the size buttons for a moment)
+        if (!sync.isAudience) { bar.append(this.sizeTools()); bar.addEventListener('click', () => this.revealTools(bar)); }   // (a tap shows the size buttons for a moment)
         stage.appendChild(bar);
       }
       const wasShown = bar.classList.contains('is-shown'), look = String(size || '') + String(rows);
@@ -434,6 +449,7 @@
       const shown = !!(text || (lines && lines.length) || listening), key = [line, place, look].join(' ');
       bar.classList.toggle('is-shown', shown);
       deck.classList.toggle('has-live-captions', shown);   // (the key hint pill steps aside)
+      if (shown && !wasShown && this.introTools) { this.introTools = false; if (bar.querySelector('.cap-tools')) this.revealTools(bar); }   // (a start of captions: the size buttons show for 4 s, so people find them)
       if (shown && (!wasShown || bar.dataset.line !== key || this.outgrown(bar))) { bar.dataset.line = key; this.place(bar, place, langs); }   // (once per line: the box never jumps mid-sentence, unless it no longer fits its band)
       clearTimeout(this.hideTimer);
       if (shown && !hold) this.hideTimer = setTimeout(() => { bar.classList.remove('is-shown'); deck.classList.remove('has-live-captions'); }, CONFIG.captions.hideAfterMs);   // (hold: the narration's captions go away by themselves)
@@ -444,13 +460,14 @@
       tools.className = 'cap-tools';
       tools.setAttribute('role', 'group');
       tools.setAttribute('aria-label', ui('captions.sizeTools'));
-      [['\u2212', -1, 'captions.smaller'], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+      [['\u2212', -1, 'captions.smaller'], ['', 0, ''], ['+', 1, 'captions.bigger']].forEach(([mark, step, key]) => {
+        if (!step) { const label = document.createElement('span'); label.className = 'cap-size'; label.setAttribute('aria-hidden', 'true'); label.textContent = ui('settings.captionsSize' + this.sizeChoice().toUpperCase()); tools.append(label); return; }
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'A' + mark;
         button.setAttribute('aria-label', ui(key));
         button.title = ui(key);
-        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step); });
+        button.addEventListener('click', event => { event.stopPropagation(); this.stepSize(step, true); });
         tools.append(button);
       });
       return tools;
@@ -463,7 +480,7 @@
       const box = stage.getBoundingClientRect(), outer = (stage.parentElement || document.body).getBoundingClientRect();
       const scale = box.height / stage.offsetHeight || 1, zoomed = stage.classList.contains('is-zoomed') || stage.hasAttribute('data-step-zoomed');   // (a zoomed slide clips what is outside it)
       const free = zoomed ? { above: 0, below: 0 } : { above: (box.top - Math.max(outer.top, 0)) / scale, below: (Math.min(outer.bottom, window.innerHeight) - box.bottom) / scale };
-      const room = deck.classList.contains('is-idle') ? 0 : 72 / scale;   // (the controls bar at the window's foot)
+      const room = deck.classList.contains('is-idle') ? 0 : 100 / scale;   // (the controls bar at the window's foot)
       const capScale = parseFloat(document.documentElement.style.getPropertyValue('--caption-scale')) || 1, font = parseFloat(getComputedStyle(bar).fontSize) / (parseFloat(bar.style.getPropertyValue('--cap-zoom')) || 1) / capScale * scale;   // (the words' size on screen at the slide's scale)
       const wanted = Math.min(28, Math.max(16, 0.032 * Math.min(window.innerWidth, window.innerHeight))) * capScale;   // (in a band the words are set to a size on screen, times the chosen size)
       bar.style.setProperty('--cap-zoom', String(Math.min(3 * capScale, Math.max(1, wanted / (font || wanted)))));

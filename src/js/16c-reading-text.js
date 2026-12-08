@@ -62,7 +62,7 @@
         }
         return memo.get(element);
       };
-      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
+      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, thisDevice: true, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
         backgroundUrl: name => { const url = String(assetUrl(name)); return /^(data:image\/|https?:|file:|blob:)/i.test(url) || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url) ? url : ''; } });
       // (the reading window hides its stage, which every part inherits: lift that for the moment this reads, nothing is painted in between)
       const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
@@ -75,8 +75,8 @@
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || !!(this.cx.hidden && (this.cx.hidden(element) || this.otherDeviceLine(element))); },
-    /** On the live slide only the line of this device is read: the one for keys or the one for a finger. */
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
