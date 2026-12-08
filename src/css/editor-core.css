@@ -127,8 +127,9 @@
 /* under the slide list: + New slide on its own row, the other actions one strip of icons */
 .editor-slide-actions .editor-icon-strip { display: flex; }
 .editor-icon-strip > button { flex: 1 1 0; min-width: 0; min-height: 32px; }
-.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
-.editor .editor-icon-strip > button.is-danger:is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
+.editor .editor-icon-strip > button.is-danger[aria-disabled="true"] { opacity: .45; }   /* (the last slide's trash: still takes a press, which says why it cannot go; js editor.renderStatus) */
+.editor .editor-icon-strip > button.is-danger:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-rose) 16%, transparent); }
+.editor .editor-icon-strip > button.is-danger:not([aria-disabled="true"]):is(:hover, :focus-visible) > .ic { color: var(--color-rose); }
 .editor button.editor-add-slide { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface)); color: var(--color-text); font-weight: 600; }   /* (neutral: amber is only for Save) */
 .editor button.editor-add-slide:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
 .editor-add-slide .ic { width: 16px; height: 16px; transition: rotate var(--motion-base) var(--ease-out); }

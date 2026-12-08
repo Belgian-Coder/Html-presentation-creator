@@ -13,8 +13,13 @@
   /** True when slide `index` is the last slide of the talk: not a backup slide, and Next has no slide to go to (skipped ones passed over). */
   function endsTheTalk(index) { return index >= 0 && index < mainSlideCount && nextSlideIndex(index) < 0; }
 
-  /** Where `count` 16:9 tiles go in a `width` x `height` box: columns, rows, tile width and height, and the left and top of the grid (centred). */
-  function endGridLayout(count, width, height, gap) {
+  /** Where `count` 16:9 tiles go in a `width` x `height` box: columns, rows, tile width and height, and the left and top of the grid (centred).
+      With `fixedColumns` (a long talk) the tiles keep a readable size in that many columns and the grid scrolls (`scrolls`, its `contentHeight`). */
+  function endGridLayout(count, width, height, gap, fixedColumns) {
+    if (fixedColumns) {
+      const tileWidth = (width - gap * (fixedColumns + 1)) / fixedColumns, tileHeight = tileWidth * 9 / 16, rows = Math.max(1, Math.ceil(count / fixedColumns));
+      return { columns: fixedColumns, rows, tileWidth, tileHeight, left: gap, top: gap, scrolls: true, contentHeight: gap + rows * (tileHeight + gap) };
+    }
     const columns = Math.max(1, Math.ceil(Math.sqrt(count))), rows = Math.max(1, Math.ceil(count / columns));
     const tileWidth = Math.min((width - gap * (columns + 1)) / columns, ((height - gap * (rows + 1)) / rows) * 16 / 9);
     const tileHeight = tileWidth * 9 / 16;
@@ -38,10 +43,13 @@
     waiting: null,  // the grid laid out ahead, unseen, on the last slide (open() only changes its classes)
     leaving: null,  // the grid that is zooming back (removed at the end)
     talkMs: 0,      // the talk's time when it ended (the presenter view shows it)
-    built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles }
+    built: null,    // the tiles made ahead: { key (the talk's slides), order, layout, tiles, scrollTop (a long talk: where its grid opens), firstShown, room }
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
+    SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
+    watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
+    queue: null,      // the pictures to draw, a few in each frame (frameQueue)
 
     /** True when the end shows the viewer's card: a copy without the editor and the presenter view, in its own window (not the audience or an extra window). */
     hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
@@ -69,17 +77,24 @@
       if (rehearsals.rehearsing) rehearsals.toggle();   // (Next past the last slide ends a rehearsal: it is kept, and a message offers its report)
       return true;
     },
-    /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by fill(). */
+    /** The tiles of the talk as it stands (made again when its slides changed); the still pictures are added by drawTile().
+        A long talk (more than CONFIG.talkEndGrid.scrollAbove slides) gets readable tiles in a grid that scrolls, opened at its end. */
     tiles() {
       const order = [];
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
-      if (!this.built || this.built.key !== key) this.built = { key, order, layout: endGridLayout(order.length, CONFIG.stage.width, CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), this.GAP), tiles: [] };
+      if (this.built && this.built.key === key) return this.built;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
+      const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
+      const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
+      const firstShown = long ? Math.floor(Math.max(0, scrollTop - layout.top) / (layout.tileHeight + this.GAP)) * layout.columns : 0;
+      this.built = { key, order, layout, tiles: [], scrollTop, firstShown, room };
       return this.built;
     },
-    /** Makes the missing tiles while `more()` says there is time. */
-    fill(built, more) {
-      while (built.tiles.length < built.order.length && more()) {
+    /** Makes the missing tiles (empty: their pictures come with drawTile). */
+    fill(built) {
+      while (built.tiles.length < built.order.length) {
         const at = built.tiles.length, index = built.order[at], layout = built.layout, place = endGridPlace(layout, at, built.order.length, this.GAP);
         const tile = document.createElement('button');
         tile.type = 'button';
@@ -87,31 +102,46 @@
         tile.dataset.index = index;
         tile.setAttribute('aria-label', (at + 1) + '. ' + (scenes[index].dataset.title || scenes[index].dataset.name));
         Object.assign(tile.style, { left: place.left + 'px', top: place.top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
-        tile.style.setProperty('--wave', at);   // (the tiles light one by one in talk order as the grid opens: css/controls)
+        tile.style.setProperty('--wave', clamp(at - built.firstShown, 0, 60));   // (the tiles in view light one by one in talk order as the grid opens: css/controls)
         const slide = document.createElement('div');   // (a 1600 x 900 box, as the Slides drawer's pictures: the slide's own rules find it by data-slide)
         slide.className = 'talk-end-slide';
         slide.dataset.slide = scenes[index].dataset.name;
         slide.style.transform = 'scale(' + layout.tileWidth / CONFIG.stage.width + ')';
-        slide.appendChild(makeStillCopy(index));
         tile.appendChild(slide);
         built.tiles.push(tile);
       }
     },
-    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, a few tiles in each idle moment, so it opens at once. */
+    /** The still picture of one tile, made once. */
+    drawTile(tile) {
+      const slide = tile.firstChild;
+      if (slide && !slide.firstChild) slide.appendChild(makeStillCopy(Number(tile.dataset.index)));
+    },
+    /** The tiles seen when the grid opens (a long talk: the screen at its end, and a row more on each side), in talk order. */
+    firstTiles(built) {
+      const { layout, scrollTop, room } = built, below = scrollTop + room + layout.tileHeight;
+      return built.tiles.filter(tile => { const top = parseFloat(tile.style.top); return top + layout.tileHeight >= scrollTop - layout.tileHeight && top <= below; });
+    },
+    /** A slide was shown: on the last slide of the talk the grid is laid out ahead, unseen, and the pictures seen first are drawn
+        a few in each idle moment, so it opens at once. */
     prepare() {
       if (this.waiting) { this.waiting.remove(); this.waiting = null; }   // (it lit the slide shown before)
-      if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; return; }
+      if (!endsTheTalk(state.currentIndex) || editorIsOpen()) { this.built = null; this.unwatch(); return; }
       const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 50));
+      let ahead = null;
       const work = deadline => {
         if (this.element || !endsTheTalk(state.currentIndex) || editorIsOpen()) return;
+        if (!this.waiting) this.waiting = this.build(null);
+        if (this.built.layout.scrolls && !this.waiting.firstChild.scrolledToEnd) { this.waiting.firstChild.scrollTop = this.built.scrollTop; this.waiting.firstChild.scrolledToEnd = true; }   // (a long talk: scrolled to its end ahead)
+        ahead = ahead || this.firstTiles(this.built).reverse();   // (the lit last slide first, then the ones nearest to it)
         let made = 0;
-        this.waiting = this.build(this.waiting, () => made++ < 3 && deadline.timeRemaining() > 4);   // (a few at a time: the browser styles the new ones in the next frame)
-        if (this.built.tiles.length < this.built.order.length) idle(work);
+        while (ahead.length && made++ < 3 && deadline.timeRemaining() > 4) this.drawTile(ahead.shift());   // (a few at a time: the browser styles the new ones in the next frame)
+        if (ahead.length) idle(work);
       };
       setTimeout(() => idle(work), CONFIG.warmUpAfterMs);   // (after the slide's own entrance)
     },
-    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with the tiles made while `more()` says yes, the slide on show lit. */
-    build(view, more) {
+    /** The grid `view` (made and put in the stage unseen, is-waiting, when there is none) with all its tiles, the slide on show lit. */
+    build(view) {
+      const built = this.tiles();
       if (!view) {
         view = document.createElement('div');
         view.className = 'talk-end is-waiting';
@@ -124,14 +154,36 @@
         if (this.hasCard()) view.appendChild(this.cardElement());
         stage.appendChild(view);
       }
-      const built = this.tiles(), grid = view.firstChild;
+      const grid = view.firstChild;
+      if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)
+      view.classList.toggle('is-long', !!built.layout.scrolls);
+      view.classList.toggle('has-card', this.hasCard());
       Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
-      this.fill(built, more);
+      this.fill(built);
       built.tiles.forEach(tile => {
         tile.classList.toggle('is-current', Number(tile.dataset.index) === state.currentIndex);
         if (tile.parentNode !== grid) grid.appendChild(tile);
       });
+      if (built.layout.scrolls) grid.style.setProperty('--grid-height', built.layout.contentHeight + 'px');
       return view;
+    },
+    /** A scrolling grid: each tile that comes near the view gets its picture (in the next frames). */
+    watchTiles(grid, built) {
+      this.unwatch();
+      const queue = this.queue = frameQueue(tile => this.drawTile(tile));
+      this.firstTiles(built).forEach(tile => queue.add(tile));   // (the tiles in view first, in talk order: they light in that order)
+      if (!built.layout.scrolls) return;
+      if (typeof IntersectionObserver !== 'function') { built.tiles.forEach(tile => queue.add(tile)); return; }
+      this.watch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { this.watch.unobserve(entry.target); queue.add(entry.target); }
+      }), { root: grid, rootMargin: '300px 0px' });
+      built.tiles.forEach(tile => { if (!tile.firstChild.firstChild) this.watch.observe(tile); });
+    },
+    /** Stops drawing and watching the tiles. */
+    unwatch() {
+      if (this.watch) this.watch.disconnect();
+      if (this.queue) this.queue.clear();
+      this.watch = this.queue = null;
     },
     /** Keys while the grid is open: the arrows move between the tiles (Left on the lit tile goes back to its slide), Enter and Space go to the focused one. True when the key is taken. */
     onKey(event) {
@@ -148,9 +200,9 @@
       return false;
     },
     /** Where the grid is scaled up so that `tile` fills the stage: the transform and its origin (none when the tile is the stage's size). */
-    zoomOn(tile) {
+    zoomOn(tile, scrolled = tile.parentNode.scrollTop) {
       const zoom = CONFIG.stage.width / parseFloat(tile.style.width);
-      const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top);
+      const left = parseFloat(tile.style.left), top = parseFloat(tile.style.top) - scrolled;   // (a scrolling grid: where the tile is in view)
       return zoom > 1 ? { origin: zoom * left / (zoom - 1) + 'px ' + zoom * top / (zoom - 1) + 'px', transform: 'scale(' + zoom + ')' } : null;
     },
     /** Shows every slide of the talk as a grid over the stage, zooming out from the last one (fading in with calm or reduced motion). */
@@ -161,12 +213,15 @@
       liveCamera.stopAll();   // (the talk is over: the camera goes off, here and in the audience window, which opens its closing grid too)
       this.paused = presenterTimer.initialized && !presenterTimer.paused;
       if (this.paused) presenterTimer.togglePause();
-      const view = this.build(this.waiting, () => true);   // (the tiles not made ahead yet are made now)
+      const view = this.build(this.waiting);
       this.waiting = null;
-      const grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
+      const built = this.built, grid = view.firstChild, lit = grid.querySelector('.talk-end-tile.is-current');
+      if (lit) this.drawTile(lit);   // (the slide the grid zooms out of: its picture at once; the others come in the next frames)
+      if (built.layout.scrolls && !grid.scrolledToEnd) grid.scrollTop = built.scrollTop;   // (a long talk: its end in view; laid out ahead when there was time, prepare)
+      this.watchTiles(grid, built);
       const calm = motion.reduced || root.classList.contains('calm-motion');
       view.classList.add(calm ? 'is-fading' : 'is-zooming');
-      const zoom = !calm && lit && this.zoomOn(lit);
+      const zoom = !calm && lit && this.zoomOn(lit, built.layout.scrolls ? built.scrollTop : 0);
       if (zoom) Object.assign(grid.style, { transformOrigin: zoom.origin, transform: zoom.transform });   // (starts as the last slide, full size: a zoom around the one point that keeps it in place)
       view.classList.remove('is-waiting');
       deck.classList.add('is-talk-end');   // (the audience bar hides: css/controls)
@@ -201,6 +256,7 @@
     /** Takes the grid `view` away; on the last slide the next one is laid out ahead again. */
     remove(view) {
       view.remove();
+      if (!this.element || this.element === view) this.unwatch();
       if (this.leaving === view) this.leaving = null;
       this.release(view);
       if (!this.element) this.prepare();

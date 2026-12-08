@@ -284,6 +284,7 @@
       if (!this.element) this.build();
       this.element.hidden = false;
       deck.classList.add('is-editing');
+      editorTabLock.take();   // (another tab editing this file: a warning, here and there)
       runSafely('dock layout', () => editorCommands.applyLayout());   // (the window may have another size than when it closed: docks and the message centre follow)
       stage.inert = true;   // (the slides behind the editor leave the accessibility tree: the editor's own slide is its one main part)
       runSafely('form view', () => editorForm.onOpen());   // a phone opens in the form view (section 20g)
@@ -343,6 +344,7 @@
       const editedName = this.selected && this.selected.getAttribute('data-name');
       this.element.hidden = true;
       deck.classList.remove('is-editing');
+      editorTabLock.drop();
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)

@@ -128,6 +128,7 @@
   /** Next: first the slide's own clicks and steps, then the next slide.
       The last slide of the talk and the last backup slide stay where they are. */
   function goNext(automatic) {
+    if (!scenes.length) { emptyDeck.say(); return; }   // (a file without slides: nothing to go to)
     if (picturePopout.layer && !playsByItself()) { picturePopout.close(); return; }   // a picture shown full screen: Next closes it first (a show that plays by itself closes it and goes on)
     picturePopout.close();
     // a quiz of a narrated copy waits for its answer; a second Next within 4 s, booth mode and data-advance pass it as "skipped"
@@ -146,6 +147,7 @@
   /** Back: first the slide's steps, then the previous slide in its end state.
       On the first backup slide Back returns to the slide you came from. */
   function goBack() {
+    if (!scenes.length) { emptyDeck.say(); return; }
     if (picturePopout.close()) return;   // a picture shown full screen: Back closes it first
     if (talkEnd.close()) { updatePresenterView(); return; }   // the closing grid: back to the last slide
     // Back on the first slide of a chapter opened from an agenda goes back to the agenda (section 7)
@@ -247,5 +249,11 @@
     const name = hashName();
     const index = scenes.findIndex(scene => scene.dataset.name === name);
     return index < 0 ? firstSlideOfTalk() : index;
+  }
+  /** A link to a slide name the file does not have (renamed or deleted): a toast says so, instead of a silent first slide (not for #print-…, nor in another window, whose address carries its own words). */
+  function sayUnknownSlide() {
+    const name = hashName();
+    if (!name || /^print-/.test(name) || !scenes.length || sync.view || sync.isAudience || scenes.some(scene => scene.dataset.name === name)) return;
+    showToast(ui('toast.noSlideNamed', { name: name.slice(0, 60) }));
   }
 

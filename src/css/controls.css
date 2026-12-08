@@ -149,6 +149,12 @@
   transition: opacity .6s calc(.4s + var(--wave, 0) * 40ms), box-shadow 1.2s 2.4s, scale 1.2s 2.4s, border-color 1.2s 2.4s, border-radius 1.2s 2.4s, background-color 1.2s 2.4s;
   content-visibility: auto; contain: strict; will-change: opacity; }   /* (no long frames: a tile out of view is not drawn, each fades on its own layer, the lit one glows once the 2.4 s zoom is done) */
 .talk-end-tile.is-current { will-change: opacity, scale; }
+/* a file without slides (js emptyDeck): one calm line in the middle of the stage */
+.empty-deck-note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 10%; text-align: center; font: 500 2.6rem/1.4 var(--font-body); color: var(--color-text-muted); }
+.deck.is-editing .empty-deck-note { display: none; }
+.talk-end.is-long .talk-end-grid { overflow: hidden auto; scrollbar-width: thin; overscroll-behavior: contain; }   /* (a long talk: readable tiles in a grid that scrolls, opened at its end; js talkEnd.tiles) */
+.talk-end.is-long.has-card .talk-end-grid { bottom: 130px; }   /* (the end card's room under it: talkEnd.CARD_ROOM) */
+.talk-end.is-long .talk-end-grid::after { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: var(--grid-height, 0); pointer-events: none; }   /* (the gap under the last row scrolls too) */
 .talk-end.is-open .talk-end-tile:not(.is-current) { opacity: .45; }
 .talk-end.is-open .talk-end-tile:not(.is-current):is(:hover, :focus-visible) { opacity: 1; transition-delay: 0s; }
 .talk-end.is-open .talk-end-tile.is-current { scale: 1.06; box-shadow: 0 0 0 1px var(--color-accent), 0 0 36px color-mix(in srgb, var(--color-accent) 45%, transparent); }

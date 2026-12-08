@@ -127,13 +127,14 @@
   }
 
   /* ---- Slides (left, from the top bar): every slide as a small picture; a click goes there ----
-     The pictures are still copies (like the next-slide preview), drawn the first time the
-     drawer opens and again after a text change. Backup slides have their own heading. */
+     The pictures are still copies (like the next-slide preview); each is made when its card scrolls near (a deck of
+     300 slides opens the drawer at once), and again after a text change. Backup slides have their own heading. */
   /* ---- The Texts drawer (left edge, icon tab): its editor is section 14 ---- */
   const textsDrawer = makeDrawer('.texts-drawer', () => textEditor.render());
 
-  const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => slidesDrawer.render()), {
+  const slidesDrawer = Object.assign(makeDrawer('.slides-drawer', () => { slidesDrawer.render(); slidesDrawer.markCurrent(true); }), {
     isDrawn: false,
+    pictureWatch: null,   // IntersectionObserver: a card that comes near the drawer's view gets its picture
 
     /** A new presenter view: the drawer's columns, and its pictures drawn when the pointer comes near. */
     setUp(panel) {
@@ -162,6 +163,11 @@
       if (!grid || this.isDrawn) return;
       this.isDrawn = true;
       grid.innerHTML = '';
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      const queue = frameQueue(picture => this.drawPicture(picture));
+      this.pictureWatch = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { this.pictureWatch.unobserve(entry.target); queue.add(entry.target); }   // (drawn a few in each frame: the drawer slides in smoothly)
+      }), { root: grid, rootMargin: '300px 0px' }) : null;
       let leftOutShown = false;
       talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, then the backup slides)
         const scene = scenes[index];
@@ -187,9 +193,6 @@
         const pictureStage = document.createElement('div');
         pictureStage.className = 'slide-card-stage';
         pictureStage.dataset.slide = scene.dataset.name;
-        const copy = makeStillCopy(index);
-        if (scene.hasAttribute('data-end-state')) copy.classList.add('is-finished');
-        pictureStage.appendChild(copy);
         picture.appendChild(pictureStage);
         const caption = document.createElement('span');
         caption.className = 'slide-card-caption';
@@ -201,24 +204,39 @@
           goToSlide(index);
         });
         grid.appendChild(card);
+        if (this.pictureWatch) this.pictureWatch.observe(picture); else this.drawPicture(picture);
       });
       this.rescale();
-      this.markCurrent();
+      this.markCurrent(true);
     },
-    /** Each picture is a 1600 x 900 slide, scaled down to the width of its card. */
+    /** The still copy in one card's picture, made once. */
+    drawPicture(picture) {
+      const pictureStage = picture.firstChild;
+      if (!picture.isConnected || !pictureStage || pictureStage.firstChild) return;
+      const index = Number(picture.parentElement.dataset.index);
+      const copy = makeStillCopy(index);
+      if (scenes[index].hasAttribute('data-end-state')) copy.classList.add('is-finished');
+      pictureStage.appendChild(copy);
+    },
+    /** Each picture is a 1600 x 900 slide, scaled down to the width of its card (all cards are as wide: one is measured, --card-scale). */
     rescale() {
-      if (!presenter.panel) return;
-      presenter.panel.querySelectorAll('.slide-card-picture').forEach(picture => {
-        picture.firstChild.style.transform = 'scale(' + picture.clientWidth / CONFIG.stage.width + ')';
-      });
+      const grid = presenter.panel && presenter.panel.querySelector('.slide-grid'), picture = grid && grid.querySelector('.slide-card-picture');
+      if (picture && picture.clientWidth) grid.style.setProperty('--card-scale', picture.clientWidth / CONFIG.stage.width);
     },
-    /** Marks the picture of the slide on show. */
-    markCurrent() {
+    /** Marks the picture of the slide on show; `centre`: the drawer opens, so its list scrolls that picture to the middle. */
+    markCurrent(centre) {
       if (!presenter.panel || !this.isDrawn) return;
+      let current = null;
       presenter.panel.querySelectorAll('.slide-card').forEach(card => {
-        card.classList.toggle('is-current', Number(card.dataset.index) === state.currentIndex);
+        const isCurrent = Number(card.dataset.index) === state.currentIndex;
+        card.classList.toggle('is-current', isCurrent);
+        if (isCurrent) current = card;
       });
+      const grid = current && current.parentElement;
+      if (!centre || !grid) return;
+      const box = current.getBoundingClientRect(), view = grid.getBoundingClientRect();
+      grid.scrollTop += box.top - view.top - (grid.clientHeight - box.height) / 2;
     },
     /** A text changed: draw the pictures again the next time the drawer opens. */
-    markOutOfDate() { this.isDrawn = false; },
+    markOutOfDate() { this.isDrawn = false; if (this.pictureWatch) this.pictureWatch.disconnect(); this.pictureWatch = null; },
   });

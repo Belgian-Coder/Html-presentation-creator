@@ -6,7 +6,7 @@
   /** Redraws the reading view, the phone view and, with a presenter view, the presenter view and the connected devices. */
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
-  function openPresenterView() { if (hasPresenterView()) presenterView.open(); }
+  function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }

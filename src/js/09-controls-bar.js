@@ -56,8 +56,8 @@
   }
   /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
   function markDenseChapterBar() {
-    const shown = chapterBarButtons().filter(button => button.getClientRects().length).length;
-    chapterBar.classList.toggle('is-dense', shown > 0 && chapterBar.clientWidth / shown < 24);
+    const shown = chapterBar.querySelectorAll('button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
+    chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
   function pointSegment(segment) {

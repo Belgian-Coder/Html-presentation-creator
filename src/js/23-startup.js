@@ -28,7 +28,7 @@
     listenToInput();
     buildChapterBar();
     controlTips.setUp();           // the quick tips of the bar's buttons, with their keys (section 9)
-    talkRoutes.paintBar();         // (a route chosen in the address: its segments only)
+    if (talkRoutes.sequence) talkRoutes.paintBar();   // (a route chosen in the address: its segments only; the full talk is as buildChapterBar made it)
     window.addEventListener('message', handlePeerMessage);
     mediaSync.start();             // video and sound played, paused or moved in the presenter window do the same in the audience window
     mediaTrim.start();             // a trimmed video or sound plays only between its Start at and End at, in every window (section 7)
@@ -50,6 +50,8 @@
     cueAccess.start();             // click items not shown yet are out of the accessibility tree and the Tab order (section 6)
     const firstIndex = slideIndexFromHash(), keptPlace = talkResume.take(firstIndex);   // (a reloaded presenting window goes on where the talk was)
     goToSlide(firstIndex, false, keptPlace || undefined);
+    emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
+    sayUnknownSlide();             // (#name of no slide: a toast, the talk starts at its first slide)
     if (keptPlace) resumeKeptPlace(keptPlace);
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
@@ -69,6 +71,24 @@
     dataBlocks.warn();             // a data block that cannot be read: named once (its text is kept on save)
   }
 
+  /** A file without slides (all deleted, or made by hand): one calm line in the middle of the stage instead of a blank page, and
+      the same words as a toast when Next, Back or the presenter view is asked for. */
+  const emptyDeck = {
+    /** The words: with the editor, how to add a slide. */
+    text() { return ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },
+    /** Puts the line on the stage (start-up, no slides). */
+    show() {
+      if (scenes.length || stage.querySelector('.empty-deck-note')) return;
+      const note = document.createElement('p');
+      note.className = 'empty-deck-note';
+      note.setAttribute('role', 'status');
+      note.textContent = this.text();
+      stage.appendChild(note);
+    },
+    /** The line as a toast (a key that has nothing to do). */
+    say() { showToast(this.text()); },
+  };
+
   /** Start-up: the keys, buttons, touch, pointer tools, settings changed in another tab and links to a slide (#name). */
   function listenToInput() {
     window.addEventListener('storage', handleStorageChange);
@@ -81,7 +101,7 @@
     window.addEventListener('hashchange', () => {   // a link to a slide (#name); a name of no slide changes nothing
       const name = hashName();
       if (scenes.some(scene => scene.dataset.name === name)) goToSlide(slideIndexFromHash());
-      else if (currentScene()) updateUrlHash(currentScene());
+      else if (currentScene()) { sayUnknownSlide(); updateUrlHash(currentScene()); }
     });
   }
 

@@ -92,6 +92,7 @@
 .settings-card h4 { margin: 16px 0 8px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: var(--fs-md); }
 .settings-head + .settings-note { margin-top: 2px; }
+.settings-storage-note { padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); color: var(--color-text); }   /* (storage blocked or full: js settingsPanel.renderStorageNote) */
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .settings-actions > button[hidden] { display: none; }
 .speech-row[hidden] { display: none; }   /* (Read aloud: only where the browser has voices) */

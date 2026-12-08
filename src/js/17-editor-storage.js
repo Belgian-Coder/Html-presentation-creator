@@ -36,7 +36,7 @@
     const run = async (mode, action) => {
       if (editorStorage.stalledAt && Date.now() - editorStorage.stalledAt < CONFIG.editor.storageRetryMs) return undefined;
       try {
-        const database = await open();
+        const database = await open().catch(() => null);   // (blocked: the editor says no drafts are kept, as when it does not answer)
         if (!database) { editorStorage.stalledAt = Date.now(); return undefined; }
         let result;
         try { result = await idbRun(database, storeName, mode, action); } finally { database.close(); }

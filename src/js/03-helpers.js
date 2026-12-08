@@ -105,6 +105,23 @@
   /** Forces the browser to apply style changes now, so a removed-and-added class restarts its animation. */
   function forceReflow(element) { void element.offsetWidth; }
 
+  /** A queue of small jobs done a few milliseconds in each frame (the pictures of a long list as they come into view: no long frame). */
+  function frameQueue(work, budgetMs = 8) {
+    const items = [];
+    let running = false;
+    const frame = () => {
+      const until = performance.now() + budgetMs;
+      while (items.length && performance.now() < until) { const item = items.shift(); runSafely('picture', () => work(item)); }
+      if (items.length) requestAnimationFrame(frame); else running = false;
+    };
+    return {
+      /** Adds a job; the next frames do it. */
+      add(item) { items.push(item); if (!running) { running = true; requestAnimationFrame(frame); } },
+      /** Drops the jobs not done yet. */
+      clear() { items.length = 0; },
+    };
+  }
+
   /** Runs `work` when the browser has nothing else to do (at the latest after `timeout` ms): for work nobody waits for, so it never delays a slide or a key. */
   function whenIdle(work, timeout = 3000) {
     if (window.requestIdleCallback) requestIdleCallback(work, { timeout });
@@ -227,6 +244,10 @@
       } catch (e) {
         return null;
       }
+    },
+    /** True when this browser keeps nothing (storage blocked, or full): settings and rehearsals then last until the page closes. */
+    blocked() {
+      try { localStorage.setItem('deck-storage-probe', '1'); localStorage.removeItem('deck-storage-probe'); return false; } catch (e) { return true; }
     },
     /** Drops the in-memory copy, so the next read sees what another window saved. */
     forget(key) { this.memory.delete(key); },
