@@ -260,7 +260,8 @@
 /* the selection: the outline and its handles ease in once per selected element (drawSelection) */
 @keyframes selection-in { from { opacity: 0; outline-offset: 14px; } }
 @keyframes handle-in { from { scale: 0; } }
-.editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out); }
+@keyframes selection-pulse { 0% { scale: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent); } 45% { scale: 1.012; box-shadow: 0 0 0 calc(7px / var(--editor-scale, .5)) color-mix(in srgb, var(--color-accent) 22%, transparent); } 100% { scale: 1; box-shadow: 0 0 0 0 transparent; } }
+.editor-selection.is-arriving { animation: selection-in var(--motion-slow) var(--ease-out), selection-pulse 120ms var(--ease-out); }   /* (a pick answers at once: a short glow and swell) */
 .editor-selection.is-arriving :is(.editor-handle, .editor-rotate, .editor-move) { animation: handle-in var(--motion-slow) var(--ease-pop); }
 /* a picture that is built later shows a soft shimmer until it is drawn (+ New slide tiles, thumbnail grids) */
 @keyframes shimmer { to { background-position: 0 0; } }

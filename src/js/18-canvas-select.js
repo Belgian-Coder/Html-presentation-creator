@@ -62,6 +62,13 @@
         this.startDrag(event, handle.classList.contains('editor-handle') ? 'resize' : handle.classList.contains('editor-rotate') ? 'rotate' : 'move', handle.dataset.dir);
         return;
       }
+      if (this.selected && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && this.onSelectionEdge(event)) {   // the selected box's own edge: a drag moves it (free: where you pull; in a layout: to another place in it, or out of it to place it freely)
+        const node = this.selected;
+        if (!editorLayers.isLocked(node) && !editorLayers.refuses([node])) {
+          if (this.isFree(node) || this.canMoveAsGroup()) { event.preventDefault(); this.armBodyDrag(event, node); return; }
+          if (this.canReorder(node)) { event.preventDefault(); this.armBodyDrag(event, node, null, () => this.startReorder(event)); return; }
+        }
+      }
       if (this.selected && event.button === 0 && editorMotion.nearPath(event)) { event.preventDefault(); return; }   // on its motion path: it stays selected (a double-click adds a keyframe there, section 20b)
       if (!this.scene.contains(event.target)) { this.pressBesideSlide(event); return; }
       // an element sent "To the back" lies under the slide's content: a click on it (not on a text) still selects it
@@ -84,6 +91,14 @@
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** True when the press lies on the frame of the selected element: within 6 screen pixels of its border, inside or out (a box too small for a middle has only frame). */
+    onSelectionEdge(event) {
+      const box = this.selected.getBoundingClientRect(), band = 6;
+      const x = event.clientX, y = event.clientY;
+      const near = x >= box.left - band && x <= box.right + band && y >= box.top - band && y <= box.bottom + band;
+      const inside = x > box.left + band && x < box.right - band && y > box.top + band && y < box.bottom - band;
+      return near && !inside;
     },
     /** A panel field typed in, then a press on the slide: the field is left now, so its change goes to its own element. True when that redrew the slide. */
     leavePanelField(event) {

@@ -380,14 +380,21 @@
       if (!scene) return;
       if (scene !== editor.selected) editor.select(scene);
       const menu = editorTools.contextMenu(), row = (action, label) => editorTools.menuItemHtml(action, label);
-      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('change-layout', 'editor.changeLayout') + row('slide-move-to', 'editor.touchMoveTo') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
+      menu.innerHTML = row('add-slide', 'editor.menuNewSlideAfter') + row('duplicate-slide', 'editor.duplicateSlide') + row('change-layout', 'editor.changeLayout') + row('slide-up', 'editor.slideUp') + row('slide-down', 'editor.slideDown') + row('slide-move-to', 'editor.touchMoveTo') + row('skip-slide', scene.hasAttribute('data-skip') ? 'editor.menuUnskipSlide' : 'editor.menuSkipSlide') + row('delete-slide', 'editor.deleteSlide');
       editor.element.appendChild(menu);
       menu.hidden = false;
       const box = item.getBoundingClientRect(), atPointer = Number.isFinite(y);   // (a right-click: at the pointer; a long press: above the slide)
       menu.style.left = clamp(atPointer ? x : box.left, 8, window.innerWidth - menu.offsetWidth - 8) + 'px';
-      menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : Math.max(8, box.top - menu.offsetHeight - 6)) + 'px';
+      const above = box.top - menu.offsetHeight - 6;   // (above the slide; where there is no room above, below it)
+      menu.style.top = (atPointer ? clamp(y, 8, window.innerHeight - menu.offsetHeight - 8) : above >= 8 ? above : clamp(box.bottom + 6, 8, window.innerHeight - menu.offsetHeight - 8)) + 'px';
       const first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
+    },
+    /** The labelled More of the slide drawer: the open slide's menu, up from the button. */
+    slideMore(button) {
+      const item = editor.element.querySelector('.editor-slide-list > li.is-selected') || editor.element.querySelector('.editor-slide-list > li');
+      const box = button && button.getBoundingClientRect();
+      if (item) this.openSlideMenu(item, box ? box.left : undefined, box ? box.top : undefined);
     },
     /* ---- The slide list and the slide row: hold a slide, then drag it to another place ---- */
     /** The direction of a slide list: 'x' (the tablet's row) or 'y' (the drawer's list): the pointer's place along it, a box's start and end, and its slides. */

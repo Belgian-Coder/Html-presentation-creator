@@ -127,6 +127,7 @@
           '<ol class="editor-slide-list" role="listbox" data-ui-aria-label="editor.slides"></ol>' +
           '<div class="editor-slide-actions">' +
             '<button class="is-primary editor-add-slide" data-action="add-slide" data-ui-title="editor.addSlideTooltip">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>' +
+            '<button class="editor-slide-more" data-action="touch-slide-more" data-ui-title="editor.slideMoreTooltip">' + uiIcon('more') + '<span data-ui="editor.touchMoreWord"></span></button>' +
             '<div class="editor-icon-strip" role="group" data-ui-aria-label="editor.slideActionsGroup">' +
               '<button data-action="duplicate-slide" data-ui-title="editor.duplicateSlide" data-ui-aria-label="editor.duplicateSlide">' + uiIcon('copy') + '</button>' +
               '<button data-action="duplicate-glide" data-ui-title="editor.duplicateGlideTooltip" data-ui-aria-label="editor.glideName">' + uiIcon('repeat') + '</button>' +

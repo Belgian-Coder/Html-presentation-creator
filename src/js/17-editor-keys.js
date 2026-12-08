@@ -1,6 +1,6 @@
 //@ Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field.
 //@ inside: const editor = { ... } (from 17-editor-panel-2; the object ends here)
-//@ uses: editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch (from 17-editor-core, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 20f-editor-touch)
+//@ uses: isTouchScreen, editor, CONFIG, stage, ui, showToast, trapTab, settingsPanel, editorCanvas, editorCommands, editorHelp, editorLayers, editorMotion, editorTimeline, editorTools, editorTouch (from 17-editor-core, 01-config, 02-state, 04-texts, 03c-interface, 13-settings-panel, 18-editor-canvas, 20c-commands-menus, 20e-editor-help, 20-editor-extras, 20b-editor-motion, 20d-editor-timeline, 19-tools-animations-2, 20f-editor-touch)
 //@ where: editor-only
     fieldsTyped: new WeakSet(),   // panel fields typed in whose value has not gone in yet (a change event)
     /** True when Ctrl+Z / Ctrl+Y belong to the field that has the keyboard (its own typing), not to the editor's history:
@@ -80,7 +80,7 @@
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (escapeArmed) this.askToClose();
-      else { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise)
+      else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
     onCanvasKey(event, active, withModifier, key) {

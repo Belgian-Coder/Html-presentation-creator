@@ -17,6 +17,7 @@
 .editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* the one focus ring of the editor */
 .editor :is(input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="url"], [type="email"]), textarea, select):where(:not(.scene *)):focus-visible { outline: none; }   /* (a field keeps its accent border and halo of :focus, also when it opens focused) */
 .editor .editor-canvas:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
+.editor.has-menu-open .editor-canvas:focus-visible { outline: none; }   /* (a menu has the eye: no frame round the whole slide area behind it) */
 .editor-panel-body .editor-section { display: grid; gap: inherit; }
 .editor-panel-body .editor-section[hidden] { display: none; }
 /* the path at the top of the Element tab: plain words, each part a button that selects it */
