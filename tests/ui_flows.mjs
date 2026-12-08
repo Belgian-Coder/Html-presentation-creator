@@ -87,7 +87,7 @@ try {
     await waitFor(`document.querySelectorAll('.transcripts-dialog[open] .tx-lines li').length >= 2`, 5000);
     check(await click(`document.querySelector('.transcripts-dialog .tx-export')`), 'subtitles: no Export subtitles… button in the Transcripts window');
     let zip = '';
-    for (let i = 0; i < 40 && !zip; i++) { await sleep(250); zip = readdirSync(folder).find(name => name.endsWith('.zip')) || ''; }
+    for (let i = 0; i < 120 && !zip; i++) { await sleep(250); zip = readdirSync(folder).find(name => name.endsWith('.zip')) || ''; }   // (up to 30 s: under load Chrome is still writing it, as a .crdownload)
     if (!zip) problems.push('subtitles: no zip downloaded (' + readdirSync(folder).join(', ') + ')');
     else {
       const read = execFileSync('python', ['-I', '-c', `import zipfile, sys, json
