@@ -77,6 +77,17 @@
     },
   };
 
+  /** The one Office theme (colours, fonts, fill and line styles) that the master and the notes master of the .pptx both use; `head` is the XML declaration. */
+  function pptxThemeXml(head) {
+    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
+    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
+    return head + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
+      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
+      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
+      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+  }
+
   /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title and its notes:
       [{ name, text }]. slides: [{ title, notes: [lines], picture: 'png' (default) or 'jpeg' }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
   function pptxParts(deckTitle, slides) {
@@ -98,13 +109,7 @@
     const clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
     const background = '<p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>';
     const level = size => '<a:lvl1pPr><a:defRPr sz="' + size + '"/></a:lvl1pPr>';
-    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
-    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
-    const theme = HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
-      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
-      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
-      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
-      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+    const theme = pptxThemeXml(HEAD);
     const numbers = slides.map((slide, at) => at + 1);
     const parts = [
       { name: '[Content_Types].xml', text: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +

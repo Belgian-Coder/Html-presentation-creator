@@ -22,7 +22,7 @@ def parts_of(title, slides):
     """The parts pptxParts makes for these slides, run in node: [{name, text}]."""
     script = ("import { load } from './tests/helpers.mjs';"
               "const input = JSON.parse(process.argv[1]);"
-              "process.stdout.write(JSON.stringify(load(['pptxParts']).pptxParts(input.title, input.slides)));")
+              "process.stdout.write(JSON.stringify(load(['pptxThemeXml', 'pptxParts']).pptxParts(input.title, input.slides)));")
     out = subprocess.run(['node', '--input-type=module', '-e', script, json.dumps({'title': title, 'slides': slides})], cwd=ROOT, capture_output=True, check=True)
     return json.loads(out.stdout.decode('utf-8'))
 

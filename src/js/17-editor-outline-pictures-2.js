@@ -1,5 +1,5 @@
 //@ Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip).
-//@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 03d-zip, 17-editor-picture-name, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
+//@ uses: canvasToBlob, offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 03d-zip, 17-editor-picture-name, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
      last click) or at its start (before the first click), without the controls. Each slide is drawn offline: a still copy is
@@ -268,9 +268,8 @@
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        const encode = (type, quality) => new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
-        let blob = await encode('image/png');
-        if (smaller && blob.size > smaller.above) { const jpeg = await encode('image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
+        let blob = await canvasToBlob(canvas, 'image/png');
+        if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }

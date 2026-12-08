@@ -157,7 +157,11 @@
     },
     /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
     openPreviewTab(hash, options) {
-      const url = URL.createObjectURL(new Blob([this.serialize(Object.assign({ previewCopy: true }, options))], { type: 'text/html' }));
+      return this.openHtmlTab(this.serialize(Object.assign({ previewCopy: true }, options)), hash);
+    },
+    /** Opens `html` in a new tab at `hash`; its address is freed after a minute. Returns the new window (null when the browser blocks it). */
+    openHtmlTab(html, hash) {
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;

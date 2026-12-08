@@ -56239,7 +56239,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function offerEarlierDrafts() {
     setTimeout(() => whenIdle(() => {
       editorDrafts.keys().then(keys => (keys || []).length && whenIdle(() => readDrafts().then(drafts => {
-        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(matchMedia('(pointer: coarse)').matches ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
+        if (!deck.classList.contains('is-editing') && drafts.some(found => found.key !== draftKey())) showToast(ui(isTouchScreen() ? 'editor.draftWaitingTouch' : 'editor.draftWaiting'));
       })));
     }, CONFIG.editor.draftOfferIdleMs), CONFIG.editor.draftOfferAfterMs);
   }
@@ -56446,7 +56446,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The file name of a downloaded version: "Presentation-2026-11-27-1432.html". */
     downloadName(at) {
       const date = new Date(at), pad = number => String(number).padStart(2, '0');
-      return currentFileName().replace(/\.html?$/i, '') + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
+      return currentFileStem() + '-' + formatDay(date) + '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.html';
     },
     /** The text of one kept version, or null. */
     async load(meta) {
@@ -56486,27 +56486,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = document.createElement('div');
       list.className = 'editor-versions';
       grid.appendChild(list);
-      const addRow = (meta, origin) => {
-        const row = document.createElement('div');
-        row.className = 'editor-version';
-        row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
-          '<button data-version="restore"></button><button data-version="download"></button>';
-        row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
-        const change = changes.get(meta);
-        row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (meta === oldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
-        row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
-        row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
-        row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
-        row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
-        if (origin) {   // a kept version of another copy: where it comes from
-          const from = document.createElement('span');
-          from.className = 'editor-version-note';
-          from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
-          row.querySelector('.editor-version-text').appendChild(from);
-        }
-        this.dressPin(row, meta);
-        list.appendChild(row);
-      };
+      const addRow = (meta, origin) => list.appendChild(this.versionRow(meta, changes.get(meta), meta === oldest, origin));
       entries.forEach(meta => addRow(meta, false));
       if (others.length) {
         const heading = document.createElement('h4');
@@ -56519,6 +56499,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         others.forEach(meta => addRow(meta, true));
       }
       this.fillThumbnails(list, entries.concat(others));
+    },
+    /** One row of the versions window: picture box, time, slides, what changed, Restore and Download (and, for a kept version of another copy, where it comes from). */
+    versionRow(meta, change, isOldest, origin) {
+      const row = document.createElement('div');
+      row.className = 'editor-version';
+      row.innerHTML = '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="editor-version-text"><b></b><span></span></div>' +
+        '<button data-version="restore"></button><button data-version="download"></button>';
+      row.querySelector('b').textContent = this.timeLabel(meta.at) + ' · ' + (meta.slides === 1 ? ui('editor.versionsSlide') : ui('editor.versionsSlides', { count: meta.slides }));
+      row.querySelector('.editor-version-text span').textContent = [meta.kind === 'opened' ? ui('editor.versionsOpened') : '', change || (isOldest && meta.kind !== 'opened' ? ui('editor.versionsOldest') : '') || (meta.kind === 'opened' ? '' : meta.title || '')].filter(Boolean).join(' · ');
+      row.querySelector('[data-version="restore"]').innerHTML = uiIcon('rotateCcw') + escapeHtml(ui('editor.versionsRestore'));
+      row.querySelector('[data-version="download"]').innerHTML = uiIcon('download') + escapeHtml(ui('editor.versionsDownload'));
+      row.querySelector('[data-version="restore"]').addEventListener('click', () => this.restore(meta));
+      row.querySelector('[data-version="download"]').addEventListener('click', () => this.download(meta));
+      if (origin) {   // a kept version of another copy: where it comes from
+        const from = document.createElement('span');
+        from.className = 'editor-version-note';
+        from.textContent = ui('versions.otherCopyOrigin', { file: meta.file || ui('versions.otherCopyUnknown'), time: this.timeLabel(meta.at) });
+        row.querySelector('.editor-version-text').appendChild(from);
+      }
+      this.dressPin(row, meta);
+      return row;
     },
     /* ---- Keep this version: a version pinned with a short name and a note (meta.pin = { name, note, at }) stays for good:
        the rotation of the last 15 saves leaves it alone (dropOldest), it shows on top, and Rename or Unpin change it ---- */
@@ -57184,41 +57185,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (number < 0) this.selected = '';
       const route = routes[number] || null;
       const talk = this.talkScenes();
-      const sum = list => list.reduce((total, scene) => total + this.secondsOf(scene), 0);
-      const tab = (id, label, list, minutes) => {
-        list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
-        const time = this.timeText(sum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
-        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
-          escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
-      };
-      let html = '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
-        tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
-        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
-        '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
-        (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
-      if (!route) html += '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
-      else {
-        const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene));
-        const row = (scene, at) => {
-          const name = scene.getAttribute('data-name'), on = at >= 0;
-          return '<li class="editor-route-slide' + (on ? '' : ' is-out') + '" data-name="' + escapeHtml(name) + '"' + (on ? ' draggable="true"' : '') + '>' +
-            (on ? '<span class="editor-route-grip" aria-hidden="true">⠿</span>' : '<span class="editor-route-grip"></span>') +
-            '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b><span>' + escapeHtml(scene.getAttribute('data-title') || name) + '</span></label>' +
-            '<small>' + formatMinutesSeconds(this.secondsOf(scene)) + '</small>' +
-            (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
-        };
-        const time = this.timeText(sum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
-        html += '<div class="editor-route-head">' +
-          '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
-          '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
-          '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
-          '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
-          '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
-          '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
-          '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
-          (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
-      }
+      let html = this.tabsHtml(routes, talk);
+      html += route ? this.routeHtml(route, talk) : '<p class="editor-note is-tip">' + escapeHtml(ui('route.fullNote')) + '</p>';
       html += this.compareHtml();   // Compare…
       html += this.fitHtml(route);   // Fit to a time slot
       const box = document.createElement('div');
@@ -57232,6 +57200,47 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const focus = this.focusAfter && this.focusAfter.split(' || ').map(selector => box.querySelector(selector)).find(Boolean);   // (the first of these that is there)
       this.focusAfter = '';
       if (focus) focus.focus({ preventScroll: false });
+    },
+    /** The seconds the slides in `list` take together. */
+    secondsSum(list) { return list.reduce((total, scene) => total + this.secondsOf(scene), 0); },
+    /** The version tabs (the full talk and each version, with its slides and time) and the New and Compare buttons. */
+    tabsHtml(routes, talk) {
+      const tab = (id, label, list, minutes) => {
+        list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
+        const time = this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
+        return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
+          escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
+      };
+      return '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
+        tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
+        routes.map(other => tab(other.id, other.name, this.scenesOf(other), other.minutes)).join('') +
+        '<button type="button" data-route-act="new">' + escapeHtml(ui('route.newVersion')) + '</button>' +
+        (routes.length ? '<button type="button" data-route-act="compare" title="' + escapeHtml(ui('route.compareTooltip')) + '">' + escapeHtml(ui('route.compare')) + '</button>' : '') + '</div>';
+    },
+    /** The open version: name, minutes and total, its buttons, and its slides in order, then the ones left out. */
+    routeHtml(route, talk) {
+      let html = '';
+      const inRoute = this.scenesOf(route), out = talk.filter(scene => !inRoute.includes(scene));
+      const row = (scene, at) => {
+        const name = scene.getAttribute('data-name'), on = at >= 0;
+        return '<li class="editor-route-slide' + (on ? '' : ' is-out') + '" data-name="' + escapeHtml(name) + '"' + (on ? ' draggable="true"' : '') + '>' +
+          (on ? '<span class="editor-route-grip" aria-hidden="true">⠿</span>' : '<span class="editor-route-grip"></span>') +
+          '<label><input type="checkbox" data-route-tick' + (on ? ' checked' : '') + '><b>' + (on ? at + 1 : '–') + '</b><span>' + escapeHtml(scene.getAttribute('data-title') || name) + '</span></label>' +
+          '<small>' + formatMinutesSeconds(this.secondsOf(scene)) + '</small>' +
+          (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
+      };
+      const time = this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
+      html += '<div class="editor-route-head">' +
+        '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
+        '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
+        '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
+        '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
+        '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
+        '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
+        '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
+        (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
+      return html;
     },
     /** The version shown in the window, with what changed in it. */
     current() {
@@ -57447,6 +57456,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return /\.html?$/i.test(name) ? name : CONFIG.copyFileName;
   }
 
+  /** This file's name without .html, e.g. "my-talk" (the start of the names of copies and versions). */
+  function currentFileStem() { return currentFileName().replace(/\.html?$/i, ''); }
+
+  /** A canvas as a blob of `type` (PNG by default, or JPEG at `quality`); fails with the "not drawn" message when the browser makes none. */
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
+  }
+
   /** The talk's title for every saved output (PowerPoint, reading version, show pack, carousel, video), in the language the editor shows: outputTitle of the model's title and first heading. */
   function editorTitle() {
     if (!editor.model) return shownTitle();
@@ -57462,7 +57479,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** exportStem without a talk version. */
   function deckStem() {
     if (deck.getAttribute('data-preview-copy')) return deck.getAttribute('data-preview-copy');   // (a preview tab: the stem of the file it came from)
-    const own = currentFileName().replace(/\.html?$/i, '');
+    const own = currentFileStem();
     return outputStem(/^(new-)?presentation(\s*\(\d+\))?$/i.test(own) ? fileStem(editorTitle()) || fileStem(own) : fileStem(own, 60));
   }
 
@@ -58468,9 +58485,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Opens the copy just saved (its own HTML) in a new tab, as the people who get it will see it; its address is freed after a minute. */
     previewSaved(html) {
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      if (!window.open(url, '_blank')) showToast(editorUi('toast.popupBlockedTab'));
-      setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
+      if (!this.openHtmlTab(html, '')) showToast(editorUi('toast.popupBlockedTab'));
     },
     /** Writes a copy (a download where the browser cannot save into files). noEditor: the copy has no editor, so the toast must not say to keep working on it. */
     async writeNewFile(suggestedName, html, noEditor) {
@@ -58913,7 +58928,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Opens a preview copy of the work as it is now in a new tab at `hash` (`options`: more serialize options, such as a print copy without the editor); its address is freed after a minute. Returns the tab (null when blocked). */
     openPreviewTab(hash, options) {
-      const url = URL.createObjectURL(new Blob([this.serialize(Object.assign({ previewCopy: true }, options))], { type: 'text/html' }));
+      return this.openHtmlTab(this.serialize(Object.assign({ previewCopy: true }, options)), hash);
+    },
+    /** Opens `html` in a new tab at `hash`; its address is freed after a minute. Returns the new window (null when the browser blocks it). */
+    openHtmlTab(html, hash) {
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const opened = window.open(url + hash, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), CONFIG.editor.previewUrlMs);
       return opened;
@@ -59770,17 +59789,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.element.querySelector('.editor-slide-list');
       const hadKeyboard = list.contains(document.activeElement);   // (drawn again: the keyboard stays on the open slide)
       const assets = this.modelAssets();
-      // a slide that did not change keeps its picture (only the slide that changed is built again); other files: all again
-      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
-      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
-      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
-      if (!list.hasFitWatch) {   // (one listener for all lines, in the capture phase: the event does not bubble; the cover title of a line is fitted when the line comes into view)
-        list.hasFitWatch = true;
-        list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
-          const item = event.target;
-          if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
-        }, true);
-      }
+      this.keepListPictures(assets);
+      this.watchListFit(list);
       const livePictures = new Set(), items = [], freshStages = [], chapters = this.chapterRuns(), scenesNow = this.modelScenes();
       // the pictures of the lines around the open slide are built now, the others in free moments (fillListPictures): opening a big file does not wait for all of them
       const openAt = scenesNow.indexOf(this.selected), nearby = index => Math.abs(index - openAt) <= CONFIG.editor.listPicturesFirst;
@@ -59802,22 +59812,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         const newCopy = !picture || picture.markup !== markup;   // (a line drawn again for another number keeps its picture, already fitted)
         if (newCopy) { picture = { markup, copy: null }; if (!repeated) this.listPictures.set(pictureKey, picture); }
-        const item = document.createElement('li');
-        item.dataset.index = index;
-        item.draggable = true;
-        item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(selected));
-        item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
-        item.classList.toggle('is-selected', selected);
-        item.classList.toggle('is-picked', picked);
-        item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
-        item.classList.toggle('is-in-chapter', chapters[index].size > 1);
-        const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
-          (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
-          (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
-        item.innerHTML = (chapters[index].text ? '<span class="editor-chapter-label">' + escapeHtml(chapters[index].text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
-          '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
-        item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+        const item = this.slideLine(scene, index, chapters[index], selected, picked);
         Object.assign(picture, { item, node: scene, stamp, index, selected, picked, chapter: chapters[index].size + chapters[index].text });
         item.listPicture = picture;
         if (picture.copy || nearby(index)) freshStages.push(this.buildListPicture(picture, assets, true)); else waiting = true;
@@ -59831,6 +59826,41 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       scaleSlideList(list, freshStages);
       this.showOpenLine(list, hadKeyboard);
       if (waiting) this.fillListPictures(list);
+    },
+    /** Keeps the slide-list pictures while the files and logo stay the same; a new logo or file makes every picture again. */
+    keepListPictures(assets) {
+      const assetsBlock = this.model.getElementById('deckAssets'), logo = this.modelStage().querySelector(':scope > .logo');
+      const assetsText = (assetsBlock ? assetsBlock.textContent : '') + (logo ? logo.outerHTML : '');   // (a new logo or corner: every picture again, the logo is in each)
+      if (!this.listPictures || this.listPicturesAssets !== assetsText) { this.listPictures = new Map(); this.listPicturesAssets = assetsText; this.listLogo = this.listLogoOf(logo, assets); }
+    },
+    /** Once per list: builds the cover title of a line when it comes into view (one listener for all lines, in the capture phase: the event does not bubble). */
+    watchListFit(list) {
+      if (list.hasFitWatch) return;
+      list.hasFitWatch = true;
+      list.addEventListener('contentvisibilityautostatechange', event => {   // (each line in a task of its own: lines coming into view together never make one long task; a line is near the view before it shows)
+        const item = event.target;
+        if (!event.skipped && item.parentElement === list) setTimeout(() => { if (item.parentElement === list) { this.buildListPicture(item.listPicture); fitListPicture(item); } });
+      }, true);
+    },
+    /** One line of the slide list: number, picture box, title and badges (the picture is put in by the caller). */
+    slideLine(scene, index, chapter, selected, picked) {
+      const item = document.createElement('li');
+      item.dataset.index = index;
+      item.draggable = true;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;   // one stop for Tab: the open slide (the arrows go on from it)
+      item.classList.toggle('is-selected', selected);
+      item.classList.toggle('is-picked', picked);
+      item.classList.toggle('is-skipped', scene.hasAttribute('data-skip'));
+      item.classList.toggle('is-in-chapter', chapter.size > 1);
+      const badges = (scene.hasAttribute('data-backup') ? '<span class="editor-badge" data-ui="editor.badgeBackup"></span>' : '') +
+        (scene.hasAttribute('data-skip') ? '<span class="editor-badge" data-ui="editor.badgeSkipped"></span>' : '') +
+        (scene.querySelector('[data-editor-note]:not([data-editor-note-done])') ? '<span class="editor-badge" data-ui="editor.badgeComments" data-ui-title="editor.badgeCommentsTooltip"></span>' : '');
+      item.innerHTML = (chapter.text ? '<span class="editor-chapter-label">' + escapeHtml(chapter.text) + '</span>' : '') + '<span class="editor-slide-number">' + (index + 1) + '</span><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div>' +
+        '<span class="editor-slide-title">' + escapeHtml(editorLanguages.headingOf(scene)) + '</span>' + badges;
+      item.setAttribute('aria-label', [(index + 1) + '. ' + editorLanguages.headingOf(scene)].concat(scene.hasAttribute('data-backup') ? ui('editor.badgeBackup') : [], scene.hasAttribute('data-skip') ? ui('editor.badgeSkipped') : [], badges.includes('badgeComments') ? ui('editor.badgeCommentsTooltip') : []).join(', '));   // (rows out of view draw no text: content-visibility)
+      return item;
     },
     /** Puts a slide-list line's picture in its box (built first when it is not yet); gives the box, or nothing when it already
         had it. `fresh`: the line was just made (its picture is scaled with the others; else at once, at the list's width). */
@@ -62577,9 +62607,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-        const encode = (type, quality) => new Promise((done, fail) => canvas.toBlob(result => (result ? done(result) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
-        let blob = await encode('image/png');
-        if (smaller && blob.size > smaller.above) { const jpeg = await encode('image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
+        let blob = await canvasToBlob(canvas, 'image/png');
+        if (smaller && blob.size > smaller.above) { const jpeg = await canvasToBlob(canvas, 'image/jpeg', smaller.quality); if (jpeg.type === 'image/jpeg' && jpeg.size < blob.size) blob = jpeg; }
         canvas.width = canvas.height = 0;   // (the 4K canvas memory goes back at once)
         return blob;
       }
@@ -63386,6 +63415,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
   };
 
+  /** The one Office theme (colours, fonts, fill and line styles) that the master and the notes master of the .pptx both use; `head` is the XML declaration. */
+  function pptxThemeXml(head) {
+    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
+    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
+    return head + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
+      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
+      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
+      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
+      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+  }
+
   /** The XML parts of a .pptx (16:9) with one picture per slide (ppt/media/imageN.png, added by the caller), its title and its notes:
       [{ name, text }]. slides: [{ title, notes: [lines], picture: 'png' (default) or 'jpeg' }]. The smallest package PowerPoint opens: one master, one layout, a notes master, a theme each. */
   function pptxParts(deckTitle, slides) {
@@ -63407,13 +63447,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
     const background = '<p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>';
     const level = size => '<a:lvl1pPr><a:defRPr sz="' + size + '"/></a:lvl1pPr>';
-    const colours = [['dk2', '44546A'], ['lt2', 'E7E6E6'], ['accent1', '4472C4'], ['accent2', 'ED7D31'], ['accent3', 'A5A5A5'], ['accent4', 'FFC000'], ['accent5', '5B9BD5'], ['accent6', '70AD47'], ['hlink', '0563C1'], ['folHlink', '954F72']];
-    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', three = text => text + text + text;
-    const theme = HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office">' +
-      '<a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>' + colours.map(([name, value]) => '<a:' + name + '><a:srgbClr val="' + value + '"/></a:' + name + '>').join('') + '</a:clrScheme>' +
-      '<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
-      '<a:fmtScheme name="Office"><a:fillStyleLst>' + three(fill) + '</a:fillStyleLst><a:lnStyleLst>' + three('<a:ln w="6350">' + fill + '</a:ln>') + '</a:lnStyleLst>' +
-      '<a:effectStyleLst>' + three('<a:effectStyle><a:effectLst/></a:effectStyle>') + '</a:effectStyleLst><a:bgFillStyleLst>' + three(fill) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>';
+    const theme = pptxThemeXml(HEAD);
     const numbers = slides.map((slide, at) => at + 1);
     const parts = [
       { name: '[Content_Types].xml', text: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -64223,9 +64257,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const zip = options.png && scenes.length > 1 ? zipWriter.start() : null, pages = [];
       const drawn = await slidePictures.eachSlide(scenes, job, onProgress, async (scene, at) => {
         const canvas = await this.page(scene, options.numbers ? (at + 1) + '/' + scenes.length : '', layout, scale, picked.route, options.zoom);
-        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await this.encode(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
+        if (options.pdf) pages.push({ width: width * 0.75, height: height * 0.75, pixelWidth: canvas.width, pixelHeight: canvas.height, data: await canvasToBlob(canvas, 'image/jpeg', 0.92) });   // (a CSS pixel is 0.75 point)
         if (options.png) {
-          const png = await this.encode(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
+          const png = await canvasToBlob(scale === 1 ? canvas : this.smaller(canvas, width, height), 'image/png');
           const name = numberedPictureName(at, scenes.length, exportScope.slugOf(scene.getAttribute('data-name')));
           if (!zip) downloadFile(base + '-' + name, png, 'image/png');
           else if (!(await zipWriter.add(zip, name, png, () => job.stopped))) return false;
@@ -64274,11 +64308,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       context.imageSmoothingQuality = 'high';
       context.drawImage(canvas, 0, 0, width, height);
       return small;
-    },
-
-    /** A canvas as a blob of `type` (PNG, or JPEG at `quality`). */
-    encode(canvas, type, quality) {
-      return new Promise((done, fail) => canvas.toBlob(blob => (blob ? done(blob) : fail(new Error(ui('pictures.notDrawn')))), type, quality));
     },
   };
 
@@ -65093,29 +65122,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.querySelector('.capedit-intro').textContent = ui('capEdit.intro');
       box.querySelector('[data-cap="add"]').textContent = ui('capEdit.add');
       box.querySelector('[data-cap="save"]').textContent = ui('capEdit.save');
-      const source = media.currentSrc || media.getAttribute('src') || '';
       const holder = box.querySelector('.capedit-player-box');
-      if (source) {
-        const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
-        player.className = 'capedit-player';
-        player.controls = true;
-        player.preload = 'metadata';
-        player.setAttribute('playsinline', '');
-        player.setAttribute('aria-label', ui('capEdit.player'));
-        player.src = source;
-        player.addEventListener('timeupdate', () => this.tick());
-        ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
-        player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
-        ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
-        holder.appendChild(player);
-        const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
-        overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
-        overlay.setAttribute('aria-hidden', 'true');
-        holder.appendChild(overlay);
-      } else {
-        holder.hidden = true;
-        box.querySelector('[data-cap="add"]').disabled = true;
-      }
+      if (media.currentSrc || media.getAttribute('src')) this.addPlayer(media, holder);
+      else { holder.hidden = true; box.querySelector('[data-cap="add"]').disabled = true; }
       const list = box.querySelector('.capedit-list');
       cues.forEach(cue => list.appendChild(this.makeRow(cue)));
       this.renumber();
@@ -65126,6 +65135,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.addEventListener('input', event => this.onInput(event));
       box.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.save(); } });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.finish(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+    },
+    /** A copy of the clip with its own controls, and the caption over it as viewers will see it, in `holder`. */
+    addPlayer(media, holder) {
+      const source = media.currentSrc || media.getAttribute('src');
+      const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
+      player.className = 'capedit-player';
+      player.controls = true;
+      player.preload = 'metadata';
+      player.setAttribute('playsinline', '');
+      player.setAttribute('aria-label', ui('capEdit.player'));
+      player.src = source;
+      player.addEventListener('timeupdate', () => this.tick());
+      ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
+      player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
+      ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
+      holder.appendChild(player);
+      const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
+      overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
+      overlay.setAttribute('aria-hidden', 'true');
+      holder.appendChild(overlay);
     },
     /** The window closed: the copy of the clip stops and goes. */
     finish() {
@@ -66600,38 +66629,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const shrinkable = mediaShrink.candidates({ assets, uses }).length;   // Make smaller…
       const mediaSize = Object.keys(assets).reduce((sum, name) => sum + String(assets[name]).length, 0);
       const rows = Object.keys(assets).map(name => ({ name, size: String(assets[name]).length })).sort((a, b) => b.size - a.size);
-      const rowHtml = ({ name, size }) => {
-        const { kind, format } = this.kindOf(assets[name]);
-        const use = uses.get(name);
-        const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
-        const slides = this.slideButtons(use, scenesNow);
-        const where = [slides, use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
-        return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
-          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
-          '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
-          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
-          (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
-          (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
-          (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
-      };
-      // a file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink…
-      const missingHtml = name => {
-        const use = uses.get(name);
-        const where = [this.slideButtons(use, scenesNow, true), use.logo ? '<span class="media-place">' + escapeHtml(ui('media.logo')) + '</span>' : '', use.templates ? '<span class="media-place">' + escapeHtml(ui('media.layouts')) + '</span>' : '',
-          use.blocks ? '<span class="media-place">' + escapeHtml(ui('media.blocks')) + '</span>' : '', use.elsewhere ? '<span class="media-place">' + escapeHtml(ui('media.elsewhere')) + '</span>' : ''].filter(Boolean).join('');
-        return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
-          '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
-          '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
-          '<span class="media-flag is-missing">' + escapeHtml(ui('media.missingFlag')) + '</span>' +
-          (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') + '</div>' +
-          '<button type="button" class="media-relink" title="' + escapeHtml(ui('media.relinkTooltip')) + '">' + escapeHtml(ui('media.relink')) + '</button></li>';
-      };
       const fontsRow = fontsText.length ? { name: '', size: fontsText.length, fonts: true } : null;
-      const list = missing.map(missingHtml).join('') + rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
+      const list = missing.map(name => this.missingRowHtml(name, uses, scenesNow)).join('') + rows.concat(fontsRow ? [fontsRow] : []).sort((a, b) => b.size - a.size).map(row => row.fonts ?
         '<li class="media-row is-fonts"><span class="media-thumb" aria-hidden="true"><span class="media-icon">Aa</span></span><div class="media-text"><b class="media-name">' + escapeHtml(ui('media.fonts')) + '</b>' +
-        '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : rowHtml(row)).join('');
+        '<span class="media-meta">' + escapeHtml(ui('media.fontsMeta', { count: fontFamilies.size, size: this.kilobytes(row.size) })) + '</span></div></li>' : this.fileRowHtml(row, assets, uses, sameAs, scenesNow)).join('');
       this.grid.innerHTML = '<div class="media-box">' +
         '<p class="media-summary"><b class="media-total">' + escapeHtml(ui('media.total', { size: '…' })) + '</b><span>' + escapeHtml(ui('media.parts', { size: this.megabytes(mediaSize), count: rows.length, fonts: this.megabytes(fontsText.length) })) + '</span></p>' +
         '<div class="editor-buttons media-actions">' +
@@ -66643,6 +66644,37 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<ul class="media-list">' + list + '</ul>' + this.creditsHtml(scenesNow) + '</div>';
       const box = this.grid.querySelector('.media-box');
       this.wireList(box, assets);
+    },
+    /** The "used on" parts of a file row: its slide buttons, the logo, layouts, blocks and other places. */
+    placesHtml(use, scenesNow, missing) {
+      const place = key => '<span class="media-place">' + escapeHtml(ui(key)) + '</span>';
+      return [this.slideButtons(use, scenesNow, missing), use.logo ? place('media.logo') : '', use.templates ? place('media.layouts') : '', use.blocks ? place('media.blocks') : '', use.elsewhere ? place('media.elsewhere') : ''].filter(Boolean).join('');
+    },
+    /** One row of the file list: thumbnail place, name, kind and size, where it is used, flags and Replace. */
+    fileRowHtml({ name, size }, assets, uses, sameAs, scenesNow) {
+      const { kind, format } = this.kindOf(assets[name]);
+      const use = uses.get(name);
+      const icon = kind === 'video' ? '▶' : kind === 'audio' ? '♪' : kind === 'image' ? '' : '•';
+      const where = this.placesHtml(use, scenesNow);
+      return '<li class="media-row" data-name="' + escapeHtml(name) + '">' +
+        '<span class="media-thumb" aria-hidden="true">' + (kind === 'image' ? '<canvas width="288" height="192"></canvas>' : '<span class="media-icon">' + icon + '</span>') + '</span>' +
+        '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+        '<span class="media-meta">' + escapeHtml(ui('media.kind_' + kind) + (format ? ' · ' + format : '') + ' · ' + this.kilobytes(size)) + '</span>' +
+        (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') +
+        (this.isUnused(use) ? '<span class="media-flag is-unused">' + escapeHtml(ui('media.unused')) + '</span>' : '') +
+        (sameAs.has(name) ? '<span class="media-flag is-same">' + escapeHtml(ui('media.sameAs', { name: sameAs.get(name) })) + '</span>' : '') + '</div>' +
+        (!/^data:text\/vtt/i.test(String(assets[name])) && (use.slides.length || use.logo) ? '<button type="button" class="media-replace" title="' + escapeHtml(ui('media.replaceTooltip')) + '">' + escapeHtml(ui('media.replace')) + '</button>' : '') + '</li>';
+    },
+    /** A file the slides name that is not in the presentation: its own row, each occurrence linked to its slide, and Relink… */
+    missingRowHtml(name, uses, scenesNow) {
+      const use = uses.get(name);
+      const where = this.placesHtml(use, scenesNow, true);
+      return '<li class="media-row is-missing" data-name="' + escapeHtml(name) + '">' +
+        '<span class="media-thumb" aria-hidden="true"><span class="media-icon">⚠</span></span>' +
+        '<div class="media-text"><b class="media-name">' + escapeHtml(name) + '</b>' +
+        '<span class="media-flag is-missing">' + escapeHtml(ui('media.missingFlag')) + '</span>' +
+        (where ? '<span class="media-uses"><span>' + escapeHtml(ui('media.usedOn')) + '</span>' + where + '</span>' : '') + '</div>' +
+        '<button type="button" class="media-relink" title="' + escapeHtml(ui('media.relinkTooltip')) + '">' + escapeHtml(ui('media.relink')) + '</button></li>';
     },
     /** The Credits entry: the credit of every picture and icon that has one, with the numbers of its slides; '' when there are none. */
     creditsHtml(scenesNow) {
@@ -68272,62 +68304,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = this.boxHtml(task);
       const box = grid.querySelector('.ai-preview');
-      const result = box.querySelector('.ai-result textarea'), progress = box.querySelector('.ai-progress'), details = box.querySelector('.ai-details');
-      const accept = box.querySelector('[data-ai="accept"]'), again = box.querySelector('[data-ai="again"]'), stop = box.querySelector('[data-ai="stop"]');
-      const instruction = box.querySelector('.ai-instruction textarea');
+      const view = {   // the window's parts; `made`: a result came in (Accept may be used)
+        result: box.querySelector('.ai-result textarea'), progress: box.querySelector('.ai-progress'), details: box.querySelector('.ai-details'),
+        accept: box.querySelector('[data-ai="accept"]'), again: box.querySelector('[data-ai="again"]'), stop: box.querySelector('[data-ai="stop"]'),
+        instruction: box.querySelector('.ai-instruction textarea'), made: false,
+      };
+      const { result, accept, again, instruction } = view;
       if (task.original) box.querySelector('.ai-original p').textContent = task.original;
       if (instruction) { instruction.value = task.instruction || ''; instruction.placeholder = ui(task.instructionPlaceholder || 'ai.instructionPlaceholder'); }
       grid.whenClosed = () => { this.stop(); return null; };   // (Cancel, Esc or Done: whatever runs stops)
-      let made = false;   // (a result came in: Accept may be used)
-      const canAccept = () => made && !!result.value.trim() && result.value !== (task.original || '');   // (a result like the original changes nothing)
-      const canMake = () => !instruction || !!instruction.value.trim();   // (Make waits for an instruction)
-      again.disabled = !canMake();
-      const go = () => {
-        this.stop();
-        const controller = this.controller = new AbortController();
-        made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
-        result.value = ''; details.innerHTML = '';
-        progress.textContent = ui('ai.working');
-        const hooks = {
-          signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
-          onText: text => { if (this.controller === controller) result.value = text; },
-          onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
-        };
-        const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
-        Promise.resolve().then(() => task.make(hooks)).then(answer => {
-          if (replaced() || controller.signal.aborted) return;
-          const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
-          result.value = text;
-          details.innerHTML = (answer && answer.detailsHtml) || '';
-          progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
-          made = true; accept.disabled = !canAccept();
-        }).catch(error => {
-          if (replaced()) return;
-          progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
-        }).finally(() => {
-          if (replaced()) return;
-          this.controller = null;
-          again.disabled = !canMake(); stop.hidden = true;
-          if (!accept.disabled) accept.focus();
-        });
-      };
+      again.disabled = !this.canMake(view);
       box.addEventListener('click', event => {
         const what = event.target.closest('[data-ai]');
         if (!what) return;
-        if (what.dataset.ai === 'again') go();
+        if (what.dataset.ai === 'again') this.run(task, view);
         else if (what.dataset.ai === 'stop') this.stop();
-        else if (what.dataset.ai === 'accept' && canAccept()) {
+        else if (what.dataset.ai === 'accept' && this.canAccept(task, view)) {
           const text = result.value;
           editor.closeDialog();
           runSafely('ai accept', () => task.accept(text));
         }
       });
-      result.addEventListener('input', () => { accept.disabled = !canAccept(); });
+      result.addEventListener('input', () => { accept.disabled = !this.canAccept(task, view); });
       if (instruction) {
         setTimeout(() => instruction.focus(), 0);
-        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !canMake(); });
-        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canMake()) { event.preventDefault(); go(); } });
-      } else go();
+        instruction.addEventListener('input', () => { if (!this.controller) again.disabled = !this.canMake(view); });
+        instruction.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && this.canMake(view)) { event.preventDefault(); this.run(task, view); } });
+      } else this.run(task, view);
+    },
+    /** Accept may be used: a result is in, it is not empty and it differs from the original (a result like the original changes nothing). */
+    canAccept(task, view) { return view.made && !!view.result.value.trim() && view.result.value !== (task.original || ''); },
+    /** Make waits for an instruction, when the task asks for one. */
+    canMake(view) { return !view.instruction || !!view.instruction.value.trim(); },
+    /** Runs the task once (a run still going stops first): the text comes into the result as it is made. */
+    run(task, view) {
+      const { result, progress, details, accept, again, stop, instruction } = view;
+      this.stop();
+      const controller = this.controller = new AbortController();
+      view.made = false; accept.disabled = true; again.disabled = true; stop.hidden = false;
+      result.value = ''; details.innerHTML = '';
+      progress.textContent = ui('ai.working');
+      const hooks = {
+        signal: controller.signal, instruction: instruction ? instruction.value.trim() : '',
+        onText: text => { if (this.controller === controller) result.value = text; },
+        onProgress: share => { if (this.controller === controller) progress.textContent = ui('ai.downloadingShare', { percent: Math.round(share * 100) }); },
+      };
+      const replaced = () => !!this.controller && this.controller !== controller;   // (a newer run took over this window)
+      Promise.resolve().then(() => task.make(hooks)).then(answer => {
+        if (replaced() || controller.signal.aborted) return;
+        const text = typeof answer === 'string' ? answer : (answer && answer.text) || '';
+        result.value = text;
+        details.innerHTML = (answer && answer.detailsHtml) || '';
+        progress.textContent = text.trim() ? ui('ai.done') : ui('ai.empty');
+        view.made = true; accept.disabled = !this.canAccept(task, view);
+      }).catch(error => {
+        if (replaced()) return;
+        progress.textContent = controller.signal.aborted ? ui('ai.stopped') : aiFailedText(error);
+      }).finally(() => {
+        if (replaced()) return;
+        this.controller = null;
+        again.disabled = !this.canMake(view); stop.hidden = true;
+        if (!accept.disabled) accept.focus();
+      });
     },
     /** The window's markup for a task: its tip, the original, the instruction, the result and the buttons. */
     boxHtml(task) {
@@ -69786,21 +69824,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         };
         say(ui('ai.assistantThinking'));
         let answer = await askModel(ctx.text + '\n\nRequest: ' + request + (language.ask !== language.code ? '\n(Write the slide texts in ' + language.name + '.)' : ''));
-        const fixed = [];
-        for (let round = 1; round <= 2 && answer.ok.length; round++) {
-          say(ui('ai.assistantChecking'));
-          const problems = await this.selfCheck(answer.ok, ctx, language, signal);
-          if (!problems.length) break;
-          note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
-          say(ui('ai.assistantFixing'));
-          const again = await askModel(aiProblemsPrompt(problems));
-          if (!again.ok.length) break;
-          const left = await this.selfCheck(again.ok, ctx, language, signal);
-          problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
-          answer = again;
-          if (!left.length) break;
-        }
-        if (fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(fixed)).join('; ') }));
+        const checked = await this.checkAndFix(answer, askModel, { ctx, language, signal, say, note });
+        answer = checked.answer;
+        if (checked.fixed.length) note(ui('ai.assistantFixed', { list: Array.from(new Set(checked.fixed)).join('; ') }));
         this.result = { actions: answer.ok, rejected: answer.rejected, message: answer.message, ctx };
         say(answer.ok.length ? answer.message || ui('ai.done') : ui('ai.assistantNothing'));
         this.drawActions(box);
@@ -69811,6 +69837,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.controller === controller) this.controller = null;
         go.disabled = false; stop.hidden = true;
       }
+    },
+    /** Hands the answer's problems back to the model, at most twice, until a check finds none; gives the final answer and the problems that were fixed. */
+    async checkAndFix(answer, askModel, run) {
+      const { ctx, language, signal, say, note } = run, fixed = [];
+      for (let round = 1; round <= 2 && answer.ok.length; round++) {
+        say(ui('ai.assistantChecking'));
+        const problems = await this.selfCheck(answer.ok, ctx, language, signal);
+        if (!problems.length) break;
+        note(countText(problems.length, 'ai.assistantRoundOne', 'ai.assistantRound', { round }));
+        say(ui('ai.assistantFixing'));
+        const again = await askModel(aiProblemsPrompt(problems));
+        if (!again.ok.length) break;
+        const left = await this.selfCheck(again.ok, ctx, language, signal);
+        problems.filter(problem => !left.some(other => other.text === problem.text)).forEach(problem => fixed.push(problem.text));
+        answer = again;
+        if (!left.length) break;
+      }
+      return { answer, fixed };
     },
     /** One action in words. */
     describe(action) {
@@ -70962,6 +71006,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.inert = true;
       return copy;
     },
+    /** A slide's number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …; counted in the model. */
+    numberTextOf(modelScene) {
+      const backup = modelScene.hasAttribute('data-backup');
+      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === backup).length;
+      return backup ? ui('slides.backupNumber', { number: before }) : String(before);
+    },
+    /** The layer over the slide: the selection (8 resize handles, a turn handle, a move grip), the guides, a readout while dragging,
+        the line where a dragged block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely). */
+    makeOverlay() {
+      const overlay = document.createElement('div');
+      overlay.className = 'editor-overlay';
+      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
+      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
+        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
+        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
+      applyEditorTexts(overlay);
+      return overlay;
+    },
     /** Draws `modelScene` on the canvas as an editable copy, keeping the selection and a Shift+click group when it is the same slide. */
     render(modelScene) {
       const stageElement = this.stageElement;
@@ -70983,9 +71045,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const scene = this.scene = document.importNode(modelScene, true);
       scene.classList.add('is-active');
       runSafely('language', () => editorLanguages.showOnCanvas(scene));   // another language shown: its texts, each original kept until cleanCopy
-      // (canvas only: cleanCopy takes it away) its number as when presenting: main slides 1, 2, 3 …, backup slides B1, B2 …
-      const before = editor.modelScenes().slice(0, editor.modelScenes().indexOf(modelScene) + 1).filter(other => other.hasAttribute('data-backup') === modelScene.hasAttribute('data-backup')).length;
-      slideFooter.apply(scene, modelScene.hasAttribute('data-backup') ? ui('slides.backupNumber', { number: before }) : String(before), editor.model.getElementById('deck'));
+      slideFooter.apply(scene, this.numberTextOf(modelScene), editor.model.getElementById('deck'));   // (canvas only: cleanCopy takes it away)
       resolveAssets(scene, assets);
       scene.querySelectorAll('.qr-code').forEach(element => runSafely('QR code', () => drawQrCode(element)));
       this.syncDecimal();
@@ -71002,16 +71062,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       runSafely('list columns', () => listColumns(scene));   // (a long list in columns, as when presenting)
       editorTools.group = groupPaths.map(path => this.elementAtPath(path)).filter(Boolean);
       if (editorTools.group.length < 2) editorTools.group = [];
-      const overlay = document.createElement('div');
-      overlay.className = 'editor-overlay';
-      // the selection: 8 resize handles (the right one and the bottom right one keep their old class names), a round turn
-      // handle above it, a move grip below it; a readout (x, y / width × height) while dragging; the line where a dragged
-      // block will go in the layout, and the dashed box where it lands when it is pulled out (placed freely)
-      const handles = RESIZE_HANDLES.map(dir => '<span class="editor-handle' + (dir === 'e' ? ' editor-resize' : dir === 'se' ? ' editor-resize-corner' : '') + '" data-dir="' + dir + '" data-ui-title="' + (dir.length === 2 ? 'editor.dragToResizeCorner' : 'editor.dragToResize') + '"></span>').join('');
-      overlay.innerHTML = '<div class="editor-selection" hidden><span class="editor-move" data-ui-title="editor.dragToMove"></span>' + handles + '<span class="editor-rotate" data-ui-title="editor.dragToRotate"></span></div>' +
-        '<div class="editor-guide is-vertical" hidden></div><div class="editor-guide is-horizontal" hidden></div>' +
-        '<div class="editor-readout" hidden></div><div class="editor-insert-line" hidden></div><div class="editor-drop-box" hidden></div>';
-      applyEditorTexts(overlay);
+      const overlay = this.makeOverlay();
       stageElement.appendChild(overlay);
       this.drawUserGuides(overlay);
       if (this.selectedPath) {
@@ -75522,52 +75573,68 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!act) return;
       const name = this.selected, at = Number(act.dataset.r), column = Number(act.dataset.c);
       const kind = act.dataset.dtAct;
-      if (kind === 'new') {
-        const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
-        this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
-          tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
-          return { created };
-        });
+      if (kind === 'new') this.newTable();
+      else if (kind === 'delete') this.deleteTable(name);
+      else if (kind === 'add-row') this.addRow(name);
+      else if (kind === 'add-column') this.addColumn(name);
+      else if (kind === 'delete-row') this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
+      else if (kind === 'delete-column') this.deleteColumn(name, column);
+      else if (kind === 'paste-replace' || kind === 'paste-new') this.pasteTable(kind, name);
+    },
+    /** A new table with three example rows, selected. */
+    newTable() {
+      const created = this.freshName(ui('data.newName'), this.tables().map(table => table.name));
+      this.edit('', 'data.historyNew', { name: created }, (table, tables) => {
+        tables.push({ name: created, columns: [ui('data.labelColumn'), ui('data.valueColumn')], rows: [['A', '10'], ['B', '20'], ['C', '30']] });
+        return { created };
+      });
+      this.selected = created;
+      this.focus = { row: 0, column: 0 };
+      this.render();
+    },
+    /** Deletes a table after a question (it says how many slides use it). */
+    deleteTable(name) {
+      const uses = this.usersOf(name).length;
+      if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
+      this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
+      this.selected = '';
+      this.render();
+    },
+    /** Adds an empty row to the table (up to the most rows). */
+    addRow(name) {
+      const rows = (this.current() || { rows: [] }).rows.length;
+      if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
+      this.focus = { row: rows, column: 0 };
+      this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
+    },
+    /** Adds a column to the table (up to the most columns). */
+    addColumn(name) {
+      const columns = (this.current() || { columns: [] }).columns.length;
+      if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
+      this.focus = { row: -1, column: columns };
+      this.edit(name, 'data.historyAddColumn', { name }, table => {
+        table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
+        table.rows.forEach(row => row.push(''));
+      });
+    },
+    /** Deletes one column; a table keeps at least two. */
+    deleteColumn(name, column) {
+      const table = this.current();
+      if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
+      this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
+    },
+    /** Makes a table from the pasted text: it replaces the table (paste-replace) or becomes a new one. */
+    pasteTable(kind, name) {
+      const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
+      const made = this.fromLines(lines);
+      if (!made) { showToast(ui('data.pasteEmpty')); return; }
+      if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
+      else {
+        const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
+        this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
         this.selected = created;
-        this.focus = { row: 0, column: 0 };
-        this.render();
-      } else if (kind === 'delete') {
-        const uses = this.usersOf(name).length;
-        if (!askToConfirm(ui(uses ? 'data.confirmDeleteUsed' : 'data.confirmDelete', { name, count: uses }))) return;
-        this.edit(name, 'data.historyDelete', { name }, (table, tables) => { tables.splice(tables.indexOf(table), 1); return { deleted: true }; });
-        this.selected = '';
-        this.render();
-      } else if (kind === 'add-row') {
-        const rows = (this.current() || { rows: [] }).rows.length;
-        if (rows >= this.MAX_ROWS) { showToast(ui('data.tooManyRows', { max: this.MAX_ROWS })); return; }
-        this.focus = { row: rows, column: 0 };
-        this.edit(name, 'data.historyAddRow', { name }, table => { table.rows.push(table.columns.map(() => '')); });
-      } else if (kind === 'add-column') {
-        const columns = (this.current() || { columns: [] }).columns.length;
-        if (columns >= this.MAX_COLUMNS) { showToast(ui('data.tooManyColumns', { max: this.MAX_COLUMNS })); return; }
-        this.focus = { row: -1, column: columns };
-        this.edit(name, 'data.historyAddColumn', { name }, table => {
-          table.columns.push(this.freshName(ui('data.columnName', { number: table.columns.length + 1 }), table.columns));
-          table.rows.forEach(row => row.push(''));
-        });
-      } else if (kind === 'delete-row') {
-        this.edit(name, 'data.historyDeleteRow', { name }, table => { const label = table.rows[at][0]; table.rows.splice(at, 1); return { removedRows: [label] }; });
-      } else if (kind === 'delete-column') {
-        const table = this.current();
-        if (!table || table.columns.length <= 2) { showToast(ui('data.keepColumn')); return; }
-        this.edit(name, 'data.historyDeleteColumn', { name }, table2 => { const removed = table2.columns[column]; table2.columns.splice(column, 1); table2.rows.forEach(row => row.splice(column, 1)); return { removedColumns: [removed] }; });
-      } else if (kind === 'paste-replace' || kind === 'paste-new') {
-        const lines = this.parseText(editor.element.querySelector('[data-dt-paste]').value);
-        const made = this.fromLines(lines);
-        if (!made) { showToast(ui('data.pasteEmpty')); return; }
-        if (kind === 'paste-replace') this.edit(name, 'data.historyPaste', { name }, table => { Object.assign(table, made); return {}; });
-        else {
-          const created = this.freshName(ui('data.pastedName'), this.tables().map(table => table.name));
-          this.edit('', 'data.historyNew', { name: created }, (table, tables) => { tables.push(Object.assign({ name: created }, made)); return { created }; });
-          this.selected = created;
-        }
-        this.render();
       }
+      this.render();
     },
     /** A cell or a name typed in the Data tables window: the table changes in one undo step. */
     onChange(event) {
@@ -90931,7 +90998,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return box;
   }
   /** True when this browser can share a tab and record it (Chrome and Edge on a computer: Firefox and Safari cannot share This tab, CaptureController tells). */
-  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !matchMedia('(pointer: coarse)').matches); }
+  function videoCanRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder && 'CaptureController' in window && !isTouchScreen()); }
 
   /* ---- The editor's side: File › Share and export… as video… ---- */
   const videoExport = {
@@ -92018,7 +92085,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The screen and the pointer decide the layout (called by applyLayout, js 20c); returns the sides that must be drawers. */
     update() {
       const element = editor.element, width = window.innerWidth, height = window.innerHeight;
-      this.on = !!(this.coarse && this.coarse.matches);
+      this.on = isTouchScreen();
       this.compact = width < 1000 || height < 560 || (this.on && width < 1300);
       this.sheet = this.compact && height > width;
       element.classList.toggle('is-touch', this.on);
@@ -93395,7 +93462,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The editor opens: on a phone in the form view, unless a view was picked in this page already. */
     onOpen() {
       if (!this.chosen) {
-        const finger = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const finger = isTouchScreen();
         const phone = finger && (window.innerWidth < 600 || window.innerHeight < 500);
         if (phone !== this.on) this.setView(phone, false);
       }

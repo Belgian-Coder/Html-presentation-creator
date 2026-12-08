@@ -160,29 +160,9 @@
       box.querySelector('.capedit-intro').textContent = ui('capEdit.intro');
       box.querySelector('[data-cap="add"]').textContent = ui('capEdit.add');
       box.querySelector('[data-cap="save"]').textContent = ui('capEdit.save');
-      const source = media.currentSrc || media.getAttribute('src') || '';
       const holder = box.querySelector('.capedit-player-box');
-      if (source) {
-        const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
-        player.className = 'capedit-player';
-        player.controls = true;
-        player.preload = 'metadata';
-        player.setAttribute('playsinline', '');
-        player.setAttribute('aria-label', ui('capEdit.player'));
-        player.src = source;
-        player.addEventListener('timeupdate', () => this.tick());
-        ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
-        player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
-        ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
-        holder.appendChild(player);
-        const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
-        overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
-        overlay.setAttribute('aria-hidden', 'true');
-        holder.appendChild(overlay);
-      } else {
-        holder.hidden = true;
-        box.querySelector('[data-cap="add"]').disabled = true;
-      }
+      if (media.currentSrc || media.getAttribute('src')) this.addPlayer(media, holder);
+      else { holder.hidden = true; box.querySelector('[data-cap="add"]').disabled = true; }
       const list = box.querySelector('.capedit-list');
       cues.forEach(cue => list.appendChild(this.makeRow(cue)));
       this.renumber();
@@ -193,6 +173,26 @@
       box.addEventListener('input', event => this.onInput(event));
       box.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); this.save(); } });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.finish(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+    },
+    /** A copy of the clip with its own controls, and the caption over it as viewers will see it, in `holder`. */
+    addPlayer(media, holder) {
+      const source = media.currentSrc || media.getAttribute('src');
+      const player = this.player = document.createElement(media.matches('video') ? 'video' : 'audio');
+      player.className = 'capedit-player';
+      player.controls = true;
+      player.preload = 'metadata';
+      player.setAttribute('playsinline', '');
+      player.setAttribute('aria-label', ui('capEdit.player'));
+      player.src = source;
+      player.addEventListener('timeupdate', () => this.tick());
+      ['seeked', 'loadedmetadata', 'play'].forEach(name => player.addEventListener(name, () => this.showTime()));
+      player.addEventListener('loadedmetadata', () => this.checkAll());   // (now the length is known: a caption that starts after the end is flagged)
+      ['pause', 'ended'].forEach(name => player.addEventListener(name, () => { this.stopAt = null; this.showTime(); }));
+      holder.appendChild(player);
+      const overlay = document.createElement('div');   // the caption as viewers will see it over the clip, at the play time
+      overlay.className = 'capedit-overlay' + (media.matches('video') ? '' : ' is-audio') + (media.getAttribute('data-caption-place') === 'top' ? ' is-top' : '');
+      overlay.setAttribute('aria-hidden', 'true');
+      holder.appendChild(overlay);
     },
     /** The window closed: the copy of the clip stops and goes. */
     finish() {
