@@ -166,7 +166,7 @@
         item.translator = translator;
         item.failures = 0;
         item.state = 'available';
-        if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
+        if (downloading) showToast(ui('captions.translate.ready', { language: languageInText(this.nameOf(code), code, interfaceLanguage()) }));
       }, error => {
         if (watch && !watch.current()) return;   // (Try again replaced this try)
         item.state = 'downloadable';
@@ -360,7 +360,7 @@
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
-        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); said.push({ subject: source + ' \u2192 ' + code, raw: item.raw }); return ''; }
+        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(languageInText(captionTranslation.nameOf(code), code, interfaceLanguage())); said.push({ subject: source + ' \u2192 ' + code, raw: item.raw }); return ''; }
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const watched = downloadWatch.note('tr-' + code);
         notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));

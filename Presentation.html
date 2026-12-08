@@ -29876,7 +29876,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     still(el) { this.show(el, this.at(el)); },
   });
 
-  /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence ---- */
+  /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence,
+     and fx-done marks it finished (at once with Back or less motion, else when the sequence ends: the still copy's state) ---- */
   effects.push({
     name: 'browser',
     selector: '.fx-browser',
@@ -29902,6 +29903,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const jump = state.fresh || info.showEndState || info.reduced;
       state.fresh = false;
       el.classList.toggle('fx-done', step >= 1 && jump);
+      if (step >= 1 && !jump) this.finish(el, state); else state.run = null;
+    },
+    /** When the played sequence has run its course, marks the page finished (fx-done), the state a still copy shows. */
+    finish(el, state) {
+      const run = state.run = {};
+      let playing = [];
+      try { playing = el.getAnimations({ subtree: true }).filter(animation => /^fx-browser-/.test(animation.animationName || '')); } catch (error) { /* no getAnimations */ }
+      Promise.all(playing.map(animation => animation.finished)).then(() => {
+        if (el._fx === state && state.run === run) el.classList.add('fx-done');
+      }, () => { /* cancelled: the slide or the click went */ });
     },
     /** The slide goes: back to the waiting state. */
     leave(el) {
@@ -34998,7 +35009,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
-      fitHeroTitles(stage);   // (the still copies take the size along)
+      this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
       window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
@@ -35250,6 +35261,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     logPresenterEvent('slide', index);   // (the presenter view's event log)
     clearSlideTimeouts();
     slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
+    slideComponents.settle(scenes[index]);   // (its cover title fitted before the glide measures its parts)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;
@@ -42466,7 +42478,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const speech = { name: liveCaptions.languageName(), state: liveCaptions.machine.local, get: () => liveCaptions.install() };
         const pairs = captionTranslation.supported() ? captionTranslation.targets().map(code => {
           const item = captionTranslation.item(code);
-          return { name: ui('tech.offlinePair', { language: captionTranslation.nameOf(code) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
+          return { name: ui('tech.offlinePair', { language: languageInText(captionTranslation.nameOf(code), code, interfaceLanguage()) }), state: item.translator ? 'available' : item.state, get: () => captionTranslation.prepare(code) };
         }) : [];
         return [speech].concat(pairs);
       };
@@ -52007,7 +52019,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         item.translator = translator;
         item.failures = 0;
         item.state = 'available';
-        if (downloading) showToast(ui('captions.translate.ready', { language: this.nameOf(code) }));
+        if (downloading) showToast(ui('captions.translate.ready', { language: languageInText(this.nameOf(code), code, interfaceLanguage()) }));
       }, error => {
         if (watch && !watch.current()) return;   // (Try again replaced this try)
         item.state = 'downloadable';
@@ -52201,7 +52213,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const rows = captionTranslation.choices().map(code => {
         const item = captionTranslation.item(code), state = item.translator ? 'available' : item.state;
         if (!state) return '';
-        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(captionTranslation.nameOf(code)); said.push({ subject: source + ' \u2192 ' + code, raw: item.raw }); return ''; }
+        if (state === 'unavailable' || state === 'blocked' || (offline && state !== 'available')) { hidden.push(languageInText(captionTranslation.nameOf(code), code, interfaceLanguage())); said.push({ subject: source + ' \u2192 ' + code, raw: item.raw }); return ''; }
         const on = chosen.includes(code), full = !on && chosen.length >= CONFIG.captions.maxTargets;
         const watched = downloadWatch.note('tr-' + code);
         notes.push(watched || ui('captions.translate.' + (on && item.waiting ? 'waiting' : state === 'downloading' ? 'downloadingBrowser' : state)));
@@ -55979,6 +55991,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
     setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
   }
+  /** The editor's copy of the page as it was loaded, read in short tasks so a click meanwhile is not kept waiting: the page
+      without the text of its big blocks (fonts, pictures, the main script) is parsed first, then each block gets its text back,
+      one per task. The tree is the same as parsing the whole text at once (a script's or style's text is written and read as it is). */
+  async function parseOriginalInSteps() {
+    const pause = () => (window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
+    const copy = document.implementation.createHTMLDocument('').importNode(originalTree, true), big = [];
+    copy.querySelectorAll('script, style').forEach((block, index) => {
+      if (block.textContent.length < 65536) return;
+      big.push([index, block.localName + '#' + block.id, block.textContent]);
+      block.textContent = '';
+    });
+    const text = copy.outerHTML;
+    await pause();
+    const model = new DOMParser().parseFromString(text, 'text/html');
+    const blocks = model.querySelectorAll('script, style');
+    for (const [index, name, text] of big) {
+      const block = blocks[index];
+      if (!block || block.localName + '#' + block.id !== name) return new DOMParser().parseFromString(originalHtml(), 'text/html');   // (never expected: the whole text then)
+      await pause();
+      block.textContent = text;
+    }
+    return model;
+  }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
@@ -56232,7 +56267,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = this.preparedModel || new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
@@ -56262,8 +56297,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
-      this.preparedModel = new DOMParser().parseFromString(originalHtml(), 'text/html');
-      [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id));   // (unpacked once, in the background: the editor finds them ready)
+      this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)
+      this.preparedModel.then(() => [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id)), () => {});   // (unpacked once, in the background: the editor finds them ready)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */

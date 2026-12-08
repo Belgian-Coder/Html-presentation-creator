@@ -154,6 +154,7 @@
     logPresenterEvent('slide', index);   // (the presenter view's event log)
     clearSlideTimeouts();
     slideWarmUp.stop(scenes[index]);   // (a slide being warmed is put back first)
+    slideComponents.settle(scenes[index]);   // (its cover title fitted before the glide measures its parts)
     const placeNow = talkPosition(state.currentIndex), placeNext = talkPosition(index);   // (in a route that plays slides out of the file's order, "forward" is along the route)
     stage.dataset.direction = (placeNext !== placeNow ? placeNext > placeNow : index > state.currentIndex) ? 'forward' : 'backward';
     if (isBackupSlide(index) && !isBackupSlide(state.currentIndex) && state.currentIndex >= 0) state.returnIndex = state.currentIndex;

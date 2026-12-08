@@ -103,7 +103,7 @@
       stage.querySelectorAll('.chart').forEach(figure => runSafely('chart', () => drawChart(figure)));
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
-      fitHeroTitles(stage);   // (the still copies take the size along)
+      this.measureAgain();   // (each slide fits its cover title when it comes, is copied or printed, or in a free moment: no pass over every slide at start-up)
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
       window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();

@@ -205,7 +205,8 @@
     still(el) { this.show(el, this.at(el)); },
   });
 
-  /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence ---- */
+  /* ---- fx-browser: types the address (a run-time copy of the text), adds a loading bar; click 1 starts the CSS sequence,
+     and fx-done marks it finished (at once with Back or less motion, else when the sequence ends: the still copy's state) ---- */
   effects.push({
     name: 'browser',
     selector: '.fx-browser',
@@ -231,6 +232,16 @@
       const jump = state.fresh || info.showEndState || info.reduced;
       state.fresh = false;
       el.classList.toggle('fx-done', step >= 1 && jump);
+      if (step >= 1 && !jump) this.finish(el, state); else state.run = null;
+    },
+    /** When the played sequence has run its course, marks the page finished (fx-done), the state a still copy shows. */
+    finish(el, state) {
+      const run = state.run = {};
+      let playing = [];
+      try { playing = el.getAnimations({ subtree: true }).filter(animation => /^fx-browser-/.test(animation.animationName || '')); } catch (error) { /* no getAnimations */ }
+      Promise.all(playing.map(animation => animation.finished)).then(() => {
+        if (el._fx === state && state.run === run) el.classList.add('fx-done');
+      }, () => { /* cancelled: the slide or the click went */ });
     },
     /** The slide goes: back to the waiting state. */
     leave(el) {

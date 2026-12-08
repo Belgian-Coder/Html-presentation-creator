@@ -29,6 +29,29 @@
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
     setTimeout(() => whenIdle(() => { if (!peerWindow() && !boothMode.on && !narratedPlay.on) runSafely('editor: prepare', () => editor.prepare()); }), CONFIG.editor.prepareAfterMs);
   }
+  /** The editor's copy of the page as it was loaded, read in short tasks so a click meanwhile is not kept waiting: the page
+      without the text of its big blocks (fonts, pictures, the main script) is parsed first, then each block gets its text back,
+      one per task. The tree is the same as parsing the whole text at once (a script's or style's text is written and read as it is). */
+  async function parseOriginalInSteps() {
+    const pause = () => (window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
+    const copy = document.implementation.createHTMLDocument('').importNode(originalTree, true), big = [];
+    copy.querySelectorAll('script, style').forEach((block, index) => {
+      if (block.textContent.length < 65536) return;
+      big.push([index, block.localName + '#' + block.id, block.textContent]);
+      block.textContent = '';
+    });
+    const text = copy.outerHTML;
+    await pause();
+    const model = new DOMParser().parseFromString(text, 'text/html');
+    const blocks = model.querySelectorAll('script, style');
+    for (const [index, name, text] of big) {
+      const block = blocks[index];
+      if (!block || block.localName + '#' + block.id !== name) return new DOMParser().parseFromString(originalHtml(), 'text/html');   // (never expected: the whole text then)
+      await pause();
+      block.textContent = text;
+    }
+    return model;
+  }
   /** A short fingerprint of a text: its length and an FNV-1a hash over every character (any change gives another value).
       The last text's fingerprint is kept: Save asks for the same megabytes more than once (the write, then the record of it). */
   function textFingerprint(text) {
@@ -282,7 +305,7 @@
         the newest draft (older ones, of another tab or an earlier visit, are only counted): continue with it, keep it
         for later, or discard them all. Drafts kept for later go when this page writes a newer one (flushDraft). */
     async loadModel() {
-      this.model = this.preparedModel || new DOMParser().parseFromString(originalHtml(), 'text/html');
+      this.model = await (this.preparedModel || parseOriginalInSteps()).catch(() => new DOMParser().parseFromString(originalHtml(), 'text/html'));
       this.preparedModel = null;
       // (a draft of another version of the file is not offered: it stays under its own key for that version)
       const drafts = await readDrafts();
@@ -312,8 +335,8 @@
     /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
-      this.preparedModel = new DOMParser().parseFromString(originalHtml(), 'text/html');
-      [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id));   // (unpacked once, in the background: the editor finds them ready)
+      this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)
+      this.preparedModel.then(() => [...EDITOR_PACKED_BLOCKS, 'deckIconLibrary'].forEach(id => readPackedJson(id)), () => {});   // (unpacked once, in the background: the editor finds them ready)
     },
     /** Times, texts and images changed in this browser (Settings, Texts drawer, image swap) go into the
         model; a slide or text changed in the editor since is left alone (applySlideSettingsTo checks that). */
