@@ -224,6 +224,7 @@
     const box = presenter.panel.querySelector('.presenter-preview');
     const old = Array.from(box.children);   // (the picture before: the new one fades in over it, then it goes)
     if (index < 0) box.innerHTML = '';
+    if (!(index < 0 && talkEnd.element && talkSummary.show(presenter.panel))) talkSummary.hide(presenter.panel);   // (the talk ended: planned against real time per chapter in this box)
     const label = presenter.panel.querySelector('.presenter-next-row .presenter-label > span[data-ui]');
     const labelKey = talkEnd.element ? 'presenter.endOfTalk' : step > 0 ? 'presenter.nextClickLabel' : 'presenter.nextLabel';   // the picture shows the next click: the label says so (the closing grid is up: "Talk ended")
     if (label && label.getAttribute('data-ui') !== labelKey) { label.setAttribute('data-ui', labelKey); label.textContent = ui(labelKey); }
@@ -319,7 +320,7 @@
     return ui(key, Object.assign({}, values, { time: '\u0000' })).split('\u0000').map(words => words.trim() ? '<small>' + escapeHtml(words.trim()) + '</small>' : '').join('<span>' + escapeHtml(time) + '</span>');
   }
 
-  /** The countdown next to the timer (after the talk: its final time against the plan) and the timer card's bar of the plan spent. */
+  /** The countdown next to the timer (after the talk: its final time against the plan) and the timer card's chapter bar. */
   function updateCountdown(panel) {
     const leftMs = plannedTimeLeftMs();
     const countdown = panel.querySelector('.presenter-countdown');
@@ -328,8 +329,7 @@
     const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
-    const planned = paceTracker.plannedTotalMs();   // (the bar of the timer card: the share of the plan that is spent)
-    panel.querySelector('.presenter-top').style.setProperty('--time-progress', presenterTimer.waitingForFirstAdvance || !planned ? 0 : clamp(presenterTimer.elapsedMs() / planned, 0, 1));
+    chapterTimeBar.render(panel);   // (the bar of the timer card: each chapter fills in its pace colour)
   }
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
@@ -369,6 +369,7 @@
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
+      if (panel.dataset.previewFor === '') upNextStrip.clear();   // (a text or picture changed: the Coming up pictures are made again)
       panel.dataset.previewFor = index;
       panel.dataset.previewStep = '';
       nextPreviewCache.clear();
@@ -382,6 +383,7 @@
       if (nextStep) renderNextSlidePreview(index, nextStep);
       else renderNextSlidePreview(agenda.nextIndex() >= 0 ? agenda.nextIndex() : nextSlideIndex(index), 0);   // the end of an agenda chapter shows the agenda
     }
+    upNextStrip.render(panel);   // Coming up: the next three slides
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)

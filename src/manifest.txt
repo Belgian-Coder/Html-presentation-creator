@@ -23,6 +23,7 @@ css/controls.css
 css/review-narrated.css
 css/presenter.css
 css/presenter-phone-qa.css
+css/presenter-glance.css
 css/presenter-2.css
 css/presenter-cues.css
 css/hid-devices.css
@@ -143,6 +144,7 @@ js/10b-presenter-view-2.js
 js/10b-presenter-more.js
 js/10b-presenter-states.js
 js/10b-presenter-live.js
+js/10b-presenter-glance.js
 js/11-presenter-drawers.js
 js/11b-private-preview.js
 js/12-checks.js

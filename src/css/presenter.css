@@ -55,10 +55,7 @@
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
 .presenter-top { position: relative; display: grid; gap: 4px; padding: 10px 14px 14px; overflow: hidden; border-radius: 14px; border: 1px solid var(--color-line); background: var(--color-surface); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-/* the time bar along the bottom of the card: the share of the planned talk that is spent, in the colour of the pace */
-.presenter-top::before, .presenter-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
-.presenter-top::before { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.presenter-top::after { background: var(--pace-color, var(--color-teal)); transform-origin: left; transform: scaleX(var(--time-progress, 0)); transition: transform 1s linear, background-color var(--duration-medium) ease; }   /* (it fills smoothly, second by second) */
+/* the time bar along the bottom of the card: one segment per chapter (css/presenter-glance) */
 .presenter-time-main { display: flex; align-items: center; gap: 12px; }
 .presenter-countdown { font-size: 2.7rem; line-height: 1.05; font-weight: 700; color: var(--pace-color, var(--color-text)); white-space: nowrap; transition: color var(--duration-medium) ease; }
 .presenter-countdown small { font-size: .42em; font-weight: 500; color: var(--color-text-muted); margin-left: 6px; }
@@ -347,5 +344,5 @@
 }
 /* a large window: larger notes and time */
 @media (min-width: 1600px) and (min-height: 900px) { .presenter-notes { font-size: calc(1.6rem * var(--notes-scale, 1)); } .presenter-countdown { font-size: 3.2rem; } .presenter-cue { font-size: 1.15rem; } }
-/* less motion: the time bar jumps, the live dots stand still */
-@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-top::after, html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
+/* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }

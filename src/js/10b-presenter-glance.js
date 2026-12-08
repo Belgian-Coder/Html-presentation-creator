@@ -1,0 +1,295 @@
+//@ Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report).
+//@ uses: presenter, scenes, state, mainSlideCount, presenterTimer, paceTracker, timePlan, talkEnd, talkTimeText, firstSlideOfTalk, nextSlideIndex, talkPosition, isBackupSlide, makeStillCopy, slideNumberText, titleOf, goToSlide, formatMinutesSeconds, escapeHtml, uiIcon, ui, motion, CONFIG, downloadFile, outputStem, pageFileStem, fileStem, formatDay, shownTitle, showToast (from 10-timer, 02-state, 08-talk-end, 10b-presenter-view, 10-talk-routes, 10-stills-print, 03-helpers, 03b-icons, 04-texts, 01-config, 13-files-import, 03c-interface)
+//@ where: presenter-only
+  /* ---- The presenter view at a glance ----
+     A chapter is the slides in a row with the same title (data-title), in the order of the talk being presented (a talk version,
+     slides marked Skip or left out for this run passed over). Its planned time is the sum of its slides' estimates, its used time
+     what the presenter's timer counted on them (paceTracker). Three parts read them:
+     - chapterTimeBar: the thin bar along the bottom of the time card, one segment per chapter as wide as its plan, each filling in
+       the colour of its pace; the chapter on show breathes softly. Hover or the keyboard (Tab, then the arrows) names a chapter.
+     - upNextStrip: the next three slides as small still pictures in the free room of the side column, chapter starts marked;
+       it hides itself when the column has no room. Its pictures are kept by slide, so Next makes only the new last one.
+     - talkSummary: when the talk ended (the closing grid), the Next picture's box shows planned against real time per chapter,
+       and Save report writes them as a small HTML file.
+     Run time only: nothing of it is saved in the file. */
+
+  /** The chapters of `order` (slide indexes in talk order): the runs of slides in a row with the same title (`titleAt(index)`). [{ title, indexes }] */
+  function chapterRuns(order, titleAt) {
+    const runs = [];
+    order.forEach(index => {
+      const title = titleAt(index), last = runs[runs.length - 1];
+      if (last && last.title === title) last.indexes.push(index); else runs.push({ title, indexes: [index] });
+    });
+    return runs;
+  }
+
+  /** A chapter's segment: { fill (0 to 1), status } from its planned and used ms and where it is ('past', 'current' or 'ahead');
+      `statusOf(ms over the plan)` gives the pace word. The chapter on show keeps the talk's own pace colour ('') until it runs over. */
+  function chapterSegment(plannedMs, usedMs, where, statusOf) {
+    if (where === 'ahead' || (where === 'past' && !usedMs)) return { fill: 0, status: 'idle' };   // (a chapter jumped over was never timed)
+    if (where === 'past') return { fill: 1, status: statusOf(usedMs - plannedMs) };
+    return { fill: plannedMs ? Math.min(1, usedMs / plannedMs) : 1, status: usedMs > plannedMs ? statusOf(usedMs - plannedMs) : '' };
+  }
+
+  /** "0:10 over" or "0:20 under" of a timed chapter ('' when level, or while it runs within its plan). */
+  function chapterOffWords(chapter) {
+    const off = chapter.usedMs - chapter.plannedMs;
+    if (!chapter.usedMs || Math.abs(off) < 1000 || (chapter.where !== 'past' && off <= 0)) return '';
+    return ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) });
+  }
+  /** "2:10 of 3:00 · 0:10 over" (a chapter timed), "planned 3:00" (not yet): the words of a chapter's time. */
+  function chapterTimeWords(chapter) {
+    if (!chapter.usedMs) return ui('timebar.planned', { planned: formatMinutesSeconds(chapter.plannedMs / 1000) });
+    const off = chapterOffWords(chapter);
+    return ui('timebar.used', { used: formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)), planned: formatMinutesSeconds(chapter.plannedMs / 1000) }) + (off ? ' · ' + off : '');
+  }
+
+  /** The chapters the time plan counts now, in talk order: [{ title, indexes, plannedMs, usedMs, where, fill, status }]. From the slide
+      where the timer started (before the first Next: from the second slide, as the countdown counts); backup slides are not part of it. */
+  function plannedChapters() {
+    const order = [];
+    for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
+    const start = presenterTimer.waitingForFirstAdvance ? order[1] : paceTracker.startIndex;
+    const counted = start === undefined ? order : order.filter(index => talkPosition(index) >= talkPosition(start));
+    const reference = isBackupSlide(state.currentIndex) ? paceTracker.furthestIndex : state.currentIndex, here = talkPosition(reference);
+    return chapterRuns(counted, index => scenes[index].getAttribute('data-title') || scenes[index].dataset.name).map(run => {
+      const first = talkPosition(run.indexes[0]), last = talkPosition(run.indexes[run.indexes.length - 1]);
+      let where = presenterTimer.waitingForFirstAdvance || first > here ? 'ahead' : last < here ? 'past' : 'current';
+      if (where === 'current' && talkEnd.element) where = 'past';   // (the talk ended: its last chapter is done)
+      const plannedMs = run.indexes.reduce((sum, index) => sum + timePlan.durationMs(index), 0);
+      const usedMs = presenterTimer.initialized ? run.indexes.reduce((sum, index) => sum + paceTracker.spentOn(index), 0) : 0;
+      return Object.assign(run, { plannedMs, usedMs, where }, chapterSegment(plannedMs, usedMs, where, ms => paceTracker.status(ms)));
+    });
+  }
+
+  /* ---- The chapter time bar along the bottom of the time card ---- */
+  const chapterTimeBar = {
+    key: '',          // the chapters the segments were made for
+    chapters: [],
+    pointed: -1,      // the segment named by the tip (-1: none)
+
+    /** Draws the bar: the segments again when the chapters changed, their fill, colour and words every time (called each second). */
+    render(panel) {
+      const bar = panel.querySelector('.presenter-time-bar');
+      const chapters = this.chapters = plannedChapters();
+      const key = chapters.map(chapter => chapter.title + ':' + chapter.indexes.join(',')).join('|');
+      if (key !== this.key) {
+        this.key = key;
+        const focused = bar.contains(document.activeElement);
+        bar.innerHTML = chapters.map(() => '<span class="presenter-time-seg" role="img" tabindex="-1"></span>').join('');
+        if (focused && bar.firstElementChild) bar.firstElementChild.focus({ preventScroll: true });
+      }
+      const segments = Array.from(bar.children);
+      const rover = Math.max(0, chapters.findIndex(chapter => chapter.where === 'current'));   // (one Tab stop: the chapter on show; the arrows go along the bar)
+      chapters.forEach((chapter, at) => {
+        const segment = segments[at], fill = String(Math.round(chapter.fill * 1000) / 1000), weight = String(Math.max(1, Math.round(chapter.plannedMs / 1000)));
+        if (segment.style.getPropertyValue('--fill') !== fill) segment.style.setProperty('--fill', fill);
+        if (segment.style.getPropertyValue('--weight') !== weight) segment.style.setProperty('--weight', weight);
+        if (segment.dataset.status !== chapter.status) segment.dataset.status = chapter.status;
+        segment.classList.toggle('is-current', chapter.where === 'current');
+        const label = chapter.title + ': ' + chapterTimeWords(chapter);
+        if (segment.getAttribute('aria-label') !== label) segment.setAttribute('aria-label', label);
+        if (segment.tabIndex !== (at === rover ? 0 : -1) && !bar.contains(document.activeElement)) segment.tabIndex = at === rover ? 0 : -1;
+      });
+      if (this.pointed >= 0) this.showTip(panel, this.pointed);   // (the running chapter's time goes on in the tip)
+    },
+    /** The tip over segment `at`: the chapter's title and its time, above its middle (kept inside the card). */
+    showTip(panel, at) {
+      const chapter = this.chapters[at], segment = panel.querySelector('.presenter-time-bar').children[at], tip = panel.querySelector('.presenter-time-tip');
+      if (!chapter || !segment) { this.hideTip(panel); return; }
+      this.pointed = at;
+      const html = '<b>' + escapeHtml(chapter.title) + '</b><span>' + escapeHtml(chapterTimeWords(chapter)) + '</span>';
+      if (tip.innerHTML !== html) tip.innerHTML = html;
+      tip.hidden = false;
+      const card = panel.querySelector('.presenter-top').getBoundingClientRect(), box = segment.getBoundingClientRect();
+      const left = Math.max(8, Math.min(card.width - tip.offsetWidth - 8, box.left - card.left + box.width / 2 - tip.offsetWidth / 2));
+      tip.style.left = Math.round(left) + 'px';
+    },
+    hideTip(panel) { this.pointed = -1; panel.querySelector('.presenter-time-tip').hidden = true; },
+    /** Wires hover, focus and the arrow keys of the bar (once per presenter view). */
+    setUp(panel) {
+      this.key = '';
+      this.pointed = -1;
+      const bar = panel.querySelector('.presenter-time-bar'), indexOf = target => Array.prototype.indexOf.call(bar.children, target.closest('.presenter-time-seg'));
+      bar.addEventListener('pointerover', event => { if (event.target.closest('.presenter-time-seg')) this.showTip(panel, indexOf(event.target)); });
+      bar.addEventListener('pointerleave', () => { if (!bar.contains(document.activeElement)) this.hideTip(panel); });
+      bar.addEventListener('focusin', event => this.showTip(panel, indexOf(event.target)));
+      bar.addEventListener('focusout', event => { if (!bar.contains(event.relatedTarget)) this.hideTip(panel); });
+      bar.addEventListener('keydown', event => {   // ← → Home End go along the chapters (the slide keys do not also fire); Esc gives the keys back to the slides
+        const segments = Array.from(bar.children), at = indexOf(event.target);
+        if (event.key === 'Escape') { event.target.blur(); event.preventDefault(); event.stopPropagation(); return; }
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || at < 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const to = event.key === 'Home' ? 0 : event.key === 'End' ? segments.length - 1 : Math.max(0, Math.min(segments.length - 1, at + (event.key === 'ArrowRight' ? 1 : -1)));
+        segments.forEach((segment, k) => { segment.tabIndex = k === to ? 0 : -1; });
+        segments[to].focus({ preventScroll: true });
+      });
+    },
+  };
+
+  /* ---- Coming up: the next three slides in the free room of the side column ---- */
+  const upNextStrip = {
+    COUNT: 3,
+    GAP: 10,
+    cache: new Map(),   // still pictures by slide index (a text or picture change clears it)
+    key: '',
+    room: false,        // the column has room for the strip (a ResizeObserver says so)
+    pending: false,
+
+    /** The slides it shows: the next ones of the talk after the slide on show. */
+    indexes() {
+      const list = [];
+      for (let index = nextSlideIndex(state.currentIndex); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      return list;
+    },
+    /** Forgets the pictures (the slides' texts or pictures changed). */
+    clear() { this.cache.clear(); this.key = ''; },
+    /** Draws the tiles when the slides to show changed; the pictures come in idle moments. */
+    render(panel) {
+      const strip = panel.querySelector('.presenter-upnext'), list = this.indexes();
+      const titleAt = index => scenes[index].getAttribute('data-title') || scenes[index].dataset.name;
+      const key = list.join(',') + '|' + state.currentIndex;
+      strip.classList.toggle('is-empty', !list.length);
+      if (key === this.key) return;
+      this.key = key;
+      const keep = new Set(list);
+      Array.from(this.cache.keys()).forEach(index => { if (!keep.has(index)) this.cache.delete(index); });
+      const row = strip.querySelector('.presenter-upnext-row');
+      row.innerHTML = list.map((index, at) => {
+        const starts = titleAt(index) !== titleAt(at ? list[at - 1] : state.currentIndex);   // (a new chapter starts here)
+        return '<button type="button" class="presenter-upnext-tile' + (starts ? ' is-chapter-start' : '') + '" tabindex="-1" data-index="' + index + '" aria-label="' +
+          escapeHtml(ui('upnext.go', { number: slideNumberText(index) }) + ' · ' + titleOf(scenes[index]) + (starts ? ' · ' + ui('upnext.chapter') : '')) + '">' +
+          '<span class="presenter-upnext-picture still-slide"></span>' +
+          '<span class="presenter-upnext-caption"><b>' + escapeHtml(slideNumberText(index)) + '</b><span>' + escapeHtml(titleOf(scenes[index])) + '</span></span></button>';
+      }).join('');
+      row.querySelectorAll('.presenter-upnext-tile').forEach(tile => {
+        const picture = this.cache.get(Number(tile.dataset.index));
+        if (picture) tile.firstElementChild.appendChild(picture);
+      });
+      this.fillSoon(panel);
+    },
+    /** Makes the missing pictures one per idle moment, only while the strip has room. */
+    fillSoon(panel) {
+      if (this.pending || !this.room) return;
+      const missing = Array.from(panel.querySelectorAll('.presenter-upnext-tile')).find(tile => !tile.firstElementChild.firstElementChild);
+      if (!missing) return;
+      this.pending = true;
+      const idle = window.requestIdleCallback || (work => setTimeout(() => work({ timeRemaining: () => 8 }), 60));
+      idle(deadline => {
+        this.pending = false;
+        if (presenter.panel !== panel || !this.room) return;
+        for (const tile of panel.querySelectorAll('.presenter-upnext-tile')) {   // (as many as the idle moment allows; the rest in the next one)
+          if (tile.firstElementChild.firstElementChild) continue;
+          const index = Number(tile.dataset.index), picture = document.createElement('div');
+          picture.className = 'presenter-upnext-stage';
+          picture.dataset.slide = scenes[index].dataset.name;
+          picture.appendChild(makeStillCopy(index));
+          this.cache.set(index, picture);
+          tile.firstElementChild.appendChild(picture);
+          if (deadline.timeRemaining() < 6) break;
+        }
+        this.fillSoon(panel);
+      }, { timeout: 600 });
+    },
+    /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
+    fit(panel, width, height) {
+      const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
+      const tile = Math.min(260, (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      this.room = tile >= 120;
+      strip.classList.toggle('has-room', this.room);
+      if (!this.room) return;
+      strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
+      strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
+      this.fillSoon(panel);
+    },
+    /** Wires the tiles (a press goes to that slide) and the room watch (once per presenter view). */
+    setUp(panel) {
+      this.clear();   // (the slides may have changed while the view was closed)
+      this.room = false;
+      const strip = panel.querySelector('.presenter-upnext');
+      strip.addEventListener('click', event => {
+        const tile = event.target.closest('.presenter-upnext-tile');
+        if (!tile) return;
+        tile.blur();
+        goToSlide(Number(tile.dataset.index));
+      });
+      if (typeof ResizeObserver === 'function') new ResizeObserver(entries => { const box = entries[entries.length - 1].contentRect; this.fit(panel, box.width, box.height); }).observe(strip);
+    },
+  };
+
+  /* ---- The talk ended: planned against real time per chapter, and Save report ---- */
+  const talkSummary = {
+    /** The chapters of the talk as it ended (only when the timer counted some of them), else null. */
+    chapters() {
+      const chapters = plannedChapters();
+      return chapters.some(chapter => chapter.usedMs >= 1000) ? chapters : null;
+    },
+    /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale. */
+    chartHtml(chapters) {
+      const scale = Math.max(1, ...chapters.map(chapter => Math.max(chapter.plannedMs, chapter.usedMs)));
+      return '<ol class="presenter-summary-chart">' + chapters.map((chapter, at) => {
+        const planned = formatMinutesSeconds(chapter.plannedMs / 1000), used = formatMinutesSeconds(Math.floor(chapter.usedMs / 1000));
+        return '<li data-status="' + (chapter.usedMs ? chapter.status : 'idle') + '" style="--row:' + at + '"><span class="presenter-summary-name">' + escapeHtml(chapter.title) + '</span>' +
+          '<span class="presenter-summary-bars" aria-hidden="true"><i class="is-planned" style="--share:' + (chapter.plannedMs / scale).toFixed(3) + '"></i><i class="is-real" style="--share:' + (chapter.usedMs / scale).toFixed(3) + '"></i></span>' +
+          '<span class="presenter-summary-time">' + escapeHtml(chapter.usedMs ? ui('timebar.used', { used, planned }) : ui('timebar.planned', { planned })) + '</span></li>';
+      }).join('') + '</ol>';
+    },
+    /** Shows the summary in the Next picture's box; false when there is nothing to show (the timer never ran). */
+    show(panel) {
+      const chapters = this.chapters();
+      if (!chapters) { this.hide(panel); return false; }
+      const box = panel.querySelector('.presenter-preview-box');
+      let summary = box.querySelector('.presenter-summary');
+      if (!summary) {
+        summary = document.createElement('section');
+        summary.className = 'presenter-summary';
+        summary.addEventListener('click', event => { if (event.target.closest('.presenter-summary-save')) { event.target.closest('button').blur(); this.save(); } });
+        box.appendChild(summary);
+      }
+      const pace = talkTimeText(talkEnd.talkMs);
+      summary.setAttribute('aria-label', ui('summary.title'));
+      summary.innerHTML = '<header class="presenter-summary-head"><span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + '</span>' +
+        (pace[1] ? '<span class="presenter-summary-pace">' + escapeHtml(pace[1]) + '</span>' : '') +
+        '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
+        '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
+        this.chartHtml(chapters);
+      box.classList.add('has-summary');
+      if (!motion.reduced && summary.animate) summary.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+      return true;
+    },
+    /** Takes the summary away (the closing grid closed). */
+    hide(panel) {
+      const box = panel.querySelector('.presenter-preview-box');
+      box.classList.remove('has-summary');
+      const summary = box.querySelector('.presenter-summary');
+      if (summary) summary.remove();
+    },
+    /** Saves the report: a small HTML file with the talk's time, the bars per chapter and the time per slide, named after this file. */
+    save() {
+      const chapters = this.chapters();
+      if (!chapters) return;
+      const pace = talkTimeText(talkEnd.talkMs), now = new Date(), title = shownTitle();
+      const rows = chapters.map(chapter => '<tr><th scope="row">' + escapeHtml(chapter.title) + '</th><td>' + formatMinutesSeconds(chapter.plannedMs / 1000) + '</td><td>' +
+        (chapter.usedMs ? formatMinutesSeconds(Math.floor(chapter.usedMs / 1000)) : '–') + '</td><td>' + escapeHtml(chapter.usedMs ? chapterOffWords(chapter) : ui('summary.notShown')) + '</td></tr>').join('');
+      const slides = chapters.flatMap(chapter => chapter.indexes).map(index => '<tr><td>' + escapeHtml(slideNumberText(index)) + '</td><td>' + escapeHtml(titleOf(scenes[index])) + '</td><td>' +
+        formatMinutesSeconds(timePlan.durationMs(index) / 1000) + '</td><td>' + (paceTracker.spentOn(index) >= 1000 ? formatMinutesSeconds(Math.floor(paceTracker.spentOn(index) / 1000)) : '–') + '</td></tr>').join('');
+      const head = cells => '<tr>' + cells.map(cell => '<th scope="col">' + escapeHtml(cell) + '</th>').join('') + '</tr>';
+      const html = '<!DOCTYPE html>\n<html lang="' + escapeHtml(String(ui('ui.language') || 'en')) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>' + escapeHtml(ui('summary.reportTitle') + ' · ' + title) + '</title><style>' +
+        'body{font:16px/1.45 system-ui,sans-serif;color:#1d2b30;margin:40px auto;max-width:760px;padding:0 20px}h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.1rem;margin:32px 0 10px}p{margin:0;color:#5a6b70}' +
+        'table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e1e6e8}td{white-space:nowrap}th[scope=row]{font-weight:500}' +
+        '.presenter-summary-chart{list-style:none;margin:0;padding:0;display:grid;gap:10px}.presenter-summary-chart li{display:grid;grid-template-columns:minmax(0,12em) 1fr auto;gap:4px 14px;align-items:center}' +
+        '.presenter-summary-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.presenter-summary-bars{display:grid;gap:3px}.presenter-summary-bars i{display:block;height:8px;border-radius:4px;width:calc(var(--share)*100%)}' +
+        '.is-planned{background:#d5dde0}.is-real{background:#2a9d8f}[data-status=behind] .is-real{background:#d99a1e}[data-status=well-behind] .is-real{background:#cf5b48}[data-status=idle] .is-real{background:transparent}' +
+        '.presenter-summary-time{color:#5a6b70;font-size:.9rem;white-space:nowrap}.legend{display:flex;gap:16px;margin:16px 0 10px;font-size:.85rem;color:#5a6b70}.legend span::before{content:"";display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:6px}' +
+        '.legend .is-planned{background:none}.legend .is-planned::before{background:#d5dde0}.legend .is-real{background:none}.legend .is-real::before{background:#2a9d8f}</style></head><body>' +
+        '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(ui('summary.reportTitle') + ' · ' + formatDay(now) + ' · ' + pace.join(' · ')) + '</p>' +
+        '<h2>' + escapeHtml(ui('summary.title')) + '</h2><div class="legend"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' + this.chartHtml(chapters) +
+        '<h2>' + escapeHtml(ui('summary.chapter')) + '</h2><table>' + head([ui('summary.chapter'), ui('summary.planned'), ui('summary.real'), ui('summary.difference')]) + rows + '</table>' +
+        '<h2>' + escapeHtml(ui('summary.slide')) + '</h2><table>' + head(['#', ui('summary.slide'), ui('summary.planned'), ui('summary.real')]) + slides + '</table></body></html>\n';
+      const name = outputStem(pageFileStem() || fileStem(title), 'talk-report', formatDay(now)) + '.html';
+      downloadFile(name, html, 'text/html');
+      showToast(ui('summary.saved', { name }));
+    },
+  };

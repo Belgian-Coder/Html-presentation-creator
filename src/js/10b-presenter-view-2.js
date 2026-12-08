@@ -86,6 +86,7 @@
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
           '<span class="presenter-pace"></span></div>' +
         presenterStatesHtml() +
+        '<div class="presenter-time-bar" role="group" data-ui-aria-label="timebar.label"></div><div class="presenter-time-tip" role="tooltip" hidden></div>' +   // one segment per chapter, filling in its pace colour (chapterTimeBar)
       '</div>');
   }
 
@@ -137,7 +138,8 @@
       '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
         '<div class="presenter-log-bar"><select class="presenter-log-format" data-ui-aria-label="log.formatLabel"><option value="txt" data-ui="log.formatTxt"></option><option value="csv" data-ui="log.formatCsv"></option></select>' +
         '<button class="presenter-log-export" data-ui="log.export"></button><button class="presenter-log-clear" data-ui="log.clear"></button></div></section>' +
-      '<div class="presenter-checks" aria-live="polite"></div>');   // (the audience window and the other checks: warnings only)
+      '<div class="presenter-checks" aria-live="polite"></div>' +   // (the audience window and the other checks: warnings only)
+      '<section class="presenter-upnext" data-ui-aria-label="upnext.title"><div class="presenter-label" data-ui="upnext.title"></div><div class="presenter-upnext-row"></div></section>');   // the next three slides in the free room (upNextStrip)
   }
 
   /** One button of the control row: an icon over a short word (only the icon in a narrow column; the word stays its name). */
@@ -295,6 +297,8 @@
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons
+    chapterTimeBar.setUp(panel);   // the chapters in the time card's bar: hover, focus and arrows
+    upNextStrip.setUp(panel);   // Coming up: a press goes to the slide; it shows only with room
     audienceHold.setUp(panel);
     extraWindows.setUpPanel(panel);   // the message to the speaker
     broadcastOverlay.setUpPanel(panel);   // the overlay's row
