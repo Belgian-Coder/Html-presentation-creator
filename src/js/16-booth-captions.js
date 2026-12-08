@@ -77,6 +77,7 @@
       const seconds = Number.isFinite(saved.slideSeconds) ? saved.slideSeconds : CONFIG.booth.slideSeconds;
       return { slideSeconds: clamp(Math.round(seconds), CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds) };
     },
+    /** Keeps the seconds a booth slide stays on screen. */
     saveSeconds(seconds) { storage.write(CONFIG.storageKeys.booth, { slideSeconds: seconds }); },
 
     /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */

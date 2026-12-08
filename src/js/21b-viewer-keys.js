@@ -28,6 +28,7 @@
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
+    /** True when the key list is on screen. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
     toggle() {

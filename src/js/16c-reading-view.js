@@ -143,7 +143,9 @@
       this.box.querySelector('.rv-smaller').disabled = this.scaleAt === 0;
       this.box.querySelector('.rv-bigger').disabled = this.scaleAt === this.SCALES.length - 1;
     },
+    /** Keeps the reading view's size and colours in this browser. */
     save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
+    /** Changes the text size by one step up or down. */
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
     /** Goes to the next colour scheme of the reading view. */
     cycleTheme() {
@@ -198,6 +200,7 @@
       this.update();
       this.focusPage();
     },
+    /** Puts the focus on the reading page. */
     focusPage() { if (this.box) this.box.querySelector('.rv-page').focus({ preventScroll: true }); },
 
     /** The talk moved (slide, click, language): draws the page again, a moment later so the slide's own marks are in place. */

@@ -53,12 +53,14 @@
     hasAny(list, code = '') { return (list || scenes).some(scene => deckLanguages.narrationSource(scene, code) !== null); },
     /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
     hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
+    /** Starts the narration, or stops it when it plays. */
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
     /** The controls bar's play / pause: pauses or goes on while it plays; in a narrated copy that was stopped (Esc), plays again from this slide. */
     pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
     /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
     /** The interface key for a text that has a Touch wording (key + 'Touch') for screens without a keyboard. */
     keyForDevice(key) { return isTouchScreen() ? key + 'Touch' : key; },
+    /** The interface text key of the toast shown when the narration stops (a narrated copy has its own). */
     stoppedKey() { return deck.hasAttribute('data-narrated') ? this.keyForDevice('narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */

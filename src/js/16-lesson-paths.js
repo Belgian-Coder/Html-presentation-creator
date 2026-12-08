@@ -8,7 +8,9 @@
   const lessonPaths = {
     MAX_RUN: 12,           // most slides in one piece of extra help
 
+    /** The name of a slide. */
     nameOf(scene) { return scene.getAttribute('data-name') || ''; },
+    /** The title of a slide (its name when it has none). */
     titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
     /** The place in `list` of the slide an answer names (its data-branch), whatever that slide is, or -1. */
     rawTargetOf(card, list) {

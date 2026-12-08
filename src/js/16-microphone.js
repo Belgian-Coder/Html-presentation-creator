@@ -18,8 +18,11 @@
     pickers: new Set(),   // the pickers drawn (Settings, presenter view, Tech check, narration)
     test: null,           // the test that runs: { box, stream, stopMeter, recognition, timer }
 
+    /** True when this browser can list and open microphones. */
     supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    /** The microphone chosen before in this browser. */
     saved() { const value = storage.read(MICROPHONE_KEY); return value && typeof value === 'object' && (value.label || value.id) ? value : null; },
+    /** The microphone to use: the saved one when it is still there. */
     pick() { return pickMicrophone(this.inputs, this.saved()); },
     /** The chosen microphone's name ('' when none is chosen). */
     chosenName() { const saved = this.saved(); return saved ? saved.label || ui('mic.unnamed', { number: 1 }) : ''; },

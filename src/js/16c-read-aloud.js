@@ -71,6 +71,7 @@
 
     /** True when this browser can speak; voices() lists its voices. */
     supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
+    /** The voices this browser can speak with. */
     voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
     /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
     ready() {
@@ -83,12 +84,15 @@
     },
     /** The viewer's read-aloud choices in this browser: speed and a voice per language. */
     prefs() { const saved = storage.read(this.KEY); return saved && typeof saved === 'object' ? saved : {}; },
+    /** The chosen speaking rate (one of RATES). */
     rate() { const rate = Number(this.prefs().rate); return this.RATES.includes(rate) ? rate : 1; },
+    /** Keeps the speaking rate. */
     setRate(rate) { storage.write(this.KEY, Object.assign(this.prefs(), { rate })); },
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
     /** Keeps the voice chosen for a language; voiceFor picks the voice to use. */
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
+    /** The voice for a language (the wanted one when it fits). */
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
     label(voice) { return voice.name + ' · ' + authorUi(voice.localService ? 'speech.onDevice' : 'net.always'); },
@@ -177,6 +181,7 @@
       note.textContent = speech.summary(this.lang());
     },
 
+    /** Reads the slide aloud, or stops when it is reading. */
     toggleSlide() { if (this.where === 'slide' && this.on()) this.stop(); else this.readSlide(); },
     /** Reads the words of the slide on screen that the audience can see now. */
     readSlide() {
@@ -189,6 +194,7 @@
       this.scene = scene;
       this.start('slide', sentences);
     },
+    /** Reads a page of the reading view aloud, or stops when it is reading. */
     togglePage(page) { if (this.where === 'page' && this.on()) this.stop(); else this.readPage(page); },
     /** Reads the reading view's page (its title and words, not the picture), marking the sentence being read. */
     readPage(page) {

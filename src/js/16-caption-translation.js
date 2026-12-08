@@ -77,13 +77,17 @@
 
     /** The browser's Translator under whichever name it has (Translator, ai.translator, translation.createTranslator: modelApiOf), or null. */
     api() { return modelApiOf(typeof self !== 'undefined' ? self : window, 'translator'); },
+    /** True when this browser can translate on the device. */
     supported() { return !!this.api(); },
+    /** The language the speech is in. */
     source() { return captionBase(liveCaptions.language()); },
     /** The languages one can pick: nl, fr, en and the deck's languages, without the one spoken. */
     choices() { return captionTargetChoices(this.source(), [deckLanguages.originalCode, ...deckLanguages.list().map(entry => entry.code)]); },
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
+    /** The language name of a code (the code when unknown). */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
+    /** The state record of one translation language (made when first asked). */
     item(code) { return this.items[code] || (this.items[code] = { state: '', raw: undefined, from: '', translator: null, waiting: false, failures: 0 }); },
     /** The languages picked whose translator is ready (the ones a caption can wait for). */
     ready() { return this.targets().filter(code => this.item(code).translator); },

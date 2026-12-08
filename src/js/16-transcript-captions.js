@@ -95,36 +95,10 @@
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
         entry.lines.forEach(line => { line.button = null; });
         if (!lines.length || (entry.extra && !narratedLesson.progress.seen.includes(entry.scene.dataset.name))) return;   // (extra help the viewer has not met is not in their transcript)
-        const item = document.createElement('li');
-        item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
-        item.dataset.slide = String(entry.index);
-        const heading = document.createElement('h3');
-        heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
-        const sub = document.createElement('ul');
-        const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
-        lines.forEach(line => {
-          const row = document.createElement('li');
-          const button = line.button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'transcript-line';
-          button.tabIndex = -1;
-          if (timed) {
-            const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
-            if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
-            button.appendChild(time);
-          }
-          const words = document.createElement('span');
-          this.mark(words, line.text, query);
-          button.appendChild(words);
-          button.addEventListener('click', () => this.jump(entry, line));
-          row.appendChild(button);
-          sub.appendChild(row);
-          this.shown.push(line);
-          count++;
-        });
-        item.append(heading, sub);
-        list.appendChild(item);
+        const built = this.slideItem(entry, lines, query);
+        if (built.fallback) fallback = built.fallback;
+        count += built.count;
+        list.appendChild(built.item);
       });
       this.body.appendChild(list);
       const hint = ui(isTouchScreen() ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
@@ -134,6 +108,40 @@
       this.setCurrent(keep);
       const first = this.currentLine && this.currentLine.button ? this.currentLine : this.shown[0];
       if (first && first.button) first.button.tabIndex = 0;
+    },
+    /** One slide's block of the transcript: its heading and the lines that match; gives the item, how many lines it holds and the language its narration fell back to ('' none). */
+    slideItem(entry, lines, query) {
+      let count = 0, fallback = '';
+      const item = document.createElement('li');
+      item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
+      item.dataset.slide = String(entry.index);
+      const heading = document.createElement('h3');
+      heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+      if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
+      const sub = document.createElement('ul');
+      const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
+      lines.forEach(line => {
+        const row = document.createElement('li');
+        const button = line.button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'transcript-line';
+        button.tabIndex = -1;
+        if (timed) {
+          const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
+          if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
+          button.appendChild(time);
+        }
+        const words = document.createElement('span');
+        this.mark(words, line.text, query);
+        button.appendChild(words);
+        button.addEventListener('click', () => this.jump(entry, line));
+        row.appendChild(button);
+        sub.appendChild(row);
+        this.shown.push(line);
+        count++;
+      });
+      item.append(heading, sub);
+      return { item, count, fallback };
     },
     /** Puts `text` in `element` with the words of `query` (lower case) inside <mark>. */
     mark(element, text, query) {
@@ -237,6 +245,7 @@
       }
     },
 
+    /** Opens the transcript, or closes it when it is open. */
     toggle() { if (this.opened) this.close(); else this.open(); },
     /** Opens the transcript panel and puts the focus in it. */
     open() {

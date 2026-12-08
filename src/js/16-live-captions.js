@@ -107,6 +107,7 @@
     lineNo: 0,            // counts the caption lines (a new line may take a new place: display)
     rolls: {},            // per language, the first word the box shows of the line ({ start, anchor }: captionRoll)
 
+    /** The browser's speech recognition constructor (null when there is none). */
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
     isSupported() { return !!this.Recognition(); },
@@ -114,7 +115,9 @@
     speechApi() { return speechModelApi(this.Recognition()); },
     /** true when this browser can recognise speech on this computer (Chrome and Edge 139+, or the older availableOnDevice). */
     canRunLocally() { return !!this.speechApi(); },
+    /** The caption choices kept in this browser. */
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
+    /** Keeps a change of the caption choices in this browser. */
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
     language() {
@@ -249,6 +252,7 @@
       this.trackStream = stream;
       this.track = stream.getAudioTracks()[0] || null;
     },
+    /** Lets go of the microphone stream the captions hold. */
     dropMicrophone() { releaseMicrophone(this.trackStream); this.trackStream = null; this.track = null; },
     /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
     async useMicrophone() {
@@ -281,6 +285,26 @@
       old.onend = old.onresult = old.onerror = null;
       try { old.abort(); } catch (e) { /* not running */ }
     },
+    /** Takes one recognition result: the words so far, a new line after a pause, their translation, the caption, and the parts that listen along. */
+    onResult(event) {
+      let interim = '', added = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0].transcript;
+        if (event.results[i].isFinal) added += ' ' + text;
+        else interim += text;
+      }
+      if (this.machine.quickEnds || this.machine.retries) this.feed({ type: 'result' });
+      if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
+      this.heardAt = performance.now();
+      if (!this.lineAt) this.lineAt = this.heardAt;
+      this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
+      this.finalText = this.segments.join(' ');
+      const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+      runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
+      runSafely('captions', () => this.show(line));
+      const heardBy = [['coach', rehearsalCoach], ['voice follow', voiceFollow], ['transcript', transcriptKeeper]];   // the Presenter Coach (a rehearsal), the note line said and the spoken Next (16-voice-follow), Keep a transcript
+      heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
+    },
     /** (Re)starts the recognition in the mode captionMode chose; the words on show stay. */
     listen() {
       this.quiet();
@@ -292,25 +316,7 @@
       if (api) api.setLocal(recognition, local);
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.onresult = event => {
-        let interim = '', added = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const text = event.results[i][0].transcript;
-          if (event.results[i].isFinal) added += ' ' + text;
-          else interim += text;
-        }
-        if (this.machine.quickEnds || this.machine.retries) this.feed({ type: 'result' });
-        if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
-        this.heardAt = performance.now();
-        if (!this.lineAt) this.lineAt = this.heardAt;
-        this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
-        this.finalText = this.segments.join(' ');
-        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
-        runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
-        runSafely('captions', () => this.show(line));
-        heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
-      };
-      const heardBy = [['coach', rehearsalCoach], ['voice follow', voiceFollow], ['transcript', transcriptKeeper]];   // the Presenter Coach (a rehearsal), the note line said and the spoken Next (16-voice-follow), Keep a transcript
+      recognition.onresult = event => this.onResult(event);
       this.lastError = '';
       recognition.onerror = event => { if (recognition !== this.recognition) return; this.lastError = event.error; this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();

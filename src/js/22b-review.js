@@ -21,10 +21,12 @@
 
     /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
+    /** The storage key of one kept part of this review. */
     storageKey(part) { return DECK_ID + '-review.' + part; },
     /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
     /** A comment's words as typed: line breaks kept (at most one empty line), other runs of spaces made one, at most 300 characters. */
     cleanText(value) { return String(value || '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300); },
+    /** The short text that finds an element again: its picture name, alt text or words (60 letters). */
     textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
     /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
     candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
@@ -62,33 +64,10 @@
     /** Starts the review bar in a review copy (and nothing else in other files). */
     start() {
       if (!this.isOn() || sync.isAudience) return;
-      const saved = storage.read(this.storageKey('comments'));
-      this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
-      const name = storage.read(this.storageKey('name'));
-      this.reviewer = typeof name === 'string' ? name : '';
-      const sent = storage.read(this.storageKey('sent'));
-      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
-      this.bar = document.createElement('div');
-      this.bar.className = 'review-bar';
-      this.bar.setAttribute('role', 'toolbar');
-      this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
-      this.bar.querySelector('.review-badge').textContent = ui('review.badge');
-      const download = this.bar.querySelector('.review-download');
-      download.textContent = ui('review.download');
-      download.title = ui('review.downloadTooltip');
-      download.addEventListener('click', () => this.download());
-      this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
-      this.panel = document.createElement('div');
-      this.panel.className = 'review-panel';
-      this.panel.id = 'reviewPanel';
-      this.panel.setAttribute('role', 'dialog');
-      this.panel.hidden = true;
-      this.panel.addEventListener('click', event => this.onPanelClick(event));
-      this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
-      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
-      this.pins = document.createElement('div');
-      this.pins.className = 'review-pins';
-      this.pins.addEventListener('click', event => { if (event.target.closest('.review-pin')) this.show(); });
+      this.loadSaved();
+      this.buildBar();
+      this.buildPanel();
+      this.buildPins();
       deck.append(this.bar, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
@@ -100,6 +79,45 @@
       this.markBarBottom();
       this.refresh();
     },
+    /** Reads the comments, the reviewer name and the ids already sent from this browser. */
+    loadSaved() {
+      const saved = storage.read(this.storageKey('comments'));
+      this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
+      const name = storage.read(this.storageKey('name'));
+      this.reviewer = typeof name === 'string' ? name : '';
+      const sent = storage.read(this.storageKey('sent'));
+      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
+    },
+    /** Makes the bar: the badge, the open button and the download button. */
+    buildBar() {
+      this.bar = document.createElement('div');
+      this.bar.className = 'review-bar';
+      this.bar.setAttribute('role', 'toolbar');
+      this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
+      this.bar.querySelector('.review-badge').textContent = ui('review.badge');
+      const download = this.bar.querySelector('.review-download');
+      download.textContent = ui('review.download');
+      download.title = ui('review.downloadTooltip');
+      download.addEventListener('click', () => this.download());
+      this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
+    },
+    /** Makes the comment panel (hidden until opened). */
+    buildPanel() {
+      this.panel = document.createElement('div');
+      this.panel.className = 'review-panel';
+      this.panel.id = 'reviewPanel';
+      this.panel.setAttribute('role', 'dialog');
+      this.panel.hidden = true;
+      this.panel.addEventListener('click', event => this.onPanelClick(event));
+      this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
+      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+    },
+    /** Makes the layer that holds the pins on the slide. */
+    buildPins() {
+      this.pins = document.createElement('div');
+      this.pins.className = 'review-pins';
+      this.pins.addEventListener('click', event => { if (event.target.closest('.review-pin')) this.show(); });
+    },
     /** Tells the page where the bar ends (--review-bar-bottom on #deck): the messages start under it, never over the count or Download. */
     markBarBottom() {
       if (!this.bar) return;
@@ -108,8 +126,11 @@
     },
     /** The slide on show, its comments, the comment window. */
     slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
+    /** The comments of the slide on screen. */
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
+    /** True when the comment panel is open. */
     isOpen() { return !!this.panel && !this.panel.hidden; },
+    /** Opens the comment panel, or closes it when it is open. */
     toggle() { if (this.isOpen()) this.hide(); else this.show(); },
     /** The window never hides the slide where it can help it: beside the slide when there is room on a side (under the bar, however
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */

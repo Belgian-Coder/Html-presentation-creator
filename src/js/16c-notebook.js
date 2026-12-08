@@ -35,8 +35,11 @@
         note: typeof item.note === 'string' ? item.note : '', at: String(item.at || ''),
       })).sort((first, second) => place(first) - place(second) || first.step - second.step);
     },
+    /** Keeps the notebook list in this browser. */
     write(list) { storage.write(this.KEY, list.length ? { version: 1, items: list } : null); },
+    /** The notebook item of a slide spot, if there is one. */
     find(list, spot) { return spot ? list.find(item => item.name === spot.name && item.step === spot.step) || null : null; },
+    /** True when the spot has a bookmark. */
     isMarked(spot) { const item = this.find(this.items(), spot); return !!item && item.marked; },
     /** The slide and click the viewer is on. */
     spot() {

@@ -50610,6 +50610,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const seconds = Number.isFinite(saved.slideSeconds) ? saved.slideSeconds : CONFIG.booth.slideSeconds;
       return { slideSeconds: clamp(Math.round(seconds), CONFIG.booth.minSeconds, CONFIG.booth.maxSeconds) };
     },
+    /** Keeps the seconds a booth slide stays on screen. */
     saveSeconds(seconds) { storage.write(CONFIG.storageKeys.booth, { slideSeconds: seconds }); },
 
     /** Starts booth mode: the slides and their clicks go on by themselves (never behind the editor or in the audience window). */
@@ -50791,12 +50792,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hasAny(list, code = '') { return (list || scenes).some(scene => deckLanguages.narrationSource(scene, code) !== null); },
     /** True when some slide plays only a spoken (computer) narration (in language `code`): a video records no sound of it. */
     hasSpoken(list, code = '') { return (list || scenes).some(scene => { const source = deckLanguages.narrationSource(scene, code); return source !== null && !scene.hasAttribute(deckLanguages.narrationName('data-narration', source)); }); },
+    /** Starts the narration, or stops it when it plays. */
     toggle() { if (this.on) this.stop('narrated.stopped'); else this.start(); },
     /** The controls bar's play / pause: pauses or goes on while it plays; in a narrated copy that was stopped (Esc), plays again from this slide. */
     pressButton() { if (this.on) this.togglePause(); else if (deck.hasAttribute('data-narrated')) this.start(); },
     /** The message of Esc: in a narrated copy, how to go on (Space or ▶). */
     /** The interface key for a text that has a Touch wording (key + 'Touch') for screens without a keyboard. */
     keyForDevice(key) { return isTouchScreen() ? key + 'Touch' : key; },
+    /** The interface text key of the toast shown when the narration stops (a narrated copy has its own). */
     stoppedKey() { return deck.hasAttribute('data-narrated') ? this.keyForDevice('narrated.stoppedCopy') : 'narrated.stopped'; },
 
     /** Play narrated from the slide on screen (never in the audience window, behind the editor, or without any narration). */
@@ -51188,7 +51191,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const lessonPaths = {
     MAX_RUN: 12,           // most slides in one piece of extra help
 
+    /** The name of a slide. */
     nameOf(scene) { return scene.getAttribute('data-name') || ''; },
+    /** The title of a slide (its name when it has none). */
     titleOf(scene) { return scene.getAttribute('data-title') || this.nameOf(scene); },
     /** The place in `list` of the slide an answer names (its data-branch), whatever that slide is, or -1. */
     rawTargetOf(card, list) {
@@ -51875,36 +51880,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const lines = entry.lines.filter(line => !query || line.text.toLowerCase().includes(query));
         entry.lines.forEach(line => { line.button = null; });
         if (!lines.length || (entry.extra && !narratedLesson.progress.seen.includes(entry.scene.dataset.name))) return;   // (extra help the viewer has not met is not in their transcript)
-        const item = document.createElement('li');
-        item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
-        item.dataset.slide = String(entry.index);
-        const heading = document.createElement('h3');
-        heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
-        if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
-        const sub = document.createElement('ul');
-        const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
-        lines.forEach(line => {
-          const row = document.createElement('li');
-          const button = line.button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'transcript-line';
-          button.tabIndex = -1;
-          if (timed) {
-            const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
-            if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
-            button.appendChild(time);
-          }
-          const words = document.createElement('span');
-          this.mark(words, line.text, query);
-          button.appendChild(words);
-          button.addEventListener('click', () => this.jump(entry, line));
-          row.appendChild(button);
-          sub.appendChild(row);
-          this.shown.push(line);
-          count++;
-        });
-        item.append(heading, sub);
-        list.appendChild(item);
+        const built = this.slideItem(entry, lines, query);
+        if (built.fallback) fallback = built.fallback;
+        count += built.count;
+        list.appendChild(built.item);
       });
       this.body.appendChild(list);
       const hint = ui(isTouchScreen() ? 'transcript.hintTouch' : 'transcript.hint') + (fallback ? ' ' + ui('transcript.otherLanguage', { language: languageNameInInterface(fallback), code: fallback.toUpperCase() }) : '');
@@ -51914,6 +51893,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.setCurrent(keep);
       const first = this.currentLine && this.currentLine.button ? this.currentLine : this.shown[0];
       if (first && first.button) first.button.tabIndex = 0;
+    },
+    /** One slide's block of the transcript: its heading and the lines that match; gives the item, how many lines it holds and the language its narration fell back to ('' none). */
+    slideItem(entry, lines, query) {
+      let count = 0, fallback = '';
+      const item = document.createElement('li');
+      item.className = 'transcript-slide' + (entry.index === state.currentIndex ? ' is-current' : '');
+      item.dataset.slide = String(entry.index);
+      const heading = document.createElement('h3');
+      heading.textContent = entry.extra ? ui('transcript.extraSlide', { title: entry.title }) : ui('transcript.slide', { number: entry.index + 1, title: entry.title });
+      if (deckLanguages.narrationFallback(entry.scene)) { fallback = deckLanguages.narrationCode(entry.scene); heading.textContent += ' \u00b7 ' + fallback.toUpperCase(); }   // (its narration is the original's: its code here, the language's name once in the status line)
+      const sub = document.createElement('ul');
+      const timed = entry.lines.some(line => line.start !== null);   // (a slide whose lines have no time: no empty time column)
+      lines.forEach(line => {
+        const row = document.createElement('li');
+        const button = line.button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'transcript-line';
+        button.tabIndex = -1;
+        if (timed) {
+          const time = document.createElement('time');   // (a line without a time among timed ones: an empty one keeps the words in line)
+          if (line.start !== null) time.textContent = formatMinutesSeconds(Math.floor(line.start)); else time.setAttribute('aria-hidden', 'true');
+          button.appendChild(time);
+        }
+        const words = document.createElement('span');
+        this.mark(words, line.text, query);
+        button.appendChild(words);
+        button.addEventListener('click', () => this.jump(entry, line));
+        row.appendChild(button);
+        sub.appendChild(row);
+        this.shown.push(line);
+        count++;
+      });
+      item.append(heading, sub);
+      return { item, count, fallback };
     },
     /** Puts `text` in `element` with the words of `query` (lower case) inside <mark>. */
     mark(element, text, query) {
@@ -52017,6 +52030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
 
+    /** Opens the transcript, or closes it when it is open. */
     toggle() { if (this.opened) this.close(); else this.open(); },
     /** Opens the transcript panel and puts the focus in it. */
     open() {
@@ -52543,8 +52557,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     pickers: new Set(),   // the pickers drawn (Settings, presenter view, Tech check, narration)
     test: null,           // the test that runs: { box, stream, stopMeter, recognition, timer }
 
+    /** True when this browser can list and open microphones. */
     supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    /** The microphone chosen before in this browser. */
     saved() { const value = storage.read(MICROPHONE_KEY); return value && typeof value === 'object' && (value.label || value.id) ? value : null; },
+    /** The microphone to use: the saved one when it is still there. */
     pick() { return pickMicrophone(this.inputs, this.saved()); },
     /** The chosen microphone's name ('' when none is chosen). */
     chosenName() { const saved = this.saved(); return saved ? saved.label || ui('mic.unnamed', { number: 1 }) : ''; },
@@ -52879,6 +52896,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     lineNo: 0,            // counts the caption lines (a new line may take a new place: display)
     rolls: {},            // per language, the first word the box shows of the line ({ start, anchor }: captionRoll)
 
+    /** The browser's speech recognition constructor (null when there is none). */
     Recognition() { return window.SpeechRecognition || window.webkitSpeechRecognition; },
     /** true when this browser has speech recognition. */
     isSupported() { return !!this.Recognition(); },
@@ -52886,7 +52904,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     speechApi() { return speechModelApi(this.Recognition()); },
     /** true when this browser can recognise speech on this computer (Chrome and Edge 139+, or the older availableOnDevice). */
     canRunLocally() { return !!this.speechApi(); },
+    /** The caption choices kept in this browser. */
     saved() { return storage.read(CONFIG.storageKeys.captions) || {}; },
+    /** Keeps a change of the caption choices in this browser. */
     save(patch) { storage.write(CONFIG.storageKeys.captions, { ...this.saved(), ...patch }); },
     /** The language the captions listen for: saved in this browser, else the one of CONFIG.captions.languages that the slides are written in (<html lang>), else the first. */
     language() {
@@ -53021,6 +53041,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.trackStream = stream;
       this.track = stream.getAudioTracks()[0] || null;
     },
+    /** Lets go of the microphone stream the captions hold. */
     dropMicrophone() { releaseMicrophone(this.trackStream); this.trackStream = null; this.track = null; },
     /** The microphone choice changed, or the chosen one went or came back: the recognition listens to the one to use now. */
     async useMicrophone() {
@@ -53053,6 +53074,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       old.onend = old.onresult = old.onerror = null;
       try { old.abort(); } catch (e) { /* not running */ }
     },
+    /** Takes one recognition result: the words so far, a new line after a pause, their translation, the caption, and the parts that listen along. */
+    onResult(event) {
+      let interim = '', added = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0].transcript;
+        if (event.results[i].isFinal) added += ' ' + text;
+        else interim += text;
+      }
+      if (this.machine.quickEnds || this.machine.retries) this.feed({ type: 'result' });
+      if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
+      this.heardAt = performance.now();
+      if (!this.lineAt) this.lineAt = this.heardAt;
+      this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
+      this.finalText = this.segments.join(' ');
+      const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
+      runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
+      runSafely('captions', () => this.show(line));
+      const heardBy = [['coach', rehearsalCoach], ['voice follow', voiceFollow], ['transcript', transcriptKeeper]];   // the Presenter Coach (a rehearsal), the note line said and the spoken Next (16-voice-follow), Keep a transcript
+      heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
+    },
     /** (Re)starts the recognition in the mode captionMode chose; the words on show stay. */
     listen() {
       this.quiet();
@@ -53064,25 +53105,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (api) api.setLocal(recognition, local);
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.onresult = event => {
-        let interim = '', added = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const text = event.results[i][0].transcript;
-          if (event.results[i].isFinal) added += ' ' + text;
-          else interim += text;
-        }
-        if (this.machine.quickEnds || this.machine.retries) this.feed({ type: 'result' });
-        if (captionPaused(this.heardAt, performance.now(), this.pauseMs())) this.newLine();
-        this.heardAt = performance.now();
-        if (!this.lineAt) this.lineAt = this.heardAt;
-        this.segments = captionSegments(this.segments, added, CONFIG.captions.keepWords);   // (older words go a whole recognised phrase at a time: the line, and what is translated, never starts mid-sentence)
-        this.finalText = this.segments.join(' ');
-        const heard = mergeCaptionWords(this.finalText, interim, Infinity), line = this.hidesFillers() ? withoutFillersHeard(this.finalText, interim, Infinity, this.language()) : heard;   // (Settings › Live captions: without um and euh, also in the translations)
-        runSafely('caption translation', () => captionTranslation.request(line));   // (the whole line, again as it grows: its translation follows at once)
-        runSafely('captions', () => this.show(line));
-        heardBy.forEach(([what, listener]) => runSafely(what, () => listener.heard(added, interim)));   // (one that fails never stops the captions, on any slide)
-      };
-      const heardBy = [['coach', rehearsalCoach], ['voice follow', voiceFollow], ['transcript', transcriptKeeper]];   // the Presenter Coach (a rehearsal), the note line said and the spoken Next (16-voice-follow), Keep a transcript
+      recognition.onresult = event => this.onResult(event);
       this.lastError = '';
       recognition.onerror = event => { if (recognition !== this.recognition) return; this.lastError = event.error; this.feed({ type: 'error', code: event.error }); };
       const startedAt = performance.now();
@@ -53320,13 +53343,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** The browser's Translator under whichever name it has (Translator, ai.translator, translation.createTranslator: modelApiOf), or null. */
     api() { return modelApiOf(typeof self !== 'undefined' ? self : window, 'translator'); },
+    /** True when this browser can translate on the device. */
     supported() { return !!this.api(); },
+    /** The language the speech is in. */
     source() { return captionBase(liveCaptions.language()); },
     /** The languages one can pick: nl, fr, en and the deck's languages, without the one spoken. */
     choices() { return captionTargetChoices(this.source(), [deckLanguages.originalCode, ...deckLanguages.list().map(entry => entry.code)]); },
     /** The languages picked (at most CONFIG.captions.maxTargets). */
     targets() { return captionTargets(this.source(), liveCaptions.saved().targets, this.choices(), CONFIG.captions.maxTargets); },
+    /** The language name of a code (the code when unknown). */
     nameOf(code) { return LANGUAGE_NAMES[code] || code; },
+    /** The state record of one translation language (made when first asked). */
     item(code) { return this.items[code] || (this.items[code] = { state: '', raw: undefined, from: '', translator: null, waiting: false, failures: 0 }); },
     /** The languages picked whose translator is ready (the ones a caption can wait for). */
     ready() { return this.targets().filter(code => this.item(code).translator); },
@@ -54364,6 +54391,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const text = (selector, key) => { dialog.querySelector(selector).textContent = ui(key); };
       [['h2', 'subs.title'], ['.tx-privacy', 'subs.privacy'], ['.tx-session-label', 'subs.session'], ['.tx-lang-label', 'subs.language'], ['.tx-export', 'subs.export'], ['.tx-format-label', 'subs.format'],
         ['option[value="txt"]', 'subs.formatText'], ['.tx-save-one', 'subs.saveOne'], ['.tx-delete', 'subs.delete']].forEach(([selector, key]) => text(selector, key));
+      this.wireDialog(dialog);
+      document.body.appendChild(dialog);
+    },
+    /** Connects the window's buttons, fields and lines to what they do. */
+    wireDialog(dialog) {
       const close = dialog.querySelector('.tx-close');
       close.textContent = '×';
       close.setAttribute('aria-label', authorUi('subs.close'));
@@ -54390,7 +54422,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (field && this.item) this.editLine(this.item, this.lines, Number(field.dataset.seq), this.view.code || this.item.lang, field.value.replace(/\s+/g, ' ').trim());
       });
       dialog.addEventListener('keydown', event => event.stopPropagation());   // (keys typed here never move the slides)
-      document.body.appendChild(dialog);
     },
     /** Fills the window: the transcripts to choose from, the languages and the lines of the chosen one. */
     async fill() {
@@ -54507,6 +54538,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     said: [],         // the final words heard since the place last moved (a few seconds, in memory only)
     nextAt: 0,        // when the spoken Next last worked (cooldown)
 
+    /** The caption choices kept in this browser (shared with the captions). */
     saved() { return liveCaptions.saved(); },
     /** The phrase that means Next: the one typed in Settings, else the one of the language listened for. */
     phrase() { return (this.saved().voicePhrase || '').trim() || CONFIG.voice.phrases[captionBase(liveCaptions.language())] || CONFIG.voice.phrases.en; },
@@ -54856,7 +54888,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (node.nodeType !== Node.ELEMENT_NODE || this.skipped(node)) return '';
       return this.elementHtml(node);
     },
+    /** The HTML of the child nodes of an element. */
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
+    /** True when the element holds block parts (lists, paragraphs) and not just words. */
     hasBlocks(element) { return !!element.querySelector(this.BLOCKS) || (!!this.cx.hidden && this.linesOnScreen(element)); },
     /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
     linesOnScreen(element) {
@@ -55266,7 +55300,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.box.querySelector('.rv-smaller').disabled = this.scaleAt === 0;
       this.box.querySelector('.rv-bigger').disabled = this.scaleAt === this.SCALES.length - 1;
     },
+    /** Keeps the reading view's size and colours in this browser. */
     save() { storage.write(this.KEY, { scaleAt: this.scaleAt, theme: this.theme, captionOnly: this.captionOnly }); },
+    /** Changes the text size by one step up or down. */
     resize(direction) { this.scaleAt = clamp(this.scaleAt + direction, 0, this.SCALES.length - 1); this.apply(); this.save(); },
     /** Goes to the next colour scheme of the reading view. */
     cycleTheme() {
@@ -55321,6 +55357,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.update();
       this.focusPage();
     },
+    /** Puts the focus on the reading page. */
     focusPage() { if (this.box) this.box.querySelector('.rv-page').focus({ preventScroll: true }); },
 
     /** The talk moved (slide, click, language): draws the page again, a moment later so the slide's own marks are in place. */
@@ -55517,6 +55554,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** True when this browser can speak; voices() lists its voices. */
     supported() { return typeof window.speechSynthesis === 'object' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
+    /** The voices this browser can speak with. */
     voices() { try { return this.supported() ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } },
     /** The voices once the browser has listed them (Chrome lists them a moment after the start). */
     ready() {
@@ -55529,12 +55567,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The viewer's read-aloud choices in this browser: speed and a voice per language. */
     prefs() { const saved = storage.read(this.KEY); return saved && typeof saved === 'object' ? saved : {}; },
+    /** The chosen speaking rate (one of RATES). */
     rate() { const rate = Number(this.prefs().rate); return this.RATES.includes(rate) ? rate : 1; },
+    /** Keeps the speaking rate. */
     setRate(rate) { storage.write(this.KEY, Object.assign(this.prefs(), { rate })); },
     /** The voice this viewer chose for a language ('' = automatic). */
     chosen(lang) { const voices = this.prefs().voices || {}; return typeof voices[captionBase(lang)] === 'string' ? voices[captionBase(lang)] : ''; },
     /** Keeps the voice chosen for a language; voiceFor picks the voice to use. */
     choose(lang, name) { const prefs = this.prefs(); prefs.voices = Object.assign({}, prefs.voices, { [captionBase(lang)]: name }); storage.write(this.KEY, prefs); },
+    /** The voice for a language (the wanted one when it fits). */
     voiceFor(lang, wanted) { return pickSpeechVoice(this.voices(), lang, wanted || this.chosen(lang), isOffline()); },
     /** "Name · on this device" or "Name · Needs internet" (the words of the Needs internet mark). */
     label(voice) { return voice.name + ' · ' + authorUi(voice.localService ? 'speech.onDevice' : 'net.always'); },
@@ -55623,6 +55664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       note.textContent = speech.summary(this.lang());
     },
 
+    /** Reads the slide aloud, or stops when it is reading. */
     toggleSlide() { if (this.where === 'slide' && this.on()) this.stop(); else this.readSlide(); },
     /** Reads the words of the slide on screen that the audience can see now. */
     readSlide() {
@@ -55635,6 +55677,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.scene = scene;
       this.start('slide', sentences);
     },
+    /** Reads a page of the reading view aloud, or stops when it is reading. */
     togglePage(page) { if (this.where === 'page' && this.on()) this.stop(); else this.readPage(page); },
     /** Reads the reading view's page (its title and words, not the picture), marking the sentence being read. */
     readPage(page) {
@@ -55749,8 +55792,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         note: typeof item.note === 'string' ? item.note : '', at: String(item.at || ''),
       })).sort((first, second) => place(first) - place(second) || first.step - second.step);
     },
+    /** Keeps the notebook list in this browser. */
     write(list) { storage.write(this.KEY, list.length ? { version: 1, items: list } : null); },
+    /** The notebook item of a slide spot, if there is one. */
     find(list, spot) { return spot ? list.find(item => item.name === spot.name && item.step === spot.step) || null : null; },
+    /** True when the spot has a bookmark. */
     isMarked(spot) { const item = this.find(this.items(), spot); return !!item && item.marked; },
     /** The slide and click the viewer is on. */
     spot() {
@@ -94461,6 +94507,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hintElement: null,
     hintWaits: false,   // the first-visit hint was not shown on its slide (the slide names the keys, or the hint would cover its words): the next slide tries again
 
+    /** True when the key list is on screen. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens or closes the key list (not in the audience window). */
     toggle() {
@@ -94568,10 +94615,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
     /** True in a copy for review; storageKey: the key of a part of the review kept in this browser. */
     isOn() { return deck.hasAttribute('data-review'); },
+    /** The storage key of one kept part of this review. */
     storageKey(part) { return DECK_ID + '-review.' + part; },
     /** The words that name an element: its picture's name or alt text, else its text, in one line of up to 60 characters. */
     /** A comment's words as typed: line breaks kept (at most one empty line), other runs of spaces made one, at most 300 characters. */
     cleanText(value) { return String(value || '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300); },
+    /** The short text that finds an element again: its picture name, alt text or words (60 letters). */
     textOf(element) { return String(element.getAttribute('data-asset') || element.getAttribute('alt') || element.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
     /** The elements of a slide that a place can name: one tag and one text, without the parts the page adds while it plays. */
     candidates(scene, tag, text) { return Array.from(scene.querySelectorAll(tag)).filter(element => !element.closest('[data-fx-runtime], .review-pins') && this.textOf(element) === text); },
@@ -94609,33 +94658,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Starts the review bar in a review copy (and nothing else in other files). */
     start() {
       if (!this.isOn() || sync.isAudience) return;
-      const saved = storage.read(this.storageKey('comments'));
-      this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
-      const name = storage.read(this.storageKey('name'));
-      this.reviewer = typeof name === 'string' ? name : '';
-      const sent = storage.read(this.storageKey('sent'));
-      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
-      this.bar = document.createElement('div');
-      this.bar.className = 'review-bar';
-      this.bar.setAttribute('role', 'toolbar');
-      this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
-      this.bar.querySelector('.review-badge').textContent = ui('review.badge');
-      const download = this.bar.querySelector('.review-download');
-      download.textContent = ui('review.download');
-      download.title = ui('review.downloadTooltip');
-      download.addEventListener('click', () => this.download());
-      this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
-      this.panel = document.createElement('div');
-      this.panel.className = 'review-panel';
-      this.panel.id = 'reviewPanel';
-      this.panel.setAttribute('role', 'dialog');
-      this.panel.hidden = true;
-      this.panel.addEventListener('click', event => this.onPanelClick(event));
-      this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
-      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
-      this.pins = document.createElement('div');
-      this.pins.className = 'review-pins';
-      this.pins.addEventListener('click', event => { if (event.target.closest('.review-pin')) this.show(); });
+      this.loadSaved();
+      this.buildBar();
+      this.buildPanel();
+      this.buildPins();
       deck.append(this.bar, this.panel);
       stage.appendChild(this.pins);
       stage.addEventListener('pointerdown', event => this.onStagePointer(event), true);
@@ -94647,6 +94673,45 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.markBarBottom();
       this.refresh();
     },
+    /** Reads the comments, the reviewer name and the ids already sent from this browser. */
+    loadSaved() {
+      const saved = storage.read(this.storageKey('comments'));
+      this.comments = (Array.isArray(saved) ? saved : []).filter(item => item && typeof item.text === 'string' && typeof item.slide === 'string');
+      const name = storage.read(this.storageKey('name'));
+      this.reviewer = typeof name === 'string' ? name : '';
+      const sent = storage.read(this.storageKey('sent'));
+      this.sent = new Set(Array.isArray(sent) ? sent.filter(id => typeof id === 'string') : []);
+    },
+    /** Makes the bar: the badge, the open button and the download button. */
+    buildBar() {
+      this.bar = document.createElement('div');
+      this.bar.className = 'review-bar';
+      this.bar.setAttribute('role', 'toolbar');
+      this.bar.innerHTML = '<span class="review-badge"></span><button type="button" class="review-open" aria-expanded="false" aria-controls="reviewPanel"></button><button type="button" class="review-download"></button>';
+      this.bar.querySelector('.review-badge').textContent = ui('review.badge');
+      const download = this.bar.querySelector('.review-download');
+      download.textContent = ui('review.download');
+      download.title = ui('review.downloadTooltip');
+      download.addEventListener('click', () => this.download());
+      this.bar.querySelector('.review-open').addEventListener('click', () => this.toggle());
+    },
+    /** Makes the comment panel (hidden until opened). */
+    buildPanel() {
+      this.panel = document.createElement('div');
+      this.panel.className = 'review-panel';
+      this.panel.id = 'reviewPanel';
+      this.panel.setAttribute('role', 'dialog');
+      this.panel.hidden = true;
+      this.panel.addEventListener('click', event => this.onPanelClick(event));
+      this.panel.addEventListener('keydown', event => this.onPanelKey(event));   // (typing here never turns the slides)
+      this.panel.addEventListener('input', event => { if (event.target.matches('textarea')) this.draft = event.target.value; });
+    },
+    /** Makes the layer that holds the pins on the slide. */
+    buildPins() {
+      this.pins = document.createElement('div');
+      this.pins.className = 'review-pins';
+      this.pins.addEventListener('click', event => { if (event.target.closest('.review-pin')) this.show(); });
+    },
     /** Tells the page where the bar ends (--review-bar-bottom on #deck): the messages start under it, never over the count or Download. */
     markBarBottom() {
       if (!this.bar) return;
@@ -94655,8 +94720,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** The slide on show, its comments, the comment window. */
     slideName() { const scene = currentScene(); return scene ? scene.dataset.name : ''; },
+    /** The comments of the slide on screen. */
     onThisSlide() { const name = this.slideName(); return this.comments.filter(item => item.slide === name); },
+    /** True when the comment panel is open. */
     isOpen() { return !!this.panel && !this.panel.hidden; },
+    /** Opens the comment panel, or closes it when it is open. */
     toggle() { if (this.isOpen()) this.hide(); else this.show(); },
     /** The window never hides the slide where it can help it: beside the slide when there is room on a side (under the bar, however
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */

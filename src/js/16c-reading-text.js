@@ -105,7 +105,9 @@
       if (node.nodeType !== Node.ELEMENT_NODE || this.skipped(node)) return '';
       return this.elementHtml(node);
     },
+    /** The HTML of the child nodes of an element. */
     childrenHtml(element) { return Array.from(element.childNodes).map(node => this.nodeHtml(node)).join(''); },
+    /** True when the element holds block parts (lists, paragraphs) and not just words. */
     hasBlocks(element) { return !!element.querySelector(this.BLOCKS) || (!!this.cx.hidden && this.linesOnScreen(element)); },
     /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
     linesOnScreen(element) {

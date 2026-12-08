@@ -379,6 +379,11 @@
       const text = (selector, key) => { dialog.querySelector(selector).textContent = ui(key); };
       [['h2', 'subs.title'], ['.tx-privacy', 'subs.privacy'], ['.tx-session-label', 'subs.session'], ['.tx-lang-label', 'subs.language'], ['.tx-export', 'subs.export'], ['.tx-format-label', 'subs.format'],
         ['option[value="txt"]', 'subs.formatText'], ['.tx-save-one', 'subs.saveOne'], ['.tx-delete', 'subs.delete']].forEach(([selector, key]) => text(selector, key));
+      this.wireDialog(dialog);
+      document.body.appendChild(dialog);
+    },
+    /** Connects the window's buttons, fields and lines to what they do. */
+    wireDialog(dialog) {
       const close = dialog.querySelector('.tx-close');
       close.textContent = '×';
       close.setAttribute('aria-label', authorUi('subs.close'));
@@ -405,7 +410,6 @@
         if (field && this.item) this.editLine(this.item, this.lines, Number(field.dataset.seq), this.view.code || this.item.lang, field.value.replace(/\s+/g, ' ').trim());
       });
       dialog.addEventListener('keydown', event => event.stopPropagation());   // (keys typed here never move the slides)
-      document.body.appendChild(dialog);
     },
     /** Fills the window: the transcripts to choose from, the languages and the lines of the chosen one. */
     async fill() {

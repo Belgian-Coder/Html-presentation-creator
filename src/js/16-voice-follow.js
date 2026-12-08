@@ -79,6 +79,7 @@
     said: [],         // the final words heard since the place last moved (a few seconds, in memory only)
     nextAt: 0,        // when the spoken Next last worked (cooldown)
 
+    /** The caption choices kept in this browser (shared with the captions). */
     saved() { return liveCaptions.saved(); },
     /** The phrase that means Next: the one typed in Settings, else the one of the language listened for. */
     phrase() { return (this.saved().voicePhrase || '').trim() || CONFIG.voice.phrases[captionBase(liveCaptions.language())] || CONFIG.voice.phrases.en; },
