@@ -151,6 +151,15 @@
     });
   }
 
+  /** The head of a small window or sheet: its title and a Close button that runs `close` (the slide list, the key list). */
+  function sheetHead(close) {
+    const head = document.createElement('div');
+    head.className = 'sheet-head';
+    head.innerHTML = '<h2></h2><button type="button" class="sheet-close"></button>';
+    head.querySelector('button').addEventListener('click', () => close());
+    return head;
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -173,32 +182,55 @@
         this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)
         this.grip.setAttribute('aria-hidden', 'true');
         pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
+        this.head = sheetHead(() => this.close());   // (a phone: the sheet's title and Close, as in Settings)
+        pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
         deck.appendChild(this.element);
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
-      const list = document.createElement('ol');
-      talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, faint)
-        const scene = scenes[index];
+      this.head.querySelector('h2').textContent = ui('phone.allSlides');
+      this.head.querySelector('button').textContent = ui('dialog.close');
+      const list = document.createElement('ol'), pictures = phoneWidth.matches && matchMedia('(pointer: coarse)').matches;   // (a phone: a picture of each slide, under its chapter's title)
+      this.element.classList.toggle('has-pictures', pictures);
+      const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
+      order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)
+        const scene = scenes[index], grouped = pictures && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
+        if (grouped && title(at - 1) !== titleOf(scene)) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
         button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
+        button.classList.toggle('is-grouped', grouped);
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
+        if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
         button.addEventListener('click', () => { this.close(true); goToSlide(index); focusReturn.restore(null); });
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(this.grip, list);
+      this.element.replaceChildren(this.grip, this.head, list);
+      if (pictures) this.drawPictures(list);
       this.element.hidden = false;
+      if (phoneWidth.matches) dropToasts();   // (a sheet from the bottom: a tip above the bar would cover it)
       if (opener) opener.setAttribute('aria-expanded', 'true');
       const current = list.querySelector('[aria-current]') || list.querySelector('button');
       if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** The pictures of the slides, each drawn when it scrolls into sight (a still copy per slide costs time). */
+    drawPictures(list) {
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      this.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting || entry.target.firstChild) return;
+        const stage = addNode(entry.target, 'div', 'slide-jump-stage');
+        stage.appendChild(makeStillCopy(Number(entry.target.dataset.index)));
+        stage.style.transform = 'scale(' + entry.target.clientWidth / CONFIG.stage.width + ')';
+        this.pictureWatch.unobserve(entry.target);
+      }), { root: this.element, rootMargin: '300px 0px' });
+      list.querySelectorAll('.slide-jump-picture').forEach(picture => this.pictureWatch.observe(picture));
     },
     /** Closes the list; the keyboard goes back to the counter (not when it already went elsewhere). */
     close(focusMoved) {
@@ -208,13 +240,14 @@
       if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
       else if (!focusMoved) focusReturn.restore(null);
     },
-    /** Up, Down, Home, End move along the list; Enter or Space go; Esc and Tab close. The slides' keys wait meanwhile. */
+    /** Up, Down, Home, End move along the list; Enter or Space go; Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
     onKey(event) {
-      const buttons = Array.from(this.element.querySelectorAll('button'));
+      const buttons = Array.from(this.element.querySelectorAll('ol button'));
       const at = buttons.indexOf(document.activeElement);
       const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
-      if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); this.close(); }
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+      else if (event.key === 'Tab') trapTab(this.element, event);
       else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
       else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
       event.stopPropagation();

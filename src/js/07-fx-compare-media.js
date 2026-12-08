@@ -194,6 +194,11 @@
       if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
     },
     build(el) { this.show(el, this.at(el)); },
+    /** A click: what moved (the phone came forward, or the screens went on to their next stop). */
+    spoken(el, step) {
+      const phone = el.querySelector('.fx-click[data-reveal-step]');
+      return ui(phone && revealStepOf(phone) === step ? 'sr.fx.phoneForward' : 'sr.fx.screensOn');
+    },
     /** The slide comes: the turn starts again (not with Back or less motion). */
     enter(el, scene, info) {
       el.classList.remove('is-tilting');

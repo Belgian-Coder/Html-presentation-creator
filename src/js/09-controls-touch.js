@@ -62,11 +62,12 @@
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
+      else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
       else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
-        True when it went to another slide or step. */
+        True when the browser's click must not follow (another slide or step, or the bar woke up). */
     tapped(x, y, time) {
       if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
@@ -74,7 +75,7 @@
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
-      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
@@ -131,7 +132,7 @@
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
-      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);
         if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);

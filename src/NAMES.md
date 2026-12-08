@@ -63,9 +63,9 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, titleOf, +50 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +51 more
 - js/03b-icons.js: UI_ICONS, uiIcon
-- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, showToast, +17 more
+- js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, dropToasts, +18 more
 - js/03d-zip.js: zipWriter, zipTextFiles
 - js/04-texts.js: interfaceTexts, SHORTCUT_HINT, KEYLESS_SCREEN, ui, inEnglish, editorUi, authorUi, applyEditorTexts, shownTitle, settleTitle, applyInterfaceTexts
 - js/04b-languages.js: LANGUAGE_NAMES, NARRATION_LANGUAGE, narrationLanguagesOf, deckLanguages
@@ -84,7 +84,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-media-trim.js: trimTimeText, trimTimeParse, mediaTrim
 - js/07-components-agenda-morph.js: agenda, slideMorph, cardOpening, stageBoxOf
 - js/07-components-motion.js: EASINGS, animationEasing, KEYFRAME_DEFAULTS, SEGMENT_EASINGS, SPRING_DAMPING, springEasing, segmentEasing, animationName, usedProperties, negate, originShift, keyframeCss, sortedKeyframes, animationCss, +9 more
-- js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, effectTitle, effectTarget, rebuildEffects, stillEffects, +10 more
+- js/07-effects-registry.js: effects, fxRuntimeVars, longestWordLength, effectsIn, runEffects, effectTriggers, effectStarters, effectWaitingFor, effectFirstClick, effectSpokenWords, spokenSentences, effectTitle, effectTarget, rebuildEffects, +11 more
 - js/07-fx-charts.js: Effects: odometer, donut, bar-race, waffle
 - js/07-fx-charts-2.js: LINE_FOCUS_MS, lineFocusRange, lineFocusView, lineFocusAt, lineFocusNote, lineDrawPlace, lineDrawSvg, lineDrawCount. Effects: gauge, line-draw
 - js/07-fx-diagrams.js: COMET_STEP_MS, COMET_LOOP_MS, cycleCentreFit, orbitTurnTo. Effects: funnel, heatmap, map-pins, equation, mind-map, cycle, iceberg, matrix, kanban, orbit, constellation
@@ -110,7 +110,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/08-picture-popout.js: picturePopout
 - js/08-talk-end.js: endsTheTalk, endGridLayout, endGridPlace, endGridMove, talkEnd
 - js/09-controls-bar.js: paceMarker, chapterBarButtons, buildChapterBar, segmentAt, markDenseChapterBar, pointSegment, drawChapterThumb, onChapterBarKey, focusChapterSegment, updateChapterBarTitles, updateChapterBar, hideControlsTimer, hideCursorTimer, showControlsBriefly, +25 more
-- js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, slideJump
+- js/09-controls-modal.js: focusReturn, modalWindow, authorWindow, setUpButtons, phoneWidth, pullSheet, sheetHead, slideJump
 - js/09-controls-input.js: KEYS, KEY_NAMES, KEY_WORDS, keyLabel, keyRowHtml, isKey, letterKeys, isLetterKey, clicker, typedDigit, slideNumberEntry, settingsPanelKey, escapeKey, toolKey, +3 more
 - js/09-controls-touch.js: touchView, setUpTouch
 - js/10-timer.js: presenter, presenterTimer, fitEstimates, fitMinimum, timePlan, planTotalText, paceTracker, clicksLeft, stepsLeft, clicksBadgeOf

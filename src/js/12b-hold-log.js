@@ -212,7 +212,7 @@
         time.textContent = formatClockTime(new Date(entry.at), true);
         elapsed.className = 'presenter-log-elapsed';
         elapsed.textContent = formatDuration(entry.elapsed);
-        words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
+        words.textContent = labelValue(ui('log.kind.' + entry.kind), entry.text);
         line.append(time, elapsed, words);
         return line;
       }));
@@ -239,7 +239,7 @@
         content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
         content = ui('log.fileHead', { title: shownTitle(), date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
-          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + labelValue(ui('log.kind.' + entry.kind), entry.text)).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');

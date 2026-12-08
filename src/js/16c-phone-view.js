@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, ui, readingText, currentScene, touchView, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch, 03b-icons)
+//@ uses: deck, stage, state, sync, stepsOf, escapeHtml, dropToasts, ui, readingText, currentScene, touchView, CONFIG, byId, uiIcon, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 09-controls-touch, 03b-icons)
 //@ where: shared
   /* ==== Phone view ====
      A phone held upright (a finger, narrow, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -53,6 +53,7 @@
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" data-opens="' + id + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
       this.menu.hidden = false;
+      dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
     },

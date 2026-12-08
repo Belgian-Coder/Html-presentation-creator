@@ -438,6 +438,14 @@
       whatIfShow(el, last >= 0 && wi.chips[last] && wi.chips[last].index >= 0 ? wi.chips[last].index : wi.slider.baseIndex);
       if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();   // (the keys belong to the slides again)
     },
+    /** A click: the preset it set and the numbers it gives ("With demos. Seconds per slide: 45 s. Length of the talk: 19.5 min."). */
+    spoken(el) {
+      const wi = el._wi;
+      if (!wi) return '';
+      const chip = wi.chips.find(item => item.button && item.index === wi.index), label = item => item ? item.textContent.trim() : '';
+      const rows = [[el.querySelector('.wi-input > b'), wi.liveInput.textContent]].concat(wi.shown.map(entry => [entry.entry.item.querySelector('b'), entry.live.textContent]));
+      return [chip ? label(chip.button.querySelector('b')) + '.' : ''].concat(rows.filter(([name]) => label(name)).map(([name, value]) => labelValue(label(name), value) + '.')).filter(Boolean).join(' ');
+    },
     /** The state before the first click for a still copy (Save slides as pictures: At the start): the baseline, with its controls. */
     first(el) {
       el.classList.add('fx-live', 'fx-first');

@@ -93,9 +93,13 @@
     if (sync.isAudience) sendToPeer('hint', { text: message });
     else showToast(message, null, action);
   }
+  /** Takes the messages on screen away at once (a new one, or a phone menu or sheet that opens where they sit). */
+  function dropToasts() {
+    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
+  }
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
-    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
+    dropToasts();
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;

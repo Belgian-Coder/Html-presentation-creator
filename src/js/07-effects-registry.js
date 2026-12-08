@@ -94,8 +94,12 @@
   }
   /** The screen reader's lines of the effects that the clicks after `from` up to `to` start (their spoken()), or ''. */
   function effectSpokenWords(scene, from, to) {
-    return effectsIn(scene).filter(([effect, element]) => effect.spoken && effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
-      .map(([effect, element]) => effect.spoken(element, to)).filter(Boolean).join(' ');
+    return effectsIn(scene).filter(([effect, element]) => effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
+      .map(([effect, element]) => effect.spoken ? runSafely('effect ' + effect.name + ' (spoken)', () => effect.spoken(element, to), '') : effectTarget(effect, element)).filter(Boolean).join(' ');
+  }
+  /** The words of an element's parts as sentences ("Notes. And a timer: press P."), for an effect's spoken(). */
+  function spokenSentences(element) {
+    return Array.from(element.children).map(part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');
   }
   /** An effect's name as people read it ("Split flap"). */
   function effectTitle(effect) { return effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()); }

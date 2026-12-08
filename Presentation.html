@@ -3770,7 +3770,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
 .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
-.slide-jump > .sheet-handle, .settings-card > .sheet-handle { display: none; }
+.slide-jump > .sheet-handle, .settings-card > .sheet-handle, .slide-jump:not(.viewer-keys) > .sheet-head { display: none; }
+/* the head of the slide list (on a phone) and the key list: the title, and Close */
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.slide-jump .sheet-head .sheet-close { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); color: var(--color-text); font: .85rem var(--font-body); cursor: pointer; transition: var(--state-transition); }
+.slide-jump .sheet-head .sheet-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump .sheet-head .sheet-close:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+@media (pointer: coarse) { .slide-jump .sheet-head .sheet-close { min-height: 44px; } }
 /* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
 @media (pointer: coarse) and (max-aspect-ratio: 4/5) {
   .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
@@ -3780,6 +3786,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media (max-width: 600px) {
   .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
+  .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
+  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 1.15rem var(--font-body); color: var(--color-text); }
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
@@ -3790,6 +3798,17 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .slide-jump button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
+/* a phone: the sheet shows a picture of each slide, two in a row, under its chapter's title (js slideJump.drawPictures) */
+.slide-jump.has-pictures ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+.slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 .9rem var(--font-body); color: var(--color-text); }
+.slide-jump.has-pictures button { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
+.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-jump.has-pictures button.is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
+.slide-jump.has-pictures button b { min-width: 0; text-align: start; }
+.slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
+.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-jump button[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
@@ -3873,7 +3892,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
-.viewer-keys h2 { margin: 0 0 6px; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys h2 { margin: 0; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: .9rem; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */
@@ -5150,6 +5170,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more pages to the right: the strip fades there) */
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
+  .settings-card .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }   /* (each choice under its label, the full width: a long French label never cuts the select off) */
+  .settings-card .theme-choice > select { width: 100%; }
 }
 /* a phone lying down: the cards get the height (no chips, a smaller title, a search field a finger hits) */
 @media (max-height: 500px) {
@@ -5392,6 +5414,20 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }
+/* a phone: each row is a small card (the model's name, what it is for, its state, the button at the side); the table would be wider than the screen */
+@media (max-width: 600px) {
+  .models-table, .models-table tbody { display: block; }
+  .models-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .models-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "for button" "state button"; gap: 2px 10px; padding: 6px 0; }
+  .models-table tr.is-first { border-top: 1px solid var(--color-line); padding-top: 10px; }
+  .models-table tr.is-first > * { border-top: 0; }
+  .models-table th, .models-table td { padding: 0; }
+  .models-table tbody th { grid-area: name; }
+  .models-table tbody th:empty { display: none; }
+  .models-table td:nth-of-type(1) { grid-area: for; }
+  .models-table td:nth-of-type(2) { grid-area: state; }
+  .models-table td:nth-of-type(3) { grid-area: button; align-self: center; }
+}
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
 .projector-check { position: absolute; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; box-sizing: border-box; background: var(--color-presenter-background); color: var(--color-text); font-family: var(--font-body); }
@@ -11399,6 +11435,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="application/json" id="deckUiTexts">
 {
   "ui.language": "en",
+  "ui.labelSep": ": ",
   "controls.label": "Presentation controls",
   "stage.label": "Slides",
   "stage.talkEndLabel": "Every slide of the talk",
@@ -11763,6 +11800,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.stateSeconds": "{seconds} s a slide",
   "settings.stateOnWhite": "On white",
   "settings.stateItems": "{count} changed",
+  "settings.stateOne": "1 changed",
   "settings.stateNone": "Nothing changed",
   "settings.searchCount": "{count} found. Enter goes to the first.",
   "settings.resetTalkHint": "Puts the time per slide back as the file has it.",
@@ -12405,6 +12443,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "sr.stepStart": "Back to the start of the slide.",
   "sr.timer": "Timer started: {minutes} min.",
   "sr.scratch": "The answer: {answer}.",
+  "sr.fx.phoneForward": "The phone comes to the front.",
+  "sr.fx.screensOn": "The screens scroll to the next part.",
   "sr.poll": "Result: {list}. Most votes: {winner}.",
   "lesson.chooseAnswer": "Choose an answer to continue.",
   "lesson.chooseOrSkip": "Choose an answer to continue, or press Next again within 4 seconds to skip this question.",
@@ -17317,6 +17357,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 {
 "nl": {
 "ui.language": "nl",
+"ui.labelSep": ": ",
+"projector.title": "Projectorcontrole",
+"projector.note": "Gesimuleerd · er wordt niets bewaard",
+"projector.previous": "Vorige dia (←)",
+"projector.next": "Volgende dia (→)",
+"projector.washed": "Verbleekte projector",
+"projector.blur": "Achteraan in de zaal (alleen voorbeeld)",
+"projector.edges": "Randen die kunnen wegvallen (gemarkeerd, niet gescoord)",
+"projector.score": "Grootte en contrast {score}",
+"projector.verdict_good": "goed leesbaar",
+"projector.verdict_fair": "moeilijk achteraan",
+"projector.verdict_poor": "moeilijk leesbaar",
+"projector.smallest": "kleinste tekst {px} px",
+"projector.lowest": "laagste contrast {ratio}:1 op de projector",
+"projector.noText": "Geen tekst om te scoren",
+"projector.noScore": "De score heeft de editor nodig (niet in deze kopie)",
+"projector.edgeOne": "1 tekst dicht bij de rand",
+"projector.edgeMany": "{count} teksten dicht bij de rand",
+"projector.scoreHint": "De score telt tekstgrootte en contrast (met de verbleekte projector als die aan staat). Vervaging en de randen veranderen het voorbeeld en het aantal randen, niet de score.",
 "take.camera": "Camera",
 "take.cardNote": "Druk op Opname starten en kies dan Dit tabblad. Presenteer zoals altijd: Volgende, Terug, je clicker, je stem. Stop of Esc beëindigt de opname; er gaat niets verloren.",
 "take.start": "Opname starten",
@@ -17350,7 +17409,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.waiting": "Wachten tot de spreker een venster deelt…",
 "fx.ls.live": "Live",
 "fx.ls.pausedBadge": "Gepauzeerd",
-"settings.printWhiteSlides": "Dia's op wit afdrukken",
+"settings.printWhiteSlides": "Dia’s op wit afdrukken",
 "settings.printWhiteHandout": "Hand-out op wit afdrukken",
 "settings.printWhiteHint": "Lichte kleuren op een wit blad, zodat een donker thema veel minder inkt gebruikt. Bewaard in deze browser.",
 "ui.quote": "“{text}”",
@@ -17359,15 +17418,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.printLink": "De afdrukversie openen",
 "editor.pack.cueTitle": "Draaiboek",
 "editor.pack.clickN": "Klik {step}",
-"editor.pack.backupSlides": "Reservedia's",
+"editor.pack.backupSlides": "Reservedia’s",
 "editor.pack.mediaTitle": "Mediacontrolelijst: {title} ({version})",
 "editor.pack.mediaIntro": "Vink elke regel af zodra het bestand speelt op de computer van de voorstelling.",
-"editor.pack.mediaVideos": "VIDEO'S ({count})",
+"editor.pack.mediaVideos": "VIDEO’S ({count})",
 "editor.pack.mediaSounds": "GELUIDEN ({count})",
 "editor.pack.mediaPictures": "AFBEELDINGEN ({count})",
 "editor.pack.mediaCaptions": "ONDERTITELS ({count})",
 "editor.pack.mediaOthers": "ANDERE BESTANDEN ({count})",
-"editor.pack.mediaNone": "Deze versie gebruikt geen afbeeldingen, video's of geluiden.",
+"editor.pack.mediaNone": "Deze versie gebruikt geen afbeeldingen, video’s of geluiden.",
 "editor.pack.mediaTotal": "Totaal: {count} bestanden, {size}.",
 "editor.pack.mediaMissing": "BESTAND ONTBREEKT",
 "editor.pack.mediaSlide": "dia {number} “{title}”",
@@ -17378,8 +17437,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.readmeSaved": "Versie van de presentatie: het bestand is laatst bewaard op {stamp}.",
 "editor.pack.readmeNotSaved": "Versie van de presentatie: het bestand is nog niet bewaard.",
 "editor.pack.readmeUnsaved": "Het pakket bevat ook wijzigingen van na die bewaring.",
-"editor.pack.readmeTalk": "Versie van de presentatie: {version} ({count} dia's{backups}).",
-"editor.pack.readmeBackups": ", {count} reservedia's",
+"editor.pack.readmeTalk": "Versie van de presentatie: {version} ({count} dia’s{backups}).",
+"editor.pack.readmeBackups": ", {count} reservedia’s",
 "editor.pack.readmeFiles": "BESTANDEN",
 "editor.pack.fileAudience": "De presentatie, alleen bekijken (zonder editor). Open ze in Chrome of Edge.",
 "editor.pack.filePrint": "Afdrukversie. Open ze en het afdrukvenster verschijnt: kies Opslaan als pdf als printer (één dia per pagina). Bewaar ze in dezelfde map als de publieksversie.",
@@ -17392,7 +17451,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "editor.pack.run4": "4. Pijl rechts of spatie gaat verder, pijl links gaat terug, B maakt het scherm zwart.",
 "editor.pack.run5": "5. Geen projector, of start de presentatie niet? Open {file} en bewaar een pdf.",
 "controls.label": "Bediening van de presentatie",
-"stage.label": "Dia's",
+"stage.label": "Dia’s",
 "stage.talkEndLabel": "Alle dia’s van deze presentatie",
 "controls.previous": "Vorige",
 "controls.next": "Volgende",
@@ -17438,7 +17497,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.exitPresenter": "Spotlight of zoom stoppen; daarna deze weergave verlaten",
 "keys.chapters": "Hoofdstukken",
 "keys.keyList": "Deze lijst met toetsen",
-"keys.slideGrid": "Alle dia's als afbeeldingen",
+"keys.slideGrid": "Alle dia’s als afbeeldingen",
 "keys.texts": "Teksten wijzigen",
 "keys.settings": "Instellingen, afdrukken en pdf",
 "keys.presenter": "Presentatorweergave (nog eens: publieksvenster opnieuw openen)",
@@ -17449,9 +17508,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.motion": "Animaties aan / uit (alleen als Windows beweging beperkt)",
 "keys.wheel": "Grootte van spotlight of zoom",
 "keys.mouseWheel": "muiswiel",
-"slides.title": "Dia's",
-"slides.hint": "G of de knop Dia's houdt het open · klik op een dia om erheen te gaan",
-"slides.backupHeading": "Reservedia's",
+"slides.title": "Dia’s",
+"slides.hint": "G of de knop Dia’s houdt het open · klik op een dia om erheen te gaan",
+"slides.backupHeading": "Reservedia’s",
 "slides.backupNumber": "R{number}",
 "audience.windowTitle": "Publiek",
 "audience.fullscreenHint": "Klik hier of druk op F voor volledig scherm",
@@ -17500,7 +17559,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateOnSlide": "Op de dia",
 "settings.stateKeeping": "Bewaard",
 "settings.searchTry": "Bedoel je:",
-"settings.searchEditor": "Inhoud van de dia's, zoals een logo, overgangen of een quiz, verander je in de editor (E).",
+"settings.searchEditor": "Inhoud van de dia’s, zoals een logo, overgangen of een quiz, verander je in de editor (E).",
 "settings.talkReset": "De tijden per dia en de lengte van de presentatie staan weer zoals in het bestand.",
 "settings.moreTalk": "Ingesproken en standmodus",
 "settings.moreDevices": "Telefoon, apparaten, leesweergave",
@@ -17510,7 +17569,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.resetLook": "Uiterlijk terugzetten",
 "settings.captionsDetails": "Wat de browser zegt",
 "settings.printWhat": "Wat",
-"settings.printKindSlides": "Dia's",
+"settings.printKindSlides": "Dia’s",
 "settings.printKindLines": "Hand-out met schrijflijnen",
 "settings.printKindNotes": "Hand-out met notities",
 "settings.print": "Afdrukken of opslaan als pdf",
@@ -17523,6 +17582,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateSeconds": "{seconds} s per dia",
 "settings.stateOnWhite": "Op wit",
 "settings.stateItems": "{count} gewijzigd",
+"settings.stateOne": "1 gewijzigd",
 "settings.stateNone": "Niets gewijzigd",
 "settings.searchCount": "{count} gevonden. Enter gaat naar de eerste.",
 "settings.resetTalkHint": "Zet de tijd per dia terug zoals in het bestand.",
@@ -17571,7 +17631,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.resetBrowser": "Alles herstellen wat deze browser bewaart",
 "confirm.resetBrowser": "De waarden uit het bestand terugzetten voor: {what}? Dit kan niet ongedaan worden gemaakt.",
 "confirm.reloadForTemplates": "Hiermee laad je de presentatie opnieuw: de echte tijden per dia van deze keer gaan verloren en je moet het publieksvenster opnieuw openen (P). Doorgaan?",
-"confirm.resetTexts": "Alle tekstwijzigingen in deze browser ongedaan maken (teksten van de dia's en van de interface)?",
+"confirm.resetTexts": "Alle tekstwijzigingen in deze browser ongedaan maken (teksten van de dia’s en van de interface)?",
 "settings.printWhiteHandoutHint": "De hand-out met notities op een wit blad, zodat je inkt spaart. Bewaard in deze browser.",
 "settings.layoutsHeading": "Dia-indelingen",
 "settings.layoutsNote": "Toon elke dia-indeling als een dia, om ze te bekijken. De pagina laadt opnieuw.",
@@ -17582,7 +17642,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.colPlan": "Gepland",
 "settings.colTook": "Duurde",
 "settings.deleteTheme": "Thema verwijderen",
-"settings.presenterLook": "Presentatorweergave in de kleuren van de dia's",
+"settings.presenterLook": "Presentatorweergave in de kleuren van de dia’s",
 "settings.presenterLookHint": "Uit: de presentatorweergave houdt een eigen rustige donkere stijl, ook bij een licht thema",
 "settings.themeNamePlaceholder": "Naam voor een nieuw thema",
 "settings.saveTheme": "Bewaren als thema",
@@ -17600,15 +17660,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.planFromAverage": "Gemiddelde van je repetities",
 "settings.planFromRun": "Repetitie {when}",
 "settings.usePlanFrom": "Als planning gebruiken",
-"settings.confirmPlanFrom": "De geplande tijd van {count} dia's vervangen?",
-"settings.planUsed": "{count} dia's hebben een nieuwe geplande tijd.",
+"settings.confirmPlanFrom": "De geplande tijd van {count} dia’s vervangen?",
+"settings.planUsed": "{count} dia’s hebben een nieuwe geplande tijd.",
 "settings.coloursHardOne": "1 kleur is moeilijk leesbaar",
 "settings.coloursHard": "{count} kleuren zijn moeilijk leesbaar",
 "settings.fixColours": "Verbeteren",
 "settings.total": "Totaal {time}",
 "settings.realizedNow": "nu {time}",
 "settings.realizedTook": "duurde {time}",
-"settings.realizedSoFar": "Tot nu toe: {actual} over {slides} dia's (gepland voor die dia's: {planned}). De dia op het scherm telt nog.",
+"settings.realizedSoFar": "Tot nu toe: {actual} over {slides} dia’s (gepland voor die dia’s: {planned}). De dia op het scherm telt nog.",
 "settings.realizedExplained": "De timer van de presentatorweergave meet de echte tijden: druk op P en presenteer, exporteer ze dan hier. Exporteer voor je het venster sluit: ze worden niet bewaard.",
 "settings.exportHeading": "Een instellingenbestand importeren",
 "settings.exportPlan": "Tijdsplanning exporteren",
@@ -17628,7 +17688,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printHeading": "Afdrukken, hand-out en pdf",
 "settings.printNote": "Elke dia in zijn eindtoestand. Kies in het afdrukvenster \"Opslaan als pdf\" als printer om een pdf te krijgen.",
 "settings.fileHeading": "Presentatiebestand",
-"settings.fileNote": "Bewaar een kopie van deze presentatie met het huidige thema, alle thema's, de tijdsplanning en de gewijzigde teksten in het bestand zelf. Gebruik die kopie op elke computer.",
+"settings.fileNote": "Bewaar een kopie van deze presentatie met het huidige thema, alle thema’s, de tijdsplanning en de gewijzigde teksten in het bestand zelf. Gebruik die kopie op elke computer.",
 "settings.saveCopy": "Kopie bewaren met deze instellingen",
 "settings.showTemplates": "Diasjablonen tonen",
 "settings.hideTemplates": "Diasjablonen verbergen",
@@ -17808,7 +17868,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.offlineMissing": "Nog niet gedownload: {list}.",
 "tech.offlineCannot": "Heeft internet nodig in deze browser: {list}.",
 "controls.editor": "Deze presentatie bewerken (E)",
-"keys.editor": "Editor: dia's maken en wijzigen",
+"keys.editor": "Editor: dia’s maken en wijzigen",
 "lesson.extraHelp": "Extra uitleg",
 "transcript.extraSlide": "Extra uitleg: {title}",
 "sr.slide": "{title}. Dia {number} van {total}.",
@@ -17820,6 +17880,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "sr.stepStart": "Terug naar het begin van de dia.",
 "sr.timer": "Timer gestart: {minutes} min.",
 "sr.scratch": "Het antwoord: {answer}.",
+"sr.fx.phoneForward": "De telefoon komt naar voren.",
+"sr.fx.screensOn": "De schermen scrollen naar het volgende deel.",
 "sr.poll": "Resultaat: {list}. Meeste stemmen: {winner}.",
 "lesson.chooseAnswer": "Kies een antwoord om verder te gaan.",
 "lesson.chooseOrSkip": "Kies een antwoord om verder te gaan, of druk binnen 4 seconden nog eens op Volgende om deze vraag over te slaan.",
@@ -17829,7 +17891,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lesson.rightGeneric": "Dat is het juiste antwoord.",
 "lesson.rightAnswerIs": "Het juiste antwoord: {answer}",
 "lesson.continue": "Verder",
-"lesson.progress": "Dia's gezien: {seen} van {total}",
+"lesson.progress": "Dia’s gezien: {seen} van {total}",
 "lesson.progressLabel": "Voortgang van de les",
 "lesson.startOver": "Opnieuw beginnen",
 "lesson.startOverSure": "Druk nog eens om opnieuw te beginnen",
@@ -17916,7 +17978,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.button": "Leesweergave…",
 "readview.tooltip": "Open een venster met de dia als grote, doorlopende tekst. Het volgt je dia en klik, en toont de live ondertitels.",
 "readview.settingsHeading": "Leesweergave en notities",
-"readview.settingsNote": "Lees de dia's als grote tekst in een eigen venster. Het volgt deze presentatie; pauzeer om op je eigen tempo te lezen.",
+"readview.settingsNote": "Lees de dia’s als grote tekst in een eigen venster. Het volgt deze presentatie; pauzeer om op je eigen tempo te lezen.",
 "readview.open": "De leesweergave openen",
 "readview.openNotes": "Mijn notities…",
 "readview.needsFile": "De leesweergave heeft het gedownloade HTML-bestand nodig. Open het in Chrome of Edge.",
@@ -18010,28 +18072,28 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colRunning": "Lopend totaal",
 "fx.kind.line": "Lijnen",
 "fx.kind.bar": "Staven",
-"lang.heading": "Taal van de dia's",
-"lang.note": "Toont de teksten, titels en sprekersnotities van de dia's in deze taal. De presentatorweergave en het publieksvenster volgen. Een tekst zonder vertaling blijft in de oorspronkelijke taal.",
+"lang.heading": "Taal van de dia’s",
+"lang.note": "Toont de teksten, titels en sprekersnotities van de dia’s in deze taal. De presentatorweergave en het publieksvenster volgen. Een tekst zonder vertaling blijft in de oorspronkelijke taal.",
 "lang.choose": "Taal",
 "lang.original": "{name} (origineel)",
 "lang.unknown": "Deze presentatie heeft geen taal \"{code}\": het origineel wordt getoond.",
 "keys.hold": "Wachtscherm voor het publiek; nog eens: terug naar de dia",
 "chart.negativeNotShown": "negatief: niet getoond",
 "route.heading": "Versie van de presentatie",
-"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor: All slides › Talk versions). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia's blijven in de dialijsten.",
+"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor: All slides › Talk versions). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
 "route.label": "Versie",
-"controls.slideList": "Alle dia's: kies er een om erheen te gaan",
+"controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
 "phone.words": "De woorden van deze dia",
 "phone.more": "Meer",
-"phone.allSlides": "Alle dia's",
+"phone.allSlides": "Alle dia’s",
 "phone.edit": "Bewerken",
 "phone.presenter": "Presentatorweergave",
-"audience.waiting": "Wachten op het venster van de presentator… (B toont hier de dia's)",
+"audience.waiting": "Wachten op het venster van de presentator… (B toont hier de dia’s)",
 "keys.search": "Een dia zoeken zonder dat het publiek het ziet (ook Ctrl+F)",
 "settings.projectorHeading": "Projectortest",
-"settings.projectorNote": "Bekijk je dia's zoals een flets beeld van een projector ze toont, met een score voor grootte en contrast per dia en de randen die een projector kan afsnijden. Alleen een voorbeeld: er wordt niets gewijzigd of bewaard.",
+"settings.projectorNote": "Bekijk je dia’s zoals een flets beeld van een projector ze toont, met een score voor grootte en contrast per dia en de randen die een projector kan afsnijden. Alleen een voorbeeld: er wordt niets gewijzigd of bewaard.",
 "settings.projectorCheck": "Projectortest openen",
 "toast.safeMode": "Veilige modus: de eigen scripts van deze presentatie staan uit (?safe=1).",
 "toast.popupBlockedTab": "De browser hield het nieuwe tabblad tegen. Sta pop-ups toe voor dit bestand en probeer opnieuw.",
@@ -18049,7 +18111,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.inkClear": "Alle tekeningen wissen",
 "toast.inkNone": "Nog geen tekeningen: druk op D om op een dia te tekenen",
 "toast.inkCleared": "Alle tekeningen zijn gewist",
-"confirm.inkClearAll": "De tekeningen op alle dia's wissen? Dit kun je niet ongedaan maken.",
+"confirm.inkClearAll": "De tekeningen op alle dia’s wissen? Dit kun je niet ongedaan maken.",
 "toast.soundBlocked": "De browser hield het geluid tegen: klik één keer in dit venster en toon de dia opnieuw.",
 "controls.captions": "Ondertitels van de video of het geluid (C)",
 "controls.narrated": "De ingesproken uitleg afspelen of pauzeren (Spatie)",
@@ -18085,7 +18147,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "clicker.notSaved": "(Deze browser liet bewaren niet toe: het geldt tot deze pagina sluit.)",
 "reading.notIncluded": "Niet in deze versie: {list}.",
 "reading.gap_embedded": "ingesloten inhoud (een frame of een canvas)",
-"reading.gap_media": "video's en geluiden (die spelen alleen in de presentatie)",
+"reading.gap_media": "video’s en geluiden (die spelen alleen in de presentatie)",
 "reading.gap_drawing": "een tekening zonder beschrijving",
 "reading.gap_picture": "een afbeelding die niet in het bestand zit",
 "reading.gap_effect": "een geanimeerd effect zonder woorden",
@@ -18096,9 +18158,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.winner": "meeste stemmen",
 "reading.contents": "Inhoud",
 "reading.slide": "Dia {number}",
-"reading.slideCount": "{count} dia's",
-"reading.backups": "Reservedia's",
-"reading.made": "Leesversie, gemaakt op {date}. {count} dia's.",
+"reading.slideCount": "{count} dia’s",
+"reading.backups": "Reservedia’s",
+"reading.made": "Leesversie, gemaakt op {date}. {count} dia’s.",
 "reading.notes": "Sprekersnotities",
 "reading.noDescription": "Geen beschrijving",
 "reading.pictureMissing": "Afbeelding (niet inbegrepen): {description}",
@@ -18222,8 +18284,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "harmony.split": "Gesplitst",
 "harmony.square": "Vierkant",
 "theme.fontsHeading": "Lettertypen",
-"theme.fontsNote": "Een lettertype voor titels met een voor tekst. Wijs er een aan om het op de dia's te zien.",
-"theme.fontSample": "Dia's die vlot lezen",
+"theme.fontsNote": "Een lettertype voor titels met een voor tekst. Wijs er een aan om het op de dia’s te zien.",
+"theme.fontSample": "Dia’s die vlot lezen",
 "theme.miniTitle": "Een duidelijke titel",
 "theme.miniText": "Tekst op de achtergrond",
 "theme.miniMuted": "Gedempte notitie",
@@ -18243,7 +18305,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "key.delete": "Del",
 "deck.untitled": "Presentatie",
 "checks.animationsOff": "Animaties uit (M)",
-"checks.animationsOffTip": "Windows vraagt om minder animatie, dus de dia's tonen meteen hun eindbeeld. Druk op M om de animaties aan te zetten.",
+"checks.animationsOffTip": "Windows vraagt om minder animatie, dus de dia’s tonen meteen hun eindbeeld. Druk op M om de animaties aan te zetten.",
 "checks.audienceClosed": "Publieksvenster dicht",
 "checks.audienceClosedTip": "Open het opnieuw met P of de knop.",
 "checks.audienceConnected": "Publiek",
@@ -18280,7 +18342,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "checks.reconnect": "Opnieuw verbinden",
 "checks.resync": "Gelijkzetten",
 "checks.scriptErrors": "{count} scriptfout(en)",
-"checks.scriptErrorsTip": "Een script van een dia liep fout; de dia's blijven werken. Laatste fout: {last}. Details staan in de console van de browser (F12).",
+"checks.scriptErrorsTip": "Een script van een dia liep fout; de dia’s blijven werken. Laatste fout: {last}. Details staan in de console van de browser (F12).",
 "checks.twoScreens": "Projector",
 "checks.twoScreensTip": "Er is een tweede scherm aangesloten.",
 "conf.blank": "Publiek ziet zwart",
@@ -18342,7 +18404,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "cues.standNone": "geen stand-by",
 "cues.standOneClick": "stand-by 1 klik vooraf",
 "cues.standOneSlide": "stand-by 1 dia vooraf",
-"cues.standSlides": "stand-by {n} dia's vooraf",
+"cues.standSlides": "stand-by {n} dia’s vooraf",
 "cues.timeClick": "bij klik {n}",
 "cues.timeEnd": "bij de laatste klik",
 "cues.timeStart": "bij het begin van de dia",
@@ -18477,7 +18539,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.moreTooltip": "Zoeken, Wit scherm, Op nul; Klaarzetten, Oefenen, Verbinden, Instellingen",
 "presenter.timeLabel": "Tijd",
 "presenter.toolsLabel": "Hulpmiddelen",
-"slides.buttonTip": "Alle dia's als afbeeldingen (G)",
+"slides.buttonTip": "Alle dia’s als afbeeldingen (G)",
 "keys.buttonTip": "Alle toetsen (K of ?)",
 "chapters.tabTip": "Hoofdstukken: wijs hier, of druk op C",
 "texts.tabTip": "Teksten: wijs hier, of druk op T",
@@ -18502,13 +18564,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.notesLabel": "Notities",
 "presenter.notesSmaller": "Kleinere notitietekst",
 "presenter.openAudienceButton": "Publieksvenster openen",
-"presenter.openAudienceTooltip": "Toont de dia's op de projector; dit venster wordt je presentatorweergave",
+"presenter.openAudienceTooltip": "Toont de dia’s op de projector; dit venster wordt je presentatorweergave",
 "presenter.pause": "Pauze",
-"presenter.phoneNavLabel": "Navigatie tussen dia's",
+"presenter.phoneNavLabel": "Navigatie tussen dia’s",
 "presenter.previewBig": "Grotere diavoorvertoning",
 "presenter.previewSmall": "Kleinere diavoorvertoning (meer plaats voor notities)",
 "presenter.projectorButton": "Schermen…",
-"presenter.projectorTooltip": "Kies het scherm voor de dia's en de andere vensters",
+"presenter.projectorTooltip": "Kies het scherm voor de dia’s en de andere vensters",
 "presenter.releaseShort": "Vrijgeven",
 "presenter.reset": "Timer op nul",
 "presenter.resume": "Verder",
@@ -18567,7 +18629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "qa.showTooltip": "Beide vensters gaan naar deze dia zoals hij begint, voor de eerste klik (een quiz houdt zijn antwoord); Terug naar waar ik was brengt je terug naar de dia en klik waar je was",
 "qa.typeToSearch": "Typ een paar woorden uit de titel, tekst of notities van een dia.",
 "recover.late": "{amount} achter.",
-"recover.logPutBack": "Weggelaten dia's teruggezet",
+"recover.logPutBack": "Weggelaten dia’s teruggezet",
 "recover.logSkip": "Weggelaten voor deze keer: {what}",
 "recover.notNow": "Niet nu",
 "recover.putBack": "Terugzetten",
@@ -18578,7 +18640,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.toast": "{count} weggelaten voor deze keer ({time} terug). Volgende: {cue}",
 "rehearse.always": "Elke doorloop opnemen in de presentatorweergave",
 "rehearse.askNo": "Niet nu",
-"rehearse.askText": "Je doorlopen opnemen om ze met je planning te vergelijken? Ze blijven op dit apparaat.",
+"rehearse.askText": "Je oefenrondes bijhouden om ze met je planning te vergelijken? Ze blijven op dit apparaat.",
 "rehearse.askYes": "Ja, opnemen",
 "rehearse.button": "Oefenen",
 "rehearse.buttonTooltip": "Neemt deze doorloop op met de tijd per dia en per klik, om te vergelijken met je planning (Instellingen › Repetities)",
@@ -18596,7 +18658,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.hearClick": "Hoor wat je bij deze klik zei",
 "rehearse.hearRun": "Hoor wat je hier zei in de doorloop van {when}",
 "rehearse.historyPlan": "Planning uit repetities",
-"rehearse.kept": "Repetitie bewaard: {slides} dia's in {time}.",
+"rehearse.kept": "Repetitie bewaard: {slides} dia’s in {time}.",
 "rehearse.kindRehearsal": "repetitie",
 "rehearse.kindRun": "doorloop",
 "rehearse.legendPlan": "Gepland",
@@ -18611,7 +18673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.planLabel": "Planning",
 "rehearse.planPreview": "De planning die je repetities voorstellen (bezoeken korter dan {seconds} s weggelaten). Er verandert niets tot je op de knop drukt.",
 "rehearse.planSame": "De planning komt al overeen met je gemiddelde tijden.",
-"rehearse.planWritten": "De geplande tijd van {count} dia's volgt nu je repetities. Nog niet bewaard: Ongedaan maken draait het terug.",
+"rehearse.planWritten": "De geplande tijd van {count} dia’s volgt nu je repetities. Nog niet bewaard: Ongedaan maken draait het terug.",
 "rehearse.playerIdle": "Druk hieronder op een dia, een balk of een kliktijd om te horen wat je daar zei.",
 "rehearse.playerTitle": "Een repetitie beluisteren",
 "rehearse.playing": "{when} · {slide} vanaf {time}",
@@ -18639,7 +18701,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.recTotalOne": "1 opname in deze browser gebruikt {size}.",
 "rehearse.recUnkeep": "Uit het bestand halen",
 "rehearse.recUnkept": "De opname zit niet meer in het bestand. Nog niet bewaard: Ongedaan maken draait het terug.",
-"rehearse.runLine": "{when} · {kind} · {slides} dia's · {time}",
+"rehearse.runLine": "{when} · {kind} · {slides} dia’s · {time}",
 "rehearse.seeReport": "Rapport bekijken",
 "rehearse.speakerLine": "{name}: planning {plan} · laatste doorloop {last} · gemiddeld {average} ({runs} doorlopen)",
 "rehearse.speakerLineOne": "{name}: planning {plan} · laatste doorloop {last} (1 doorloop)",
@@ -18665,7 +18727,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.voiceSaved": "Je stem is bewaard: {length}, {size}.",
 "rehearse.voiceTooltip": "Je stem opnemen bij de volgende repetitie (de microfoon wordt dan gevraagd)",
 "coach.button": "Coach mij",
-"coach.tooltip": "Coach bij de volgende repetitie: tempo, stopwoorden, voorgelezen dia's, pauzes (spraak herkend op deze computer)",
+"coach.tooltip": "Coach bij de volgende repetitie: tempo, stopwoorden, voorgelezen dia’s, pauzes (spraak herkend op deze computer)",
 "coach.on": "De coach luistert mee bij de volgende repetitie.",
 "coach.off": "De coach staat uit.",
 "coach.option": "Coach me tijdens het oefenen (tempo, stopwoorden, voorlezen)",
@@ -18691,15 +18753,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "coach.fillers": "{count} stopwoorden: {list}",
 "coach.noFillers": "Geen stopwoorden",
 "coach.fillersSlide": "stopwoorden: {list}",
-"coach.readSlides": "Dia's waarvan je de tekst voorlas: {count}",
+"coach.readSlides": "Dia’s waarvan je de tekst voorlas: {count}",
 "coach.pausesRun": "Lange pauzes van {seconds} s of meer: {count} (langste {longest} s)",
-"coach.silentSlides": "Dia's zonder spraak: {count}",
+"coach.silentSlides": "Dia’s zonder spraak: {count}",
 "coach.silent": "geen spraak",
 "coach.pauseOne": "1 lange pauze ({longest} s)",
 "coach.pauses": "{count} lange pauzes (langste {longest} s)",
 "coach.readAloud": "je las de dia voor",
 "coach.slideLine": "Coach, {when}: {parts}",
-"rehearse.writePlan": "Deze planning gebruiken voor {count} dia's",
+"rehearse.writePlan": "Deze planning gebruiken voor {count} dia’s",
 "rehearse.writePlan1": "Deze planning gebruiken voor 1 dia",
 "route.empty": "De versie \"{name}\" heeft geen dia om te tonen: de volledige presentatie wordt getoond.",
 "route.fullTalk": "Volledige presentatie",
@@ -18707,7 +18769,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "route.leftOutNumber": "–",
 "route.ofPlanned": "van {time}",
 "route.oneSlide": "1 dia",
-"route.slides": "{count} dia's",
+"route.slides": "{count} dia’s",
 "route.unknown": "Er is geen versie met de naam \"{name}\": de volledige presentatie wordt getoond.",
 "second.button": "Tweede publieksvenster…",
 "second.closeWindow": "Venster sluiten",
@@ -18730,8 +18792,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTexts": "Teksten exporteren",
 "settings.resetTexts": "Alle tekstwijzigingen ongedaan maken",
 "settings.textsHeading": "Teksten",
-"settings.textsNote": "Wijzig de teksten van de dia's en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; Een bestand importeren… onder Delen en afdrukken leest het terug in.",
-"speaker.handoffIn": "Overdracht aan {name} over {count} dia's",
+"settings.textsNote": "Wijzig de teksten van de dia’s en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; Een bestand importeren… onder Delen en afdrukken leest het terug in.",
+"speaker.handoffIn": "Overdracht aan {name} over {count} dia’s",
 "speaker.handoffNext": "Overdracht aan {name} op de volgende dia",
 "speaker.handoffPlan": "{time} gepland",
 "speaker.label": "Spreker",
@@ -18757,7 +18819,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.clickerAsk": "Druk nu op Volgende (of Terug) van je clicker.",
 "tech.clickerNone": "Er kwam geen toets binnen in {seconds} s. Zit de ontvanger van de clicker in de computer en staat de clicker aan?",
 "tech.clickerNothing": "niets",
-"tech.clickerOther": "{key} kwam binnen, maar die verzet de dia's niet (hij doet: {actions}). Instellingen › Een clicker instellen leert de toetsen aan.",
+"tech.clickerOther": "{key} kwam binnen, maar die verzet de dia’s niet (hij doet: {actions}). Instellingen › Een clicker instellen leert de toetsen aan.",
 "tech.clickerPass": "{key} kwam binnen en doet: {action}.",
 "tech.clickerSkipped": "Overgeslagen.",
 "tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Wachten) of is het vastgelopen?",
@@ -18805,7 +18867,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "texts.title": "Teksten",
 "texts.hint": "houd de muis hier, of T om open te houden",
 "texts.tabThisSlide": "Deze dia",
-"texts.tabAllSlides": "Alle dia's",
+"texts.tabAllSlides": "Alle dia’s",
 "texts.tabInterface": "Bediening",
 "texts.tabImages": "Afbeeldingen",
 "texts.tabsLabel": "Lijsten met teksten",
@@ -18833,7 +18895,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.button": "Schermen…",
 "screens.title": "Schermen",
 "screens.note": "Kies waar elk venster komt. Deze browser onthoudt de keuze per scherm, bij zijn naam.",
-"screens.askNote": "De browser vraagt één keer of deze pagina je schermen mag zien. Daarna zet hij de dia's zelf op de projector.",
+"screens.askNote": "De browser vraagt één keer of deze pagina je schermen mag zien. Daarna zet hij de dia’s zelf op de projector.",
 "screens.unsupported": "Deze browser kan vensters niet op schermen zetten (Chrome of Edge op een computer wel). Sleep het diavenster naar de projector en druk daar op F11.",
 "screens.denied": "De browser mag je schermen niet zien. Sta “Vensterbeheer” toe in de site-instellingen (het pictogram links van het adres), of sleep het diavenster naar de projector en druk op F11.",
 "screens.allow": "Mijn schermen tonen",
@@ -18843,16 +18905,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.primary": "hoofdscherm",
 "screens.identify": "Aanwijzen",
 "screens.windowsHeading": "Waar de vensters komen",
-"screens.audienceWindow": "Dia's (publieksvenster)",
+"screens.audienceWindow": "Dia’s (publieksvenster)",
 "screens.whereLabel": "Scherm",
 "screens.keepHere": "Laten waar het is",
-"screens.offer": "Er is een tweede scherm aangesloten. De dia's daar tonen?",
-"screens.offerButton": "Dia's daar tonen",
-"screens.placedOffer": "{name} is aangesloten. De dia's daar tonen?",
-"screens.placed": "Dia's op {name}.",
+"screens.offer": "Er is een tweede scherm aangesloten. De dia’s daar tonen?",
+"screens.offerButton": "Dia’s daar tonen",
+"screens.placedOffer": "{name} is aangesloten. De dia’s daar tonen?",
+"screens.placed": "Dia’s op {name}.",
 "screens.fullscreenButton": "Volledig scherm",
-"screens.gone": "{name} is weg. Het diavenster blijft open; sluit het scherm weer aan en de dia's gaan terug.",
-"screens.back": "{name} is terug: de dia's staan er weer op.",
+"screens.gone": "{name} is weg. Het diavenster blijft open; sluit het scherm weer aan en de dia’s gaan terug.",
+"screens.back": "{name} is terug: de dia’s staan er weer op.",
 "screens.hint": "Tip: sleep het diavenster naar de projector en druk daar op F11.",
 "share.button": "Venster om te delen…",
 "share.tooltip": "Een venster met alleen de dia, om te delen in Teams of Zoom",
@@ -18869,9 +18931,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "share.size": "De dia: {width} × {height} pixels.",
 "share.small": "Kleiner dan 720p: kleine tekst is voor de anderen misschien moeilijk leesbaar. Kies een grotere plaats.",
 "share.open": "Venster openen",
-"share.windowTitle": "Dia's – deel dit venster",
+"share.windowTitle": "Dia’s – deel dit venster",
 "share.opened": "Deel in Teams of Zoom het venster “{title}”.",
-"toast.noRealizedTimes": "Nog geen afgewerkte dia's van minstens {seconds} s.",
+"toast.noRealizedTimes": "Nog geen afgewerkte dia’s van minstens {seconds} s.",
 "toast.notAnImage": "Dat is geen afbeeldingsbestand. Gebruik een .jpg-, .png-, .webp-, .gif- of .svg-bestand.",
 "toast.oneScreenOnly": "Maar één scherm gevonden. Sluit de projector aan en probeer opnieuw.",
 "toast.popupBlocked": "De browser hield het publieksvenster tegen. Druk op Publieksvenster openen, of sta pop-ups toe voor dit bestand.",
@@ -18880,7 +18942,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.presenterNeedsFile": "De presentatorweergave opent vanuit het presentatiebestand zelf (een bestand of webpagina in Chrome of Edge). Open dat bestand en druk op P.",
 "toast.sentToProjector": "Naar het andere scherm gestuurd. Kijk op de projector, klik dan in het publieksvenster en druk op F.",
 "toast.dataBlockBroken": "Een deel van dit bestand is niet leesbaar: {names}. De presentatie werkt zonder, en Opslaan laat dat deel zoals het is. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
-"toast.themesBlockBroken": "Het blok THEMES in de HTML is ongeldig, dus de ingebouwde thema's ontbreken. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
+"toast.themesBlockBroken": "Het blok THEMES in de HTML is ongeldig, dus de ingebouwde thema’s ontbreken. Kijk het na op een ontbrekend aanhalingsteken of een komma te veel.",
 "toast.withButton": "{message} Knop: {label}. Druk op Alt+T om erbij te komen.",
 "dialog.close": "Sluiten (Esc)",
 "mic.label": "Microfoon",
@@ -18968,7 +19030,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "connect.moreWindows": "Meer vensters",
 "connect.clickerNote": "Leer de pagina de knoppen van je clicker",
 "connect.captionsLabel": "Live ondertitels",
-"connect.captionsNote": "Je woorden als tekst op de dia's, gehoord via deze microfoon",
+"connect.captionsNote": "Je woorden als tekst op de dia’s, gehoord via deze microfoon",
 "connect.more.second": "In een andere taal, of twee naast elkaar",
 "connect.more.confidence": "Voor het podium: volgende dia, tijd, berichten",
 "connect.more.prompter": "Wat je nu zegt, in heel grote letters",
@@ -19028,7 +19090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "devices.key": "Toets {number}",
 "devices.motion": "beweging {dx}, {dy}",
 "devices.brightness": "Helderheid",
-"devices.fixedKeys": "Vaste toetsen (de andere toetsen tonen dia's)",
+"devices.fixedKeys": "Vaste toetsen (de andere toetsen tonen dia’s)",
 "devices.gestures": "Ingedrukt houden en dubbel drukken (Volgende en Vorige leest deze pagina dan zelf)",
 "devices.nextHold": "Volgende ingedrukt houden",
 "devices.backHold": "Vorige ingedrukt houden",
@@ -19114,6 +19176,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 },
 "fr": {
 "ui.language": "fr",
+"ui.labelSep": " : ",
+"projector.title": "Vérification du projecteur",
+"projector.note": "Simulation · rien n’est enregistré",
+"projector.previous": "Diapositive précédente (←)",
+"projector.next": "Diapositive suivante (→)",
+"projector.washed": "Projecteur délavé",
+"projector.blur": "Au fond de la salle (aperçu seulement)",
+"projector.edges": "Bords qui peuvent être coupés (marqués, non notés)",
+"projector.score": "Taille et contraste {score}",
+"projector.verdict_good": "se lit bien",
+"projector.verdict_fair": "difficile au fond",
+"projector.verdict_poor": "difficile à lire",
+"projector.smallest": "plus petit texte {px} px",
+"projector.lowest": "contraste le plus faible {ratio}:1 sur le projecteur",
+"projector.noText": "Aucun texte à noter",
+"projector.noScore": "La note a besoin de l’éditeur (absent de cette copie)",
+"projector.edgeOne": "1 texte près du bord",
+"projector.edgeMany": "{count} textes près du bord",
+"projector.scoreHint": "La note compte la taille et le contraste du texte (avec le projecteur délavé s’il est activé). Le flou et les bords changent l’aperçu et le nombre de bords, pas la note.",
 "take.camera": "Caméra",
 "take.cardNote": "Appuyez sur Démarrer l’enregistrement, puis choisissez Cet onglet. Présentez comme d’habitude : Suivant, Précédent, votre télécommande, votre voix. Arrêter ou Échap termine la prise ; rien n’est perdu.",
 "take.start": "Démarrer l’enregistrement",
@@ -19263,14 +19344,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "toast.importNotRecognized": "Échec de l’import : {file} n’est ni un plan de temps, ni un fichier de temps réels, ni un thème, ni un fichier de textes de cette présentation.",
 "toast.imported": "Importé : {what}.",
 "toast.importFailed": "Échec de l’import : {file} n’a pas pu être lu. Choisissez un fichier exporté depuis une présentation (un plan de temps, un rapport de passage, un thème ou des textes).",
-"toast.themeDeleted": "Thème « {name} » supprimé.",
+"toast.themeDeleted": "Thème « {name} » supprimé.",
 "toast.themeNameNeeded": "Saisissez d’abord un nom pour le thème.",
-"toast.themeNameBuiltIn": "« {name} » est un thème intégré. Choisissez un autre nom.",
-"toast.themeSaved": "Thème « {name} » enregistré dans ce navigateur.",
-"toast.themeUpdated": "Thème « {name} » mis à jour dans ce navigateur.",
+"toast.themeNameBuiltIn": "« {name} » est un thème intégré. Choisissez un autre nom.",
+"toast.themeSaved": "Thème « {name} » enregistré dans ce navigateur.",
+"toast.themeUpdated": "Thème « {name} » mis à jour dans ce navigateur.",
 "toast.saveCopyFailed": "Impossible d’enregistrer la copie. (Message du navigateur : {error})",
 "confirm.importThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Importer ce thème quand même ?",
-"confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
+"confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
 "settings.title": "Réglages",
 "settings.themeHeading": "Thème et couleurs",
 "settings.themeNote": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt et sont enregistrés dans ce navigateur (aussi pour la fenêtre du public).",
@@ -19319,7 +19400,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateUnavailable": "Pas dans ce navigateur",
 "settings.stateSeconds": "{seconds} s par diapositive",
 "settings.stateOnWhite": "Sur blanc",
-"settings.stateItems": "{count} modifié(s)",
+"settings.stateItems": "{count} modifiés",
+"settings.stateOne": "1 modifié",
 "settings.stateNone": "Rien de modifié",
 "settings.searchCount": "{count} trouvé(s). Entrée mène au premier.",
 "settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
@@ -19423,7 +19505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightDim": "Obscurité hors du cercle",
 "settings.spotlightFollow": "Suivre la souris",
 "settings.printHeading": "Impression, document et PDF",
-"settings.printNote": "Chaque diapositive dans son état final. Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF.",
+"settings.printNote": "Chaque diapositive dans son état final. Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF.",
 "settings.fileHeading": "Fichier de la présentation",
 "settings.fileNote": "Enregistrez une copie de cette présentation avec le thème actuel, tous les thèmes, le plan de temps et les textes modifiés écrits dans le fichier même. Utilisez cette copie sur n’importe quel ordinateur.",
 "settings.saveCopy": "Enregistrer une copie avec ces réglages",
@@ -19617,6 +19699,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "sr.stepStart": "Retour au début de la diapositive.",
 "sr.timer": "Minuteur lancé : {minutes} min.",
 "sr.scratch": "La réponse : {answer}.",
+"sr.fx.phoneForward": "Le téléphone passe au premier plan.",
+"sr.fx.screensOn": "Les écrans défilent jusqu’à la partie suivante.",
 "sr.poll": "Résultat : {list}. Le plus de votes : {winner}.",
 "lesson.chooseAnswer": "Choisissez une réponse pour continuer.",
 "lesson.chooseOrSkip": "Choisissez une réponse pour continuer, ou appuyez encore sur Suivant (→) dans les 4 secondes pour passer la question.",
@@ -19811,7 +19895,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "lang.note": "Affiche les textes, titres et notes de l’orateur dans cette langue. Le mode présentateur et la fenêtre du public suivent. Un texte sans traduction reste dans la langue d’origine.",
 "lang.choose": "Langue",
 "lang.original": "{name} (original)",
-"lang.unknown": "Cette présentation n’a pas de langue « {code} » : l’original est affiché.",
+"lang.unknown": "Cette présentation n’a pas de langue « {code} » : l’original est affiché.",
 "keys.hold": "Écran d’attente pour le public ; à nouveau : retour à la diapositive",
 "chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
@@ -19874,7 +19958,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "clicker.testing": "Appuyez sur un bouton : vous voyez quelle commande il déclenche. Rien d’autre ne se passe entre-temps.",
 "clicker.testResult": "{key} : {action}",
 "clicker.testNothing": "{key} : aucune commande",
-"clicker.taken": "{key} fait déjà « {action} ». Appuyez sur un autre bouton.",
+"clicker.taken": "{key} fait déjà « {action} ». Appuyez sur un autre bouton.",
 "clicker.noModifiers": "Les présentateurs sans fil n’utilisent pas les touches avec Ctrl, Alt ou Cmd. Appuyez sur le bouton seul.",
 "clicker.resetDone": "Retour aux touches standard.",
 "clicker.fromSetup": "selon la configuration (les touches standard marchent aussi)",
@@ -20197,7 +20281,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.tooltip": "Ce qui s’est passé pendant la présentation",
 "log.viewClose": "Fermé",
 "log.viewOpen": "Ouvert sur la diapositive {number}",
-"notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « {tab} », champ « {field} ».",
+"notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « {tab} », champ « {field} ».",
 "notes.noneHere": "Pas de notes pour cette diapositive.",
 "notes.sampleTip": "Conseil d’exemple du modèle de départ (pas encore vos propres notes)",
 "operator.beep": "Bip",
@@ -20375,7 +20459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "recover.toast": "{count} omis pour ce passage (gain : {time}). Ensuite : {cue}",
 "rehearse.always": "Enregistrer chaque passage dans le mode présentateur",
 "rehearse.askNo": "Pas maintenant",
-"rehearse.askText": "Enregistrer vos passages pour les comparer à votre plan ? Ils restent sur cet appareil.",
+"rehearse.askText": "Enregistrer vos passages pour les comparer à votre planning ? Ils restent sur cet appareil.",
 "rehearse.askYes": "Oui, enregistrer",
 "rehearse.button": "Répéter",
 "rehearse.buttonTooltip": "Enregistre ce passage avec le temps par diapositive et par clic, pour le comparer à votre plan (Réglages › Répétitions)",
@@ -20498,14 +20582,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "coach.slideLine": "Coach, {when} : {parts}",
 "rehearse.writePlan": "Utiliser ce plan pour {count} diapositives",
 "rehearse.writePlan1": "Utiliser ce plan pour 1 diapositive",
-"route.empty": "La version « {name} » n’a aucune diapositive à présenter : la présentation complète est affichée.",
+"route.empty": "La version « {name} » n’a aucune diapositive à présenter : la présentation complète est affichée.",
 "route.fullTalk": "Présentation complète",
 "route.leftOutHeading": "Pas dans cette version",
 "route.leftOutNumber": "–",
 "route.ofPlanned": "sur {time}",
 "route.oneSlide": "1 diapositive",
 "route.slides": "{count} diapositives",
-"route.unknown": "Il n’y a pas de version nommée « {name} » : la présentation complète est affichée.",
+"route.unknown": "Il n’y a pas de version nommée « {name} » : la présentation complète est affichée.",
 "second.button": "Deuxième fenêtre du public…",
 "second.closeWindow": "Fermer la fenêtre",
 "second.language": "Langue",
@@ -20532,7 +20616,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "speaker.handoffNext": "Passage de relais à {name} à la diapositive suivante",
 "speaker.handoffPlan": "{time} au programme",
 "speaker.label": "Orateur",
-"speaker.opens": "Commence par : « {line} »",
+"speaker.opens": "Commence par : « {line} »",
 "speaker.opensNone": "Pas de notes sur sa première diapositive.",
 "speaker.timeUsed": "{used} sur {planned}",
 "speaker.timeUsedOnly": "{used} jusqu’ici",
@@ -20632,7 +20716,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "screens.note": "Choisissez où va chaque fenêtre. Ce navigateur retient le choix pour chaque écran, par son nom.",
 "screens.askNote": "Le navigateur demande une fois si cette page peut voir vos écrans. Ensuite il met les diapositives sur le projecteur tout seul.",
 "screens.unsupported": "Ce navigateur ne sait pas placer les fenêtres sur les écrans (Chrome ou Edge sur un ordinateur le peuvent). Faites glisser la fenêtre des diapositives vers le projecteur, puis appuyez sur F11.",
-"screens.denied": "Le navigateur ne peut pas voir vos écrans. Autorisez « Gestion des fenêtres » dans les paramètres du site (l’icône à gauche de l’adresse), ou faites glisser la fenêtre vers le projecteur et appuyez sur F11.",
+"screens.denied": "Le navigateur ne peut pas voir vos écrans. Autorisez « Gestion des fenêtres » dans les paramètres du site (l’icône à gauche de l’adresse), ou faites glisser la fenêtre vers le projecteur et appuyez sur F11.",
 "screens.allow": "Voir mes écrans",
 "screens.fallbackName": "Écran {number}",
 "screens.size": "{width} × {height}",
@@ -20667,7 +20751,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "share.small": "Moins de 720p : les petits textes risquent d’être difficiles à lire pour les autres. Choisissez une place plus grande.",
 "share.open": "Ouvrir la fenêtre",
 "share.windowTitle": "Diapositives – partagez cette fenêtre",
-"share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
+"share.opened": "Dans Teams ou Zoom, partagez la fenêtre « {title} ».",
 "toast.noRealizedTimes": "Pas encore de diapositive terminée d’au moins {seconds} s.",
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
@@ -21507,6 +21591,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     state.timeouts = [];
   }
 
+  /** "label: value" with the interface language's mark between them (French puts a narrow no-break space before the colon). */
+  function labelValue(label, value) { return label + ui('ui.labelSep') + value; }
   /** `value` kept between `min` and `max`. */
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
   /** Writes a text into an element that holds only a text, changing that text in place (and not at all when it is the same):
@@ -22121,9 +22207,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (sync.isAudience) sendToPeer('hint', { text: message });
     else showToast(message, null, action);
   }
+  /** Takes the messages on screen away at once (a new one, or a phone menu or sheet that opens where they sit). */
+  function dropToasts() {
+    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
+  }
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
-    deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
+    dropToasts();
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
@@ -24265,7 +24355,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     figure.lastElementChild.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
   }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
-  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
+  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(labelValue(row.label, chartShown(row, unit) + (extra || ''))) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
   function chartTicks(min, max) {
     const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);
@@ -26760,8 +26850,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
   /** The screen reader's lines of the effects that the clicks after `from` up to `to` start (their spoken()), or ''. */
   function effectSpokenWords(scene, from, to) {
-    return effectsIn(scene).filter(([effect, element]) => effect.spoken && effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
-      .map(([effect, element]) => effect.spoken(element, to)).filter(Boolean).join(' ');
+    return effectsIn(scene).filter(([effect, element]) => effectStarters(effect, element).some(item => revealStepOf(item) > from && revealStepOf(item) <= to))
+      .map(([effect, element]) => effect.spoken ? runSafely('effect ' + effect.name + ' (spoken)', () => effect.spoken(element, to), '') : effectTarget(effect, element)).filter(Boolean).join(' ');
+  }
+  /** The words of an element's parts as sentences ("Notes. And a timer: press P."), for an effect's spoken(). */
+  function spokenSentences(element) {
+    return Array.from(element.children).map(part => part.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => /[.!?…:]$/.test(text) ? text : text + '.').join(' ');
   }
   /** An effect's name as people read it ("Split flap"). */
   function effectTitle(effect) { return effect.name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase()); }
@@ -27158,7 +27252,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const circle = this.circle('fx-donut-seg fx-donut-seg-' + (index % 6 + 1));
         circle.setAttribute('stroke-dashoffset', String(-start));
         circle.setAttribute('data-index', String(index));
-        circle.setAttribute('data-tip', entry.label + ': ' + this.format(el, entry.value) + ' (' + Math.round(share) + ' %)');   // (the hover tip, section 7)
+        circle.setAttribute('data-tip', labelValue(entry.label, this.format(el, entry.value) + ' (' + Math.round(share) + ' %)'));   // (the hover tip, section 7)
         circle.style.setProperty('--dash', dash);
         circle.style.setProperty('--dx', Math.cos(middle) * 16 + 'px');   // where it moves when lifted
         circle.style.setProperty('--dy', Math.sin(middle) * 16 + 'px');
@@ -29326,6 +29420,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (value === null) el.style.removeProperty('--fx-at'); else el.style.setProperty('--fx-at', String(value));
     },
     build(el) { this.show(el, this.at(el)); },
+    /** A click: what moved (the phone came forward, or the screens went on to their next stop). */
+    spoken(el, step) {
+      const phone = el.querySelector('.fx-click[data-reveal-step]');
+      return ui(phone && revealStepOf(phone) === step ? 'sr.fx.phoneForward' : 'sr.fx.screensOn');
+    },
     /** The slide comes: the turn starts again (not with Back or less motion). */
     enter(el, scene, info) {
       el.classList.remove('is-tilting');
@@ -30655,7 +30754,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   });
 
   /* ---- fx-cube: registers the cube so it gets fx-live; the turning itself is CSS (the clicked markers set --face) ---- */
-  effects.push({ name: 'cube', selector: '.fx-cube' });
+  effects.push({
+    name: 'cube',
+    selector: '.fx-cube',
+    /** A click: the words of the face it turned to (a screen reader hears the topic, not "Step 2 of 3"). */
+    spoken(el, step) {
+      const face = el.querySelectorAll('.fx-cube-face')[effectTriggers(el).filter(item => revealStepOf(item) <= step).length];
+      return face ? spokenSentences(face) : '';
+    },
+  });
 
   /* ---- fx-zoom-detail: the zoom is the slide's own (data-zoom-in); the script only stops the pulsing rings when the slide goes ---- */
   effects.push({
@@ -33236,6 +33343,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       effectTriggers(el).forEach((marker, at) => { if (revealStepOf(marker) <= step) last = at; });
       whatIfShow(el, last >= 0 && wi.chips[last] && wi.chips[last].index >= 0 ? wi.chips[last].index : wi.slider.baseIndex);
       if (el.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();   // (the keys belong to the slides again)
+    },
+    /** A click: the preset it set and the numbers it gives ("With demos. Seconds per slide: 45 s. Length of the talk: 19.5 min."). */
+    spoken(el) {
+      const wi = el._wi;
+      if (!wi) return '';
+      const chip = wi.chips.find(item => item.button && item.index === wi.index), label = item => item ? item.textContent.trim() : '';
+      const rows = [[el.querySelector('.wi-input > b'), wi.liveInput.textContent]].concat(wi.shown.map(entry => [entry.entry.item.querySelector('b'), entry.live.textContent]));
+      return [chip ? label(chip.button.querySelector('b')) + '.' : ''].concat(rows.filter(([name]) => label(name)).map(([name, value]) => labelValue(label(name), value) + '.')).filter(Boolean).join(' ');
     },
     /** The state before the first click for a still copy (Save slides as pictures: At the start): the baseline, with its controls. */
     first(el) {
@@ -36252,6 +36367,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
   }
 
+  /** The head of a small window or sheet: its title and a Close button that runs `close` (the slide list, the key list). */
+  function sheetHead(close) {
+    const head = document.createElement('div');
+    head.className = 'sheet-head';
+    head.innerHTML = '<h2></h2><button type="button" class="sheet-close"></button>';
+    head.querySelector('button').addEventListener('click', () => close());
+    return head;
+  }
+
   /* ---- The slide list: the counter ("4 / 16") opens a list of every slide, large rows to click or to pick with the
      arrow keys and Enter (the chapter bar's segments get narrow with many slides). Esc closes it. ---- */
   const slideJump = {
@@ -36274,32 +36398,55 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.grip.tabIndex = -1;   // (a touch on it keeps the focus inside the list, which would close at once otherwise)
         this.grip.setAttribute('aria-hidden', 'true');
         pullSheet(this.grip, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
+        this.head = sheetHead(() => this.close());   // (a phone: the sheet's title and Close, as in Settings)
+        pullSheet(this.head, this.element, (dy, far) => { if (far && dy > 0) this.close(true); }, () => phoneWidth.matches);
         this.element.addEventListener('keydown', event => this.onKey(event));
         this.element.addEventListener('focusout', event => { if (this.isOpen() && !this.element.contains(event.relatedTarget) && event.relatedTarget !== this.opener) this.close(true); });
         deck.appendChild(this.element);
       }
       this.element.setAttribute('aria-label', ui('controls.slideList'));
-      const list = document.createElement('ol');
-      talkRoutes.listOrder().forEach(index => {   // (a route: its slides first, then the ones it leaves out, faint)
-        const scene = scenes[index];
+      this.head.querySelector('h2').textContent = ui('phone.allSlides');
+      this.head.querySelector('button').textContent = ui('dialog.close');
+      const list = document.createElement('ol'), pictures = phoneWidth.matches && matchMedia('(pointer: coarse)').matches;   // (a phone: a picture of each slide, under its chapter's title)
+      this.element.classList.toggle('has-pictures', pictures);
+      const order = talkRoutes.listOrder(), title = at => order[at] === undefined ? null : titleOf(scenes[order[at]]);
+      order.forEach((index, at) => {   // (a route: its slides first, then the ones it leaves out, faint)
+        const scene = scenes[index], grouped = pictures && (title(at - 1) === titleOf(scene) || title(at + 1) === titleOf(scene));   // (a chapter of several slides: its title once above their pictures)
+        if (grouped && title(at - 1) !== titleOf(scene)) addNode(list, 'li', 'slide-jump-chapter', titleOf(scene)).setAttribute('aria-hidden', 'true');   // (each button says its title already)
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
         button.classList.toggle('is-off-route', talkRoutes.isLeftOut(index));
+        button.classList.toggle('is-grouped', grouped);
         button.innerHTML = '<b></b><span></span>';
         button.querySelector('b').textContent = slideCounterText(index).split(' / ')[0];
         button.querySelector('span').textContent = titleOf(scene);
         if (index === state.currentIndex) button.setAttribute('aria-current', 'true');
+        if (pictures) addNode(button, 'span', 'slide-jump-picture').dataset.index = index;
         // (then the keyboard is on the slides, as after the bar's other buttons: a clicker's Space or Enter goes on)
         button.addEventListener('click', () => { this.close(true); goToSlide(index); focusReturn.restore(null); });
         item.appendChild(button);
         list.appendChild(item);
       });
-      this.element.replaceChildren(this.grip, list);
+      this.element.replaceChildren(this.grip, this.head, list);
+      if (pictures) this.drawPictures(list);
       this.element.hidden = false;
+      if (phoneWidth.matches) dropToasts();   // (a sheet from the bottom: a tip above the bar would cover it)
       if (opener) opener.setAttribute('aria-expanded', 'true');
       const current = list.querySelector('[aria-current]') || list.querySelector('button');
       if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    },
+    /** The pictures of the slides, each drawn when it scrolls into sight (a still copy per slide costs time). */
+    drawPictures(list) {
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      this.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting || entry.target.firstChild) return;
+        const stage = addNode(entry.target, 'div', 'slide-jump-stage');
+        stage.appendChild(makeStillCopy(Number(entry.target.dataset.index)));
+        stage.style.transform = 'scale(' + entry.target.clientWidth / CONFIG.stage.width + ')';
+        this.pictureWatch.unobserve(entry.target);
+      }), { root: this.element, rootMargin: '300px 0px' });
+      list.querySelectorAll('.slide-jump-picture').forEach(picture => this.pictureWatch.observe(picture));
     },
     /** Closes the list; the keyboard goes back to the counter (not when it already went elsewhere). */
     close(focusMoved) {
@@ -36309,13 +36456,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!focusMoved && this.opener && this.byKeyboard) this.opener.focus({ preventScroll: true });
       else if (!focusMoved) focusReturn.restore(null);
     },
-    /** Up, Down, Home, End move along the list; Enter or Space go; Esc and Tab close. The slides' keys wait meanwhile. */
+    /** Up, Down, Home, End move along the list; Enter or Space go; Esc closes, Tab stays inside. The slides' keys wait meanwhile. */
     onKey(event) {
-      const buttons = Array.from(this.element.querySelectorAll('button'));
+      const buttons = Array.from(this.element.querySelectorAll('ol button'));
       const at = buttons.indexOf(document.activeElement);
       const target = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[event.key];
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }   // a remote: the list goes, the talk goes on
-      if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); this.close(); }
+      if (event.key === 'Escape') { event.preventDefault(); this.close(); }
+      else if (event.key === 'Tab') trapTab(this.element, event);
       else if (target !== undefined && buttons.length) { event.preventDefault(); buttons[clamp(target, 0, buttons.length - 1)].focus(); }
       else if (event.key !== 'Enter' && event.key !== ' ') return;   // (Enter and Space press the button)
       event.stopPropagation();
@@ -36841,11 +36989,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.glide(() => this.paint(0, 0, 1));
         if (event.type === 'touchend' && Math.abs(dx) > CONFIG.swipe.minDistancePx && Math.abs(dx) > Math.abs(dy) * CONFIG.swipe.horizontalRatio) { if (dx < 0) goNext(); else goBack(); }
       }
+      else if (g.kind === 'other' && g.onSlide && event.type === 'touchend' && deck.classList.contains('is-phone-view') && -dy > CONFIG.swipe.minDistancePx && -dy > Math.abs(dx) * CONFIG.swipe.horizontalRatio) slideJump.open(byId('slideCounter'));   // (a phone upright: a swipe up brings the sheet of all slides; a pull down on its head closes it)
       else if (g.kind === 'tap' && !g.press && event.type === 'touchend' && g.onSlide && event.timeStamp - g.at < 400 && !reviewMode.isOpen() && this.tapped(g.x, g.y, event.timeStamp)) event.preventDefault();   // (the slide changed: the browser's click must not land on the new one)
       else if (g.kind === 'tap' && g.own && !g.press && event.type === 'touchend' && event.timeStamp - g.at < 400 && !pointerTools.isOn() && this.tappedOwn(g.x)) event.preventDefault();
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
-        True when it went to another slide or step. */
+        True when the browser's click must not follow (another slide or step, or the bar woke up). */
     tapped(x, y, time) {
       if (picturePopout.takesTap(x, y)) return false;   // (a picture that opens, or the open one: its click does it, section 8)
       if (this.zoom > 1) {
@@ -36853,7 +37002,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
-      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) showControlsBriefly();   // (the bar's own place: it comes back)
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
@@ -36910,7 +37059,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     hintTurn(tries = 0) {
       if (innerWidth > 600 || innerHeight < innerWidth || storage.read(CONFIG.storageKeys.touchHint) === 'yes') return;
       if (deck.classList.contains('is-presenter')) return;   // (the presenter view on a phone: its notes and buttons fill the screen, and an upright phone is meant; no tip over them)
-      const covered = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
+      const covered = Array.from(document.querySelectorAll('[role="dialog"], .phone-menu:not([hidden]), [aria-modal="true"], dialog[open], .settings-panel:not([hidden]), .fullscreen-hint')).some(open => open.getClientRects().length);
       if (covered) {   // (a dialog, a panel or the swipe tip is open: the tip waits, so it never covers its buttons or the other tip)
         clearTimeout(this.turnTimer);
         if (tries < 40) this.turnTimer = setTimeout(() => this.hintTurn(tries + 1), 1500);
@@ -37524,7 +37673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const bar = (ms, classes, label, runAt) => {
         const row = addNode(card, 'div', ['rehearsal-bar'].concat(classes).filter(Boolean).join(' '));
-        row.title = label + ': ' + formatMinutesSeconds(ms / 1000);
+        row.title = labelValue(label, formatMinutesSeconds(ms / 1000));
         if (runAt !== undefined) row.dataset.run = String(runAt);   // (which run: a bar presses to hear it)
         const track = addNode(row, 'span', 'rehearsal-track');
         addNode(track, 'i').style.setProperty('--bar', clamp(ms / longest * 100, 0, 100).toFixed(1) + '%');
@@ -37615,7 +37764,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           const block = addNode(track, 'button', 'rehearsal-block' + (coloured && slide.planSeconds ? ' is-' + this.statusOf(ms - slide.planSeconds * 1000, margin) : ''), ms / widest >= .04 ? String(slide.number) : '');   // (a thin block: its number is in its tooltip)
           block.type = 'button';
           block.style.flexGrow = String(ms);
-          block.title = slide.number + '. ' + slide.title + ': ' + formatMinutesSeconds(ms / 1000) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
+          block.title = labelValue(slide.number + '. ' + slide.title, formatMinutesSeconds(ms / 1000)) + (coloured && slide.planSeconds ? ' (' + this.deltaText(ms - slide.planSeconds * 1000) + ')' : '');
           block.addEventListener('click', () => {
             const card = box.querySelector('.rehearsal-slide[data-name="' + CSS.escape(slide.name) + '"]');
             if (!card) return;
@@ -41770,7 +41919,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         time.textContent = formatClockTime(new Date(entry.at), true);
         elapsed.className = 'presenter-log-elapsed';
         elapsed.textContent = formatDuration(entry.elapsed);
-        words.textContent = ui('log.kind.' + entry.kind) + ': ' + entry.text;
+        words.textContent = labelValue(ui('log.kind.' + entry.kind), entry.text);
         line.append(time, elapsed, words);
         return line;
       }));
@@ -41797,7 +41946,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         content = '\ufeff' + [head].concat(this.entries.map(entry => [formatDay(new Date(entry.at)) + ' ' + formatClockTime(new Date(entry.at), true), formatForSpreadsheet(entry.elapsed / 1000), ui('log.kind.' + entry.kind), entry.text].map(cell).join(','))).join('\r\n') + '\r\n';
       } else {
         content = ui('log.fileHead', { title: shownTitle(), date: formatDay(new Date(this.entries[0].at)) }) + '\r\n\r\n' +
-          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + ui('log.kind.' + entry.kind) + ': ' + entry.text).join('\r\n') + '\r\n';
+          this.entries.map(entry => formatClockTime(new Date(entry.at), true) + '  ' + formatDuration(entry.elapsed) + '  ' + labelValue(ui('log.kind.' + entry.kind), entry.text)).join('\r\n') + '\r\n';
       }
       const name = exportFileName('presenter-log', csv ? 'csv' : 'txt');
       downloadFile(name, content, csv ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8');
@@ -44351,7 +44500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderClock() {
       const field = this.element && this.element.querySelector('.remote-clock');
       if (!field) return;
-      if (!this.clock) { field.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
+      if (!this.clock) { field.textContent = new Date().toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }); return; }   // (no presenter clock yet: the time of day)
       const seconds = Math.floor((this.clock.ms + (this.clock.paused ? 0 : performance.now() - this.clock.at)) / 1000);
       field.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     },
@@ -46340,7 +46489,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
-    'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
+    'settings.keptHeading': () => { const count = settingsPanel.browserValues().length; return [count ? ui(count === 1 ? 'settings.stateOne' : 'settings.stateItems', { count }) : ui('settings.stateNone')]; },
   };
   /** The "What's on now" chips at the top: [heading key of the card it opens, its short name, when it shows (else: whenever its card shows)]; the rest only when not the usual. */
   const SETTINGS_NOW = [['settings.timesHeading', 'settings.nowTalk'], ['route.heading', 'settings.nowVersion', () => !!byId('routeSelect').value], ['lang.heading', 'settings.nowLanguage', () => !!byId('slideLanguage').value],
@@ -53205,6 +53354,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
       this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" data-opens="' + id + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
       this.menu.hidden = false;
+      dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
     },
@@ -67687,7 +67837,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.freshPoint = null;
         if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.dropFreshPoint(fresh);
       });
+      editorElement.addEventListener('keydown', event => { if (event.key === 'Tab') this.tabbed = { at: performance.now(), back: event.shiftKey }; }, true);
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
+        if (this.tabbedIntoText(event)) return;
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
         const text = event.target;   // example text: all of it is selected, so the first typing replaces it (a second click puts a normal caret)
@@ -67716,6 +67868,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
         if (event.target.matches('[data-keyframe]') && event.target.dataset.key !== 'at') this.onPanelChange(event);
       });
+    },
+    /** Tab from outside the slide landed in one of its texts: the slide is one stop, its first element (Shift+Tab: its last) is selected
+        and no typing starts (Enter or a double-click does that). True when it did. */
+    tabbedIntoText(event) {
+      const text = event.target, tab = this.tabbed;
+      if (!tab || performance.now() - tab.at > 300 || !text.isContentEditable || !this.scene || !this.scene.contains(text) || editor.element.querySelector('.editor-canvas').contains(event.relatedTarget)) return false;
+      this.tabbed = null;
+      const list = editorTools.selectableElements(), pick = tab.back ? list[list.length - 1] : list[0];
+      text.blur();
+      if (pick) this.selectElement(pick);
+      editor.focusRegion(0, true);
+      return true;
     },
     /** A key in a text of the slide: Enter finishes the text (or makes the next point), Shift+Enter a new line, Tab and Backspace act on points, Ctrl+B/I/U format. */
     onTypingKey(event) {
@@ -67754,6 +67918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /* ---- Showing the slide ---- */
     /** The page's decimal and thousands marks (data-decimal, data-thousands on #deck) and language follow the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
     syncDecimal() {
+      if (!editor.model) return;   // (the editor was never opened: the page already shows the file's own marks; Settings' projector check makes still copies then)
       const live = document.getElementById('deck');
       ['data-decimal', 'data-thousands'].forEach(name => {   // (and the thousands mark of "1 234,5")
         const own = editor.model.getElementById('deck').getAttribute(name);
@@ -90902,7 +91067,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         deck.appendChild(this.element);
       }
       this.element.setAttribute('aria-label', ui('keys.title'));
-      this.element.innerHTML = '<h2>' + escapeHtml(ui('keys.title')) + '</h2><div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      const head = sheetHead(() => this.close());   // (its title and a Close button: Tab stays between it and the list)
+      head.querySelector('h2').textContent = ui('keys.title');
+      head.querySelector('button').textContent = ui('dialog.close');
+      this.element.innerHTML = '<div class="keys-drawer-list">' + this.ROWS.filter(action => this.shows(action)).map(keyRowHtml).join('') + '</div>';
+      this.element.prepend(head);
       this.element.hidden = false;
       this.element.focus({ preventScroll: true });
     },
@@ -90912,10 +91081,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.hidden = true;
       if (!focusMoved) focusReturn.restore(null);
     },
-    /** Esc, ?, K and a clicker's page keys close the list; no slide key fires meanwhile (except the clicker's). */
+    /** Esc, ?, K and a clicker's page keys close the list; Tab stays inside; no slide key fires meanwhile (except the clicker's). */
     onKey(event) {
       if (event.key === 'PageDown' || event.key === 'PageUp') { this.close(); return; }
-      if (event.key === 'Escape' || event.key === 'Tab' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
+      if (event.key === 'Tab') trapTab(this.element, event);
+      else if (event.key === 'Escape' || isKey(event, 'keyList')) { event.preventDefault(); this.close(); }
       event.stopPropagation();
     },
 

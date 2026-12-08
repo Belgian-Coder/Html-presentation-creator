@@ -84,7 +84,13 @@
 /* the handle of a sheet (the slide list and Settings on a phone, the editor's menus): a small bar a finger pulls down */
 .sheet-handle { position: relative; flex: none; height: 28px; touch-action: none; cursor: grab; }
 .sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--color-line); }
-.slide-jump > .sheet-handle, .settings-card > .sheet-handle { display: none; }
+.slide-jump > .sheet-handle, .settings-card > .sheet-handle, .slide-jump:not(.viewer-keys) > .sheet-head { display: none; }
+/* the head of the slide list (on a phone) and the key list: the title, and Close */
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.slide-jump .sheet-head .sheet-close { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--color-line); color: var(--color-text); font: .85rem var(--font-body); cursor: pointer; transition: var(--state-transition); }
+.slide-jump .sheet-head .sheet-close:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.slide-jump .sheet-head .sheet-close:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
+@media (pointer: coarse) { .slide-jump .sheet-head .sheet-close { min-height: 44px; } }
 /* held upright: the slide has room above and below, so the bar never covers it and stays; the slide gets a faint frame to show where it ends */
 @media (pointer: coarse) and (max-aspect-ratio: 4/5) {
   .deck.is-idle .controls { opacity: 1; translate: 0; pointer-events: auto; }
@@ -94,6 +100,8 @@
 @media (max-width: 600px) {
   .slide-jump { left: 0; right: 0; bottom: 0; width: auto; max-height: min(70vh, 560px); max-height: min(70dvh, 560px); border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); background: var(--color-surface); --ui-shift: 40px; transform-origin: bottom center; }
   .slide-jump > .sheet-handle { display: block; position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; background: var(--color-surface); }
+  .slide-jump:not(.viewer-keys) > .sheet-head { display: flex; position: sticky; top: 22px; z-index: 1; margin: 0 -6px 4px; padding: 0 12px 8px 18px; background: var(--color-surface); touch-action: none; }
+  .slide-jump:not(.viewer-keys) > .sheet-head h2 { margin: 0; font: 700 1.15rem var(--font-body); color: var(--color-text); }
 }
 .slide-jump ol { list-style: none; margin: 0; padding: 0; }
 .slide-jump button { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
@@ -104,6 +112,17 @@
 .slide-jump button:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: -2px; }
 .slide-jump button[aria-current] { color: var(--color-accent-text, var(--color-accent)); }
 .slide-jump button[aria-current] b { color: inherit; }
+/* a phone: the sheet shows a picture of each slide, two in a row, under its chapter's title (js slideJump.drawPictures) */
+.slide-jump.has-pictures ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+.slide-jump-chapter { grid-column: 1 / -1; padding: 10px 8px 0; font: 700 .9rem var(--font-body); color: var(--color-text); }
+.slide-jump.has-pictures button { padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; }
+.slide-jump.has-pictures button > span:not(.slide-jump-picture) { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-jump.has-pictures button.is-grouped > span:not(.slide-jump-picture) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }   /* (the chapter's title is above them) */
+.slide-jump.has-pictures button b { min-width: 0; text-align: start; }
+.slide-jump.has-pictures .slide-jump-picture { grid-column: 1 / -1; }
+.slide-jump-picture { order: -1; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 2px solid var(--color-line); background: var(--color-background); }
+.slide-jump button[aria-current] .slide-jump-picture { border-color: var(--color-accent); }
+.slide-jump-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 
 /* black screen (B or .), white screen (W) */
 .deck.is-blank::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #000; }
@@ -187,7 +206,8 @@
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
-.viewer-keys h2 { margin: 0 0 6px; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys h2 { margin: 0; font: 700 .74rem var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
+.viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .viewer-keys .keys-drawer-list > div { padding: 6px 0; font-size: .9rem; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 /* keycaps (the viewer's hint and list, the editor's shortcuts sheet) */

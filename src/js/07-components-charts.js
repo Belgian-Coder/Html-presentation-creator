@@ -173,7 +173,7 @@
     figure.lastElementChild.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // (squeezed by a long title: it keeps the left edge of the column)
   }
   /** The text of a bar's hover tooltip ("Q4: 92%"). */
-  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(row.label + ': ' + chartShown(row, unit) + (extra || '')) + '"'; }
+  function chartTip(row, unit, extra) { return ' data-tip="' + escapeHtml(labelValue(row.label, chartShown(row, unit) + (extra || ''))) + '"'; }
   /** Round marks for a value axis from `min` (0 or less) to `max`: { low, high, list }, steps of 1, 2, 2.5 or 5 times a power of ten (about four of them); the axis always holds 0. */
   function chartTicks(min, max) {
     const top = Math.max(max, 0) > min ? Math.max(max, 0) : min + 1, step = chartNiceMax((top - min) / 4);

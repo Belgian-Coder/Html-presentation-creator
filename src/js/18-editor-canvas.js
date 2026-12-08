@@ -191,7 +191,9 @@
         this.freshPoint = null;
         if (fresh && fresh.isConnected && fresh.contains(event.target) && !fresh.textContent.trim()) this.dropFreshPoint(fresh);
       });
+      editorElement.addEventListener('keydown', event => { if (event.key === 'Tab') this.tabbed = { at: performance.now(), back: event.shiftKey }; }, true);
       canvas.addEventListener('focusin', event => {   // Tab to the next cell of a table: that cell is selected too (the Table buttons act there)
+        if (this.tabbedIntoText(event)) return;
         const cell = event.target.closest && event.target.closest('table.data-table :is(td, th)');
         if (cell && cell.isContentEditable && cell !== this.selected && this.scene && this.scene.contains(cell)) this.selectElement(cell);
         const text = event.target;   // example text: all of it is selected, so the first typing replaces it (a second click puts a normal caret)
@@ -220,6 +222,18 @@
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
         if (event.target.matches('[data-keyframe]') && event.target.dataset.key !== 'at') this.onPanelChange(event);
       });
+    },
+    /** Tab from outside the slide landed in one of its texts: the slide is one stop, its first element (Shift+Tab: its last) is selected
+        and no typing starts (Enter or a double-click does that). True when it did. */
+    tabbedIntoText(event) {
+      const text = event.target, tab = this.tabbed;
+      if (!tab || performance.now() - tab.at > 300 || !text.isContentEditable || !this.scene || !this.scene.contains(text) || editor.element.querySelector('.editor-canvas').contains(event.relatedTarget)) return false;
+      this.tabbed = null;
+      const list = editorTools.selectableElements(), pick = tab.back ? list[list.length - 1] : list[0];
+      text.blur();
+      if (pick) this.selectElement(pick);
+      editor.focusRegion(0, true);
+      return true;
     },
     /** A key in a text of the slide: Enter finishes the text (or makes the next point), Shift+Enter a new line, Tab and Backspace act on points, Ctrl+B/I/U format. */
     onTypingKey(event) {
@@ -258,6 +272,7 @@
     /* ---- Showing the slide ---- */
     /** The page's decimal and thousands marks (data-decimal, data-thousands on #deck) and language follow the editor's copy of the deck, so charts are drawn the way the file says (also after Undo). */
     syncDecimal() {
+      if (!editor.model) return;   // (the editor was never opened: the page already shows the file's own marks; Settings' projector check makes still copies then)
       const live = document.getElementById('deck');
       ['data-decimal', 'data-thousands'].forEach(name => {   // (and the thousands mark of "1 234,5")
         const own = editor.model.getElementById('deck').getAttribute(name);
