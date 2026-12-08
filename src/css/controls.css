@@ -70,12 +70,12 @@
   .controls { flex-wrap: wrap; gap: 6px; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 6px; }
   .controls .chapter-bar { flex: 1 1 calc(100% - 80px); height: 28px; order: -2; min-width: 0; gap: 1px; }
   .controls .chapter-bar.is-dense { pointer-events: none; }   /* (segments of a few px are no target to aim at, WCAG 2.5.8: the counter's slide list, Back, Next and swipes go there) */
-  .controls .slide-counter { order: -1; min-width: 0; }
+  .controls .slide-counter { order: -1; min-width: 8ch; white-space: nowrap; }
   .controls > button { width: 44px; height: 44px; flex: none; }
   .controls #btnPen { margin-left: auto; }
   .toast { width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }   /* (as wide as its words, not a narrow column) */
 }
-.slide-counter { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.slide-counter { white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
 
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */

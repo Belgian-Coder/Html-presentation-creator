@@ -118,6 +118,7 @@
     },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
+      if (this.hintElement && isTouchScreen() && currentScene() && currentScene().querySelector(PHONE_PLAY)) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;
       setTimeout(() => { if (!storage.read(CONFIG.storageKeys.keyHint)) this.showHint(); }, CONFIG.viewerHint.delayMs);

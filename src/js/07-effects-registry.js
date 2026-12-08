@@ -299,6 +299,10 @@
         stops[(at + move + stops.length) % stops.length].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
+      if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: a tap on the row adds one, once its bars stand)
+        if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
+        apply(Number(adjust.read(element)) + (adjust.step || 1));
+      });
     },
     /** Sets the value, starts the effect again from the beginning of the slide's clicks, and tells the other window. */
     set(effect, element, value, fromHere) {

@@ -12,7 +12,15 @@
   font: 600 1.1rem/1 var(--font-body); letter-spacing: 0; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
 [data-fx-adjustable]:hover > .fx-adjust, .fx-adjust:focus-within { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .deck:not(.is-audience, .is-extra) .fx-adjust { opacity: 1; pointer-events: auto; } .fx-adjust button { width: 52px; height: 52px; } }   /* (a finger cannot hover: the presenting window always shows them, a finger wide) */
+@media (hover: none) { .deck:not(.is-audience, .is-extra) .fx-adjust { opacity: 1; pointer-events: auto; } .fx-adjust button { width: 52px; height: 52px; }
+  /* (a poll row: the bar sits in the row's middle, takes the votes' column, and shows only once the bars have grown) */
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live > .fx-adjust { top: 50%; right: 0; transform: translateY(-50%); gap: 0; padding: 2px; }
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live > .fx-adjust input { width: 2.6em; }
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live:not(.is-grown) > .fx-adjust { opacity: 0; pointer-events: none; }
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live { grid-template-columns: 280px 1fr 130px 190px; }
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live .poll-votes { visibility: hidden; }
+  .deck:not(.is-audience, .is-extra) .fx-poll.fx-live > .fx-adjust button { width: 48px; height: 48px; }
+}   /* (a finger cannot hover: the presenting window always shows them, a finger wide) */
 @media (pointer: coarse) {   /* (a finger hit area of 44 screen px around each small button, whatever the slide is scaled to; the - grows to the left, the + to the right, so the two never overlap) */
   .fx-adjust button { position: relative; }
   .fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translateY(-50%); left: 0; }
