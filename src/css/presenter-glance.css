@@ -59,7 +59,6 @@
 .presenter-summary-verdict[data-status="well-behind"] { color: var(--color-rose); }
 .presenter-summary-chart li.is-skipped { opacity: .6; }
 .presenter-summary-chart li.is-skipped .presenter-summary-time { font-style: italic; }
-.presenter-summary-pace { font-size: var(--fs-md); font-weight: 600; color: var(--pace-color, var(--color-text-muted)); }
 .presenter-summary-save { all: unset; cursor: pointer; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-summary-save .ic { width: 16px; height: 16px; }
 .presenter-summary-save:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
