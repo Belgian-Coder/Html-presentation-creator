@@ -22,7 +22,12 @@
   .phone-text figure { margin: .8em 0; }
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
-  .phone-text .phone-rotate { align-self: flex-start; margin: .6em 0; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
+  .phone-text .phone-rotate-row { margin: .6em 0; }
+  .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
+  .phone-text .phone-rotate:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
+  @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }

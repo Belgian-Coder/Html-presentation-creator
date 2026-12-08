@@ -1138,6 +1138,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
 }
 .fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.fx-adjust :is(button, input):focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 999px; }
 .fx-adjust button:hover { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .fx-adjust input { width: 4.2em; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; -moz-appearance: textfield; }
 .fx-adjust input::-webkit-inner-spin-button { -webkit-appearance: none; }
@@ -3435,6 +3436,10 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .fx-what-if .wi-controls .wi-reset { flex: none; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 1.4rem; font-weight: 600; }
 .fx-what-if .wi-controls .wi-reset:disabled { opacity: .45; cursor: default; }
 .fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
+@media (pointer: coarse) {   /* (a finger: 44 screen px around the steps, Reset and the preset chips, whatever the slide is scaled to; the phone view's own pads, which are bigger, win) */
+  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; }
+  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); }
+}
 .fx-what-if :is(.wi-controls button, .wi-chips button, .wi-controls input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .fx-what-if > ol, .fx-what-if .wi-chips { grid-area: pre; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; gap: 12px; }
 .fx-what-if > ol { display: flex; }
@@ -3951,7 +3956,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media (pointer: coarse) {
   .controls > button, .controls button.slide-counter { height: 44px; }
   .controls > button:not(.slide-counter) { width: 44px; }
-  .controls .chapter-bar { height: 44px; touch-action: none; }
+  .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
+  .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
 }
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
@@ -5528,7 +5534,12 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text figure { margin: .8em 0; }
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
-  .phone-text .phone-rotate { align-self: flex-start; margin: .6em 0; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
+  .phone-text .phone-rotate-row { margin: .6em 0; }
+  .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
+  .phone-text .phone-rotate:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
+  @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
@@ -5751,6 +5762,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-card { overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the header, the search and the tabs scroll away with the page, so the cards get the whole height) */
   .settings-body { flex: none; min-height: auto; }
   .settings-sections { overflow: visible; mask-image: none; }
+}
+@media (max-height: 500px) and (max-width: 760px) {   /* (a low, narrow window, e.g. a page zoomed to 200%: the title and the search scroll away with the page, only the row of tabs stays at the top) */
+  .settings-side { display: contents; }
+  .settings-body { grid-template-rows: auto auto auto; }
+  .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
 }
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
@@ -15569,9 +15585,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "controls.slideList": "All slides: pick one to go there",
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
+  "touch.spotHint": "Drag to aim, pinch to resize",
   "phone.words": "The words of this slide",
   "phone.moreComes": "Tap or swipe for more.",
-  "phone.rotateToPlay": "Rotate your phone to play",
+  "phone.rotateToPlay": "Turn your screen sideways to play",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
@@ -19102,9 +19119,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
+"touch.spotHint": "Sleep om te richten, knijp om het formaat te wijzigen",
 "phone.words": "De woorden van deze dia",
 "phone.moreComes": "Tik of veeg voor meer.",
-"phone.rotateToPlay": "Draai je telefoon om te spelen",
+"phone.rotateToPlay": "Draai je scherm zijwaarts om te spelen",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
@@ -21067,9 +21085,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
+"touch.spotHint": "Faites glisser pour viser, pincez pour redimensionner",
 "phone.words": "Les mots de cette diapositive",
 "phone.moreComes": "Touchez ou balayez pour la suite.",
-"phone.rotateToPlay": "Tournez votre téléphone pour jouer",
+"phone.rotateToPlay": "Tournez votre écran sur le côté pour jouer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
@@ -28313,6 +28332,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }
       });
       input.addEventListener('change', () => apply(input.value));
+      const stops = Array.from(bar.querySelectorAll('button, input'));   // one tab stop per bar: Tab lands on the value, the arrow keys move between −, value and +
+      const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
+      rove(input);
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      bar.addEventListener('focusin', event => rove(event.target));
+      bar.addEventListener('keydown', event => {
+        const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault(); event.stopPropagation();
+        stops[(at + move + stops.length) % stops.length].focus();
+      }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
     },
     /** Sets the value, starts the effect again from the beginning of the slide's clicks, and tells the other window. */
@@ -36609,11 +36640,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     goToSlide(index);
   }
 
+  let urlHashSet = false;   // (the first slide only replaces the address)
   /** The URL shows the slide name (#numbers), so a reload stays on the same slide. */
   function updateUrlHash(scene) {
     const hash = '#' + scene.dataset.name;
     if (location.hash === hash || hashName() === scene.dataset.name) return;
-    try { history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
+    const push = urlHashSet && deck.classList.contains('is-phone-view');   // (a phone's Back goes to the slide before: each slide is a history entry; a hashchange then shows that slide)
+    urlHashSet = true;
+    try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
   }
 
   /** The slide name in the URL (#name), percent-decoded: a name may hold the letters of any alphabet. */
@@ -37253,8 +37287,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   let hideControlsTimer = null;
   let hideCursorTimer = null;
 
-  /** Shows the controls bar and hides it again after a while without use. */
-  function showControlsBriefly() {
+  /** True on a phone lying down, on a slide played by touch (a poll, a what-if...): the bar would cover its bottom rows, so it comes only when the finger asks. */
+  function barWaitsForTap() {
+    const scene = currentScene();
+    return isTouchScreen() && innerWidth > innerHeight && innerHeight <= 500 && !!scene && !!scene.querySelector(PHONE_PLAY);
+  }
+  /** Shows the controls bar and hides it again after a while without use (`asked`: a finger or key asked for it; else a slide on which the bar waits for a tap keeps it hidden). */
+  function showControlsBriefly(asked) {
+    if (!asked && deck.classList.contains('is-idle') && barWaitsForTap()) return;
     deck.classList.remove('is-idle');
     clearTimeout(hideControlsTimer);
     hideControlsTimer = setTimeout(() => deck.classList.add('is-idle'), isTouchScreen() ? CONFIG.controls.touchHideAfterMs : CONFIG.controls.hideAfterMs);   // (a finger needs longer to reach them)
@@ -37262,7 +37302,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   /** A tap on the middle of the slide (a phone or tablet): the bar goes away when it shows, and comes back when it is hidden. */
   function toggleControls() {
-    if (deck.classList.contains('is-idle')) { showControlsBriefly(); return; }
+    if (deck.classList.contains('is-idle')) { showControlsBriefly(true); return; }
     clearTimeout(hideControlsTimer);
     deck.classList.add('is-idle');
   }
@@ -38522,13 +38562,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A finger touches: works out whether it may become a swipe, a tap, a move or a pinch. */
     start(event) {
       const touches = event.touches;
-      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
+      if (event.target.closest('.controls, .slide-jump')) { showControlsBriefly(true); this.gesture = null; return; }   // (a finger on the controls scrubs the chapter bar: no swipe)
       if (slideJump.isOpen()) { slideJump.close(); this.gesture = null; return; }   // (a touch outside the slide list closes it and does nothing else)
       if (this.busy()) { this.gesture = null; return; }
+      if (touches.length === 1 && touches[0].clientX < 24) { this.gesture = null; return; }   // (the browser's own Back swipe starts at the screen's edge: none of ours does)
       const onSlide = this.onSlide(event.target);
       if (touches.length === 2 && onSlide) this.beginPinch(touches);
+      else if (touches.length === 2 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (two fingers on the presenter's preview: the spotlight circle grows and shrinks)
+        const [a, b] = touches;
+        this.gesture = { kind: 'spotpinch', size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 };
+      }
       else if (touches.length === 1 && !onSlide && pointerTools.isOn() && this.onOwnSlide(event.target)) {   // (the presenter's slide with the spotlight or zoom on: a finger places it and drags it, no swipe)
         this.gesture = { kind: 'spot' };
+        if (!this.spotHinted) { this.spotHinted = true; showToast(ui('touch.spotHint'), 'search'); }
         pointerTools.moveTo(touches[0].clientX, touches[0].clientY);
       }
       else if (touches.length === 1 && !event.target.closest(this.own)) {
@@ -38541,6 +38587,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const g = this.gesture, touches = event.touches;
       if (!g) return;
       if (g.kind === 'pinch') { if (touches.length === 2) this.pinch(touches); return; }
+      if (g.kind === 'spotpinch') {
+        if (touches.length !== 2) return;
+        const size = Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY) || g.size;
+        pointerTools.resize(Math.log(size / g.size) / Math.log(CONFIG.pointer.wheelFactor));
+        g.size = size;
+        return;
+      }
       if (g.kind === 'spot') { if (touches.length === 1) pointerTools.moveTo(touches[0].clientX, touches[0].clientY); return; }
       if (touches.length !== 1) return;
       const dx = touches[0].clientX - g.x, dy = touches[0].clientY - g.y;
@@ -38559,7 +38612,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       this.gesture = null;
-      if (g.kind === 'spot') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
+      if (g.kind === 'spot' || g.kind === 'spotpinch') { event.preventDefault(); return; }   // (lifting leaves the spotlight where it is; no click follows)
       const point = event.changedTouches[0], dx = point.clientX - g.x, dy = point.clientY - g.y;
       if (g.kind === 'pinch') { if (this.zoom < 1.08) this.fit(); }
       else if (g.kind === 'swipe') {
@@ -38579,7 +38632,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
-      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
+      else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
@@ -55370,10 +55423,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         bodies.map(rows => '<tbody>\n' + rows.map(row => rowHtml(row, false)).join('\n') + '\n</tbody>\n').join('') +
         (foot.length ? '<tfoot>\n' + foot.map(row => rowHtml(row, false)).join('\n') + '\n</tfoot>\n' : '') + '</table></div>\n';
     },
-    /** A table from rows of plain values: columns (the header), rows ([first cell (a row header), other cells]). */
+    /** A table from rows of plain values: columns (the header; null = no header row, the first cells are the row headers), rows ([first cell (a row header), other cells]). */
     dataTableHtml(caption, columns, rows) {
       if (!rows.length) return '';
-      return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n<tbody>\n' +
+      return '<div class="rv-table"><table><caption>' + escapeHtml(caption) + '</caption>\n' + (columns ? '<thead>\n<tr>' + columns.map(column => '<th scope="col">' + escapeHtml(column) + '</th>').join('') + '</tr>\n</thead>\n' : '') + '<tbody>\n' +
         rows.map(row => '<tr><th scope="row">' + escapeHtml(row[0]) + '</th>' + row.slice(1).map(value => '<td>' + escapeHtml(this.minusText(value)) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table></div>\n';
     },
     /** A cell's number with a real minus sign (U+2212) in place of a hyphen before a digit. */
@@ -55390,7 +55443,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     whatIfHtml(element) {
       const wi = element._wi, label = part => this.text(part && part.querySelector(':scope > b'));
       const rows = [[label(element.querySelector('.wi-input')), wi.liveInput.textContent]].concat(wi.shown.filter(entry => !this.skipped(entry.entry.item)).map(entry => [label(entry.entry.item), entry.live.textContent]));
-      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), [ui('reading.colItem'), ui('reading.colValue')], rows.filter(row => row[0] && row[1]));
+      return this.dataTableHtml(this.text(element.querySelector('.wi-chart figcaption')) || ui('reading.colValue'), null, rows.filter(row => row[0] && row[1]));   // (no header row: the slide's own labels say what each number is)
     },
     /** A waterfall: every bar with its change and the running total, in the deck's number marks with a real minus; the one computed total, as the chart shows it. */
     waterfallHtml(element, name) {
@@ -55450,7 +55503,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Poll bars: answer, votes and share. */
     pollHtml(element, polls) {
-      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer')], polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
+      if (polls.some(poll => this.skipped(poll.querySelector('.poll-votes')))) return this.dataTableHtml(ui('reading.poll'), null, polls.map(poll => [this.text(poll.querySelector('.poll-label'))]));   // (the results wait for their click: only the answers)
       const rows = polls.map(poll => [this.text(poll.querySelector('.poll-label')), this.text(poll.querySelector('.poll-votes'))]).filter(row => row[0] || row[1]);
       const figures = pollFigures(rows.map(row => pollVotes(row[1])));   // (the live poll's own counting: same parser, rounding, share and winner)
       return this.dataTableHtml(ui('reading.poll'), [ui('reading.colAnswer'), ui('reading.colVotes'), ui('reading.colShare')],
@@ -56353,10 +56406,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     update() {
       if (!this.on || state.currentIndex < 0) return;
       const key = state.currentIndex + ':' + state.step;
+      this.paintStep();
       if (key === this.drawnKey) return;
       this.drawnKey = key;
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
+    },
+    /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
+    paintStep() {
+      const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + (state.step + 1) + '/' + (steps + 1) : '');
+    },
+    /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
+    turn(chip) {
+      const lock = () => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : Promise.reject();
+      const nudge = () => { chip.classList.remove('is-nudging'); void chip.offsetWidth; chip.classList.add('is-nudging'); };
+      const ask = document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : Promise.resolve();
+      Promise.resolve(ask).then(lock).catch(nudge);
     },
     /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come. */
     tap(event) {
@@ -56366,7 +56432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
     tidy(scene) {
-      const own = new Set([...scene.querySelectorAll('.on-touch')].map(line => readingText.text(line)).filter(Boolean));
+      const own = new Set([...scene.querySelectorAll('.on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
       const qr = ui('reading.qr');
       for (const p of this.box.querySelectorAll('p')) {
         const link = p.querySelector('a[href]');
@@ -56393,7 +56459,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => this.tap(event));
+        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else this.tap(event); });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
@@ -56404,9 +56470,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       this.tidy(scene);
-      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: scenes[next].dataset.title || scenes[next].dataset.name })) + '</p>');
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },
@@ -94982,8 +95048,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       hint.innerHTML = touch ? escapeHtml(ui('hint.swipe')) : parts.join('<i></i>');
       hint.addEventListener('click', () => { if (touch || hasEditor()) this.dismissHint(); else this.open(); });
       deck.appendChild(hint);
+      if (touch && currentScene() && currentScene().querySelector(PHONE_PLAY)) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (a slide played by touch: the pill would sit on its controls; the next slide tries again)
       if (!touch && hintNotNeeded(hint, currentScene())) { hint.remove(); this.hintElement = null; this.hintWaits = true; return; }   // (the slide says the keys itself, or the hint would cover its words: the next slide tries again)
       storage.write(CONFIG.storageKeys.keyHint, true);
+      deck.classList.add('has-key-hint');   // (a phone's words leave room under the pill: css/phone-view)
       const dismiss = () => this.dismissHint();
       setTimeout(() => {   // (the slide's parts were still rising when the first check ran: look again once they rest)
         if (touch || this.hintElement !== hint || !hint.isConnected || !hintNotNeeded(hint, currentScene())) return;
@@ -95005,6 +95073,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     dismissHint() {
       if (this.hintElement && this.hintElement.isConnected) fadeOut(this.hintElement);
       this.hintElement = null;
+      deck.classList.remove('has-key-hint');
     },
   };
   /* ===========================================================================

@@ -70,10 +70,23 @@
     update() {
       if (!this.on || state.currentIndex < 0) return;
       const key = state.currentIndex + ':' + state.step;
+      this.paintStep();
       if (key === this.drawnKey) return;
       this.drawnKey = key;
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
+    },
+    /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
+    paintStep() {
+      const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + (state.step + 1) + '/' + (steps + 1) : '');
+    },
+    /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
+    turn(chip) {
+      const lock = () => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : Promise.reject();
+      const nudge = () => { chip.classList.remove('is-nudging'); void chip.offsetWidth; chip.classList.add('is-nudging'); };
+      const ask = document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : Promise.resolve();
+      Promise.resolve(ask).then(lock).catch(nudge);
     },
     /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come. */
     tap(event) {
@@ -83,7 +96,7 @@
     },
     /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
     tidy(scene) {
-      const own = new Set([...scene.querySelectorAll('.on-touch')].map(line => readingText.text(line)).filter(Boolean));
+      const own = new Set([...scene.querySelectorAll('.on-touch, .on-keys, p[data-needs="editor"]')].map(line => readingText.text(line)).filter(Boolean));   // (a line for keys, "Press E…", is no use on a phone: the ⋯ menu has Edit)
       const qr = ui('reading.qr');
       for (const p of this.box.querySelectorAll('p')) {
         const link = p.querySelector('a[href]');
@@ -110,7 +123,7 @@
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => this.tap(event));
+        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else this.tap(event); });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
@@ -121,9 +134,9 @@
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       this.tidy(scene);
-      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
-      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: scenes[next].dataset.title || scenes[next].dataset.name })) + '</p>');
+      if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
     },

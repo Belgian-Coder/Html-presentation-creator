@@ -86,7 +86,8 @@
 @media (pointer: coarse) {
   .controls > button, .controls button.slide-counter { height: 44px; }
   .controls > button:not(.slide-counter) { width: 44px; }
-  .controls .chapter-bar { height: 44px; touch-action: none; }
+  .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
+  .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
 }
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }

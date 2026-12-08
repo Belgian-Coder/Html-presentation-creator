@@ -231,11 +231,14 @@
     goToSlide(index);
   }
 
+  let urlHashSet = false;   // (the first slide only replaces the address)
   /** The URL shows the slide name (#numbers), so a reload stays on the same slide. */
   function updateUrlHash(scene) {
     const hash = '#' + scene.dataset.name;
     if (location.hash === hash || hashName() === scene.dataset.name) return;
-    try { history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
+    const push = urlHashSet && deck.classList.contains('is-phone-view');   // (a phone's Back goes to the slide before: each slide is a history entry; a hashchange then shows that slide)
+    urlHashSet = true;
+    try { if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash); } catch (e) { location.hash = hash; }
   }
 
   /** The slide name in the URL (#name), percent-decoded: a name may hold the letters of any alphabet. */

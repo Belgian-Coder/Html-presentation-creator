@@ -286,6 +286,18 @@
         if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }
       });
       input.addEventListener('change', () => apply(input.value));
+      const stops = Array.from(bar.querySelectorAll('button, input'));   // one tab stop per bar: Tab lands on the value, the arrow keys move between −, value and +
+      const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
+      rove(input);
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', ui(adjust.label || 'fx.adjust'));
+      bar.addEventListener('focusin', event => rove(event.target));
+      bar.addEventListener('keydown', event => {
+        const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault(); event.stopPropagation();
+        stops[(at + move + stops.length) % stops.length].focus();
+      }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
     },
     /** Sets the value, starts the effect again from the beginning of the slide's clicks, and tells the other window. */
