@@ -11,6 +11,7 @@
     element: null,
     button: null,
     timer: 0,
+    overChapters: false,   // the pointer is on the chapter bar (its own card shows)
 
     /** The words of the tip of `button`: its name and its first key as a keycap (none for a button without a key); a name that ends in its key ("Settings (S)",
         "Draw (D; H: highlighter)") drops it there, as the keycap says it. */
@@ -24,7 +25,7 @@
     },
     /** Shows the tip over `button` (above it, kept inside the window). */
     show(button) {
-      if (!button.isConnected || button.hidden || !button.closest('.controls')) return;
+      if (!button.isConnected || button.hidden || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'control-tip';
@@ -61,6 +62,11 @@
       bar.addEventListener('pointerout', event => { if (!bar.contains(event.relatedTarget) || !event.relatedTarget.closest('.controls > button')) this.hide(); });
       bar.addEventListener('focusin', event => { const button = event.target.closest('.controls > button'); if (button && button.matches(':focus-visible')) { this.hide(); later(button); } });
       bar.addEventListener('focusout', () => this.hide());
+      const chapters = bar.querySelector('.chapter-bar');   // the pointer on the chapter bar shows a slide's card: the tip of the button with the keyboard steps aside meanwhile
+      if (chapters) {
+        chapters.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') { this.overChapters = true; this.hide(); } });
+        chapters.addEventListener('pointerleave', () => { this.overChapters = false; });
+      }
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (this.button || this.timer) this.hide(); }, true));
     },
   };

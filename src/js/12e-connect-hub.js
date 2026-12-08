@@ -105,6 +105,12 @@
         if (!button) return;
         const id = button.dataset.connectRun;
         const item = id === 'tech' ? { run: () => techCheck.open(), back: true } : this.rows().find(each => each.id === id);
+        if (item && item.extra && !item.back) {   // (a row that only opens a window: Connect stays, More windows stays unfolded, the row says Show once it is up)
+          item.run();
+          updatePresenterView();
+          [300, 1200].forEach(wait => setTimeout(() => this.render(), wait));
+          return;
+        }
         this.close(true);   // (the dialog of the row opens on its own)
         if (!item) return;
         if (item.back) modalWindow.thenReturn(() => this.show(id));   // (its dialog or Settings closes back to this window)

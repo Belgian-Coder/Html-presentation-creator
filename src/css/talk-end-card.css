@@ -1,4 +1,4 @@
-/*@ Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view. */
+/*@ Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it. */
 /*@ uses: design tokens (var(--color-*), var(--font-*), var(--ease-out)) of css/base.css; .talk-end of css/controls.css */
 /*@ where: shared */
 .talk-end-card { position: absolute; left: 50%; bottom: 34px; translate: -50% 0; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 24px; border-radius: 18px;
@@ -11,3 +11,9 @@
 .talk-end-card button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
 .talk-end.is-open:not(.is-closing) .talk-end-card { opacity: 1; pointer-events: auto; transition: opacity .5s var(--ease-out) 1.6s; }   /* (after the grid has zoomed out) */
 .talk-end.is-fading.is-open:not(.is-closing) .talk-end-card { transition-delay: .9s; }
+.talk-end-hint { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; display: flex; align-items: center; gap: 12px; font: 500 1.3rem/1.3 var(--font-body); color: var(--color-text-muted); white-space: nowrap; opacity: 0; pointer-events: none; }   /* the presenter's hint under the grid (js talkEnd.hintElement): Esc back, a tile for a question */
+.talk-end-hint kbd { min-width: 1.6em; padding: 1px 8px 2px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 8%, transparent); font: 600 1.1rem/1.4 var(--font-mono); color: var(--color-text); text-align: center; }
+.talk-end-hint i { font-style: normal; opacity: .6; }
+.talk-end.is-open:not(.is-closing) .talk-end-hint { opacity: 1; transition: opacity .6s var(--ease-out) 2.4s; }   /* (after the grid has zoomed out) */
+.talk-end.is-fading.is-open:not(.is-closing) .talk-end-hint { transition-delay: 1.2s; }
+.talk-end.is-long.has-hint .talk-end-grid { bottom: 64px; }   /* (the hint's room under a grid that scrolls: talkEnd.HINT_ROOM) */

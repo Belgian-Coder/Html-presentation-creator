@@ -83,11 +83,16 @@
 :is(.presenter-state[data-state="hold"], .presenter-state[data-state="offline"]) i { background: var(--color-accent); animation: none; }
 .presenter-state .presenter-rec, .presenter-state .presenter-coach-hint { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-state :is(.presenter-rec, .presenter-coach-hint)[hidden] { display: none; }
+.presenter-state[data-state="hold"] { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.presenter-state-word { white-space: nowrap; }
+.presenter-state .presenter-hold-said { flex: 0 1 auto; min-width: 2em; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--color-text-muted); }
+.presenter-state .presenter-hold-said[hidden] { display: none; }
 .presenter-state-stop { all: unset; cursor: pointer; padding: 1px 10px; border-radius: var(--r-sm); background: var(--color-surface); border: 1px solid var(--color-line); font-weight: 500; font-size: var(--fs-sm); }
 .presenter-state-stop:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .deck.is-presenter .toast { top: auto; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); bottom: calc(100% - var(--pv-pad-y) - var(--pv-slide-h) + 18px); }   /* (a message sits over the bottom of the slide frame: never over the notes or the timer) */
+.deck.is-presenter.is-talk-end .toast { bottom: auto; top: calc(var(--pv-pad-y) + 18px); }   /* (the closing grid: a message goes to the top of the frame, never over the lit last slide) */
 
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
 .presenter-notes-label { display: flex; align-items: center; gap: 8px; margin: 0; }
@@ -117,7 +122,7 @@
 .presenter-nav button .ic { width: 22px; height: 22px; }
 .presenter-nav .presenter-nav-next { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.presenter-nav-count { min-width: 5ch; padding: 0 4px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 5px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
@@ -142,7 +147,8 @@
 .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]), .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]) .ic { color: var(--color-accent-text, var(--color-accent)); }.presenter-more-panel .presenter-chapters-toggle { display: none; }   /* (a phone only: elsewhere the chapters have their edge tab and C) */
 .presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
-.deck .presenter-side :is(.presenter-nav, .presenter-tools) > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
+.deck .presenter-side .presenter-tools > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
+.deck .presenter-side .presenter-nav > button:focus-visible { outline-offset: -3px; }   /* (inside the button: the ring never covers the slide count beside it) */
 /* Rehearse (js 10 rehearsals): the question asked once ("keep a record of each run?"), in the set-up box */
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
 .rehearse-ask .ic { width: 1.3em; height: 1.3em; color: var(--color-accent-text, var(--color-accent)); }
@@ -214,6 +220,13 @@
 .presenter-chapters .chapter-time.is-on-time { color: var(--color-teal); }
 .presenter-chapters .chapter-time.is-over-time { color: var(--color-rose); }
 .presenter-chapters-heading { margin: 10px 10px 2px; }
+.presenter-chapter-head { display: flex; align-items: baseline; gap: 10px; margin: 10px 10px 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* a chapter's heading over its slides: its name, its time used against the plan (js updatePace) */
+.presenter-chapter-head:first-child { margin-top: 2px; }
+.presenter-chapter-head .chapter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: var(--label-tracking); }
+.presenter-chapter-head .chapter-sum { font-family: var(--font-mono); font-weight: 400; white-space: nowrap; }
+.presenter-chapter-head .chapter-sum.is-over-time { color: var(--color-rose); }
+.presenter-chapter-head.is-current .chapter-name { color: var(--color-text); }
+.presenter-chapters button:not(.is-backup) { padding-left: 18px; }
 .presenter-chapters button.is-backup b { color: var(--color-text-muted); }
 /* current slide: a thin bar fills up with the time spent on it compared to its estimate */
 .presenter-chapters button.is-current::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 1px;
@@ -299,7 +312,8 @@
 .presenter-keys kbd { font-family: var(--font-mono); font-size: var(--fs-base); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); border-bottom-width: 3px; background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); white-space: nowrap; }
 .presenter-last-key { margin-top: auto; font-size: var(--fs-base); color: var(--color-text-muted); }
 .presenter-last-key kbd { font-family: var(--font-mono); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); color: var(--color-text); }
-.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; }
+.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; font-size: max(12px, .75rem); font-weight: 400; }
+.presenter-drawer.is-open .presenter-label small { display: none; }   /* (kept open: the hint how to keep it open has done its work) */
 @media (hover: none) { .presenter-drawer .presenter-label small { display: none; } }   /* ("hover here, or C": no hover and no keys on a phone) */
 
 /* bottom chapter bar in the presenter view: each segment is as wide as its estimated time.

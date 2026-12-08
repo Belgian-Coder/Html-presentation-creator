@@ -1,5 +1,5 @@
 //@ Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit.
-//@ uses: hasEditor, hasPresenterView, sync, printSlides, readingView, escapeHtml, state, scenes, stage, deck, root, motion, mainSlideCount, nextSlideIndex, firstSlideOfTalk, makeStillCopy, sendToPeer, editorIsOpen, boothMode, narratedPlay, presenterTimer, rehearsals, goToSlide, announce, updatePresenterView, ui, CONFIG (from 02-state, 05-sync, 10-rehearsals, 10-talk-routes, 10-stills-print, 03-helpers, 16-booth-captions, 10-timer, 08-navigation, 03c-interface, 10-presenter-bridges, 04-texts, 01-config)
+//@ uses: hasEditor, hasPresenterView, sync, printSlides, readingView, escapeHtml, state, scenes, stage, deck, root, motion, mainSlideCount, nextSlideIndex, firstSlideOfTalk, makeStillCopy, sendToPeer, editorIsOpen, boothMode, narratedPlay, presenterTimer, rehearsals, goToSlide, announce, updatePresenterView, ui, CONFIG, slideHeadingOf, titleOf, keyLabel (from 02-state, 05-sync, 10-rehearsals, 10-talk-routes, 10-stills-print, 03-helpers, 16-booth-captions, 10-timer, 08-navigation, 03c-interface, 10-presenter-bridges, 04-texts, 01-config)
 //@ where: shared
   /* ---- The end of the talk ----
      Next on the last slide of the talk (no click left) zooms out slowly to a grid of every slide of the talk; the last one stays
@@ -47,12 +47,23 @@
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
+    HINT_ROOM: 64,    // the stage's height the presenter's key hint takes under the grid
     SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
     watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
     queue: null,      // the pictures to draw, a few in each frame (frameQueue)
 
     /** True when the end shows the viewer's card: a copy without the editor and the presenter view, in its own window (not the audience or an extra window). */
     hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
+    /** True when the end shows the presenter's small hint (how to leave, that a tile opens a slide for a question): the presenting window of the author's deck. */
+    hasHint() { return !this.hasCard() && !sync.isAudience && !sync.view; },
+    /** The hint under the grid: Esc as a keycap, then what a press on a tile does. */
+    hintElement() {
+      const hint = document.createElement('div');
+      hint.className = 'talk-end-hint';
+      hint.setAttribute('aria-hidden', 'true');   // (a screen reader hears the grid's own name and the tiles)
+      hint.innerHTML = '<kbd>' + escapeHtml(keyLabel('Escape')) + '</kbd><span>' + escapeHtml(ui('end.hintBack')) + '</span><i>·</i><span>' + escapeHtml(ui('end.hintPick')) + '</span>';
+      return hint;
+    },
     /** The end card: the end in words and three buttons (Start over, Print / PDF, Reading view). */
     cardElement() {
       const card = document.createElement('div');
@@ -84,7 +95,7 @@
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
       if (this.built && this.built.key === key) return this.built;
-      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() ? this.HINT_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
       const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
       const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
       const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
@@ -100,7 +111,8 @@
         tile.type = 'button';
         tile.className = 'talk-end-tile still-slide';
         tile.dataset.index = index;
-        tile.setAttribute('aria-label', (at + 1) + '. ' + (scenes[index].dataset.title || scenes[index].dataset.name));
+        const heading = slideHeadingOf(scenes[index]), chapter = titleOf(scenes[index]);
+        tile.setAttribute('aria-label', (at + 1) + '. ' + heading + (chapter && chapter !== heading ? ' · ' + chapter : ''));   // (the slide's own heading, then its chapter: the slides of one chapter differ)
         Object.assign(tile.style, { left: place.left + 'px', top: place.top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
         tile.style.setProperty('--wave', clamp(at - built.firstShown, 0, 60));   // (the tiles in view light one by one in talk order as the grid opens: css/controls)
         const slide = document.createElement('div');   // (a 1600 x 900 box, as the Slides drawer's pictures: the slide's own rules find it by data-slide)
@@ -152,12 +164,14 @@
         grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
         view.appendChild(grid);
         if (this.hasCard()) view.appendChild(this.cardElement());
+        else if (this.hasHint()) view.appendChild(this.hintElement());
         stage.appendChild(view);
       }
       const grid = view.firstChild;
       if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)
       view.classList.toggle('is-long', !!built.layout.scrolls);
       view.classList.toggle('has-card', this.hasCard());
+      view.classList.toggle('has-hint', !this.hasCard() && this.hasHint());
       Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
       this.fill(built);
       built.tiles.forEach(tile => {

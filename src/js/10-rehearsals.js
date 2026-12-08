@@ -150,7 +150,8 @@
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
+        const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
+        const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
         if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)

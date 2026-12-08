@@ -25,6 +25,7 @@
     setUp(panel) {
       this.lastKey = null;
       panel.querySelector('.presenter-states').addEventListener('click', event => {
+        if (event.target.closest('.presenter-hold-edit')) { audienceHold.reveal(); return; }   // (the hold message: its field opens under the time card)
         const button = event.target.closest('button[data-stop]');
         if (!button) return;
         button.blur();   // (the keys go back to the slides)
@@ -43,7 +44,7 @@
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
-        const stop = item.querySelector('.presenter-state-stop');
+        const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));

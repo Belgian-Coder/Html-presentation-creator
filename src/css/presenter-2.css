@@ -26,10 +26,16 @@
 .cue-time span { display: block; color: #555; font-size: 8pt; }
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
 /* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog) ==== */
-.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
-.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
-.hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
-.hold-message[hidden] { display: none; }
+.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 3cqmin; padding: 6cqmin; text-align: center; background: var(--color-background); color: var(--color-text); container-type: size; overflow: hidden; isolation: isolate; }   /* (sized by its own box: the same screen fits the presenter's small picture) */
+.hold-screen::before { content: ""; position: absolute; inset: -25%; z-index: -1; pointer-events: none; animation: hold-drift 26s var(--ease-in-out) infinite alternate;
+  background: radial-gradient(38% 46% at 30% 38%, color-mix(in srgb, var(--color-accent) 24%, transparent), transparent 70%), radial-gradient(34% 42% at 72% 66%, color-mix(in srgb, var(--color-teal, var(--color-accent)) 18%, transparent), transparent 70%); }
+@keyframes hold-drift { to { transform: translate(7%, -5%) rotate(10deg) scale(1.12); } }
+html.calm-motion .hold-screen::before { animation: none; }
+.hold-title { max-width: 84cqw; font-family: var(--font-display); font-weight: 700; font-stretch: var(--display-stretch); letter-spacing: var(--title-tracking); font-size: 6.4cqw; line-height: 1.04; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+.hold-title::after { content: ""; display: block; width: 10cqmin; height: .8cqmin; margin: 3.4cqmin auto 0; border-radius: 1cqmin; background: var(--color-accent); }
+.hold-message { max-width: 76cqw; font-family: var(--font-body); font-size: 3.2cqw; line-height: 1.25; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.hold-clock { margin-top: 1cqmin; font-family: var(--font-mono); font-size: 2cqw; letter-spacing: .06em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }

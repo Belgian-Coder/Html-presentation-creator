@@ -99,7 +99,7 @@
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
       button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
-      button.querySelector('.chapter-tip span').textContent = titleOf(scenes[index]);
+      button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();
     });

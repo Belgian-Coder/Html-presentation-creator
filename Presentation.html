@@ -3826,8 +3826,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .chapter-bar .chapter-tip { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%) translateY(6px); display: flex; flex-wrap: wrap; align-items: baseline; width: max-content; max-width: 224px; box-sizing: border-box; padding: 8px; pointer-events: none;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(14px); border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); box-shadow: var(--shadow-pop); color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-base); border-radius: var(--r-md);
   opacity: 0; transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
-.chapter-bar .chapter-tip b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin: 0 8px 0 2px; }
-.chapter-tip span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-bar .chapter-tip > b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin: 0 8px 0 2px; }
+.chapter-tip > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chapter-thumb { display: none; flex: 0 0 100%; order: -1; position: relative; width: 208px; aspect-ratio: 16 / 9; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background); }
 .chapter-thumb-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform: scale(.13); transform-origin: 0 0; }
 @media (hover: hover) and (min-width: 601px) { .chapter-thumb { display: block; } }
@@ -4022,6 +4022,12 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .talk-end-card button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 3px; }
 .talk-end.is-open:not(.is-closing) .talk-end-card { opacity: 1; pointer-events: auto; transition: opacity .5s var(--ease-out) 1.6s; }   /* (after the grid has zoomed out) */
 .talk-end.is-fading.is-open:not(.is-closing) .talk-end-card { transition-delay: .9s; }
+.talk-end-hint { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; display: flex; align-items: center; gap: 12px; font: 500 1.3rem/1.3 var(--font-body); color: var(--color-text-muted); white-space: nowrap; opacity: 0; pointer-events: none; }   /* the presenter's hint under the grid (js talkEnd.hintElement): Esc back, a tile for a question */
+.talk-end-hint kbd { min-width: 1.6em; padding: 1px 8px 2px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 6px; background: color-mix(in srgb, var(--color-text) 8%, transparent); font: 600 1.1rem/1.4 var(--font-mono); color: var(--color-text); text-align: center; }
+.talk-end-hint i { font-style: normal; opacity: .6; }
+.talk-end.is-open:not(.is-closing) .talk-end-hint { opacity: 1; transition: opacity .6s var(--ease-out) 2.4s; }   /* (after the grid has zoomed out) */
+.talk-end.is-fading.is-open:not(.is-closing) .talk-end-hint { transition-delay: 1.2s; }
+.talk-end.is-long.has-hint .talk-end-grid { bottom: 64px; }   /* (the hint's room under a grid that scrolls: talkEnd.HINT_ROOM) */
 /* ==== Review copy (js 22b reviewMode): the bar, the comment window and the pins of a copy made with File › Save a copy for review ==== */
 .review-bar { position: absolute; top: 10px; right: 10px; justify-content: flex-end; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 20px); padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); color: var(--color-text); font: var(--fs-md)/1.2 var(--font-body); user-select: none; animation: ui-in var(--motion-base) var(--ease-out); }
 .review-badge { padding: 2px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-accent) 18%, transparent); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
@@ -4292,11 +4298,16 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 :is(.presenter-state[data-state="hold"], .presenter-state[data-state="offline"]) i { background: var(--color-accent); animation: none; }
 .presenter-state .presenter-rec, .presenter-state .presenter-coach-hint { font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-state :is(.presenter-rec, .presenter-coach-hint)[hidden] { display: none; }
+.presenter-state[data-state="hold"] { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.presenter-state-word { white-space: nowrap; }
+.presenter-state .presenter-hold-said { flex: 0 1 auto; min-width: 2em; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--color-text-muted); }
+.presenter-state .presenter-hold-said[hidden] { display: none; }
 .presenter-state-stop { all: unset; cursor: pointer; padding: 1px 10px; border-radius: var(--r-sm); background: var(--color-surface); border: 1px solid var(--color-line); font-weight: 500; font-size: var(--fs-sm); }
 .presenter-state-stop:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
 .deck.is-presenter .toast { top: auto; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); bottom: calc(100% - var(--pv-pad-y) - var(--pv-slide-h) + 18px); }   /* (a message sits over the bottom of the slide frame: never over the notes or the timer) */
+.deck.is-presenter.is-talk-end .toast { bottom: auto; top: calc(var(--pv-pad-y) + 18px); }   /* (the closing grid: a message goes to the top of the frame, never over the lit last slide) */
 
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
 .presenter-notes-label { display: flex; align-items: center; gap: 8px; margin: 0; }
@@ -4326,7 +4337,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-nav button .ic { width: 22px; height: 22px; }
 .presenter-nav .presenter-nav-next { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.presenter-nav-count { min-width: 5ch; padding: 0 4px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 5px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
@@ -4351,7 +4362,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]), .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]) .ic { color: var(--color-accent-text, var(--color-accent)); }.presenter-more-panel .presenter-chapters-toggle { display: none; }   /* (a phone only: elsewhere the chapters have their edge tab and C) */
 .presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
-.deck .presenter-side :is(.presenter-nav, .presenter-tools) > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
+.deck .presenter-side .presenter-tools > button:focus-visible { outline-offset: 2px; }   /* (the row's padding leaves room for it outside) */
+.deck .presenter-side .presenter-nav > button:focus-visible { outline-offset: -3px; }   /* (inside the button: the ring never covers the slide count beside it) */
 /* Rehearse (js 10 rehearsals): the question asked once ("keep a record of each run?"), in the set-up box */
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 85%, transparent); font-size: var(--fs-sm); line-height: 1.3; color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
 .rehearse-ask .ic { width: 1.3em; height: 1.3em; color: var(--color-accent-text, var(--color-accent)); }
@@ -4423,6 +4435,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-chapters .chapter-time.is-on-time { color: var(--color-teal); }
 .presenter-chapters .chapter-time.is-over-time { color: var(--color-rose); }
 .presenter-chapters-heading { margin: 10px 10px 2px; }
+.presenter-chapter-head { display: flex; align-items: baseline; gap: 10px; margin: 10px 10px 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* a chapter's heading over its slides: its name, its time used against the plan (js updatePace) */
+.presenter-chapter-head:first-child { margin-top: 2px; }
+.presenter-chapter-head .chapter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: var(--label-tracking); }
+.presenter-chapter-head .chapter-sum { font-family: var(--font-mono); font-weight: 400; white-space: nowrap; }
+.presenter-chapter-head .chapter-sum.is-over-time { color: var(--color-rose); }
+.presenter-chapter-head.is-current .chapter-name { color: var(--color-text); }
+.presenter-chapters button:not(.is-backup) { padding-left: 18px; }
 .presenter-chapters button.is-backup b { color: var(--color-text-muted); }
 /* current slide: a thin bar fills up with the time spent on it compared to its estimate */
 .presenter-chapters button.is-current::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 1px;
@@ -4508,7 +4527,8 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .presenter-keys kbd { font-family: var(--font-mono); font-size: var(--fs-base); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); border-bottom-width: 3px; background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); white-space: nowrap; }
 .presenter-last-key { margin-top: auto; font-size: var(--fs-base); color: var(--color-text-muted); }
 .presenter-last-key kbd { font-family: var(--font-mono); padding: 2px 8px; border-radius: var(--r-sm); border: 1px solid var(--color-line); color: var(--color-text); }
-.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; }
+.presenter-drawer .presenter-label small { color: var(--color-text-muted); letter-spacing: 0; text-transform: none; font-size: max(12px, .75rem); font-weight: 400; }
+.presenter-drawer.is-open .presenter-label small { display: none; }   /* (kept open: the hint how to keep it open has done its work) */
 @media (hover: none) { .presenter-drawer .presenter-label small { display: none; } }   /* ("hover here, or C": no hover and no keys on a phone) */
 
 /* bottom chapter bar in the presenter view: each segment is as wide as its estimated time.
@@ -4800,10 +4820,16 @@ html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /*
 .cue-time span { display: block; color: #555; font-size: 8pt; }
 .cue-thumb { border-radius: 1mm; border: .2mm solid #bbb; }
 /* ==== Hold screen of the audience window and the presenter's event log (js 12b audienceHold, presenterLog) ==== */
-.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 2.5vmin; padding: 6vmin; text-align: center; background: var(--color-background); color: var(--color-text); }
-.hold-title { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
-.hold-message { font-family: var(--font-body); font-size: clamp(1.2rem, 3vw, 2.4rem); color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
-.hold-message[hidden] { display: none; }
+.hold-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 3cqmin; padding: 6cqmin; text-align: center; background: var(--color-background); color: var(--color-text); container-type: size; overflow: hidden; isolation: isolate; }   /* (sized by its own box: the same screen fits the presenter's small picture) */
+.hold-screen::before { content: ""; position: absolute; inset: -25%; z-index: -1; pointer-events: none; animation: hold-drift 26s var(--ease-in-out) infinite alternate;
+  background: radial-gradient(38% 46% at 30% 38%, color-mix(in srgb, var(--color-accent) 24%, transparent), transparent 70%), radial-gradient(34% 42% at 72% 66%, color-mix(in srgb, var(--color-teal, var(--color-accent)) 18%, transparent), transparent 70%); }
+@keyframes hold-drift { to { transform: translate(7%, -5%) rotate(10deg) scale(1.12); } }
+html.calm-motion .hold-screen::before { animation: none; }
+.hold-title { max-width: 84cqw; font-family: var(--font-display); font-weight: 700; font-stretch: var(--display-stretch); letter-spacing: var(--title-tracking); font-size: 6.4cqw; line-height: 1.04; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+.hold-title::after { content: ""; display: block; width: 10cqmin; height: .8cqmin; margin: 3.4cqmin auto 0; border-radius: 1cqmin; background: var(--color-accent); }
+.hold-message { max-width: 76cqw; font-family: var(--font-body); font-size: 3.2cqw; line-height: 1.25; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.hold-clock { margin-top: 1cqmin; font-family: var(--font-mono); font-size: 2cqw; letter-spacing: .06em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }
@@ -5045,6 +5071,18 @@ html.calm-motion .presenter-time-seg.is-current::after { animation: none; }   /*
 .op-beep input { accent-color: var(--op-green); }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
 .operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
+.operator.is-cueless { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .3fr); }   /* a talk without cues: the slide pictures take the room (js operatorDesk.drawPictures) */
+.operator.is-cueless .op-main { display: block; }
+.operator.is-cueless .op-next, .operator.is-cueless .op-now > h2 { display: none; }
+.operator.is-cueless .op-clock { font-size: clamp(2rem, 9vmin, 6.4rem); }
+.op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
+.op-pic { margin: 0; min-width: 0; display: grid; gap: 1vmin; }
+.op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
+.op-pic figcaption b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 clamp(.9rem, 2.2vmin, 1.4rem) var(--font-body); letter-spacing: 0; text-transform: none; color: var(--op-fg); }
+.op-pic-frame { position: relative; width: min(100%, calc((100cqh - 3.2em) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--color-background); }
+.op-pic-frame[data-empty]::before { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center; padding: 2vmin; text-align: center; color: var(--op-muted); background: var(--op-card); }
+@media (max-width: 700px) { .op-pics { container-type: normal; overflow: visible; grid-template-columns: 1fr; } .op-pic-frame { width: 100%; } .operator.is-cueless { grid-template-rows: none; } }   /* (a phone: the pictures one under the other, the window scrolls) */
+.op-pic-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .op-main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3vmin; }
 .op-now, .op-next { min-height: 0; overflow: auto; }
 .op-cards, .op-upcoming, .op-log-list { list-style: none; margin: 0; padding: 0; }
@@ -5156,6 +5194,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .is-reading-view .toast { z-index: 130; }
 .reading-view { --rv-scale: 1.25; --rv-bg: #ffffff; --rv-fg: #16161b; --rv-muted: #474754; --rv-line: #bfc1cc; --rv-soft: #eff0f5; --rv-link: #0b57d0;
   position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--rv-bg); color: var(--rv-fg); font-family: var(--font-body, system-ui, sans-serif); }
+.reading-view.is-slides { --rv-bg: var(--color-background); --rv-fg: var(--color-text); --rv-muted: var(--color-text-muted); --rv-line: var(--color-line); --rv-soft: var(--color-surface); --rv-link: var(--color-accent-text, var(--color-accent)); }   /* (the deck theme's colours) */
 .reading-view.is-dark { --rv-bg: #121217; --rv-fg: #f3f3f7; --rv-muted: #bcbcc8; --rv-line: #4a4a58; --rv-soft: #20202a; --rv-link: #8ab4f8; }
 .reading-view.is-contrast { --rv-bg: #000000; --rv-fg: #ffffff; --rv-muted: #ffffff; --rv-line: #ffffff; --rv-soft: #000000; --rv-link: #ffe94d; }
 .reading-view button, .reading-view select { font: var(--fs-base)/1.2 system-ui, sans-serif; min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--rv-soft); color: var(--rv-fg); cursor: pointer; transition: var(--state-transition); }
@@ -11826,15 +11865,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.spotlightTooltip": "Spotlight (L) follows the mouse over the slide; mouse wheel or + / −: size",
   "presenter.zoomButton": "Zoom",
   "presenter.zoomTooltip": "Zoom (Z) follows the mouse over the slide; mouse wheel or + / −: zoom level",
-  "presenter.chaptersButton": "Chapters (C)",
+  "presenter.chaptersButton": "Chapters",
   "presenter.chaptersTooltip": "Show or hide the chapter list (or hover over the right edge)",
   "presenter.openAudienceButton": "Open audience window",
   "presenter.openAudienceTooltip": "Shows the slides on the projector; this window becomes your presenter view",
   "presenter.projectorButton": "Screens…",
   "presenter.projectorTooltip": "Choose the screen for the slides and the other windows",
-  "presenter.settingsButton": "Settings (S)",
+  "presenter.settingsButton": "Settings",
   "presenter.settingsTooltip": "Settings, export, print and PDF",
   "presenter.exitButton": "Exit (Esc)",
+  "presenter.fullscreenTip": "Full screen (F)",
   "presenter.nextLabel": "Next",
   "presenter.nextClickLabel": "Next click",
   "presenter.clicksOne": "The next click goes to the next slide",
@@ -11846,11 +11886,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "presenter.lastBackupSlide": "Last backup slide",
   "presenter.endOfPresentation": "End of the presentation",
   "end.restart": "Start over",
+  "end.hintBack": "back to the last slide",
+  "end.hintPick": "click a slide to show it for a question",
   "end.print": "Print / PDF",
   "end.reading": "Reading view",
   "presenter.endOfTalk": "Talk ended",
   "presenter.talkTime": "Talk time: {time}",
   "presenter.talkTimeOfPlan": "{time} of {plan}",
+  "presenter.talkTimeOfShownPlan": "{time} of {plan} planned for the slides shown",
   "presenter.notesLabel": "Notes",
   "presenter.notesSmaller": "Smaller notes text",
   "presenter.notesBigger": "Bigger notes text",
@@ -14601,6 +14644,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "readview.theme": "Colours",
   "readview.look": "Text and colours",
   "readview.more": "More",
+  "readview.themeSlides": "Like the slides",
   "readview.themeLight": "Light",
   "readview.themeDark": "Dark",
   "readview.themeContrast": "High contrast",
@@ -15010,6 +15054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.note": "The audience sees the hold screen. Shift+H shows them the current slide.",
   "hold.needsPresenter": "Open the presenter view (P) first.",
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
+  "blank.escHint": "The audience sees a black screen, so Esc does not close the view. Press B to show the slide; then Esc closes it.",
   "hold.noAudience": "No audience window is open. The hold screen shows when one opens.",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
   "log.button": "Event log",
@@ -15154,6 +15199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.askNo": "Not now",
   "rehearse.started": "Rehearsal started: every slide and click is timed. Press Rehearse again to stop.",
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
+  "rehearse.keptAtEnd": "Rehearsal kept: {slides} slides timed.",
   "rehearse.seeReport": "See report",
   "rehearse.tooShort": "Rehearsal stopped. It was too short to keep.",
   "rehearse.heading": "Rehearsals",
@@ -18555,6 +18601,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.theme": "Kleuren",
 "readview.look": "Tekst en kleuren",
 "readview.more": "Meer",
+"readview.themeSlides": "Zoals de dia’s",
 "readview.themeLight": "Licht",
 "readview.themeDark": "Donker",
 "readview.themeContrast": "Hoog contrast",
@@ -18980,6 +19027,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.messageButton": "Bericht bij wachten…",
 "hold.needsPresenter": "Open eerst de presentatorweergave (P).",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
+"blank.escHint": "Het publiek ziet een zwart scherm, dus Esc sluit de weergave niet. Druk op B om de dia te tonen; daarna sluit Esc de weergave.",
 "hold.noAudience": "Er is geen publieksvenster open. Het wachtscherm verschijnt zodra er een opengaat.",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
@@ -19076,7 +19124,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "pace.waitingForFirstNext": "Totaal gepland {time} · titeldia telt niet mee",
 "presenter.blankScreen": "Publieksscherm is zwart · druk op B om het te tonen",
 "presenter.blankScreenTouch": "Publieksscherm is zwart · druk op B of Volgende om het te tonen",
-"presenter.chaptersButton": "Hoofdstukken (C)",
+"presenter.chaptersButton": "Hoofdstukken",
 "presenter.chaptersTooltip": "De hoofdstukkenlijst tonen of verbergen (of wijs de rechterrand aan)",
 "presenter.clicksLast": "Klikken over op deze laatste dia: {clicks}",
 "presenter.clicksLeftMany": "Nog {clicks} klikken",
@@ -19087,6 +19135,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.countdownTooltip": "Geplande tijd over: totaal van de tijdsplanning min de timer",
 "presenter.endOfPresentation": "Einde van de presentatie",
 "end.restart": "Opnieuw beginnen",
+"end.hintBack": "terug naar de laatste dia",
+"end.hintPick": "klik op een dia om ze bij een vraag te tonen",
 "end.print": "Afdrukken / pdf",
 "end.reading": "Leesweergave",
 "presenter.endOfTalk": "Voordracht afgelopen",
@@ -19133,7 +19183,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.releaseShort": "Vrijgeven",
 "presenter.reset": "Timer op nul",
 "presenter.resume": "Verder",
-"presenter.settingsButton": "Instellingen (S)",
+"presenter.settingsButton": "Instellingen",
+"presenter.fullscreenTip": "Volledig scherm (F)",
 "presenter.settingsTooltip": "Instellingen, export, afdrukken en pdf",
 "presenter.sheetClose": "Sluiten",
 "presenter.sideLabel": "Presentatorhulpmiddelen",
@@ -19142,6 +19193,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.start": "Start",
 "presenter.talkTime": "Duur van je voordracht: {time}",
 "presenter.talkTimeOfPlan": "{time} van {plan}",
+"presenter.talkTimeOfShownPlan": "{time} van {plan} gepland voor de getoonde dia’s",
 "presenter.timerTooltip": "Verstreken tijd (klik om te pauzeren)",
 "presenter.windowTitle": "Presentator",
 "presenter.zoomButton": "Zoom",
@@ -19218,6 +19270,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.hearRun": "Hoor wat je hier zei in de doorloop van {when}",
 "rehearse.historyPlan": "Planning uit repetities",
 "rehearse.kept": "Repetitie bewaard: {slides} dia’s in {time}.",
+"rehearse.keptAtEnd": "Repetitie bewaard: {slides} dia’s getimed.",
 "rehearse.kindRehearsal": "repetitie",
 "rehearse.kindRun": "doorloop",
 "rehearse.legendPlan": "Gepland",
@@ -20477,6 +20530,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "readview.theme": "Couleurs",
 "readview.look": "Texte et couleurs",
 "readview.more": "Plus",
+"readview.themeSlides": "Comme les diapositives",
 "readview.themeLight": "Clair",
 "readview.themeDark": "Sombre",
 "readview.themeContrast": "Contraste élevé",
@@ -20902,6 +20956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.messageButton": "Message d’attente…",
 "hold.needsPresenter": "Ouvrez d’abord le mode présentateur (P).",
 "hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
+"blank.escHint": "Le public voit un écran noir, donc Échap ne ferme pas la vue. Appuyez sur B pour afficher la diapositive ; ensuite, Échap ferme la vue.",
 "hold.noAudience": "Aucune fenêtre du public n’est ouverte. L’écran d’attente s’affichera dès qu’elle s’ouvrira.",
 "hold.note": "Le public voit l’écran d’attente. Maj+H lui montre la diapositive actuelle.",
 "hold.placeholder": "Message pour l’écran d’attente (facultatif)",
@@ -20998,7 +21053,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "pace.waitingForFirstNext": "Total prévu {time} · diapositive de titre non comptée",
 "presenter.blankScreen": "L’écran du public est noir · appuyez sur B pour l’afficher",
 "presenter.blankScreenTouch": "L’écran du public est noir · appuyez sur B ou Suivante pour l’afficher",
-"presenter.chaptersButton": "Chapitres (C)",
+"presenter.chaptersButton": "Chapitres",
 "presenter.chaptersTooltip": "Afficher ou masquer la liste des chapitres (ou survolez le bord droit)",
 "presenter.clicksLast": "Clics restants sur cette dernière diapositive : {clicks}",
 "presenter.clicksLeftMany": "Encore {clicks} clics",
@@ -21009,6 +21064,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.countdownTooltip": "Temps prévu restant : total du plan de temps moins le minuteur",
 "presenter.endOfPresentation": "Fin de la présentation",
 "end.restart": "Recommencer",
+"end.hintBack": "retour à la dernière diapositive",
+"end.hintPick": "cliquez sur une diapositive pour la montrer lors d’une question",
 "end.print": "Imprimer / PDF",
 "end.reading": "Vue lecture",
 "presenter.endOfTalk": "Exposé terminé",
@@ -21055,7 +21112,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.releaseShort": "Reprendre",
 "presenter.reset": "Chrono à zéro",
 "presenter.resume": "Reprendre",
-"presenter.settingsButton": "Réglages (S)",
+"presenter.settingsButton": "Réglages",
+"presenter.fullscreenTip": "Plein écran (F)",
 "presenter.settingsTooltip": "Réglages, export, impression et PDF",
 "presenter.sheetClose": "Fermer",
 "presenter.sideLabel": "Outils du présentateur",
@@ -21064,6 +21122,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "presenter.start": "Lancer",
 "presenter.talkTime": "Durée de l’exposé : {time}",
 "presenter.talkTimeOfPlan": "{time} sur {plan}",
+"presenter.talkTimeOfShownPlan": "{time} sur {plan} prévues pour les diapositives montrées",
 "presenter.timerTooltip": "Temps écoulé (cliquez pour mettre en pause)",
 "presenter.windowTitle": "Présentateur",
 "presenter.zoomButton": "Zoom",
@@ -21140,6 +21199,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.hearRun": "Écouter ce que vous avez dit ici lors du passage du {when}",
 "rehearse.historyPlan": "Plan tiré des répétitions",
 "rehearse.kept": "Répétition gardée : {slides} diapositives en {time}.",
+"rehearse.keptAtEnd": "Répétition gardée : {slides} diapositives chronométrées.",
 "rehearse.kindRehearsal": "répétition",
 "rehearse.kindRun": "passage",
 "rehearse.legendPlan": "Prévu",
@@ -24430,8 +24490,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
      again exactly, and never reaches a saved file or a still copy (cleanCopy, makeStillCopy). */
   /** Click items whose layout keeps them on screen before their click (their own parts do the moving): the plan cards, the versus screen, the ranking rows, the zoom spots. They stay readable and reachable for everyone. */
   const SHOWN_BY_LAYOUT = '.fx-plans > .plan, .fx-versus, .fx-ranking > .rank-row, .fx-zoom-detail .zd-spot, .fx-marker .mk, .fx-cycle .cy-steps > li, .fx-multiples > ol > li, .fx-code-diff > .fx-hunk';
-  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil. */
-  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del, .fx-poll-list:has(> [data-reveal-step]:not(.is-revealed)) .poll-votes';
+  /** Parts held back until their click although the item around them shows before it: the right-answer mark of a quiz card (the CSS hides it the same way), the answer under a scratch card's foil, the cube faces it has not turned to yet. */
+  const CUE_HELD_BACK = '.quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct, .fx-scratch:not(.is-open) .scratch-answer, .fx-code-diff .fx-hunk:not(.is-revealed) .add, .fx-code-diff .fx-hunk.is-revealed .del, .fx-poll-list:has(> [data-reveal-step]:not(.is-revealed)) .poll-votes, ' +
+    '.fx-cube.fx-live > [data-reveal-step="1"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+2), .fx-cube.fx-live > [data-reveal-step="2"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+3), .fx-cube.fx-live > [data-reveal-step="3"]:not(.is-revealed) ~ .fx-cube-stage .fx-cube-face:nth-child(n+4)';
   const cueAccess = {
     observer: null,
     /** Whether the cue state keeps an element off the slide now (it, or a click item it sits in, is hidden, or it is held back until its click): the one answer the reading view, the screen reader, the quiz choices, the agenda and the celebration ask. */
@@ -36239,12 +36300,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     paused: false,  // the presenter's clock was stopped by the grid (it runs again when the grid closes)
     GAP: 24,
     CARD_ROOM: 130,   // the stage's height (of 900) the end card takes under the grid
+    HINT_ROOM: 64,    // the stage's height the presenter's key hint takes under the grid
     SCROLLBAR: 16,    // the width a scrolling grid keeps free for its scroll bar
     watch: null,      // IntersectionObserver of a scrolling grid: a tile that comes near gets its picture
     queue: null,      // the pictures to draw, a few in each frame (frameQueue)
 
     /** True when the end shows the viewer's card: a copy without the editor and the presenter view, in its own window (not the audience or an extra window). */
     hasCard() { return !hasEditor() && !hasPresenterView() && !sync.isAudience && !sync.view; },
+    /** True when the end shows the presenter's small hint (how to leave, that a tile opens a slide for a question): the presenting window of the author's deck. */
+    hasHint() { return !this.hasCard() && !sync.isAudience && !sync.view; },
+    /** The hint under the grid: Esc as a keycap, then what a press on a tile does. */
+    hintElement() {
+      const hint = document.createElement('div');
+      hint.className = 'talk-end-hint';
+      hint.setAttribute('aria-hidden', 'true');   // (a screen reader hears the grid's own name and the tiles)
+      hint.innerHTML = '<kbd>' + escapeHtml(keyLabel('Escape')) + '</kbd><span>' + escapeHtml(ui('end.hintBack')) + '</span><i>·</i><span>' + escapeHtml(ui('end.hintPick')) + '</span>';
+      return hint;
+    },
     /** The end card: the end in words and three buttons (Start over, Print / PDF, Reading view). */
     cardElement() {
       const card = document.createElement('div');
@@ -36276,7 +36348,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       for (let index = firstSlideOfTalk(); index >= 0 && order.length < mainSlideCount; index = nextSlideIndex(index)) order.push(index);
       const key = order.join(',');
       if (this.built && this.built.key === key) return this.built;
-      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
+      const room = CONFIG.stage.height - (this.hasCard() ? this.CARD_ROOM : this.hasHint() ? this.HINT_ROOM : 0), long = order.length > CONFIG.talkEndGrid.scrollAbove;
       const layout = long ? endGridLayout(order.length, CONFIG.stage.width - this.SCROLLBAR, room, this.GAP, CONFIG.talkEndGrid.columns) : endGridLayout(order.length, CONFIG.stage.width, room, this.GAP);
       const last = endGridPlace(layout, Math.max(0, order.length - 1), order.length, this.GAP);
       const scrollTop = long ? clamp(last.top + layout.tileHeight / 2 - room / 2, 0, Math.max(0, layout.contentHeight - room)) : 0;   // (the last slide in view)
@@ -36292,7 +36364,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tile.type = 'button';
         tile.className = 'talk-end-tile still-slide';
         tile.dataset.index = index;
-        tile.setAttribute('aria-label', (at + 1) + '. ' + (scenes[index].dataset.title || scenes[index].dataset.name));
+        const heading = slideHeadingOf(scenes[index]), chapter = titleOf(scenes[index]);
+        tile.setAttribute('aria-label', (at + 1) + '. ' + heading + (chapter && chapter !== heading ? ' · ' + chapter : ''));   // (the slide's own heading, then its chapter: the slides of one chapter differ)
         Object.assign(tile.style, { left: place.left + 'px', top: place.top + 'px', width: layout.tileWidth + 'px', height: layout.tileHeight + 'px' });
         tile.style.setProperty('--wave', clamp(at - built.firstShown, 0, 60));   // (the tiles in view light one by one in talk order as the grid opens: css/controls)
         const slide = document.createElement('div');   // (a 1600 x 900 box, as the Slides drawer's pictures: the slide's own rules find it by data-slide)
@@ -36344,12 +36417,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         grid.addEventListener('click', event => { const tile = event.target.closest('.talk-end-tile'); if (tile) this.goTo(tile); });
         view.appendChild(grid);
         if (this.hasCard()) view.appendChild(this.cardElement());
+        else if (this.hasHint()) view.appendChild(this.hintElement());
         stage.appendChild(view);
       }
       const grid = view.firstChild;
       if (grid.builtFor !== built) { grid.builtFor = built; grid.scrolledToEnd = false; }   // (other slides in the talk: scrolled again)
       view.classList.toggle('is-long', !!built.layout.scrolls);
       view.classList.toggle('has-card', this.hasCard());
+      view.classList.toggle('has-hint', !this.hasCard() && this.hasHint());
       Array.from(grid.children).forEach(tile => { if (!built.tiles.includes(tile)) tile.remove(); });   // (the talk's slides changed since)
       this.fill(built);
       built.tiles.forEach(tile => {
@@ -36578,7 +36653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function updateChapterBarTitles() {
     chapterBarButtons().forEach((button, index) => {
       button.setAttribute('aria-label', slideNumberText(index) + '. ' + titleOf(scenes[index]));
-      button.querySelector('.chapter-tip span').textContent = titleOf(scenes[index]);
+      button.querySelector('.chapter-tip > span').textContent = titleOf(scenes[index]);
       button.thumbDrawn = false;   // (the picture is made again when the pointer next comes: a text may have changed)
       button.querySelector('.chapter-thumb').replaceChildren();
     });
@@ -37709,14 +37784,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /** Esc while presenting: leaves the closing grid, ends drawing, then spotlight and zoom, closes the More list or a drawer, goes back from a Q&A preview,
-      turns the black screen off, keeps a held audience held (a hint says how to end it), closes the presenter view, or closes a Present from here tab; the first that applies. */
+      keeps a black screen and a held audience as they are (a hint says how to end them), closes the presenter view, or closes a Present from here tab; the first that applies. */
   function escapeKey() {
     if (talkEnd.close()) updatePresenterView();   // Esc first leaves the closing grid (back to the last slide)
     else if (ink.stop()) { /* Esc first ends drawing (the lines stay) */ }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-    else if (presenter.panel && isBlank()) { setBlank(false); updatePresenterView(); }   // (the view never closes onto two black screens)
+    else if (presenter.panel && isBlank()) showToast(ui('blank.escHint'));   // (like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
@@ -38001,6 +38076,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     element: null,
     button: null,
     timer: 0,
+    overChapters: false,   // the pointer is on the chapter bar (its own card shows)
 
     /** The words of the tip of `button`: its name and its first key as a keycap (none for a button without a key); a name that ends in its key ("Settings (S)",
         "Draw (D; H: highlighter)") drops it there, as the keycap says it. */
@@ -38014,7 +38090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Shows the tip over `button` (above it, kept inside the window). */
     show(button) {
-      if (!button.isConnected || button.hidden || !button.closest('.controls')) return;
+      if (!button.isConnected || button.hidden || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'control-tip';
@@ -38051,6 +38127,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.addEventListener('pointerout', event => { if (!bar.contains(event.relatedTarget) || !event.relatedTarget.closest('.controls > button')) this.hide(); });
       bar.addEventListener('focusin', event => { const button = event.target.closest('.controls > button'); if (button && button.matches(':focus-visible')) { this.hide(); later(button); } });
       bar.addEventListener('focusout', () => this.hide());
+      const chapters = bar.querySelector('.chapter-bar');   // the pointer on the chapter bar shows a slide's card: the tip of the button with the keyboard steps aside meanwhile
+      if (chapters) {
+        chapters.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') { this.overChapters = true; this.hide(); } });
+        chapters.addEventListener('pointerleave', () => { this.overChapters = false; });
+      }
       ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (this.button || this.timer) this.hide(); }, true));
     },
   };
@@ -38461,7 +38542,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.rehearsing) {
         this.rehearsing = false;
         const kept = this.stop();
-        const text = kept ? ui('rehearse.kept', { slides: Object.keys(kept.slides).length, time: formatMinutesSeconds(kept.totalMs / 1000) }) : ui('rehearse.tooShort');
+        const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
+        const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
         if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
@@ -39727,7 +39809,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       chapterBarButtons().forEach((button, index) => {
         button.classList.toggle('is-off-route', this.isLeftOut(index));
         button.style.order = this.sequence && this.positions.has(index) ? String(this.positions.get(index)) : '';
-        button.querySelector('.chapter-tip b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
+        button.querySelector('.chapter-tip > b').textContent = this.isLeftOut(index) ? '' : slideNumberText(index);
       });
       updateChapterBarTitles();
       markDenseChapterBar();   // (fewer or more segments)
@@ -40289,6 +40371,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       segment.classList.toggle('is-on-time', isPast && !isOverTime);
       segment.classList.toggle('is-over-time', isPast && isOverTime);
     });
+    panel.querySelectorAll('.presenter-chapter-head').forEach(head => {   // a chapter's heading: the time used against its plan ("1:10 of 2:00"), or its plan before it started
+      let plannedMs = 0, usedMs = 0;
+      for (let index = +head.dataset.first; index <= +head.dataset.last; index++) { plannedMs += timePlan.durationMs(index); usedMs += paceTracker.spentOn(index); }
+      const planned = formatMinutesSeconds(plannedMs / 1000), sum = head.querySelector('.chapter-sum');
+      const text = usedMs >= 1000 ? ui('timebar.used', { used: formatMinutesSeconds(usedMs / 1000), planned }) : ui('timebar.planned', { planned });
+      if (sum.textContent !== text) sum.textContent = text;
+      sum.classList.toggle('is-over-time', usedMs > plannedMs + CONFIG.pace.slideMarginMs);
+      head.classList.toggle('is-current', state.currentIndex >= +head.dataset.first && state.currentIndex <= +head.dataset.last);
+    });
     paceMarker.classList.toggle('is-shown', !presenterTimer.waitingForFirstAdvance);
     paceMarker.style.setProperty('--pace-position', paceTracker.plannedPosition());
   }
@@ -40443,11 +40534,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   };
 
   /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
+  /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
+  function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
   function talkTimeText(ms, plan = paceTracker.plannedTotalMs()) {
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui('presenter.talkTimeOfPlan', { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
+    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
@@ -40560,7 +40653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const countdown = panel.querySelector('.presenter-countdown');
     const { text, over: isOverTime } = countdownText(leftMs);
     const plan = talkEnd.element ? talkSummary.shownPlanMs() : paceTracker.plannedTotalMs(), ended = talkEnd.element && plan;
-    const html = ended ? bigTimeHtml('presenter.talkTimeOfPlan', formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
+    const html = ended ? bigTimeHtml(talkPlanKey(plan), formatMinutesSeconds(Math.floor(talkEnd.talkMs / 1000)), { plan: formatMinutesSeconds(plan / 1000) }) : bigTimeHtml(isOverTime ? 'countdown.over' : 'countdown.left', text);
     if (countdown.innerHTML !== html) countdown.innerHTML = html;
     countdown.classList.toggle('is-over-time', isOverTime && !ended);
     chapterTimeBar.render(panel);   // (the bar of the timer card: each chapter fills in its pace colour)
@@ -40783,9 +40876,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
     return '<div class="presenter-main">' + audienceView.html() + '</div>' +   // (what the audience sees, as a corner picture while it differs from this slide)
+      presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
-      '</aside>' + presenterNotesHtml() + presenterPhoneNavHtml() + presenterDrawersHtml();
+      '</aside>' + presenterPhoneNavHtml() + presenterDrawersHtml();
   }
 
   /** The top bar of the side column: the Slides and Keys drawers (G, ?), and Full screen and Exit in the corner. */
@@ -40794,7 +40888,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       '<div class="presenter-head">' +
         '<button type="button" class="presenter-open-drawer" data-drawer="slides-drawer" aria-expanded="false" data-ui-title="slides.buttonTip">' + uiIcon('grid') + '<span data-ui="slides.title"></span></button>' +
         '<button type="button" class="presenter-open-drawer" data-drawer="keys-drawer" aria-expanded="false" data-ui-aria-label="keys.title" data-ui-title="keys.buttonTip">' + uiIcon('keyboard') + '</button>' +
-        (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="controls.fullscreen">' + uiIcon('fullscreen') + '</button>' : '') +
+        (document.fullscreenEnabled ? '<button type="button" class="presenter-nav-fullscreen" data-ui-aria-label="controls.fullscreen" data-ui-title="presenter.fullscreenTip">' + uiIcon('fullscreen') + '</button>' : '') +
         '<button type="button" class="presenter-exit close-x" data-ui-title="presenter.exitButton" data-ui-aria-label="presenter.exitButton"></button>' +   // (leaving is never hidden in a list)
       '</div>');
   }
@@ -40832,7 +40926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
     return '<div class="presenter-states" role="group" data-ui-aria-label="states.label" hidden>' +
-      item('hold', '', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
+      item('hold', '<span class="presenter-hold-said" hidden></span><button type="button" class="presenter-state-stop presenter-hold-edit" data-ui="hold.messageShort" data-ui-title="hold.note"></button>', true) + item('rehearse', '<span class="presenter-rec" hidden></span>', true) + item('coach', '<span class="presenter-coach-hint" hidden></span>') +   // ("REC 0:12" while the voice is recorded: rehearsals.renderRec; the coach's pace hint: rehearsalCoach.renderHint)
       item('camera', '', true) + item('captions') + item('offline') + '</div>';
   }
 
@@ -40929,7 +41023,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (narratedPlay.hasAny() ? item('narrated', 'play', 'narrated.button', 'narrated.tooltip') : '') +   // Play narrated
           item('connect', 'link', 'connect.button', 'connect.tooltip') +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
           item('log-toggle', 'history', 'log.button', 'log.tooltip', '', 'aria-expanded="false"') +   // the event log
-          item('settings', 'settings', 'presenter.settingsButton', 'presenter.settingsTooltip')) +   // (its words say S already)
+          item('settings', 'settings', 'presenter.settingsButton', 'presenter.settingsTooltip', 'settings')) +
       '</div>');
   }
 
@@ -40975,10 +41069,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       presenterDrawerHtml('aside', 'is-left texts-drawer', 'texts.title', '<div class="texts-editor"></div>', 'type', 'texts.tabTip');
   }
 
-  /** Fills the presenter view's chapter list: a button per slide (backup slides under their own heading), arrow keys along it. */
+  /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
+      updatePace), backup slides under their own heading, arrow keys along it. */
   function fillChapterList(panel) {
     const chapterList = panel.querySelector('.presenter-chapters');
+    let chapterHead = null;
     scenes.forEach((scene, index) => {
+      if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
+        chapterHead = document.createElement('div');
+        chapterHead.className = 'presenter-chapter-head';
+        chapterHead.dataset.first = index;
+        chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+        chapterList.appendChild(chapterHead);
+      }
+      if (index < mainSlideCount) chapterHead.dataset.last = index;
       if (index === mainSlideCount) {   // backup slides get their own heading
         const heading = document.createElement('div');
         heading.className = 'presenter-chapters-heading';
@@ -41126,6 +41230,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       list.appendChild(heading);
     }
     heading.hidden = !scenes.some((scene, index) => talkRoutes.isLeftOut(index));
+    list.querySelectorAll('.presenter-chapter-head').forEach(head => { head.hidden = !!talkRoutes.sequence; });   // (a talk version has its own order: its slides are listed without the chapter headings)
     heading.style.order = talkRoutes.sequence ? '100000' : '';
     const backupHeading = list.querySelector('.presenter-chapters-heading:not(.is-left-out-heading)');
     if (backupHeading) backupHeading.style.order = talkRoutes.sequence ? '200000' : '';
@@ -41146,6 +41251,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chapterListButtons().forEach((button, index) => {
       button.querySelector('.chapter-title').textContent = slideHeadingOf(scenes[index]);   // (the slide's own heading: the slides of one chapter differ)
     });
+    if (presenter.panel) presenter.panel.querySelectorAll('.presenter-chapter-head').forEach(head => { head.querySelector('.chapter-name').textContent = titleOf(scenes[+head.dataset.first]); });
   }
 
   /** Closes the presenter view: the slide goes back to the page, its timers and the hold stop. */
@@ -41544,6 +41650,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     setUp(panel) {
       this.lastKey = null;
       panel.querySelector('.presenter-states').addEventListener('click', event => {
+        if (event.target.closest('.presenter-hold-edit')) { audienceHold.reveal(); return; }   // (the hold message: its field opens under the time card)
         const button = event.target.closest('button[data-stop]');
         if (!button) return;
         button.blur();   // (the keys go back to the slides)
@@ -41562,7 +41669,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
-        const stop = item.querySelector('.presenter-state-stop');
+        const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
@@ -41671,10 +41778,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const index = state.currentIndex, step = state.step, shows = audienceFlag.state(audienceHold.on);
       const lines = ink.layer && !shows ? ink.layer.innerHTML : '';
       const zoom = pointerTools.zoom && !shows ? [pointerTools.zoomLevel, Math.round(pointerTools.x), Math.round(pointerTools.y)].join(',') : '';
-      const key = [index, step, shows, zoom, lines.length, box.clientWidth].join('|');
+      const key = [index, step, shows, zoom, lines.length, box.clientWidth, shows === 'held' ? audienceHold.message + formatClockTime(new Date()) : ''].join('|');
       if (key === this.key || index < 0) return;
       this.key = key;
       box.dataset.shows = shows;
+      if (shows === 'held') { box.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>'; return; }   // (the hold screen as the audience sees it, small)
       if (shows) { box.textContent = ui(audienceFlag.TEXTS[shows]); return; }
       const holder = document.createElement('div');
       holder.className = 'presenter-preview-stage';
@@ -41896,7 +42004,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
       const tile = Math.min(260, (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
-      this.room = tile >= 120;
+      this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       if (!this.room) return;
       strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
@@ -42120,7 +42228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // Shift is left out for typed characters: "?" rather than "Shift+?"
     const modifierNames = event.key.length === 1 ? ['Control', 'Alt', 'Meta'] : ['Control', 'Alt', 'Shift', 'Meta'];
     const modifiers = modifierNames.filter(name => event.getModifierState && event.getModifierState(name) && event.key !== name);
-    box.textContent = modifiers.concat(event.key === ' ' ? 'Space' : event.key).join('+');
+    box.textContent = modifiers.concat(event.key).map(keyLabel).join('+');   // (as on the keycaps of the list: capitals, Space, Ctrl)
   }
 
   /** The rows of the Keys drawer: every action with its keys, and the mouse wheel. */
@@ -43169,7 +43277,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       label.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       label.textContent = ui(label.dataset.ui);
       const input = panel.querySelector('.presenter-hold-message');
-      input.closest('.presenter-hold-row').hidden = !this.on && document.activeElement !== input;   // (while Hold is on, or while a message is typed first)
+      input.closest('.presenter-hold-row').hidden = document.activeElement !== input;   // (only while a message is typed: Hold itself moves nothing, its chip in the time card shows the message and opens the field)
+      const said = panel.querySelector('.presenter-hold-said');
+      said.textContent = this.message ? '“' + this.message + '”' : '';
+      said.hidden = !this.message;
       phoneNav.renderHold(panel);
     },
     /** Presenter window: the audience window says whether it is held; a message that got lost is sent again. */
@@ -43201,7 +43312,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       if (this.on) {
         this.draw();
-        if (!this.quietTimer) this.quietTimer = setInterval(() => this.silence(), 400);
+        if (!this.quietTimer) this.quietTimer = setInterval(() => { this.silence(); this.tick(); }, 400);
         this.silence();
       } else {
         clearInterval(this.quietTimer);
@@ -43209,19 +43320,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.box) { this.box.remove(); this.box = null; }
       }
     },
-    /** Audience window: the hold screen with the title of the talk and the message. */
+    /** The hold screen's markup: the title of the talk in the deck's display type over a slow glow, the message in the accent colour, the clock. The audience window shows it, the presenter's "Audience sees" picture shows it small (it sizes itself by its box). */
+    screenHtml(message) {
+      return '<div class="hold-title">' + escapeHtml(shownTitle()) + '</div>' + (message ? '<div class="hold-message">' + escapeHtml(message) + '</div>' : '') +
+        '<div class="hold-clock" aria-hidden="true">' + escapeHtml(formatClockTime(new Date())) + '</div>';
+    },
+    /** Audience window: the hold screen with the title of the talk, the message and the clock. */
     draw() {
       if (!this.box) {
         this.box = document.createElement('div');
         this.box.className = 'hold-screen';
         this.box.setAttribute('role', 'status');
-        this.box.innerHTML = '<div class="hold-title"></div><div class="hold-message"></div>';
         deck.appendChild(this.box);
       }
-      this.box.querySelector('.hold-title').textContent = shownTitle();
-      const message = this.box.querySelector('.hold-message');
-      message.textContent = this.message;
-      message.hidden = !this.message;
+      this.box.innerHTML = this.screenHtml(this.message);
+    },
+    /** Audience window: the clock on the hold screen keeps the time. */
+    tick() {
+      const clock = this.box && this.box.querySelector('.hold-clock'), now = formatClockTime(new Date());
+      if (clock && clock.textContent !== now) clock.textContent = now;
     },
     /** Audience window: every video and sound stops (the hold ends with the presenter's snapshot, which says what plays). */
     silence() {
@@ -44306,11 +44423,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** What the operator window shows. */
     payload() {
-      const index = state.currentIndex;
+      const index = state.currentIndex, scene = scenes[index];
+      const last = !scene || state.step >= stepsOf(scene), nextIndex = last ? nextSlideIndex(index) : index;   // (what the next click shows: a click of this slide, or the next slide)
+      const heading = scene ? slideHeadingOf(scene) : '', chapter = scene ? titleOf(scene) : '';
       return {
         now: Date.now(),
         held: audienceHold.on,   // (the audience flag; black or white comes with the blank message)
-        slide: { number: slideNumberText(index), total: mainSlideCount, title: scenes[index] ? titleOf(scenes[index]) : '' },
+        slide: { number: slideNumberText(index), total: mainSlideCount, title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
+        next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
           id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
           state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
@@ -44364,6 +44484,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
           '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
+        '<section class="op-pics" hidden><figure class="op-pic op-pic-now"><figcaption><span data-ui="operator.now"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure>' +   // (a talk without cues: the slide on show and the next one, as pictures)
+          '<figure class="op-pic op-pic-next"><figcaption><span data-ui="operator.next"></span> <b></b></figcaption><div class="op-pic-frame still-slide"></div></figure></section>' +
         '<section class="op-log"><div class="op-log-head"><h2 data-ui="operator.log"></h2><button type="button" class="op-copy" data-ui="operator.copyLog"></button></div>' +
           '<ol class="op-log-list"></ol><p class="op-log-empty" data-ui="operator.logEmpty"></p></section>';
       deck.appendChild(box);
@@ -44378,6 +44500,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         button.disabled = true;
         sendToPeer('cue-ack', { id: button.dataset.id, phase: button.dataset.phase });
       });
+      addEventListener('resize', () => this.scalePictures());
       setInterval(() => { this.askPresenter(); this.refresh(); }, 250);
       this.refresh();
     },
@@ -44441,6 +44564,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         return;
       }
       this.put('slide', data.slide.number + '/' + data.slide.total + '|' + data.slide.title, () => { box.querySelector('.op-slide').textContent = ui('operator.slideOf', { number: data.slide.number, total: data.slide.total }) + ' · ' + data.slide.title; });
+      this.put('pictures', data.cues.length ? 'cues' : [data.slide.index, data.slide.step, data.next ? data.next.index + ':' + data.next.step : '-'].join('|'), () => this.drawPictures(data));
       const active = data.cues.filter(cue => cue.state === 'go' || cue.state === 'standby').sort((a, b) => (a.state === 'go' ? 0 : 1) - (b.state === 'go' ? 0 : 1));
       const upcoming = data.cues.filter(cue => cue.state === 'wait').slice(0, 8);
       const signature = JSON.stringify([active.map(cue => [cue.id, cue.state, cue.ackStandby, cue.ackGo]), upcoming.map(cue => cue.id), data.cues.length]);
@@ -44483,6 +44607,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           this.heard = newest.n;
         }
       });
+    },
+    /** A talk without production cues: the slide on show and what the next click shows, as pictures beside the clock (the window has the slides itself). */
+    drawPictures(data) {
+      const box = this.box, cueless = !data.cues.length;
+      box.classList.toggle('is-cueless', cueless);
+      box.querySelector('.op-pics').hidden = !cueless;
+      if (!cueless) return;
+      const draw = (figure, index, step, title) => {
+        const frame = figure.querySelector('.op-pic-frame');
+        figure.querySelector('b').textContent = title || '';
+        if (index === undefined || index < 0 || !scenes[index]) { frame.replaceChildren(); frame.dataset.empty = ui('presenter.endOfPresentation'); return; }
+        delete frame.dataset.empty;
+        const holder = document.createElement('div');
+        holder.className = 'op-pic-stage';
+        holder.appendChild(makeStillCopy(index, step));
+        frame.replaceChildren(holder);
+      };
+      draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);
+      draw(box.querySelector('.op-pic-next'), data.next ? data.next.index : -1, data.next ? data.next.step : 0, data.next ? data.next.title : '');
+      this.scalePictures();
+    },
+    /** Fits the slide pictures to their frames. */
+    scalePictures() {
+      if (!this.box) return;
+      this.box.querySelectorAll('.op-pic-frame').forEach(frame => { const stage = frame.firstChild; if (stage) stage.style.transform = 'scale(' + frame.clientWidth / CONFIG.stage.width + ')'; });
     },
     /** One card of the Now list: the big word, the cue, where it is, and the button. */
     card(cue) {
@@ -46754,6 +46903,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!button) return;
         const id = button.dataset.connectRun;
         const item = id === 'tech' ? { run: () => techCheck.open(), back: true } : this.rows().find(each => each.id === id);
+        if (item && item.extra && !item.back) {   // (a row that only opens a window: Connect stays, More windows stays unfolded, the row says Show once it is up)
+          item.run();
+          updatePresenterView();
+          [300, 1200].forEach(wait => setTimeout(() => this.render(), wait));
+          return;
+        }
         this.close(true);   // (the dialog of the row opens on its own)
         if (!item) return;
         if (item.back) modalWindow.thenReturn(() => this.show(id));   // (its dialog or Settings closes back to this window)
@@ -54518,7 +54673,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const readingView = {
     KEY: CONFIG.storageKeys.readingView,
     SCALES: [.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3],
-    THEMES: ['light', 'dark', 'contrast'],
+    THEMES: ['slides', 'light', 'dark', 'contrast'],   // (slides: the deck theme's own background, text and accent)
     box: null,
     following: true,       // false while this viewer has paused
     pinned: -1,            // the slide shown while paused
@@ -54570,7 +54725,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};
       this.scaleAt = clamp(Number.isInteger(prefs.scaleAt) ? prefs.scaleAt : 2, 0, this.SCALES.length - 1);
-      this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      this.theme = this.THEMES.includes(prefs.theme) ? prefs.theme : 'slides';   // (first time: the colours of the slides it follows)
       const box = this.box = document.createElement('div');
       box.className = 'reading-view';
       box.setAttribute('role', 'region');
@@ -54649,7 +54804,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Size and colours of the page. */
     apply() {
       if (!this.box) return;
-      this.box.classList.remove('is-light', 'is-dark', 'is-contrast');
+      this.box.classList.remove(...this.THEMES.map(name => 'is-' + name));
       this.box.classList.add('is-' + this.theme);
       this.box.style.setProperty('--rv-scale', String(this.SCALES[this.scaleAt]));
       this.box.querySelector('.rv-size').textContent = ui('readview.size', { percent: Math.round(this.SCALES[this.scaleAt] * 100) });
