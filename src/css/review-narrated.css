@@ -67,13 +67,13 @@
 .live-captions.is-shown { opacity: 1; }
 .live-captions.is-shown { pointer-events: auto; }   /* (so the size buttons can be reached; the box is never over a button of the slide: it sits at the foot or in a band) */
 /* the size buttons A- and A+ (js 16 sizeTools): above the box at its right edge, on hover or focus, or after a tap (is-tools); never saved */
-.live-captions .cap-tools { position: absolute; right: 0; bottom: 100%; display: flex; align-items: center; gap: .25em; padding-bottom: .25em; font-size: calc(14px / var(--stage-scale, 1)); line-height: 1; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
+.live-captions .cap-tools { position: absolute; right: 0; bottom: 100%; display: flex; align-items: center; gap: .25em; padding-bottom: .25em; font-size: calc(14px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); line-height: 1; opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
 .live-captions:is(:hover, :focus-within, .is-tools) .cap-tools { opacity: 1; pointer-events: auto; }
 .live-captions .cap-size { min-width: 5.5em; padding: .35em .5em; border-radius: .5em; background: rgba(0, 0, 0, .82); color: #fff; font-size: .85em; font-weight: 600; text-align: center; white-space: nowrap; }
 .live-captions .cap-tools button { min-width: 2.6em; min-height: 2.2em; border: 1px solid rgba(255, 255, 255, .5); border-radius: .5em; background: rgba(0, 0, 0, .82); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .live-captions .cap-tools button:hover { background: rgba(40, 40, 40, .95); }
 .live-captions .cap-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (pointer: coarse) { .live-captions .cap-tools { font-size: calc(18px / var(--stage-scale, 1)); } .live-captions .cap-tools button { min-width: 2.5em; min-height: 2.5em; } }   /* (a finger: at least 44 by 44 px on screen, whatever the slide's scale or the caption size) */
+@media (pointer: coarse) { .live-captions .cap-tools { font-size: calc(18px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); } .live-captions .cap-tools button { min-width: 2.5em; min-height: 2.5em; } }   /* (a finger: at least 44 by 44 px on screen, whatever the slide's scale, its shrink for the bar, a pinch zoom or the caption size) */
 .live-captions:is([data-spot="top"], [data-spot="band-top"]) .cap-tools { bottom: auto; top: 100%; padding: .25em 0 0; }
 .live-captions[data-spot="top"] { bottom: auto; top: 8px; }
 .live-captions[data-spot="band-bottom"] { bottom: auto; top: calc(100% + 8px); }
@@ -81,7 +81,7 @@
 .live-captions[data-spot="bottom"], .live-captions:not([data-spot]) { translate: 0 calc(-100px / var(--stage-scale, 1)); }   /* (always above the controls bar and its chapter dots, a size on screen,  so the bar appearing never moves the box from under the pointer and its A- A+ buttons) */
 .deck.has-live-captions .fullscreen-hint { visibility: hidden; }   /* (the key hint pill never covers the captions) */
 /* each language keeps its last 1 or 2 rows (Settings › Caption timing and place): the words sit at the foot of their box, older rows go out at the top */
-.live-captions .cap-text { display: block; }
+.live-captions .cap-text { display: block; text-wrap: balance; }   /* (two rows of about the same length: the second never hangs as a short tail, both stay centred) */
 .live-captions:is([data-rows="1"], [data-rows="2"]) .cap-text { display: flex; flex-direction: column; justify-content: flex-end; max-height: calc(var(--cap-rows) * 1.25em); overflow: hidden; }
 .live-captions[data-rows="1"] { --cap-rows: 1; }
 .live-captions[data-rows="2"] { --cap-rows: 2; }

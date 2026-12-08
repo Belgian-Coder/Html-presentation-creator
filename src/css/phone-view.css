@@ -82,4 +82,10 @@
   .deck.is-phone-view:not(.is-editing) .chapter-bar li:last-of-type button::before { border-radius: 0 2px 2px 0; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button.is-current { z-index: 1; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar li button.is-current::before { width: 14px; height: 14px; justify-self: center; border-radius: 50%; }   /* (the knob: where the talk is) */
+  /* a phone lying down: the same list as a full-screen sheet, three columns, a Back button on top (the grid's tiles are about 100 px wide here) */
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+    .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .stage .talk-end { display: none; }
+    .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
+    .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 }

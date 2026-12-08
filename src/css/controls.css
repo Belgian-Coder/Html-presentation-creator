@@ -228,6 +228,7 @@
 .fullscreen-hint.is-keys { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted); font-size: var(--fs-md); --ui-shift: 8px; }
 @media (max-width: 520px) { .fullscreen-hint.is-keys { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; white-space: normal; } }
 .fullscreen-hint.is-keys > span { white-space: nowrap; }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .viewer-keys { outline: 0; padding: 14px 16px 8px; }
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }

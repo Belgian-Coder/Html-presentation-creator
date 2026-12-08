@@ -158,6 +158,24 @@ try {
       const small = await tooSmall('.controls > button');
       small.forEach(b => problems.push(`landscape: control ${b.id} is ${b.w}x${b.h} px, under 44x44`));
       await measure('landscape', '.controls .chapter-bar, .controls .slide-counter');
+      // captions lying down: A- / A+ are 44x44 on screen (the stage shrinks for the bar, so the --stage-scale alone is not the real scale)
+      await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(600);
+      if (await evaluate(`window.__say('Hello and welcome to this talk')`)) {
+        await sleep(600); await evaluate(`window.__say('Another line of words'); document.querySelector('.live-captions')?.classList.add('is-tools'); 1`); await sleep(500);
+        const capSmall = await tooSmall('.live-captions .cap-tools button');
+        capSmall.forEach(b => problems.push(`landscape: caption button ${b.id || 'button'} is ${b.w}x${b.h} px, under 44x44`));
+        check(await evaluate(`document.querySelectorAll('.live-captions .cap-tools button').length`) === 2, 'landscape: the caption box has no A- / A+ buttons');
+      }
+      // the end of the talk lying down: a list of slides with a Back button, not the grid of tiny tiles
+      await evaluate(`(() => { const last = document.querySelectorAll('#stage > section.scene:not([data-backup])'); location.hash = '#' + last[last.length - 1].dataset.name; return 1; })()`); await sleep(1200);
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(1500);
+      if (await evaluate(`document.getElementById('deck').classList.contains('is-talk-end')`)) {
+        const end = await evaluate(`(l => { const b = document.querySelector('.phone-end-back'); const r = b && b.getBoundingClientRect(); return { shown: !!l && l.getClientRects().length > 0, cols: l ? getComputedStyle(l).gridTemplateColumns.split(' ').length : 0, back: r ? [Math.round(r.width), Math.round(r.height)] : null }; })(document.querySelector('.phone-end-list'))`);
+        check(end.shown && end.cols === 3, 'landscape: the end of the talk shows no 3-column list of slides ' + JSON.stringify(end));
+        check(end.back && end.back[1] >= 44, 'landscape: the end of the talk has no Back button of 44 px: ' + JSON.stringify(end.back));
+        await tapOn('.phone-end-back'); await sleep(1500);
+        check(await evaluate(`!document.getElementById('deck').classList.contains('is-talk-end')`), 'landscape: Back to the last slide did not leave the end of the talk');
+      } else problems.push('landscape: Next on the last slide did not open the end of the talk');
     }
 
     // ---- 5. Editor on a tablet 768x1024

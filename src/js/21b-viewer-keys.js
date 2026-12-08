@@ -112,7 +112,7 @@
       setTimeout(dismiss, CONFIG.viewerHint.shownMs);
       document.addEventListener('fullscreenchange', dismiss, { once: true });   // (never over a talk in full screen)
       document.addEventListener('keydown', dismiss, { once: true });
-      document.addEventListener('touchend', dismiss, { once: true, passive: true });   // (a swipe: the swipe hint has done its work)
+      document.addEventListener('touchstart', dismiss, { once: true, passive: true });   // (a finger on the page: the swipe hint has done its work)
     },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
