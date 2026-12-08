@@ -225,6 +225,7 @@ js/17-editor-reading-version-2.js
 js/17-editor-captions.js
 js/17-editor-languages.js
 js/17-editor-languages-2.js
+js/17-editor-languages-3.js
 js/17-editor-links-media.js
 js/17-editor-review.js
 js/17-editor-ink.js
@@ -242,6 +243,7 @@ js/17-editor-translate-run.js
 js/17-editor-translate-review.js
 js/18-editor-canvas.js
 js/18-editor-canvas-2.js
+js/18-editor-canvas-3.js
 js/18-canvas-select.js
 js/18-canvas-outline.js
 js/18-canvas-select-2.js

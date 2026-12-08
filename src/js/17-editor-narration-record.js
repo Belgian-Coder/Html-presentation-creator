@@ -260,7 +260,7 @@
     /* ---- The narrated copy and Play narrated from the editor ---- */
     /** True when some slide has a narration (the model: also what is not saved yet), played in language `code` ('' = the original). */
     hasAny(code = '') { return narratedPlay.hasAny(editor.modelScenes(), code); },
-    /** File › Save a narrated copy…: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
+    /** File › Share and export… › Narrated copy: a view-only copy (no editor, presenter view or notes) that plays by itself after a Start click. */
     async exportCopy() {
       editorCanvas.finishTyping();
       if (!this.hasAny()) { showToast(ui('editor.narrationNoneAnywhere')); return; }

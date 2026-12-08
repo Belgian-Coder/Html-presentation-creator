@@ -435,4 +435,4 @@
       showToast(countText(slides.length, 'editor.outlineInsertedOne', 'editor.outlineInserted'));
     },
   };
-  /* ---- File › Save slides as pictures… ----
+  /* ---- File › Share and export… › Pictures ----

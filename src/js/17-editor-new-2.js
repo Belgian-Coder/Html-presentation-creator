@@ -176,7 +176,7 @@
 
     /** File › Share and export… as PDF: the work as it is now (also unsaved) in a new tab that opens the browser's print window
         by itself (#print-pdf, section 23): there, choose "Save as PDF" as the printer. One slide per page. */
-    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Print a handout); 'lines': with writing lines instead of notes
+    exportPdf(handout) {   // handout: two slides a page with their speaker notes (File › Share and export… › Handout); 'lines': with writing lines instead of notes
       editorCanvas.finishTyping();
       const opened = this.openPreviewTab((handout === 'lines' ? '#print-lines' : handout ? '#print-handout' : '#print-pdf') + '?white=' + (printOnWhite.isOn(handout ? 'handout' : 'slides') ? 1 : 0),   // (the copy prints on white as Settings says here)
         { withoutEditor: true, withoutNotes: handout !== true });   // (a print tab: no editor, comments or tables; the notes only for the handout with notes)
@@ -184,7 +184,7 @@
       else showToast(ui('editor.exportPdfNote'));
     },
 
-    /** File › Print a cue sheet…: the talk version, an optional start time and the picture column; then the cue sheet of
+    /** File › Share and export… › Cue sheet: the talk version, an optional start time and the picture column; then the cue sheet of
         the work as it is now (also unsaved) opens in a new tab that prints it (#print-cues, section 23). It follows the version chosen. */
     printCueSheet() {
       editorCanvas.finishTyping();

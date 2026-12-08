@@ -129,7 +129,7 @@
     },
   };
 
-  /* ---- File › Save a show pack… ----
+  /* ---- File › Share and export… › Show pack ----
      One operation for a backup operator: a matched set of files for the chosen talk version, named alike (deck name, version,
      date) and saved as one zip (zipWriter, the store-only writer) or as separate downloads:
        -audience.html        the talk without the editor (view-only; the presenter view stays)

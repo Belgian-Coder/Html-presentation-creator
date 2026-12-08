@@ -98,7 +98,7 @@
     write(element, source) {
       const result = latexToMathml(source);
       element.setAttribute('data-formula', source);
-      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader: round 190 wrote them)
+      element.removeAttribute('role');   // (role="math" with an aria-label hid the MathML from a screen reader)
       element.removeAttribute('aria-label');
       element.setAttribute('data-no-edit', '');
       element.innerHTML = result.html;

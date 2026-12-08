@@ -1,4 +1,4 @@
-//@ Section 17: slidePictures (File › Save slides as pictures: PNG files, zip).
+//@ Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip).
 //@ uses: offscreenBox, editor, editorTools, scenes, state, root, exportScope, deck, titleOf, slugOf, escapeHtml, uiIcon, countText, zipWriter, numberedPictureName, blobToDataUrl (from 03d-zip, 17-editor-picture-name, 17-editor-core, 19-tools-animations-2, 02-state, 17-editor-export, 03-helpers, 03b-icons)
 //@ where: editor-only
      The selected slide, the whole talk or one talk version as PNG pictures at 1920 x 1080 or 3840 x 2160, finished (after the
@@ -278,7 +278,7 @@
   };
   window.__deckCuePicture = (name, step) => slidePictures.cueState(name, step);   // (checking tool cue_parity.mjs, editor open)
 
-  /* ---- File › Save a reading version… ----
+  /* ---- File › Share and export… › Reading version ----
      A separate, linear HTML file made from the work as it is now: the title, a table of contents of the chapters (slides
      in a row with the same data-title), then every slide as a section (h1 the presentation, h2 a chapter, h3 a slide, h4
      the headings on it), its texts in reading order, lists as lists, tables with headers, pictures scaled down with their
