@@ -5095,6 +5095,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-sections.is-searching .settings-page-foot { display: none; }
 .settings-search-status { margin: 0 2px 8px; }
 .settings-search-status:empty { display: none; }
+/* no match: up to three near ones as buttons (js renderSuggestions) */
+.settings-search-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 2px 12px; }
+.settings-search-suggest[hidden] { display: none; }
+.settings-search-suggest > span { color: var(--color-text-muted); font-size: .9rem; }
+.settings-search-suggest > .settings-note { flex: 1 0 100%; margin: 4px 0 0; }
+/* a page shown: a short crossfade with a small rise */
+.settings-sections:not(.is-searching) > .settings-page:not([hidden]) { --ui-shift: 6px; --ui-scale: 1; animation: ui-in 120ms var(--ease-out); }
 .settings-sections section { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); }
 .settings-card h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 700; }
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
@@ -5108,7 +5115,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible, .settings-card select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.settings-card button.is-first-focus:focus { outline: 2px solid var(--color-text-muted); outline-offset: 2px; }   /* (Close, focused as the panel opens: a quiet ring; a Tab to it later gets the accent one) */
+.settings-card:focus { outline: none; }   /* (a touch screen opens Settings with the focus on the dialog itself: no ring) */
 /* the foot of a page: what its one Reset puts back, and the button */
 .settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: .85rem; }
@@ -5139,6 +5146,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: 8px 8px 0 0; }
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
+  .settings-now { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more pages to the right: the strip fades there) */
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
 }
@@ -5173,6 +5182,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
 .settings-head > .ic { flex: none; width: 18px; height: 18px; padding: 7px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .settings-head > h3 { flex: 1 1 8em; margin: 0; min-width: 0; }
+.settings-head > .head-switch { flex: none; margin: 0 0 0 auto; }   /* (a card that is one switch: it sits in the heading row) */
 .settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .settings-state[hidden] { display: none; }
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
@@ -5315,7 +5325,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
 /* the report per speaker and the speaker on a slide's card (round 27B) */
-.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .8rem; }
+.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
 .rehearsal-speaker { font-style: normal; font-size: .75rem; color: var(--color-teal); white-space: nowrap; }
 /* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
@@ -5369,7 +5379,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
-.captions-detail { margin-top: 2px; font-size: .82rem; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.captions-detail { margin: 0; font-size: .85rem; overflow-wrap: anywhere; }
+.captions-detail-fold:has(> .captions-detail[hidden]) { display: none; }   /* (What the browser says: only when it said something) */
 /* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
 .models-browser { margin: 4px 0 8px; font-size: .85rem; color: var(--color-text-muted); }
 .models-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
@@ -5419,6 +5430,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .mic-meter { --level: 0; flex: 1; max-width: 16rem; height: 10px; border-radius: var(--r-sm); background: var(--color-line); overflow: hidden; }
 .mic-meter u { display: block; height: 100%; background: linear-gradient(90deg, var(--color-teal) 0, var(--color-teal) 55%, var(--color-accent) 80%, var(--color-rose) 100%); clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0); transition: clip-path 70ms linear; }
 .mic-preview { margin: 0; min-height: 1.4em; font-size: .95rem; color: var(--color-text); }
+.mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .mic-note { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
 .mic-picker.is-compact { margin: 0; gap: 2px; }
 .mic-picker.is-compact .mic-choice > span { font-size: .85rem; color: var(--color-text-muted); }
@@ -10854,7 +10866,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
        data-ui-placeholder / data-ui-aria-label set those attributes. One .settings-page per task (data-page,
        SETTINGS_GROUPS); the left list (a tab strip on a phone) shows one page at a time; a search shows every page. -->
   <div class="settings-panel" id="settingsPanel" hidden>
-    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
       <div class="settings-now" id="settingsNow" role="group" data-ui-aria-label="settings.nowLabel"></div>
@@ -10865,6 +10877,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
         <div class="settings-sections" id="settingsSections">
         <p class="settings-note settings-search-status" id="settingsSearchStatus" role="status"></p>
+        <div class="settings-search-suggest" id="settingsSearchSuggest" hidden></div>
       <div class="settings-page" data-page="talk">
       <section id="languageSection" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
@@ -10911,7 +10924,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <!-- PRESENTER-ONLY-END -->
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreTalk"></summary>
       <section id="narratedSection" hidden data-keywords="settings.kw.narrated">
         <h3 data-ui="narrated.heading"></h3>
         <p class="settings-note" data-ui="narrated.note"></p>
@@ -10926,7 +10939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         </div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
       </div>
       <div class="settings-page" data-page="devices" hidden>
       <!-- PRESENTER-ONLY-START -->
@@ -10961,7 +10974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreDevices"></summary>
       <section data-keywords="settings.kw.remote">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
@@ -10990,7 +11003,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetDevices"></button></div>
       </div>
       <div class="settings-page" data-page="voice" hidden>
       <section id="captionsSection" data-keywords="settings.kw.speech">
@@ -10999,7 +11012,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
-        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
+        <details class="settings-fold captions-detail-fold"><summary data-ui="settings.captionsDetails"></summary><p class="settings-note captions-detail" id="captionsDetail" hidden></p></details>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section class="captions-translate" id="captionsTranslate" hidden data-keywords="settings.kw.translate">
@@ -11036,7 +11049,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
       </section>
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreVoice"></summary>
       <section data-keywords="settings.kw.captionsLook">
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
@@ -11110,26 +11123,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <section data-keywords="settings.kw.calm">
         <h3 data-ui="settings.calmHeading"></h3>
+        <label class="check-field head-switch"><input type="checkbox" id="calmMotion" aria-describedby="calmHint"><span class="sr-only" data-ui="settings.calmOn"></span></label>
         <p class="settings-note" data-ui="settings.calmNote"></p>
         <div class="calm-row">
-          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
+          <p class="settings-note" id="calmHint" data-ui="settings.calmHint"></p>
           <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </section>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetLookHint"></p><button id="btnResetLook" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetLookHint"></p><button id="btnResetLook" data-ui="settings.resetLook"></button></div>
       </div>
       <div class="settings-page" data-page="files" hidden>
       <section data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
-          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
-          <button id="btnPrintLines" data-ui="settings.printLines"></button>
+          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind">
+            <option value="slides" data-ui="settings.printKindSlides"></option>
+            <option value="lines" data-ui="settings.printKindLines"></option>
+            <!-- PRESENTER-ONLY-START -->
+            <option value="notes" id="printKindNotes" data-ui="settings.printKindNotes"></option>
+            <!-- PRESENTER-ONLY-END -->
+          </select></label>
+          <button id="btnPrint" data-ui="settings.print"></button>
           <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
           <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
-          <!-- PRESENTER-ONLY-START -->
-          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
-          <!-- PRESENTER-ONLY-END -->
         </div>
         <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
         <!-- PRESENTER-ONLY-START -->
@@ -11166,7 +11183,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       </section>
       <section data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
-        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
+        <label class="check-field head-switch"><input type="checkbox" id="letterKeys" aria-describedby="letterHint"><span class="sr-only" data-ui="settings.letterOn"></span></label>
+        <p class="settings-note" id="letterHint" data-ui="settings.letterHint"></p>
       </section>
       <section data-keywords="settings.kw.layouts">
         <h3 data-ui="settings.layoutsHeading"></h3>
@@ -11718,6 +11736,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.nowKept": "This browser",
   "settings.stateOn": "On",
   "settings.stateOff": "Off",
+  "models.askingRow": "Asking…",
+  "settings.stateOnSlide": "On the slide",
+  "settings.stateKeeping": "Kept",
+  "settings.searchTry": "Did you mean:",
+  "settings.searchEditor": "Slide content, such as a logo, transitions or a quiz, is changed in the editor (E).",
+  "settings.talkReset": "Slide times and talk length are back as the file has them.",
+  "settings.moreTalk": "Narrated and booth play",
+  "settings.moreDevices": "Phone remote, devices, reading view",
+  "settings.moreVoice": "Caption timing and place",
+  "settings.resetTalk": "Reset times and talk length",
+  "settings.resetDevices": "Forget clicker keys",
+  "settings.resetLook": "Reset the look",
+  "settings.captionsDetails": "What the browser says",
+  "settings.printWhat": "What",
+  "settings.printKindSlides": "Slides",
+  "settings.printKindLines": "Handout with writing lines",
+  "settings.printKindNotes": "Handout with notes",
+  "settings.print": "Print or save as PDF",
   "settings.stateMinutes": "{minutes} min",
   "settings.stateKept": "{count} kept",
   "settings.stateOwnKeys": "Your own keys",
@@ -11729,7 +11765,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.stateItems": "{count} changed",
   "settings.stateNone": "Nothing changed",
   "settings.searchCount": "{count} found. Enter goes to the first.",
-  "settings.resetPage": "Reset this page",
   "settings.resetTalkHint": "Puts the time per slide back as the file has it.",
   "settings.resetDevicesHint": "Forgets the clicker keys you taught.",
   "settings.resetLookHint": "Puts the theme, colours, spotlight and calm motion back as the file has them.",
@@ -11744,35 +11779,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.kw.translate": "translated captions translation translate languages subtitles",
   "settings.kw.transcript": "transcript subtitles export vtt srt keep record words",
   "settings.kw.voiceNext": "voice next phrase command say hands free",
-  "settings.kw.readAloud": "read aloud voice speech text to speech rate",
+  "settings.kw.readAloud": "read aloud voice speech text to speech rate tts",
   "settings.kw.models": "on-device models download offline ai translator speech language diagnostics",
   "settings.kw.captionsLook": "caption pause new line place top bottom filler um uh hesitation",
-  "settings.kw.kept": "reset browser kept stored clear defaults start again",
+  "settings.kw.kept": "reset browser kept stored clear defaults start again privacy storage",
   "settings.searchEmpty": "No setting matches these words.",
-  "settings.kw.letter": "letter keys shortcuts keyboard single key",
+  "settings.kw.letter": "letter keys shortcuts keyboard single key hotkeys",
   "settings.kw.speech": "live captions subtitles speech recognition microphone voice next read aloud deaf hearing translate filler um uh hesitation",
   "settings.kw.calm": "calm motion reduce animation movement",
   "settings.kw.language": "language translation dutch french english",
   "settings.kw.reading": "reading view large text accessibility low vision notebook bookmarks notes",
   "settings.kw.file": "save copy file download share without editor",
   "settings.kw.print": "print pdf handout paper cue sheet notes white",
-  "settings.kw.booth": "booth kiosk loop automatic self running unattended fair",
+  "settings.kw.booth": "booth kiosk loop automatic self running unattended fair autoplay",
   "settings.kw.narrated": "narrated narration voice over lesson play self running",
   "settings.kw.spotlight": "spotlight pointer laser highlight mouse dim",
   "settings.kw.devices": "devices stream deck logitech spotlight usb bluetooth buttons hid",
   "settings.kw.remote": "phone remote qr code smartphone mobile pair wifi wireless",
   "settings.kw.projector": "projector check contrast resolution beamer readability colours",
   "settings.kw.tech": "tech check test sound audio tone projector clicker microphone before you start",
-  "settings.kw.clicker": "clicker presenter remote keys buttons wireless",
-  "settings.kw.connect": "connect projector beamer second screen display monitor audience window extra windows teleprompter prompter confidence monitor stage reading view operator broadcast overlay stream obs lower third screen sharing teams zoom microphone live captions",
+  "settings.kw.clicker": "clicker presenter remote keys buttons wireless hotkeys",
+  "settings.kw.connect": "connect projector beamer second screen display monitor audience window extra windows teleprompter prompter confidence monitor stage reading view operator broadcast overlay stream obs lower third screen sharing teams zoom microphone live captions full screen fullscreen split mirror duplicate",
   "settings.kw.export": "import export backup json report plan",
   "settings.kw.rehearse": "rehearse rehearsal practice practise dry run recording voice coach",
-  "settings.kw.times": "time plan timing minutes seconds duration length estimate pace clock schedule",
+  "settings.kw.times": "time plan timing minutes seconds duration length estimate pace clock schedule timer countdown",
   "settings.kw.route": "talk version route short long",
   "settings.kw.texts": "interface texts words labels buttons translate wording export",
   "settings.kw.layouts": "layouts templates slide designs examples",
-  "settings.kw.theme": "theme colours colors palette fonts typeface look dark light brand accent background",
-  "settings.more": "More: {group}",
+  "settings.kw.theme": "theme colours colors palette fonts typeface look dark light brand accent background dark mode light mode",
   "settings.customise": "Customise colours and fonts…",
   "settings.resetBrowser": "Reset everything kept in this browser",
   "confirm.resetBrowser": "Put the file’s values back for: {what}? This cannot be undone.",
@@ -11852,7 +11886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.import": "Import a file…",
   "settings.importNote": "A time plan, a file of real times, a theme or a texts file.",
   "settings.textsHeading": "Texts",
-  "settings.textsNote": "Change the texts of the slides and of the interface in the presenter view (P), in the Texts drawer at the left edge (T). Export texts saves every text in one file; Import a file reads it back.",
+  "settings.textsNote": "Change the texts of the slides and of the interface in the presenter view (P), in the Texts drawer at the left edge (T). Export texts saves every text in one file; Import a file… under Sharing and print reads it back.",
   "settings.exportTexts": "Export texts",
   "settings.resetTexts": "Undo all text changes",
   "settings.spotlightHeading": "Spotlight",
@@ -11865,9 +11899,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.spotlightFollow": "Follow the mouse",
   "settings.printHeading": "Print, handout and PDF",
   "settings.printNote": "Every slide in its final state. In the print window, choose \"Save as PDF\" as the printer to get a PDF.",
-  "settings.printSlides": "Print or save as PDF: slides",
-  "settings.printHandout": "Print or save as PDF: handout with notes",
-  "settings.printLines": "Print or save as PDF: handout with writing lines (no notes)",
   "settings.printWhiteSlides": "Print slides on white",
   "settings.printWhiteHandout": "Print the handout on white",
   "settings.printWhiteHint": "Light colours on a white page, so a dark theme uses much less ink. Kept in this browser.",
@@ -11913,7 +11944,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.startBooth": "Start booth mode",
   "settings.captionsHeading": "Live captions",
   "settings.captionsNote": "Your words appear as subtitles on the slides, also on the projector. The browser recognises them on this computer when it can (private, offline); otherwise it sends your microphone’s sound to Google or Microsoft.",
-  "settings.captionsOn": "Show live captions",
+  "settings.captionsOn": "Listen to me (live captions)",
   "settings.captionsHint": "The presenter view lights up the note line you are saying; the teleprompter follows your words.",
   "settings.captionsLanguage": "Language you speak",
   "settings.captionsUnsupported": "This browser has no speech recognition. Use Chrome or Edge.",
@@ -11933,7 +11964,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.captionsNoFillers": "Hide um and uh",
   "settings.captionsNoFillersHint": "Hesitations such as um, uh, euh and ehm are left out of the captions and their translations. The Presenter Coach still counts them.",
   "settings.captionsTranslatedOnly": "Show only the translation",
-  "settings.captionsShow": "Show captions on the slide",
+  "settings.captionsShow": "Show them on the slide",
   "settings.captionsShowHint": "Off: your words are still heard, translated and kept, but nothing shows.",
   "settings.transcriptKeep": "Keep a transcript",
   "settings.transcriptKeepHint": "Every line you say is kept with its time, slide and translations, in this browser only. Listening starts with the talk. Reuse it as subtitles.",
@@ -17465,6 +17496,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.nowKept": "Deze browser",
 "settings.stateOn": "Aan",
 "settings.stateOff": "Uit",
+"models.askingRow": "Wordt gevraagd…",
+"settings.stateOnSlide": "Op de dia",
+"settings.stateKeeping": "Bewaard",
+"settings.searchTry": "Bedoel je:",
+"settings.searchEditor": "Inhoud van de dia's, zoals een logo, overgangen of een quiz, verander je in de editor (E).",
+"settings.talkReset": "De tijden per dia en de lengte van de presentatie staan weer zoals in het bestand.",
+"settings.moreTalk": "Ingesproken en standmodus",
+"settings.moreDevices": "Telefoon, apparaten, leesweergave",
+"settings.moreVoice": "Timing en plaats van de ondertitels",
+"settings.resetTalk": "Tijden en lengte terugzetten",
+"settings.resetDevices": "Clickertoetsen vergeten",
+"settings.resetLook": "Uiterlijk terugzetten",
+"settings.captionsDetails": "Wat de browser zegt",
+"settings.printWhat": "Wat",
+"settings.printKindSlides": "Dia's",
+"settings.printKindLines": "Hand-out met schrijflijnen",
+"settings.printKindNotes": "Hand-out met notities",
+"settings.print": "Afdrukken of opslaan als pdf",
 "settings.stateMinutes": "{minutes} min",
 "settings.stateKept": "{count} bewaard",
 "settings.stateOwnKeys": "Je eigen toetsen",
@@ -17476,7 +17525,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateItems": "{count} gewijzigd",
 "settings.stateNone": "Niets gewijzigd",
 "settings.searchCount": "{count} gevonden. Enter gaat naar de eerste.",
-"settings.resetPage": "Deze pagina terugzetten",
 "settings.resetTalkHint": "Zet de tijd per dia terug zoals in het bestand.",
 "settings.resetDevicesHint": "Vergeet de klikkertoetsen die je hebt aangeleerd.",
 "settings.resetLookHint": "Zet thema, kleuren, spotlight en rustige beweging terug zoals in het bestand.",
@@ -17491,35 +17539,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.kw.translate": "vertaalde ondertitels vertaling vertalen talen",
 "settings.kw.transcript": "transcript ondertitels exporteren bewaren",
 "settings.kw.voiceNext": "stem volgende zin commando zeggen handsfree",
-"settings.kw.readAloud": "voorlezen stem spraak snelheid",
+"settings.kw.readAloud": "voorlezen stem spraak snelheid tts tekst naar spraak",
 "settings.kw.models": "modellen op apparaat downloaden offline ai vertaler spraak taal",
 "settings.kw.captionsLook": "ondertitel pauze nieuwe regel plaats boven onder stopwoorden",
-"settings.kw.kept": "terugzetten browser bewaard wissen standaard opnieuw",
+"settings.kw.kept": "terugzetten browser bewaard wissen standaard opnieuw privacy opslag",
 "settings.searchEmpty": "Geen instelling past bij deze woorden.",
-"settings.kw.letter": "lettertoetsen sneltoetsen toetsenbord",
+"settings.kw.letter": "lettertoetsen sneltoetsen toetsenbord hotkeys",
 "settings.kw.speech": "live ondertitels ondertiteling spraakherkenning microfoon stem volgende voorlezen doof slechthorend vertalen stopwoorden eh ehm",
 "settings.kw.calm": "rustige beweging minder animaties beweging",
 "settings.kw.language": "taal vertaling nederlands frans engels",
 "settings.kw.reading": "leesweergave grote tekst toegankelijkheid slechtziend notitieboek bladwijzers",
 "settings.kw.file": "kopie opslaan bestand downloaden delen zonder editor",
 "settings.kw.print": "afdrukken printen pdf hand-out papier draaiboek notities wit",
-"settings.kw.booth": "stand kiosk lus automatisch zelfstandig beurs",
+"settings.kw.booth": "stand kiosk lus automatisch zelfstandig beurs autoplay automatisch afspelen",
 "settings.kw.narrated": "ingesproken vertelling voice-over les afspelen",
 "settings.kw.spotlight": "spotlight aanwijzer laser markeren muis dimmen",
 "settings.kw.devices": "apparaten stream deck logitech spotlight usb bluetooth knoppen",
 "settings.kw.remote": "telefoon afstandsbediening qr-code smartphone gsm mobiel koppelen wifi draadloos",
 "settings.kw.projector": "projectorcheck contrast resolutie beamer leesbaarheid kleuren",
 "settings.kw.tech": "techniekcheck test geluid toon projector clicker microfoon controle",
-"settings.kw.clicker": "clicker presenter afstandsbediening toetsen knoppen draadloos",
-"settings.kw.connect": "verbinden projector beamer tweede scherm monitor publieksvenster extra vensters teleprompter spreekmonitor podium leesweergave operator uitzendoverlay stream obs naambalk scherm delen teams zoom microfoon ondertitels",
+"settings.kw.clicker": "clicker presenter afstandsbediening toetsen knoppen draadloos hotkeys",
+"settings.kw.connect": "verbinden projector beamer tweede scherm monitor publieksvenster extra vensters teleprompter spreekmonitor podium leesweergave operator uitzendoverlay stream obs naambalk scherm delen teams zoom microfoon ondertitels volledig scherm gesplitst spiegelen dupliceren",
 "settings.kw.export": "importeren exporteren reservekopie json rapport planning",
 "settings.kw.rehearse": "repeteren repetitie oefenen proefrun opname stem coach",
-"settings.kw.times": "tijdsplanning planning tijd minuten seconden duur lengte schatting tempo klok",
+"settings.kw.times": "tijdsplanning planning tijd minuten seconden duur lengte schatting tempo klok timer aftellen",
 "settings.kw.route": "presentatieversie versie route kort lang",
 "settings.kw.texts": "interfaceteksten woorden labels knoppen vertalen exporteren",
 "settings.kw.layouts": "indelingen sjablonen lay-outs ontwerpen voorbeelden",
-"settings.kw.theme": "thema kleuren palet lettertypes letters uiterlijk donker licht huisstijl accent achtergrond",
-"settings.more": "Meer: {group}",
+"settings.kw.theme": "thema kleuren palet lettertypes letters uiterlijk donker licht huisstijl accent achtergrond donkere modus lichte modus",
 "settings.customise": "Kleuren en lettertypen aanpassen…",
 "settings.resetBrowser": "Alles herstellen wat deze browser bewaart",
 "confirm.resetBrowser": "De waarden uit het bestand terugzetten voor: {what}? Dit kan niet ongedaan worden gemaakt.",
@@ -17580,9 +17627,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightFollow": "De muis volgen",
 "settings.printHeading": "Afdrukken, hand-out en pdf",
 "settings.printNote": "Elke dia in zijn eindtoestand. Kies in het afdrukvenster \"Opslaan als pdf\" als printer om een pdf te krijgen.",
-"settings.printSlides": "Afdrukken of opslaan als pdf: dia's",
-"settings.printHandout": "Afdrukken of opslaan als pdf: hand-out met notities",
-"settings.printLines": "Afdrukken of opslaan als pdf: hand-out met schrijflijnen (zonder notities)",
 "settings.fileHeading": "Presentatiebestand",
 "settings.fileNote": "Bewaar een kopie van deze presentatie met het huidige thema, alle thema's, de tijdsplanning en de gewijzigde teksten in het bestand zelf. Gebruik die kopie op elke computer.",
 "settings.saveCopy": "Kopie bewaren met deze instellingen",
@@ -17609,7 +17653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.startBooth": "Standmodus starten",
 "settings.captionsHeading": "Live ondertitels",
 "settings.captionsNote": "Je woorden verschijnen als ondertitels op de dia’s, ook op de projector. De browser herkent ze op deze computer als dat kan (privé, offline); anders stuurt hij het geluid van je microfoon naar Google of Microsoft.",
-"settings.captionsOn": "Live ondertitels tonen",
+"settings.captionsOn": "Naar mij luisteren (live ondertitels)",
 "settings.captionsHint": "De presentatorweergave licht de notitieregel op die je uitspreekt; de teleprompter volgt je woorden.",
 "settings.captionsLanguage": "Taal die je spreekt",
 "settings.captionsUnsupported": "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Edge.",
@@ -17627,7 +17671,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillers": "Eh en ehm verbergen",
 "settings.captionsNoFillersHint": "Aarzelingen zoals eh, ehm, uh en euh blijven uit de ondertitels en hun vertalingen. De coach telt ze nog bij het oefenen.",
 "settings.captionsTranslatedOnly": "Alleen de vertaling tonen",
-"settings.captionsShow": "Ondertitels op de dia tonen",
+"settings.captionsShow": "Ze op de dia tonen",
 "settings.captionsShowHint": "Uit: je woorden worden nog gehoord, vertaald en bewaard, maar er verschijnt niets.",
 "settings.transcriptKeep": "Een transcript bijhouden",
 "settings.transcriptKeepHint": "Elke zin die je zegt wordt bewaard met de tijd, de dia en de vertalingen, alleen in deze browser. Het luisteren begint met de presentatie. Gebruik het later als ondertitels.",
@@ -18686,7 +18730,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTexts": "Teksten exporteren",
 "settings.resetTexts": "Alle tekstwijzigingen ongedaan maken",
 "settings.textsHeading": "Teksten",
-"settings.textsNote": "Wijzig de teksten van de dia's en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; Een bestand importeren leest het terug in.",
+"settings.textsNote": "Wijzig de teksten van de dia's en van de interface in de presentatorweergave (P), in de lade Teksten aan de linkerrand (T). Teksten exporteren bewaart elke tekst in één bestand; Een bestand importeren… onder Delen en afdrukken leest het terug in.",
 "speaker.handoffIn": "Overdracht aan {name} over {count} dia's",
 "speaker.handoffNext": "Overdracht aan {name} op de volgende dia",
 "speaker.handoffPlan": "{time} gepland",
@@ -19247,8 +19291,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.nowCaptions": "Sous-titres",
 "settings.nowTheme": "Thème",
 "settings.nowKept": "Ce navigateur",
-"settings.stateOn": "Activé",
-"settings.stateOff": "Désactivé",
+"settings.stateOn": "Oui",
+"settings.stateOff": "Non",
+"models.askingRow": "Question en cours…",
+"settings.stateOnSlide": "Sur la diapo",
+"settings.stateKeeping": "Conservée",
+"settings.searchTry": "Vouliez-vous dire :",
+"settings.searchEditor": "Le contenu des diapositives, comme un logo, les transitions ou un quiz, se modifie dans l’éditeur (E).",
+"settings.talkReset": "Les durées des diapositives et de la présentation sont revenues à celles du fichier.",
+"settings.moreTalk": "Présentation commentée et mode stand",
+"settings.moreDevices": "Téléphone, appareils, vue lecture",
+"settings.moreVoice": "Rythme et place des sous-titres",
+"settings.resetTalk": "Réinitialiser les durées",
+"settings.resetDevices": "Oublier les touches du présentateur",
+"settings.resetLook": "Réinitialiser l’apparence",
+"settings.captionsDetails": "Ce que dit le navigateur",
+"settings.printWhat": "Quoi",
+"settings.printKindSlides": "Diapositives",
+"settings.printKindLines": "Document avec lignes pour écrire",
+"settings.printKindNotes": "Document avec notes",
+"settings.print": "Imprimer ou enregistrer en PDF",
 "settings.stateMinutes": "{minutes} min",
 "settings.stateKept": "{count} gardées",
 "settings.stateOwnKeys": "Vos propres touches",
@@ -19260,7 +19322,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.stateItems": "{count} modifié(s)",
 "settings.stateNone": "Rien de modifié",
 "settings.searchCount": "{count} trouvé(s). Entrée mène au premier.",
-"settings.resetPage": "Réinitialiser cette page",
 "settings.resetTalkHint": "Remet le temps par diapositive comme dans le fichier.",
 "settings.resetDevicesHint": "Oublie les touches de télécommande apprises.",
 "settings.resetLookHint": "Remet le thème, les couleurs, le projecteur et le mouvement calme comme dans le fichier.",
@@ -19275,35 +19336,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.kw.translate": "sous-titres traduits traduction traduire langues",
 "settings.kw.transcript": "transcription sous-titres exporter garder",
 "settings.kw.voiceNext": "voix suivante phrase commande dire mains libres",
-"settings.kw.readAloud": "lecture à voix haute voix parole vitesse",
+"settings.kw.readAloud": "lecture à voix haute voix parole vitesse tts synthèse vocale",
 "settings.kw.models": "modèles sur l appareil téléchargement hors ligne ia traducteur parole langue",
 "settings.kw.captionsLook": "sous-titre pause nouvelle ligne place haut bas hésitation euh",
-"settings.kw.kept": "réinitialiser navigateur gardé effacer défaut recommencer",
+"settings.kw.kept": "réinitialiser navigateur gardé effacer défaut recommencer confidentialité stockage",
 "settings.searchEmpty": "Aucun réglage ne correspond à ces mots.",
-"settings.kw.letter": "touches lettres raccourcis clavier",
+"settings.kw.letter": "touches lettres raccourcis clavier hotkeys",
 "settings.kw.speech": "sous-titres en direct reconnaissance vocale micro voix suivant lecture à voix haute sourd malentendant traduire euh hésitations",
 "settings.kw.calm": "mouvements calmes réduire animations mouvement",
 "settings.kw.language": "langue traduction néerlandais français anglais",
 "settings.kw.reading": "vue lecture grand texte accessibilité malvoyant carnet signets",
 "settings.kw.file": "enregistrer copie fichier télécharger partager sans éditeur",
 "settings.kw.print": "imprimer pdf document papier conduite notes blanc",
-"settings.kw.booth": "stand kiosque boucle automatique défilement salon",
+"settings.kw.booth": "stand kiosque boucle automatique défilement salon autoplay",
 "settings.kw.narrated": "narration commentaire voix off leçon lecture automatique",
 "settings.kw.spotlight": "spot pointeur laser surligner souris assombrir",
 "settings.kw.devices": "appareils stream deck logitech spotlight usb bluetooth boutons",
 "settings.kw.remote": "téléphone télécommande qr code smartphone portable mobile associer jumeler wifi sans fil",
 "settings.kw.projector": "vérification du projecteur contraste résolution lisibilité couleurs",
 "settings.kw.tech": "vérification technique test son tonalité projecteur micro contrôle",
-"settings.kw.clicker": "présentateur sans fil télécommande clicker touches boutons",
-"settings.kw.connect": "connecter projecteur vidéoprojecteur second écran deuxième écran moniteur fenêtre du public fenêtres téléprompteur prompteur moniteur de retour scène vue lecture régie opérateur incrustation vidéo stream obs bandeau partage d’écran teams zoom micro sous-titres",
+"settings.kw.clicker": "présentateur sans fil télécommande clicker touches boutons hotkeys",
+"settings.kw.connect": "connecter projecteur vidéoprojecteur second écran deuxième écran moniteur fenêtre du public fenêtres téléprompteur prompteur moniteur de retour scène vue lecture régie opérateur incrustation vidéo stream obs bandeau partage d’écran teams zoom micro sous-titres plein écran partagé miroir dupliquer",
 "settings.kw.export": "importer exporter sauvegarde json rapport plan",
 "settings.kw.rehearse": "répéter répétition entraînement s’entraîner enregistrement voix coach",
-"settings.kw.times": "plan horaire temps minutes secondes durée estimation rythme chrono",
+"settings.kw.times": "plan horaire temps minutes secondes durée estimation rythme chrono minuteur compte à rebours",
 "settings.kw.route": "version de la présentation parcours courte longue",
 "settings.kw.texts": "textes de l’interface mots libellés boutons traduire exporter",
 "settings.kw.layouts": "mises en page modèles dispositions exemples",
-"settings.kw.theme": "thème couleurs palette polices typographie apparence sombre clair charte accent fond",
-"settings.more": "Plus : {group}",
+"settings.kw.theme": "thème couleurs palette polices typographie apparence sombre clair charte accent fond mode sombre mode clair",
 "settings.customise": "Personnaliser les couleurs et les polices…",
 "settings.resetBrowser": "Rétablir tout ce que garde ce navigateur",
 "confirm.resetBrowser": "Remettre les valeurs du fichier pour : {what} ? Impossible d’annuler.",
@@ -19364,9 +19424,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.spotlightFollow": "Suivre la souris",
 "settings.printHeading": "Impression, document et PDF",
 "settings.printNote": "Chaque diapositive dans son état final. Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un PDF.",
-"settings.printSlides": "Imprimer ou enregistrer en PDF : diapositives",
-"settings.printHandout": "Imprimer ou enregistrer en PDF : document avec notes",
-"settings.printLines": "Imprimer ou enregistrer en PDF : document avec lignes pour écrire (sans notes)",
 "settings.fileHeading": "Fichier de la présentation",
 "settings.fileNote": "Enregistrez une copie de cette présentation avec le thème actuel, tous les thèmes, le plan de temps et les textes modifiés écrits dans le fichier même. Utilisez cette copie sur n’importe quel ordinateur.",
 "settings.saveCopy": "Enregistrer une copie avec ces réglages",
@@ -19393,7 +19450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.startBooth": "Lancer le mode stand",
 "settings.captionsHeading": "Sous-titres en direct",
 "settings.captionsNote": "Vos paroles s’affichent en sous-titres sur les diapositives, aussi sur le projecteur. Le navigateur les reconnaît sur cet ordinateur quand il le peut (privé, hors ligne) ; sinon il envoie le son de votre micro à Google ou Microsoft.",
-"settings.captionsOn": "Afficher les sous-titres en direct",
+"settings.captionsOn": "M’écouter (sous-titres en direct)",
 "settings.captionsHint": "La vue présentateur met en évidence la ligne de notes que vous prononcez ; le téléprompteur suit vos mots.",
 "settings.captionsLanguage": "Langue que vous parlez",
 "settings.captionsUnsupported": "Ce navigateur n’a pas de reconnaissance vocale. Utilisez Chrome ou Edge.",
@@ -19411,7 +19468,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.captionsNoFillers": "Masquer les euh",
 "settings.captionsNoFillersHint": "Les hésitations comme euh, eh, ehm et hmm sont retirées des sous-titres et de leurs traductions. Le coach les compte toujours pendant les répétitions.",
 "settings.captionsTranslatedOnly": "Afficher seulement la traduction",
-"settings.captionsShow": "Afficher les sous-titres sur la diapositive",
+"settings.captionsShow": "Les afficher sur la diapositive",
 "settings.captionsShowHint": "Désactivé : vos mots sont toujours entendus, traduits et conservés, mais rien ne s’affiche.",
 "settings.transcriptKeep": "Conserver une transcription",
 "settings.transcriptKeepHint": "Chaque phrase que vous dites est conservée avec son heure, sa diapositive et ses traductions, uniquement dans ce navigateur. L’écoute commence avec la présentation. Réutilisez-la comme sous-titres.",
@@ -20470,7 +20527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.exportTexts": "Exporter les textes",
 "settings.resetTexts": "Annuler toutes les modifications de texte",
 "settings.textsHeading": "Textes",
-"settings.textsNote": "Modifiez les textes des diapositives et de l’interface dans le mode présentateur (P), dans le tiroir Textes au bord gauche (T). Exporter les textes enregistre chaque texte dans un fichier ; Importer un fichier le relit.",
+"settings.textsNote": "Modifiez les textes des diapositives et de l’interface dans le mode présentateur (P), dans le tiroir Textes au bord gauche (T). Exporter les textes enregistre chaque texte dans un fichier ; Importer un fichier… sous Partage et impression le relit.",
 "speaker.handoffIn": "Passage de relais à {name} dans {count} diapositives",
 "speaker.handoffNext": "Passage de relais à {name} à la diapositive suivante",
 "speaker.handoffPlan": "{time} au programme",
@@ -21071,6 +21128,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       pairWaitMs: 600,                                // the original waits at most this long for its translation (then it shows with the last one)
       maxTargets: 2,                                  // translated caption lines under the original
     },
+    models: { answerWaitMs: 4000 },                   // On-device models: a browser API that has not answered after this long shows as No answer
     voice: { phrases: { en: 'next slide', nl: 'volgende dia', fr: 'diapositive suivante' }, cooldownMs: 2500, recentWords: 5, minScore: 0.4, doneShare: 0.7 },   // the slides follow your voice: the default spoken Next per language, its cooldown; the last key words compared, the share that places a line, the share of a line that counts as said
     coach: { calmWpm: [120, 160], minWords: 20, hintWords: 15, hintWindowMs: 30000, longPauseMs: 5000, readShare: 0.5 },   // Presenter Coach: the calm band of words a minute; fewer words are not judged (report, live hint); the hint's half minute; a long pause; the share of the slide's text said that counts as read aloud
     pace: {
@@ -36583,7 +36641,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // sliders and the checkbox do not count: a remote's arrow keys must still reach the slides
     const isTyping = active && active.matches('.settings-panel input:not([type=color], [type=range], [type=checkbox]), .settings-panel select') && !(active.id === 'settingsSearch' && !active.value && event.key.startsWith('Arrow'));   // (the empty search field, where the panel opens: an arrow still goes to the slides)
     const isPressingPanelButton = (event.key === ' ' || event.key === 'Enter') && active && active.matches('.settings-panel :is(button, input, summary)');
-    if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton)) return true;
+    const isMovingInNav = event.key.startsWith('Arrow') && active && !!active.closest('#settingsNav');   // (the page list: the arrows move between its pages)
+    if (!isClickerKey && (!isDeckKey || isTyping || isPressingPanelButton || isMovingInNav)) return true;
     settingsPanel.close(true);
     return false;
   }
@@ -37584,10 +37643,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
     /** The report per speaker: their planned time and, over the kept runs that reached their slides, the last run and the
-        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
+        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker, or before the first rehearsal. */
     renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
-      if (!names.length) return;
+      if (!names.length || !runs.length) return;
       const list = addNode(box, 'ul', 'rehearsal-speakers');
       names.forEach(name => {
         const own = slides.filter(slide => slide.speaker === name);
@@ -46276,11 +46335,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
     'settings.captionsHeading': () => captionsState(),
     'settings.captionsTranslate': () => [captionTranslation.targets().map(code => captionTranslation.nameOf(code)).join(', ') || ui('settings.stateOff')],
-    'settings.transcriptHeading': () => [switchState('transcriptKeep')],
-    'settings.voiceNextHeading': () => [switchState('voiceNext')],
+    'settings.transcriptHeading': () => [[byId('captionsShow').checked && ui('settings.stateOnSlide'), byId('transcriptKeep').checked && ui('settings.stateKeeping')].filter(Boolean).join(' \u00b7 ') || ui('settings.stateOff')],
     'settings.spotlightHeading': () => [spotlightSettings.current().sizePercent + ' %'],
-    'settings.calmHeading': () => [switchState('calmMotion')],
-    'settings.letterHeading': () => [switchState('letterKeys')],
+    'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
     'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
@@ -46343,10 +46400,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.hidden = false;
       this.showPage(this.page);   // (the page last shown, from its top)
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
-      const close = byId('btnCloseSettings');
-      close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
-      close.addEventListener('blur', () => close.classList.remove('is-first-focus'), { once: true });
-      close.focus();
+      this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
         key closed it and goes on to the slides). */
@@ -46417,7 +46471,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const onClick = (id, action) => this.onClick(id, action);
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
       const onSpotlightChange = (id, eventName, read) => byId(id).addEventListener(eventName, event => {
-        spotlightSettings.save(read(event.target));
+        const next = Object.assign(spotlightSettings.current(), read(event.target)), file = spotlightSettings.defaults();
+        if (Object.keys(file).every(key => file[key] === next[key])) spotlightSettings.reset(); else spotlightSettings.save(next);   // (back at the file's values: nothing kept in this browser)
+        this.renderStates();
         pointerTools.applySpotlightSettings();
         this.renderSpotlight();
       });
@@ -46484,7 +46540,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.render();
         updatePresenterView();
       });
-      onClick('btnResetEstimates', () => timePlan.reset());
+      onClick('btnResetEstimates', () => this.resetTalk());
       onClick('btnFitTalk', () => { if (timePlan.fitToTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
       onClick('btnUsePlanFrom', () => {
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
@@ -46533,12 +46589,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
-      onClick('btnPrintSlides', () => printFrom(false));
+      onClick('btnPrint', () => printFrom({ slides: false, lines: 'lines', notes: true }[byId('printKind').value] ?? false));   // (one Print: slides, handout with writing lines, or with notes)
       onClick('btnPrintInk', () => ink.printPdf());   // the slides with the lines drawn in this talk (section 9)
       onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
-      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
-      onClick('btnPrintLines', () => printFrom('lines'));   // (the handout for the audience: writing lines, no notes)
       if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -46575,6 +46629,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         heading.before(head);
         head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
         head.append(heading);
+        const toggle = head.nextElementSibling;   // (a card that is one switch: the switch sits in the heading row, no state beside it)
+        if (toggle && toggle.matches('.head-switch')) { head.append(toggle); return; }
         if (SETTINGS_STATES[heading.dataset.ui]) head.insertAdjacentHTML('beforeend', '<span class="settings-state" hidden></span>');
       });
     },
@@ -46588,21 +46644,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (byId('settingsSearch').value) this.search('');
         this.showPage(button.dataset.page);
       });
-      nav.addEventListener('keydown', event => {
-        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
+      nav.addEventListener('keydown', event => {   // (one Tab stop for the list: the arrows, Home and End move along it)
         const buttons = Array.from(nav.children).filter(button => !button.hidden), at = buttons.indexOf(document.activeElement);
-        if (at < 0) return;
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
         event.preventDefault();
-        buttons[(at + step + buttons.length) % buttons.length].focus();
+        const next = buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + step + buttons.length) % buttons.length];
+        buttons.forEach(button => { button.tabIndex = button === next ? 0 : -1; });
+        next.focus();
       });
+      nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
       byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
         if (event.key !== 'Enter' || !event.target.value.trim()) return;
         event.preventDefault();
         const first = this.firstHit();
         if (first) { this.search(''); this.reveal(first); }
       });
-      byId('settingsSections').addEventListener('change', () => this.renderStates());   // (a switch, choice or slider changed: the states and the chips follow)
+      byId('settingsSections').addEventListener('change', () => this.renderStates());
+      byId('settingsSearchSuggest').addEventListener('click', event => {
+        const button = event.target.closest('button[data-ui-head]');
+        if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
+      });   // (a switch, choice or slider changed: the states and the chips follow)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
@@ -46653,6 +46715,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
         if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
       });
+      const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
+      buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
+      this.markNavEdge();
+    },
+    /** A phone's tab strip fades at the right edge while more pages are out of sight there. */
+    markNavEdge() {
+      const nav = byId('settingsNav');
+      nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
     },
     /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
     renderStates() {
@@ -46667,6 +46737,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         place.hidden = !text;
         place.classList.toggle('is-attention', !!attention);
       });
+      SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
+        const head = this.headOf(key);
+        if (states[key] || !head || head.closest('section').hidden || !SETTINGS_STATES[key]) return;
+        states[key] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+      });
+      this.renderSource();   // (Kept in this browser: what is kept now)
+      byId('btnResetEstimates').disabled = !this.talkChanged();
       const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
@@ -46675,13 +46752,38 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
 
     /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
-    cardText(card) { return Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    /** The words a card shows (tiles, rows and switches too), without the lists of slides and models it holds. */
+    ownText(card) {
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      const words = [];
+      while (walker.nextNode()) words.push(walker.currentNode.nodeValue);
+      return words.join(' ');
+    },
     /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
-    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .settings-actions > button:not([hidden])')); },
-    /** The first row lit up by the search (else the heading of the first card found). */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden])')); },
+    /** The best place for Enter: a card whose heading holds the words, else one with a row that does, else one whose own words do, else one found by its search words only (page order breaks a tie). */
     firstHit() {
-      const card = Array.from(this.element.querySelectorAll('#settingsSections section')).find(part => !part.hidden && !part.classList.contains('is-filtered-out'));
-      return card && (card.querySelector('.is-hit:not(.settings-head)') || card.querySelector('.settings-head'));
+      const query = byId('settingsSearch').value;
+      let best = null, bestScore = 0;
+      this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
+        const head = card.querySelector('.settings-head'), row = card.querySelector('.is-hit:not(.settings-head)');
+        const score = head && settingsMatch(query, head.textContent) ? 4 : row ? 3 : settingsMatch(query, this.ownText(card)) ? 2 : 1;
+        if (score > bestScore) { bestScore = score; best = row || head || card; }
+      });
+      return best;
+    },
+    /** No card found: up to three cards that hold the most of the words typed, as buttons (and a word on what only the editor changes). */
+    renderSuggestions(query) {
+      const box = byId('settingsSearchSuggest'), words = foldSearchText(query).split(' ').filter(Boolean);
+      const scored = words.length ? Array.from(this.element.querySelectorAll('#settingsSections section:not([hidden])')).map(card => {
+        const text = this.cardText(card);
+        return { card, score: words.filter(word => settingsMatch(word, text) || (word.length >= 6 && settingsMatch(word.slice(0, word.length - 2), text))).length };   // (a longer word also by its start: "rehearsals" finds "rehears…")
+      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+      box.hidden = !query.trim() || !!this.element.querySelector('#settingsSections section:not([hidden], .is-filtered-out)');
+      if (box.hidden) { box.replaceChildren(); return; }
+      box.innerHTML = (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
+        (hasEditor() ? '<p class="settings-note">' + escapeHtml(ui('settings.searchEditor')) + '</p>' : '');
     },
     /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
@@ -46704,8 +46806,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      this.renderSuggestions(query);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** True when this browser keeps slide times or a talk length of its own. */
+    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
+    /** Reset of the Talk page: the slide times and the talk length go back to the file's, with Undo in the message. */
+    resetTalk() {
+      if (!this.talkChanged()) return;
+      const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes);
+      timePlan.reset();
+      storage.write(CONFIG.storageKeys.talkMinutes, null);
+      showToast(ui('settings.talkReset'), undefined, { label: ui('toast.themeUndo'), run: () => {
+        if (times) timePlan.setMany(times);
+        if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+        this.render();
+        updatePresenterView();
+      } });
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {
@@ -46852,7 +46970,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
-      byId('themeCurrent').textContent = ui('settings.themeCurrent', { name: custom ? ui('theme.customNotSaved') : themeLibrary.labelOf(active) });
+      byId('themeCurrent').textContent = custom ? ui('settings.themeCurrent', { name: ui('theme.customNotSaved') }) : '';   // (a ticked tile already says which theme)
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
     },
@@ -46928,18 +47046,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
-      this.element.querySelectorAll('.settings-page').forEach(page => {   // (More: Talk…, and the page's name over its cards while searching)
-        const name = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]);
-        page.dataset.label = name;
-        const summary = page.querySelector('.settings-more > summary');
-        if (summary) summary.textContent = ui('settings.more', { group: name });
-      });
+      this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
-      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !scenes.some(scene => notesOf(scene));   // (a handout with notes needs a note of the speaker's own somewhere)
+      if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
+        byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
+        if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
+      }
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -46982,7 +47098,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
       byId('letterKeys').checked = letterKeys.isOn();
       byId('calmMotion').disabled = systemCalm;
-      byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
+      const calmHint = byId('calmHint');
+      calmHint.dataset.ui = systemCalm ? 'settings.calmSystem' : 'settings.calmHint';   // (data-ui: a later applyInterfaceTexts keeps it)
+      calmHint.textContent = ui(calmHint.dataset.ui);
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();
@@ -50872,21 +50990,27 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** Notes the size a download tells in bytes (older browsers sent bytes in `total`; newer ones send shares of 1). */
     watchSize(monitor, id) { monitor.addEventListener('downloadprogress', event => { if (event.total > 1) this.sizes[id] = event.total; }); },
-    /** Asks one row's state again (no download). */
+    /** Asks one row's state again (no download); a browser that does not answer within a few seconds counts as No answer, so the other rows still draw. */
     async askRow(row) {
       if (!row.ask) return;
-      let raw;
-      try { raw = await row.ask(); } catch (error) { raw = error; }
+      let raw, timer;
+      const silence = new Promise(resolve => { timer = setTimeout(() => resolve(undefined), CONFIG.models.answerWaitMs); });
+      try { raw = await Promise.race([Promise.resolve().then(() => row.ask()), silence]); } catch (error) { raw = error; }
+      clearTimeout(timer);
       row.raw = raw;
       row.state = modelAnswerState(raw, location.protocol === 'file:');
     },
-    /** Asks the browser about every API and language (no download, no click needed), then draws the list. */
+    /** Asks the browser about every API and language (no download, no click needed): the rows show at once, each fills in as its answer comes. */
     async refresh() {
       const ticket = ++this.asking, rows = this.plan();
-      this.draw(true);
-      await Promise.all(rows.map(row => this.askRow(row)));
-      if (ticket !== this.asking) return;
+      rows.forEach(row => { if (row.ask) row.state = 'asking'; });
       this.rows = rows;
+      this.draw(true);
+      let queued = false;
+      const redraw = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ticket === this.asking && !this.askedAt) this.draw(true); }); };
+      this.askedAt = 0;
+      await Promise.all(rows.map(row => this.askRow(row).then(redraw)));
+      if (ticket !== this.asking) return;
       this.askedAt = Date.now();
       this.draw();
     },
@@ -50902,13 +51026,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           if (button) this.download(button.dataset.modelGet);
         });
       }
-      if (Date.now() - this.askedAt > 3000 || !this.rows.length) this.refresh();
+      if ((this.askedAt && Date.now() - this.askedAt > 3000) || !this.rows.length) this.refresh();
       else this.draw();
     },
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
       const id = 'model ' + row.id, watched = downloadWatch.state(id), following = !!watched && watched.phase === 'downloading';
       const share = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      if (row.state === 'asking') return { view: { tone: 'no' }, words: ui('models.askingRow'), note: '' };
       const view = modelStateView({ state: row.state, following, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id] });
       const words = ui(view.key, { percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
       return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
@@ -50918,23 +51043,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const box = this.box;
       if (!box || !box.isConnected) return;
       const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
-      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString(interfaceTexts.english ? 'en' : interfaceLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       let last = '';
       const body = this.rows.map(row => {
         const { view, words, note } = this.viewOf(row), first = row.api !== last;
         last = row.api;
         const entry = MODEL_APIS.find(item => item.id === row.api);
-        const said = row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
+        const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
         const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
         return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
       }).join('');
+      const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
         '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button></div>';
+      if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
     download(id) {
@@ -50945,17 +51073,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       let asked;
       try { asked = row.start(watch); } catch (error) { asked = Promise.reject(error); }   // (now, inside the click)
       this.draw();
+      const live = () => this.rows.find(item => item.id === id) || row;   // (Ask again may have made the rows anew meanwhile)
       Promise.resolve(asked).then(async result => {
         if (result && typeof result.destroy === 'function') runSafely('model', () => result.destroy());   // (only the download was wanted: the session goes)
         if (!watch.current()) return;
         if (result === false) throw new Error(ui('models.refused'));
         watch.done();
-        await this.askRow(row);
-        row.outcome = row.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(row.raw) || ui('models.noAnswer') });
+        const now = live();
+        await this.askRow(now);
+        now.outcome = now.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(now.raw) || ui('models.noAnswer') });
       }).catch(error => {
         if (!watch.current()) return;
         watch.fail(error);
-        row.outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
+        live().outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
       }).finally(() => {
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)

@@ -22,11 +22,9 @@
     'settings.clickerHeading': () => [ui(Object.values(clicker.learned).some(keys => keys.length) ? 'settings.stateOwnKeys' : 'settings.stateStandardKeys')],
     'settings.captionsHeading': () => captionsState(),
     'settings.captionsTranslate': () => [captionTranslation.targets().map(code => captionTranslation.nameOf(code)).join(', ') || ui('settings.stateOff')],
-    'settings.transcriptHeading': () => [switchState('transcriptKeep')],
-    'settings.voiceNextHeading': () => [switchState('voiceNext')],
+    'settings.transcriptHeading': () => [[byId('captionsShow').checked && ui('settings.stateOnSlide'), byId('transcriptKeep').checked && ui('settings.stateKeeping')].filter(Boolean).join(' \u00b7 ') || ui('settings.stateOff')],
     'settings.spotlightHeading': () => [spotlightSettings.current().sizePercent + ' %'],
-    'settings.calmHeading': () => [switchState('calmMotion')],
-    'settings.letterHeading': () => [switchState('letterKeys')],
+    'settings.calmHeading': () => [switchState('calmMotion')],   // (no state beside the heading: its switch is there; only the chip at the top)
     'settings.boothHeading': () => [ui('settings.stateSeconds', { seconds: boothMode.settings().slideSeconds })],
     'settings.printHeading': () => [printOnWhite.isOn('slides') ? ui('settings.stateOnWhite') : ''],
     'settings.keptHeading': () => [settingsPanel.browserValues().length ? ui('settings.stateItems', { count: settingsPanel.browserValues().length }) : ui('settings.stateNone')],
@@ -89,10 +87,7 @@
       this.element.hidden = false;
       this.showPage(this.page);   // (the page last shown, from its top)
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
-      const close = byId('btnCloseSettings');
-      close.classList.add('is-first-focus');   // (the focus the panel opens with: a quiet ring until the keyboard moves on)
-      close.addEventListener('blur', () => close.classList.remove('is-first-focus'), { once: true });
-      close.focus();
+      this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
         key closed it and goes on to the slides). */
@@ -163,7 +158,9 @@
       const onClick = (id, action) => this.onClick(id, action);
       // spotlight: size (% of the slide height), darkness (%) and "show while the mouse moves"
       const onSpotlightChange = (id, eventName, read) => byId(id).addEventListener(eventName, event => {
-        spotlightSettings.save(read(event.target));
+        const next = Object.assign(spotlightSettings.current(), read(event.target)), file = spotlightSettings.defaults();
+        if (Object.keys(file).every(key => file[key] === next[key])) spotlightSettings.reset(); else spotlightSettings.save(next);   // (back at the file's values: nothing kept in this browser)
+        this.renderStates();
         pointerTools.applySpotlightSettings();
         this.renderSpotlight();
       });
@@ -230,7 +227,7 @@
         this.render();
         updatePresenterView();
       });
-      onClick('btnResetEstimates', () => timePlan.reset());
+      onClick('btnResetEstimates', () => this.resetTalk());
       onClick('btnFitTalk', () => { if (timePlan.fitToTalk()) { this.render(); updatePresenterView(); showToast(ui('settings.fitTalkDone', { minutes: timePlan.talkMinutes() })); } });
       onClick('btnUsePlanFrom', () => {
         const source = byId('planSource').value, seconds = this.planSecondsOf(source), count = Object.keys(seconds).length;
@@ -279,12 +276,10 @@
 
       // presentation file
       const printFrom = withNotes => (hasEditor() && editorIsOpen() ? editor.exportPdf(withNotes) : printSlides(withNotes));   // (inside the editor: its own PDF export)
-      onClick('btnPrintSlides', () => printFrom(false));
+      onClick('btnPrint', () => printFrom({ slides: false, lines: 'lines', notes: true }[byId('printKind').value] ?? false));   // (one Print: slides, handout with writing lines, or with notes)
       onClick('btnPrintInk', () => ink.printPdf());   // the slides with the lines drawn in this talk (section 9)
       onClick('btnClearInk', () => { ink.clearAll(); this.render(); });
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.addEventListener('change', () => printOnWhite.set(kind.toLowerCase(), box.checked)); });   // (Print on white, kept in this browser)
-      if (byId('btnPrintHandout')) onClick('btnPrintHandout', () => printFrom(true));
-      onClick('btnPrintLines', () => printFrom('lines'));   // (the handout for the audience: writing lines, no notes)
       if (hasPresenterView()) {   // the cue sheet: its start time and picture column are kept in this browser
         const cueOptions = () => ({ start: byId('cueStart').value, thumbs: byId('cueThumbs').checked });
         ['cueStart', 'cueThumbs'].forEach(id => byId(id).addEventListener('change', () => presenterView.saveCueOptions(cueOptions())));
@@ -321,6 +316,8 @@
         heading.before(head);
         head.insertAdjacentHTML('beforeend', uiIcon(SETTINGS_ICONS[heading.dataset.ui] || 'settings'));
         head.append(heading);
+        const toggle = head.nextElementSibling;   // (a card that is one switch: the switch sits in the heading row, no state beside it)
+        if (toggle && toggle.matches('.head-switch')) { head.append(toggle); return; }
         if (SETTINGS_STATES[heading.dataset.ui]) head.insertAdjacentHTML('beforeend', '<span class="settings-state" hidden></span>');
       });
     },
@@ -334,21 +331,27 @@
         if (byId('settingsSearch').value) this.search('');
         this.showPage(button.dataset.page);
       });
-      nav.addEventListener('keydown', event => {
-        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
+      nav.addEventListener('keydown', event => {   // (one Tab stop for the list: the arrows, Home and End move along it)
         const buttons = Array.from(nav.children).filter(button => !button.hidden), at = buttons.indexOf(document.activeElement);
-        if (at < 0) return;
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
         event.preventDefault();
-        buttons[(at + step + buttons.length) % buttons.length].focus();
+        const next = buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (at + step + buttons.length) % buttons.length];
+        buttons.forEach(button => { button.tabIndex = button === next ? 0 : -1; });
+        next.focus();
       });
+      nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
       byId('settingsSearch').addEventListener('keydown', event => {   // (Enter: to the first match, its row lit up)
         if (event.key !== 'Enter' || !event.target.value.trim()) return;
         event.preventDefault();
         const first = this.firstHit();
         if (first) { this.search(''); this.reveal(first); }
       });
-      byId('settingsSections').addEventListener('change', () => this.renderStates());   // (a switch, choice or slider changed: the states and the chips follow)
+      byId('settingsSections').addEventListener('change', () => this.renderStates());
+      byId('settingsSearchSuggest').addEventListener('click', event => {
+        const button = event.target.closest('button[data-ui-head]');
+        if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
+      });   // (a switch, choice or slider changed: the states and the chips follow)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
@@ -399,6 +402,14 @@
         if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
         if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
       });
+      const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
+      buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
+      this.markNavEdge();
+    },
+    /** A phone's tab strip fades at the right edge while more pages are out of sight there. */
+    markNavEdge() {
+      const nav = byId('settingsNav');
+      nav.classList.toggle('has-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
     },
     /** Each card's state beside its heading, and the "What's on now" chips (the cards that are shown). */
     renderStates() {
@@ -413,6 +424,13 @@
         place.hidden = !text;
         place.classList.toggle('is-attention', !!attention);
       });
+      SETTINGS_NOW.forEach(([key]) => {   // (a card whose switch is in its heading has no state place: its chip still asks)
+        const head = this.headOf(key);
+        if (states[key] || !head || head.closest('section').hidden || !SETTINGS_STATES[key]) return;
+        states[key] = runSafely('settings state', () => SETTINGS_STATES[key]()) || [''];
+      });
+      this.renderSource();   // (Kept in this browser: what is kept now)
+      byId('btnResetEstimates').disabled = !this.talkChanged();
       const chips = SETTINGS_NOW.filter(([key, , shows]) => states[key] && states[key][0] && (!shows || shows())).map(([key, label]) => '<button type="button" class="settings-chip' + (states[key][1] ? ' is-attention' : '') + '" data-jump="' + key + '"><span>' +
         escapeHtml(ui(label)) + '</span> <b>' + escapeHtml(states[key][0]) + '</b></button>').join('');
       const now = byId('settingsNow');
@@ -421,13 +439,38 @@
     },
 
     /** The words a card is found by: its texts (headings, notes, labels) and its search words (data-keywords: English, Dutch and French). */
-    cardText(card) { return Array.from(card.querySelectorAll('[data-ui]'), part => part.textContent).join(' ') + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    cardText(card) { return this.ownText(card) + ' ' + (card.dataset.keywords ? interfaceTexts.everyLanguage(card.dataset.keywords) : ''); },
+    /** The words a card shows (tiles, rows and switches too), without the lists of slides and models it holds. */
+    ownText(card) {
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      const words = [];
+      while (walker.nextNode()) words.push(walker.currentNode.nodeValue);
+      return words.join(' ');
+    },
     /** The rows of a card a search can light up: its heading, switches, sliders, choices and buttons. */
-    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .settings-actions > button:not([hidden])')); },
-    /** The first row lit up by the search (else the heading of the first card found). */
+    rowsOf(card) { return Array.from(card.querySelectorAll('.settings-head, .check-field, .range-field, .theme-choice, .mic-choice, .settings-actions > button:not([hidden])')); },
+    /** The best place for Enter: a card whose heading holds the words, else one with a row that does, else one whose own words do, else one found by its search words only (page order breaks a tie). */
     firstHit() {
-      const card = Array.from(this.element.querySelectorAll('#settingsSections section')).find(part => !part.hidden && !part.classList.contains('is-filtered-out'));
-      return card && (card.querySelector('.is-hit:not(.settings-head)') || card.querySelector('.settings-head'));
+      const query = byId('settingsSearch').value;
+      let best = null, bestScore = 0;
+      this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
+        const head = card.querySelector('.settings-head'), row = card.querySelector('.is-hit:not(.settings-head)');
+        const score = head && settingsMatch(query, head.textContent) ? 4 : row ? 3 : settingsMatch(query, this.ownText(card)) ? 2 : 1;
+        if (score > bestScore) { bestScore = score; best = row || head || card; }
+      });
+      return best;
+    },
+    /** No card found: up to three cards that hold the most of the words typed, as buttons (and a word on what only the editor changes). */
+    renderSuggestions(query) {
+      const box = byId('settingsSearchSuggest'), words = foldSearchText(query).split(' ').filter(Boolean);
+      const scored = words.length ? Array.from(this.element.querySelectorAll('#settingsSections section:not([hidden])')).map(card => {
+        const text = this.cardText(card);
+        return { card, score: words.filter(word => settingsMatch(word, text) || (word.length >= 6 && settingsMatch(word.slice(0, word.length - 2), text))).length };   // (a longer word also by its start: "rehearsals" finds "rehears…")
+      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+      box.hidden = !query.trim() || !!this.element.querySelector('#settingsSections section:not([hidden], .is-filtered-out)');
+      if (box.hidden) { box.replaceChildren(); return; }
+      box.innerHTML = (scored.length ? '<span>' + escapeHtml(ui('settings.searchTry')) + '</span>' + scored.map(({ card }) => '<button type="button" data-ui-head="' + escapeHtml(card.querySelector('h3').dataset.ui) + '">' + escapeHtml(card.querySelector('h3').textContent) + '</button>').join('') : '') +
+        (hasEditor() ? '<p class="settings-note">' + escapeHtml(ui('settings.searchEditor')) + '</p>' : '');
     },
     /** Shows, on every page at once, only the cards whose words hold the words typed in the search field (case and accents left out), and lights up the rows that hold them;
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
@@ -450,8 +493,24 @@
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      this.renderSuggestions(query);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** True when this browser keeps slide times or a talk length of its own. */
+    talkChanged() { return Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length > 0 || storage.read(CONFIG.storageKeys.talkMinutes) !== null; },
+    /** Reset of the Talk page: the slide times and the talk length go back to the file's, with Undo in the message. */
+    resetTalk() {
+      if (!this.talkChanged()) return;
+      const times = storage.read(CONFIG.storageKeys.estimates), minutes = storage.read(CONFIG.storageKeys.talkMinutes);
+      timePlan.reset();
+      storage.write(CONFIG.storageKeys.talkMinutes, null);
+      showToast(ui('settings.talkReset'), undefined, { label: ui('toast.themeUndo'), run: () => {
+        if (times) timePlan.setMany(times);
+        if (minutes !== null) storage.write(CONFIG.storageKeys.talkMinutes, minutes);
+        this.render();
+        updatePresenterView();
+      } });
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {

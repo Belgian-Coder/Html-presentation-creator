@@ -457,10 +457,10 @@
       select.addEventListener('change', () => { this.comparedAt = Number(select.value); redraw(); holder.querySelector('.rehearsal-compare select').focus(); });
     },
     /** The report per speaker: their planned time and, over the kept runs that reached their slides, the last run and the
-        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker. */
+        average ("Anna · plan 6:00 · last run 6:40 · average 6:20 (3 runs)"). Nothing when no chapter has a speaker, or before the first rehearsal. */
     renderSpeakers(box, slides, runs) {
       const names = [...new Set(slides.map(slide => slide.speaker).filter(Boolean))];
-      if (!names.length) return;
+      if (!names.length || !runs.length) return;
       const list = addNode(box, 'ul', 'rehearsal-speakers');
       names.forEach(name => {
         const own = slides.filter(slide => slide.speaker === name);

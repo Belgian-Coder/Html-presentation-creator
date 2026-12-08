@@ -77,6 +77,13 @@
 .settings-sections.is-searching .settings-page-foot { display: none; }
 .settings-search-status { margin: 0 2px 8px; }
 .settings-search-status:empty { display: none; }
+/* no match: up to three near ones as buttons (js renderSuggestions) */
+.settings-search-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 2px 12px; }
+.settings-search-suggest[hidden] { display: none; }
+.settings-search-suggest > span { color: var(--color-text-muted); font-size: .9rem; }
+.settings-search-suggest > .settings-note { flex: 1 0 100%; margin: 4px 0 0; }
+/* a page shown: a short crossfade with a small rise */
+.settings-sections:not(.is-searching) > .settings-page:not([hidden]) { --ui-shift: 6px; --ui-scale: 1; animation: ui-in 120ms var(--ease-out); }
 .settings-sections section { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface)); }
 .settings-card h3 { margin: 0 0 4px; font-size: 1.08rem; font-weight: 700; }
 .settings-card h4 { margin: 16px 0 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
@@ -90,7 +97,7 @@
 .settings-card button:hover { border-color: var(--color-accent); }
 .settings-card button:active:not(:disabled) { scale: .97; }
 .settings-card button:focus-visible, .settings-card input:focus-visible, .settings-card select:focus-visible { outline: 2px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
-.settings-card button.is-first-focus:focus { outline: 2px solid var(--color-text-muted); outline-offset: 2px; }   /* (Close, focused as the panel opens: a quiet ring; a Tab to it later gets the accent one) */
+.settings-card:focus { outline: none; }   /* (a touch screen opens Settings with the focus on the dialog itself: no ring) */
 /* the foot of a page: what its one Reset puts back, and the button */
 .settings-page-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; padding: 12px 4px 0; border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); }
 .settings-page-foot > .settings-note { flex: 1 1 260px; margin: 0; font-size: .85rem; }
@@ -121,6 +128,8 @@
   .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: 8px 8px 0 0; }
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
+  .settings-now { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }   /* (more pages to the right: the strip fades there) */
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
 }
@@ -155,6 +164,7 @@
 .settings-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 6px; }
 .settings-head > .ic { flex: none; width: 18px; height: 18px; padding: 7px; border-radius: 10px; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .settings-head > h3 { flex: 1 1 8em; margin: 0; min-width: 0; }
+.settings-head > .head-switch { flex: none; margin: 0 0 0 auto; }   /* (a card that is one switch: it sits in the heading row) */
 .settings-state { flex: none; margin-left: auto; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .settings-state[hidden] { display: none; }
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }

@@ -60,7 +60,7 @@
 .rehearsal-numbers { padding: 8px 12px; border-radius: 8px; background: var(--color-background); font-size: .85rem; }
 .rehearsal-numbers ul { margin: 6px 0; padding: 0; list-style: none; columns: 2 220px; font-family: var(--font-mono); font-size: .8rem; }
 /* the report per speaker and the speaker on a slide's card (round 27B) */
-.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-family: var(--font-mono); font-size: .8rem; }
+.rehearsal-speakers { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .rehearsal-speakers li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .6em; border-radius: 50%; background: var(--color-teal); }
 .rehearsal-speaker { font-style: normal; font-size: .75rem; color: var(--color-teal); white-space: nowrap; }
 /* ==== Rehearsal voice (js 10 rehearsalAudio, round 33B): the player, the cards and bars that press to hear, the recordings list ==== */
@@ -114,7 +114,8 @@
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
-.captions-detail { margin-top: 2px; font-size: .82rem; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.captions-detail { margin: 0; font-size: .85rem; overflow-wrap: anywhere; }
+.captions-detail-fold:has(> .captions-detail[hidden]) { display: none; }   /* (What the browser says: only when it said something) */
 /* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
 .models-browser { margin: 4px 0 8px; font-size: .85rem; color: var(--color-text-muted); }
 .models-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
@@ -164,6 +165,7 @@
 .mic-meter { --level: 0; flex: 1; max-width: 16rem; height: 10px; border-radius: var(--r-sm); background: var(--color-line); overflow: hidden; }
 .mic-meter u { display: block; height: 100%; background: linear-gradient(90deg, var(--color-teal) 0, var(--color-teal) 55%, var(--color-accent) 80%, var(--color-rose) 100%); clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0); transition: clip-path 70ms linear; }
 .mic-preview { margin: 0; min-height: 1.4em; font-size: .95rem; color: var(--color-text); }
+.mic-preview:empty { min-height: 0; }   /* (no empty line under Test until words arrive) */
 .mic-note { margin: 0; font-size: .85rem; color: var(--color-text-muted); }
 .mic-picker.is-compact { margin: 0; gap: 2px; }
 .mic-picker.is-compact .mic-choice > span { font-size: .85rem; color: var(--color-text-muted); }

@@ -6,7 +6,7 @@
        data-ui-placeholder / data-ui-aria-label set those attributes. One .settings-page per task (data-page,
        SETTINGS_GROUPS); the left list (a tab strip on a phone) shows one page at a time; a search shows every page. -->
   <div class="settings-panel" id="settingsPanel" hidden>
-    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" data-ui="dialog.close"></button></div>
       <div class="settings-now" id="settingsNow" role="group" data-ui-aria-label="settings.nowLabel"></div>
@@ -17,6 +17,7 @@
         </div>
         <div class="settings-sections" id="settingsSections">
         <p class="settings-note settings-search-status" id="settingsSearchStatus" role="status"></p>
+        <div class="settings-search-suggest" id="settingsSearchSuggest" hidden></div>
       <div class="settings-page" data-page="talk">
       <section id="languageSection" hidden data-keywords="settings.kw.language">
         <h3 data-ui="lang.heading"></h3>
@@ -63,7 +64,7 @@
       </section>
       <!-- PRESENTER-ONLY-END -->
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreTalk"></summary>
       <section id="narratedSection" hidden data-keywords="settings.kw.narrated">
         <h3 data-ui="narrated.heading"></h3>
         <p class="settings-note" data-ui="narrated.note"></p>
@@ -78,7 +79,7 @@
         </div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetTalkHint"></p><button id="btnResetEstimates" data-ui="settings.resetTalk"></button></div>
       </div>
       <div class="settings-page" data-page="devices" hidden>
       <!-- PRESENTER-ONLY-START -->
@@ -113,7 +114,7 @@
         <div class="settings-actions"><button id="btnProjectorCheck" data-ui="settings.projectorCheck"></button></div>
       </section>
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreDevices"></summary>
       <section data-keywords="settings.kw.remote">
         <h3 data-ui="remote.heading"></h3>
         <p class="settings-note" data-ui="remote.settingsNote"></p>
@@ -142,7 +143,7 @@
         <div class="settings-actions"><button id="btnReadingView" data-ui="readview.open"></button><button id="btnOpenNotes" data-ui="readview.openNotes" hidden></button></div>
       </section>
       </details>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetDevicesHint"></p><button id="btnClickerReset" data-ui="settings.resetDevices"></button></div>
       </div>
       <div class="settings-page" data-page="voice" hidden>
       <section id="captionsSection" data-keywords="settings.kw.speech">
@@ -151,7 +152,7 @@
         <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
         <div class="captions-offline"><p class="settings-note captions-state" id="captionsState" role="status" hidden></p><button type="button" id="btnCaptionsDownload" hidden></button></div>
-        <p class="settings-note captions-detail" id="captionsDetail" hidden></p>
+        <details class="settings-fold captions-detail-fold"><summary data-ui="settings.captionsDetails"></summary><p class="settings-note captions-detail" id="captionsDetail" hidden></p></details>
         <p class="settings-note" id="captionsUnsupported" data-ui="settings.captionsUnsupported" hidden></p>
       </section>
       <section class="captions-translate" id="captionsTranslate" hidden data-keywords="settings.kw.translate">
@@ -188,7 +189,7 @@
         <div class="settings-models" id="settingsModels"><details class="settings-fold models-fold" id="modelsFold"><summary data-ui="models.heading"></summary><div class="models-list" id="modelsList"></div></details></div>
       </section>
       <details class="settings-more">
-        <summary></summary>
+        <summary data-ui="settings.moreVoice"></summary>
       <section data-keywords="settings.kw.captionsLook">
         <h3 data-ui="settings.captionsMore"></h3>
         <label class="range-field"><span><b data-ui="settings.captionsPause"></b><small data-ui="settings.captionsPauseHint"></small></span><input type="range" id="captionsPause" min="1" max="5" step="0.5"><output id="captionsPauseValue"></output></label>
@@ -262,26 +263,30 @@
       </section>
       <section data-keywords="settings.kw.calm">
         <h3 data-ui="settings.calmHeading"></h3>
+        <label class="check-field head-switch"><input type="checkbox" id="calmMotion" aria-describedby="calmHint"><span class="sr-only" data-ui="settings.calmOn"></span></label>
         <p class="settings-note" data-ui="settings.calmNote"></p>
         <div class="calm-row">
-          <label class="check-field"><input type="checkbox" id="calmMotion"><span><b data-ui="settings.calmOn"></b><small data-ui="settings.calmHint"></small></span></label>
+          <p class="settings-note" id="calmHint" data-ui="settings.calmHint"></p>
           <div class="calm-preview" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </section>
-      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetLookHint"></p><button id="btnResetLook" data-ui="settings.resetPage"></button></div>
+      <div class="settings-page-foot"><p class="settings-note" data-ui="settings.resetLookHint"></p><button id="btnResetLook" data-ui="settings.resetLook"></button></div>
       </div>
       <div class="settings-page" data-page="files" hidden>
       <section data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
         <div class="settings-actions">
-          <button id="btnPrintSlides" data-ui="settings.printSlides"></button>
-          <button id="btnPrintLines" data-ui="settings.printLines"></button>
+          <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind">
+            <option value="slides" data-ui="settings.printKindSlides"></option>
+            <option value="lines" data-ui="settings.printKindLines"></option>
+            <!-- PRESENTER-ONLY-START -->
+            <option value="notes" id="printKindNotes" data-ui="settings.printKindNotes"></option>
+            <!-- PRESENTER-ONLY-END -->
+          </select></label>
+          <button id="btnPrint" data-ui="settings.print"></button>
           <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
           <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
-          <!-- PRESENTER-ONLY-START -->
-          <button id="btnPrintHandout" data-ui="settings.printHandout"></button>
-          <!-- PRESENTER-ONLY-END -->
         </div>
         <label class="check-field"><input type="checkbox" id="printWhiteSlides"><span><b data-ui="settings.printWhiteSlides"></b><small data-ui="settings.printWhiteHint"></small></span></label>
         <!-- PRESENTER-ONLY-START -->
@@ -318,7 +323,8 @@
       </section>
       <section data-keywords="settings.kw.letter">
         <h3 data-ui="settings.letterHeading"></h3>
-        <label class="check-field"><input type="checkbox" id="letterKeys"><span><b data-ui="settings.letterOn"></b><small data-ui="settings.letterHint"></small></span></label>
+        <label class="check-field head-switch"><input type="checkbox" id="letterKeys" aria-describedby="letterHint"><span class="sr-only" data-ui="settings.letterOn"></span></label>
+        <p class="settings-note" id="letterHint" data-ui="settings.letterHint"></p>
       </section>
       <section data-keywords="settings.kw.layouts">
         <h3 data-ui="settings.layoutsHeading"></h3>

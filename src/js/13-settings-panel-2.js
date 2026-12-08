@@ -126,7 +126,7 @@
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
-      byId('themeCurrent').textContent = ui('settings.themeCurrent', { name: custom ? ui('theme.customNotSaved') : themeLibrary.labelOf(active) });
+      byId('themeCurrent').textContent = custom ? ui('settings.themeCurrent', { name: ui('theme.customNotSaved') }) : '';   // (a ticked tile already says which theme)
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
     },
@@ -202,18 +202,16 @@
     /** Shows the current values. */
     render() {
       applyInterfaceTexts(this.element);
-      this.element.querySelectorAll('.settings-page').forEach(page => {   // (More: Talk…, and the page's name over its cards while searching)
-        const name = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]);
-        page.dataset.label = name;
-        const summary = page.querySelector('.settings-more > summary');
-        if (summary) summary.textContent = ui('settings.more', { group: name });
-      });
+      this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
       this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
       this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
       this.renderLook();
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
-      if (byId('btnPrintHandout')) byId('btnPrintHandout').hidden = !scenes.some(scene => notesOf(scene));   // (a handout with notes needs a note of the speaker's own somewhere)
+      if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
+        byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
+        if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
+      }
       this.estimateInputs.forEach((input, index) => {
         if (input === document.activeElement) return;   // never overwrite what is being typed
         input.value = formatMinutesSeconds(timePlan.seconds[index]);
@@ -256,7 +254,9 @@
       byId('calmMotion').checked = calmMotion.isOn() || systemCalm;
       byId('letterKeys').checked = letterKeys.isOn();
       byId('calmMotion').disabled = systemCalm;
-      byId('calmMotion').nextElementSibling.lastElementChild.textContent = ui(systemCalm ? 'settings.calmSystem' : 'settings.calmHint');
+      const calmHint = byId('calmHint');
+      calmHint.dataset.ui = systemCalm ? 'settings.calmSystem' : 'settings.calmHint';   // (data-ui: a later applyInterfaceTexts keeps it)
+      calmHint.textContent = ui(calmHint.dataset.ui);
       byId('captionsOn').disabled = !liveCaptions.isSupported();
       byId('captionsUnsupported').hidden = liveCaptions.isSupported();
       captionControls.refresh();

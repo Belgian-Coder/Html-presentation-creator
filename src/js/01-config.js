@@ -122,6 +122,7 @@
       pairWaitMs: 600,                                // the original waits at most this long for its translation (then it shows with the last one)
       maxTargets: 2,                                  // translated caption lines under the original
     },
+    models: { answerWaitMs: 4000 },                   // On-device models: a browser API that has not answered after this long shows as No answer
     voice: { phrases: { en: 'next slide', nl: 'volgende dia', fr: 'diapositive suivante' }, cooldownMs: 2500, recentWords: 5, minScore: 0.4, doneShare: 0.7 },   // the slides follow your voice: the default spoken Next per language, its cooldown; the last key words compared, the share that places a line, the share of a line that counts as said
     coach: { calmWpm: [120, 160], minWords: 20, hintWords: 15, hintWindowMs: 30000, longPauseMs: 5000, readShare: 0.5 },   // Presenter Coach: the calm band of words a minute; fewer words are not judged (report, live hint); the hint's half minute; a long pause; the share of the slide's text said that counts as read aloud
     pace: {

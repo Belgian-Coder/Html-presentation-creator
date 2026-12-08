@@ -1,5 +1,5 @@
 //@ Section 16: onDeviceModels, the On-device models list (Settings › Speech › On-device models, and the editor's On-device AI window): every on-device API this page can use, the browser's own answer per language or pair, and a Download button each; modelSaysText.
-//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelSizeText (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
+//@ uses: CONFIG, ui, escapeHtml, runSafely, downloadWatch, liveCaptions, captionTranslation, deckLanguages, captionBase, captionLocales, aiBrowserOf, aiOptionsFor, modelApiOf, speechModelApi, modelAnswerState, modelAnswerText, modelSaysGroups, modelStateView, modelButtonKey, modelSizeText, interfaceLanguage, interfaceTexts (from 01-config, 03-helpers, 03c-interface, 04-texts, 04b-languages, 16-caption-helpers, 16-model-helpers, 16-live-captions, 16-caption-translation)
 //@ where: shared
   /* ---- On-device models: what the browser says, and a Download for each ----
      For when a download button does not show where one is expected: each API (speech recognition, Translator, LanguageDetector,
@@ -58,21 +58,27 @@
     },
     /** Notes the size a download tells in bytes (older browsers sent bytes in `total`; newer ones send shares of 1). */
     watchSize(monitor, id) { monitor.addEventListener('downloadprogress', event => { if (event.total > 1) this.sizes[id] = event.total; }); },
-    /** Asks one row's state again (no download). */
+    /** Asks one row's state again (no download); a browser that does not answer within a few seconds counts as No answer, so the other rows still draw. */
     async askRow(row) {
       if (!row.ask) return;
-      let raw;
-      try { raw = await row.ask(); } catch (error) { raw = error; }
+      let raw, timer;
+      const silence = new Promise(resolve => { timer = setTimeout(() => resolve(undefined), CONFIG.models.answerWaitMs); });
+      try { raw = await Promise.race([Promise.resolve().then(() => row.ask()), silence]); } catch (error) { raw = error; }
+      clearTimeout(timer);
       row.raw = raw;
       row.state = modelAnswerState(raw, location.protocol === 'file:');
     },
-    /** Asks the browser about every API and language (no download, no click needed), then draws the list. */
+    /** Asks the browser about every API and language (no download, no click needed): the rows show at once, each fills in as its answer comes. */
     async refresh() {
       const ticket = ++this.asking, rows = this.plan();
-      this.draw(true);
-      await Promise.all(rows.map(row => this.askRow(row)));
-      if (ticket !== this.asking) return;
+      rows.forEach(row => { if (row.ask) row.state = 'asking'; });
       this.rows = rows;
+      this.draw(true);
+      let queued = false;
+      const redraw = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (ticket === this.asking && !this.askedAt) this.draw(true); }); };
+      this.askedAt = 0;
+      await Promise.all(rows.map(row => this.askRow(row).then(redraw)));
+      if (ticket !== this.asking) return;
       this.askedAt = Date.now();
       this.draw();
     },
@@ -88,13 +94,14 @@
           if (button) this.download(button.dataset.modelGet);
         });
       }
-      if (Date.now() - this.askedAt > 3000 || !this.rows.length) this.refresh();
+      if ((this.askedAt && Date.now() - this.askedAt > 3000) || !this.rows.length) this.refresh();
       else this.draw();
     },
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
       const id = 'model ' + row.id, watched = downloadWatch.state(id), following = !!watched && watched.phase === 'downloading';
       const share = following && row.api !== 'speech' && watched.share > 0 ? watched.share : undefined;
+      if (row.state === 'asking') return { view: { tone: 'no' }, words: ui('models.askingRow'), note: '' };
       const view = modelStateView({ state: row.state, following, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id] });
       const words = ui(view.key, { percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
       return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
@@ -104,23 +111,26 @@
       const box = this.box;
       if (!box || !box.isConnected) return;
       const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
-      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString(interfaceTexts.english ? 'en' : interfaceLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       let last = '';
       const body = this.rows.map(row => {
         const { view, words, note } = this.viewOf(row), first = row.api !== last;
         last = row.api;
         const entry = MODEL_APIS.find(item => item.id === row.api);
-        const said = row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
+        const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
         const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
         return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') : '') + '</th>' +
           '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
       }).join('');
+      const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '') +
         '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button></div>';
+      if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
     download(id) {
@@ -131,17 +141,19 @@
       let asked;
       try { asked = row.start(watch); } catch (error) { asked = Promise.reject(error); }   // (now, inside the click)
       this.draw();
+      const live = () => this.rows.find(item => item.id === id) || row;   // (Ask again may have made the rows anew meanwhile)
       Promise.resolve(asked).then(async result => {
         if (result && typeof result.destroy === 'function') runSafely('model', () => result.destroy());   // (only the download was wanted: the session goes)
         if (!watch.current()) return;
         if (result === false) throw new Error(ui('models.refused'));
         watch.done();
-        await this.askRow(row);
-        row.outcome = row.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(row.raw) || ui('models.noAnswer') });
+        const now = live();
+        await this.askRow(now);
+        now.outcome = now.state === 'available' ? ui('models.outcomeReady') : ui('models.outcomeAsked', { answer: modelAnswerText(now.raw) || ui('models.noAnswer') });
       }).catch(error => {
         if (!watch.current()) return;
         watch.fail(error);
-        row.outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
+        live().outcome = ui('models.outcomeFailed', { reason: modelAnswerText(error) || String(error) });
       }).finally(() => {
         this.draw();
         if (row.api === 'speech') liveCaptions.checkLocal();   // (the captions' own state follows)
