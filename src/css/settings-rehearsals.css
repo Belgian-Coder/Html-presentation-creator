@@ -131,6 +131,14 @@
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }
+.models-table .models-group > * { padding-top: 12px; border-top: 1px solid var(--color-line); }
+.models-table .models-group th { font-size: var(--fs-md); }
+.models-table .models-act { width: 9.5em; white-space: nowrap; text-align: end; }   /* (a fixed button column: the rows do not jump when a button changes) */
+.models-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.models-bar > i { display: block; height: 100%; background: var(--color-accent); transition: width .3s; }
+.models-bar.is-wait > i { width: 35%; animation: models-wait 1.4s ease-in-out infinite alternate; }
+@keyframes models-wait { from { translate: 0; } to { translate: 185%; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .models-bar.is-wait > i { animation: none; width: 100%; opacity: .5; } }
 /* a phone: each row is a small card (the model's name, what it is for, its state, the button at the side); the table would be wider than the screen */
 @media (max-width: 600px) {
   .models-table, .models-table tbody { display: block; }
@@ -144,6 +152,13 @@
   .models-table td:nth-of-type(1) { grid-area: for; }
   .models-table td:nth-of-type(2) { grid-area: state; }
   .models-table td:nth-of-type(3) { grid-area: button; align-self: center; }
+  .models-table .models-act { width: auto; }
+  .models-table tr.models-group { grid-template-areas: "name button"; border-top: 1px solid var(--color-line); padding-top: 12px; }
+  .models-table tr.models-group > * { border-top: 0; padding-top: 0; }
+  .models-table tr.models-group td { grid-area: button; }
+  .models-table tr.models-group td:empty { display: none; }
+  .models-table tr.models-group th { grid-area: name; }
+  .models-table tr.models-group + tr.is-first { border-top: 0; padding-top: 6px; }
 }
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */

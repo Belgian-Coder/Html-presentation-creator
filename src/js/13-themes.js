@@ -328,12 +328,12 @@
   }
 
   /* ---- Print on white (Settings): a dark theme prints nearly all ink, so the printed pages can take light colours ----
-     Kept in this browser per kind: slides (default off) and handout (default on). The colours come from the active theme's light
+     Kept in this browser per kind: slides and handout (both default on). The colours come from the active theme's light
      variant (a theme named "<name> light"), else the Light theme, else a plain light set; the page itself is white. */
   const PLAIN_LIGHT = { '--color-background': '#ffffff', '--color-surface': '#ffffff', '--color-line': '#c9d6d8', '--color-text': '#0f2a31', '--color-text-muted': '#4f6b70',
     '--color-accent': '#c27400', '--color-accent-text': '#925b05', '--color-teal': '#0f736b', '--color-rose': '#ae4239', '--color-violet': '#5b4cc4', '--color-presenter-background': '#e3eaea' };
   const printOnWhite = {
-    DEFAULTS: { slides: false, handout: true },
+    DEFAULTS: { slides: true, handout: true },
     /** Whether `kind` ('slides' or 'handout') prints on white in this browser. */
     isOn(kind) {
       const saved = storage.read(CONFIG.storageKeys.printWhite);

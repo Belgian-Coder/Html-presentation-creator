@@ -121,11 +121,16 @@
       this.tip = document.createElement('p');
       this.tip.className = 'review-tip';
       this.tip.setAttribute('role', 'note');
+      this.tip.innerHTML = '<span></span><button type="button" class="review-tip-x"></button>';
+      this.tip.querySelector('button').addEventListener('click', () => { this.tipDone = true; this.drawTip(); });   // (the × puts the line away for the rest of the visit)
     },
     /** Shows the tip line only while nothing has been commented and the window has not been opened. */
     drawTip() {
       if (!this.tip) return;
-      this.tip.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      this.tip.firstChild.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      const x = this.tip.querySelector('button');
+      x.textContent = '×';
+      x.setAttribute('aria-label', ui('review.close'));
       this.tip.hidden = this.tipDone || !!this.comments.length || this.isOpen();
       if (this.isOpen()) this.tipDone = true;
     },
@@ -153,21 +158,31 @@
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
+      deck.style.removeProperty('--review-stage-top');   // (measured where the slide sits when centred)
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
-      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
+      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false, lift = 0, fit = null;
       if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = 'calc(340px * var(--review-zoom, 1))'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
       else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
-      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
-      else sheet = true;
+      else if (box.height - 8 - below >= 170) {
+        top = below; max = (box.height - below) + 'px'; sheet = box.width < 600;
+        const barBottom = Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8), centre = Math.round(slide.top - box.top + slide.height / 2);
+        if (sheet && barBottom + slide.height / 2 < centre) { fit = { barBottom, height: slide.height, centre }; lift = 2 * (barBottom + Math.round(slide.height / 2)); top = Math.round(barBottom + slide.height + 8); max = (box.height - top) + 'px'; }   // (an upright phone: the slide moves up under the bar, so the comments get the room it leaves)
+      }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
+      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); }   // (a sheet over the lower part: the slide moves up into the free band above it)
       this.panel.classList.toggle('is-sheet', sheet);
+      if (lift && !this.panel.hidden) deck.style.setProperty('--review-stage-top', Math.round(lift / 2) + 'px');
       deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);
       set('--review-panel-top', top + 'px');
       set('--review-panel-max', max);
       set('--review-panel-right', side);
       set('--review-panel-width', width);
+      if (fit && !this.panel.hidden) {   // (the slide sits in the middle of the band between the bar and the window, as the window is now)
+        const bandTop = fit.barBottom, bandBottom = box.height - this.panel.getBoundingClientRect().height, middle = Math.round((bandTop + bandBottom) / 2);
+        if (bandBottom - bandTop >= fit.height && middle < fit.centre) deck.style.setProperty('--review-stage-top', middle + 'px');
+      }
     },
     /** Opens the comment panel and puts the focus in its field. */
     show() {
@@ -175,6 +190,7 @@
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
       this.placePanel();
       this.refresh();
+      this.placePanel();   // (again: the window's height is known now)
       const field = this.panel.querySelector('textarea, input');
       if (field && !this.touch()) field.focus();   // (a finger: no keyboard until the field is tapped, it would cover the slide)
     },
@@ -183,6 +199,7 @@
       this.stopPicking();
       this.panel.hidden = true;
       deck.classList.remove('has-review-sheet');
+      deck.style.removeProperty('--review-stage-top');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');
       open.setAttribute('aria-expanded', 'false');

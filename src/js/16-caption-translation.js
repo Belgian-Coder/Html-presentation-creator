@@ -336,7 +336,8 @@
         else captionTranslation.prepare(code, true);
       });
       const fold = byId('modelsFold');   // the On-device models list (16-on-device-models): asked when opened
-      fold.addEventListener('toggle', () => { if (fold.open) onDeviceModels.show(byId('modelsList')); });
+      const label = fold.querySelector('summary');
+      fold.addEventListener('toggle', () => { label.dataset.ui = fold.open ? 'models.hideList' : 'models.showList'; label.textContent = ui(label.dataset.ui); if (fold.open) onDeviceModels.show(byId('modelsList')); });   // (the label says what a press does)
     },
     /** Shows the live-caption state and the translation choices in Settings. */
     renderSettings() {

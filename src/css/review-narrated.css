@@ -17,6 +17,7 @@
 .review-panel .review-add:hover { background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text)); }
 .review-add kbd { margin-left: 6px; font: 600 var(--fs-xs)/1 var(--font-body); opacity: .75; }
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 1; margin: -14px -16px 0; padding: 10px 16px 6px; background: var(--color-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; }   /* (the title and × stay in view while the window scrolls) */
+.deck.has-review-sheet > .stage { top: var(--review-stage-top, 50%); }   /* (the sheet covers the lower part: the slide sits in the free band above it) */
 .deck.has-review-sheet > .controls { visibility: hidden; }   /* (a narrow screen: the comment sheet takes the room under the slide; js placePanel) */
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
 .review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
@@ -39,7 +40,11 @@
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 .review-download .is-short { display: none; }
-.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: right; pointer-events: none; }   /* (the one-time line that says how to comment) */
+.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: left; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }   /* (the one-time line that says how to comment: left-aligned, with a × that puts it away) */
+.review-tip-x { pointer-events: auto; flex: none; min-width: 28px; min-height: 28px; margin: -4px -8px -4px 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); font: inherit; font-size: 1.2em; line-height: 1; cursor: pointer; }
+.review-tip-x:hover { color: var(--color-text); }
+.review-tip-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (pointer: coarse) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
 .review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
@@ -146,6 +151,9 @@
 .lesson-summary-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lesson-summary-buttons button { margin-top: 0; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
+/* a big screen: Start over and Transcript grow with the window, like the controls bar */
+@media (min-width: 1900px) { .lesson-progress, .narrated-transcript-button { zoom: 1.25; } }
+@media (min-width: 2400px) { .lesson-progress, .narrated-transcript-button { zoom: 1.6; } }
 /* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript) ==== */
 .lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 14px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); color: var(--color-text); font-size: var(--fs-md); }
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
@@ -181,9 +189,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* a phone held upright: the quiz's answers again as big buttons under the small slide (js narratedLesson.drawChoices) */
 /* a narrow screen: the big answers and the feedback are a sheet at the bottom, the controls bar steps aside meanwhile (js narratedLesson.markSheet) */
 .deck.has-lesson-sheet > .controls { visibility: hidden; }
+.deck.has-lesson-choices .scene.is-active .quiz-answers { opacity: .12; pointer-events: none; }   /* (the answers show once, as big buttons) */
 .deck.has-lesson-sheet > .lesson-feedback { top: auto !important; bottom: 0; left: 0; transform: none; width: 100%; max-width: none; max-height: 70vh; overflow: auto; padding: 16px 16px max(16px, env(safe-area-inset-bottom, 0px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; }
 .lesson-choices { display: grid; gap: 8px; margin-top: 10px; text-align: start; }
 .lesson-choices button { display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: inherit; font-size: 1rem; text-align: start; cursor: pointer; }
+.lesson-choices { justify-self: stretch; width: 100%; }
+.lesson-choices button { box-sizing: border-box; width: 100%; }   /* (the sheet's answers fill its width) */
 .lesson-choices button b { color: var(--color-accent-text, var(--color-accent)); }
 .lesson-choices button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .lesson-feedback.is-wrong { border-color: var(--color-rose); }

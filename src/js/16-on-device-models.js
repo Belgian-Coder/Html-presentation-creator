@@ -30,10 +30,12 @@
     running: new Set(),// ids whose download runs now (the browser downloads one model at a time)
     queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
+    allLanguages: false, // every caption language shown (off: nl, fr, en and the deck's own)
 
-    /** The languages asked about: nl, fr, en and the deck's own (base codes). */
+    /** The languages asked about: nl, fr, en and the deck's own (base codes); Show all languages adds de, es and it. */
     languages() {
-      return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code)).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
+      const more = this.allLanguages ? ['de', 'es', 'it'] : [];   // (the rest of the common languages, when asked for)
+      return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code), more).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
     },
     /** The browser's name ("Chrome"), or "The browser". */
     browserName() { return aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser'); },
@@ -44,7 +46,7 @@
       if (!speech) rows.push({ id: 'speech', api: 'speech', apiName: Recognition ? 'SpeechRecognition' : '', subject: '', state: 'missing', noApi: !!Recognition });
       else {
         const locales = [];
-        CONFIG.captions.languages.forEach(entry => captionLocales(entry.code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }));
+        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) captionLocales(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
         locales.forEach(locale => rows.push({ id: 'speech ' + locale, api: 'speech', apiName: speech.name, subject: locale, ask: () => speech.available(locale), start: () => speech.install(locale) }));
       }
       MODEL_APIS.slice(1).forEach(entry => {
@@ -94,12 +96,30 @@
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
           if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
+          if (event.target.closest('[data-models-all]')) { this.allLanguages = !this.allLanguages; this.refresh(); return; }
+          const group = event.target.closest('[data-models-group]');
+          if (group) { this.downloadGroup(group.dataset.modelsGroup); return; }
+          const cancel = event.target.closest('[data-model-cancel]');
+          if (cancel) { this.cancel(cancel.dataset.modelCancel); return; }
           const button = event.target.closest('[data-model-get]');
           if (button) this.download(button.dataset.modelGet);
         });
       }
       if ((this.askedAt && Date.now() - this.askedAt > 3000) || !this.rows.length) this.refresh();
       else this.draw();
+    },
+    /** The group a row belongs to: speech, translator, detector, or gemini (the five APIs on the one Gemini Nano model). */
+    groupOf(row) { return modelIsGemini(row.api) ? 'gemini' : row.api; },
+    /** Downloads every model of a group that can be downloaded: the first starts now (inside the click), the rest wait in line; Gemini Nano is one download, so one row. */
+    downloadGroup(group) {
+      const ready = this.rows.filter(row => this.groupOf(row) === group && row.start && (row.state === 'downloadable' || row.state === 'unknown') && !this.running.has(row.id) && !this.queue.includes(row.id));
+      (group === 'gemini' ? ready.slice(0, 1) : ready).forEach(row => this.download(row.id));
+    },
+    /** Stops a download that runs (the browser's signal; speech installs cannot be stopped) or takes a waiting one out of the line. */
+    cancel(id) {
+      if (this.queue.includes(id)) { this.queue = this.queue.filter(item => item !== id); this.draw(); return; }
+      downloadWatch.forget('model ' + id);
+      this.draw();
     },
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
@@ -112,7 +132,7 @@
       const view = modelStateView({ state: row.state, following: following || shared, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id],
         waiting: this.queue.includes(row.id), language: !!row.subject, speech: row.api === 'speech' && !!row.subject });
       const words = ui(view.key, { browser: this.browserName(), percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
-      return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
+      return { view, words, share, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
     },
     /** Draws the list into its box (`asking`: the answers are still coming). */
     draw(asking) {
@@ -120,24 +140,34 @@
       if (!box || !box.isConnected) return;
       const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
       const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString(interfaceTexts.english ? 'en' : interfaceLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-      let last = '';
+      let last = '', lastGroup = '';
+      const groupName = { speech: 'models.apiSpeech', translator: 'models.apiTranslator', detector: 'models.apiDetector', gemini: 'models.groupGemini' };
       const body = this.rows.map(row => {
-        const { view, words, note } = this.viewOf(row), first = row.api !== last;
-        last = row.api;
+        const { view, words, share, note } = this.viewOf(row), group = this.groupOf(row), firstOfGroup = group !== lastGroup, first = row.api !== last;
+        last = row.api; lastGroup = group;
         const entry = MODEL_APIS.find(item => item.id === row.api);
         const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
-        const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
-        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + (modelIsGemini(row.api) ? '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') : '') + '</th>' +
-          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
+        let button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
+        const watched = downloadWatch.state('model ' + row.id), running = this.running.has(row.id) || (!!watched && watched.phase === 'downloading');
+        if (this.queue.includes(row.id)) button = '<button type="button" data-model-cancel="' + escapeHtml(row.id) + '">' + escapeHtml(ui('models.removeWaiting')) + '</button>';
+        else if (running && row.api !== 'speech' && row.start) button = '<button type="button" data-model-cancel="' + escapeHtml(row.id) + '">' + escapeHtml(ui('models.cancel')) + '</button>';
+        const bar = running && !this.queue.includes(row.id) && view.tone === 'busy' ? '<span class="models-bar' + (share ? '' : ' is-wait') + '" role="progressbar" aria-label="' + escapeHtml(words) + '"' + (share ? ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(share * 100) + '"' : '') + '><i' + (share ? ' style="width:' + Math.round(share * 100) + '%"' : '') + '></i></span>' : '';   // (a thin bar; moving to and fro when the download tells no share)
+        let head = '';
+        if (firstOfGroup) {
+          const todo = this.rows.some(item => this.groupOf(item) === group && item.start && (item.state === 'downloadable' || item.state === 'unknown') && !this.running.has(item.id) && !this.queue.includes(item.id));
+          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(ui(group === 'gemini' ? 'models.downloadGemini' : 'models.downloadGroup')) + '</button>' : '') + '</td></tr>';
+        }
+        return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
+          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
-          (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
+          (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */

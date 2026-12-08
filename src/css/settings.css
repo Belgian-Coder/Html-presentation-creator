@@ -61,6 +61,7 @@
 .settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
 .settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
+@media (pointer: coarse) { .settings-card .text-field.settings-search, .settings-card .settings-chip { min-height: 44px; } }   /* (a finger: the search field and the state chips are 44 px) */
 .settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
 .settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-base); transition: var(--state-transition); }
 .settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }

@@ -4160,6 +4160,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .review-panel .review-add:hover { background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text)); }
 .review-add kbd { margin-left: 6px; font: 600 var(--fs-xs)/1 var(--font-body); opacity: .75; }
 .review-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 1; margin: -14px -16px 0; padding: 10px 16px 6px; background: var(--color-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; }   /* (the title and × stay in view while the window scrolls) */
+.deck.has-review-sheet > .stage { top: var(--review-stage-top, 50%); }   /* (the sheet covers the lower part: the slide sits in the free band above it) */
 .deck.has-review-sheet > .controls { visibility: hidden; }   /* (a narrow screen: the comment sheet takes the room under the slide; js placePanel) */
 .review-panel label { display: grid; gap: 3px; font-weight: 600; }
 .review-panel input, .review-panel textarea { font: inherit; font-weight: 400; padding: 7px 10px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); min-width: 0; resize: vertical; }
@@ -4182,7 +4183,11 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
 .review-download .is-short { display: none; }
-.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: right; pointer-events: none; }   /* (the one-time line that says how to comment) */
+.review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: left; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }   /* (the one-time line that says how to comment: left-aligned, with a × that puts it away) */
+.review-tip-x { pointer-events: auto; flex: none; min-width: 28px; min-height: 28px; margin: -4px -8px -4px 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); font: inherit; font-size: 1.2em; line-height: 1; cursor: pointer; }
+.review-tip-x:hover { color: var(--color-text); }
+.review-tip-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (pointer: coarse) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
 .review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
@@ -4289,6 +4294,9 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .lesson-summary-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lesson-summary-buttons button { margin-top: 0; }
 @media print { .narrated-start, .narrated-status { display: none !important; } }
+/* a big screen: Start over and Transcript grow with the window, like the controls bar */
+@media (min-width: 1900px) { .lesson-progress, .narrated-transcript-button { zoom: 1.25; } }
+@media (min-width: 2400px) { .lesson-progress, .narrated-transcript-button { zoom: 1.6; } }
 /* ==== Lesson checkpoints and transcript of a narrated copy (js 16b narratedLesson and narratedTranscript) ==== */
 .lesson-progress { position: fixed; left: 12px; top: 10px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); padding: 4px 6px 4px 14px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); color: var(--color-text); font-size: var(--fs-md); }
 .lesson-progress-track { flex: 0 0 90px; height: 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-text) 16%, transparent); overflow: hidden; }
@@ -4324,9 +4332,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* a phone held upright: the quiz's answers again as big buttons under the small slide (js narratedLesson.drawChoices) */
 /* a narrow screen: the big answers and the feedback are a sheet at the bottom, the controls bar steps aside meanwhile (js narratedLesson.markSheet) */
 .deck.has-lesson-sheet > .controls { visibility: hidden; }
+.deck.has-lesson-choices .scene.is-active .quiz-answers { opacity: .12; pointer-events: none; }   /* (the answers show once, as big buttons) */
 .deck.has-lesson-sheet > .lesson-feedback { top: auto !important; bottom: 0; left: 0; transform: none; width: 100%; max-width: none; max-height: 70vh; overflow: auto; padding: 16px 16px max(16px, env(safe-area-inset-bottom, 0px)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; border-width: 1px 0 0; }
 .lesson-choices { display: grid; gap: 8px; margin-top: 10px; text-align: start; }
 .lesson-choices button { display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); color: var(--color-text); font: inherit; font-size: 1rem; text-align: start; cursor: pointer; }
+.lesson-choices { justify-self: stretch; width: 100%; }
+.lesson-choices button { box-sizing: border-box; width: 100%; }   /* (the sheet's answers fill its width) */
 .lesson-choices button b { color: var(--color-accent-text, var(--color-accent)); }
 .lesson-choices button:focus-visible { outline: 3px solid var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
 .lesson-feedback.is-wrong { border-color: var(--color-rose); }
@@ -5693,6 +5704,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
 .settings-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .settings-card .text-field.settings-search { width: 100%; min-height: 36px; box-sizing: border-box; }
+@media (pointer: coarse) { .settings-card .text-field.settings-search, .settings-card .settings-chip { min-height: 44px; } }   /* (a finger: the search field and the state chips are 44 px) */
 .settings-nav { display: flex; flex-direction: column; gap: 2px; align-content: start; }
 .settings-card .settings-nav button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 6px 10px; border-color: transparent; background: none; color: var(--color-text-muted); font-size: var(--fs-base); transition: var(--state-transition); }
 .settings-card .settings-nav button:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-text); }
@@ -6037,6 +6049,14 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }
+.models-table .models-group > * { padding-top: 12px; border-top: 1px solid var(--color-line); }
+.models-table .models-group th { font-size: var(--fs-md); }
+.models-table .models-act { width: 9.5em; white-space: nowrap; text-align: end; }   /* (a fixed button column: the rows do not jump when a button changes) */
+.models-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.models-bar > i { display: block; height: 100%; background: var(--color-accent); transition: width .3s; }
+.models-bar.is-wait > i { width: 35%; animation: models-wait 1.4s ease-in-out infinite alternate; }
+@keyframes models-wait { from { translate: 0; } to { translate: 185%; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .models-bar.is-wait > i { animation: none; width: 100%; opacity: .5; } }
 /* a phone: each row is a small card (the model's name, what it is for, its state, the button at the side); the table would be wider than the screen */
 @media (max-width: 600px) {
   .models-table, .models-table tbody { display: block; }
@@ -6050,6 +6070,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .models-table td:nth-of-type(1) { grid-area: for; }
   .models-table td:nth-of-type(2) { grid-area: state; }
   .models-table td:nth-of-type(3) { grid-area: button; align-self: center; }
+  .models-table .models-act { width: auto; }
+  .models-table tr.models-group { grid-template-areas: "name button"; border-top: 1px solid var(--color-line); padding-top: 12px; }
+  .models-table tr.models-group > * { border-top: 0; padding-top: 0; }
+  .models-table tr.models-group td { grid-area: button; }
+  .models-table tr.models-group td:empty { display: none; }
+  .models-table tr.models-group th { grid-area: name; }
+  .models-table tr.models-group + tr.is-first { border-top: 0; padding-top: 6px; }
 }
 /* ==== Projector check (Settings › Projector check, js 13 projectorCheck): a still copy through a washed-out projector
    filter, the edge a projector may cut off, the score. A preview only (nothing saved) ==== */
@@ -7439,10 +7466,10 @@ audio.capedit-player { background: none; max-height: none; }
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
-.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
-.share-cards .share-card:is(:hover, :focus-within) { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
 .share-later { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; }
 .share-later .share-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-style: dashed; background: none; animation: none; }
@@ -7491,7 +7518,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
-.editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */
 @media (max-width: 600px) { .share-pic { width: auto; height: auto; margin: 0; } .share-pic i { display: none; } .share-pic b { position: static; display: block; } }   /* (a phone: no big file picture, only the badge, by the title) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
 
@@ -11946,7 +11973,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <label class="check-field"><input type="checkbox" id="printWhiteHandout"><span><b data-ui="settings.printWhiteHandout"></b><small data-ui="settings.printWhiteHandoutHint"></small></span></label>
         <h4 data-ui="settings.cueSheetHeading"></h4>
         <div class="cue-settings">
-          <span class="theme-choice" role="group" aria-labelledby="cueStartLabel"><span id="cueStartLabel" data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart"></span>
+          <span class="theme-choice"><span id="cueStartLabel" data-ui="settings.cueStart"></span> <input class="text-field" type="time" id="cueStart" aria-labelledby="cueStartLabel"></span>
         </div>
         <label class="check-field"><input type="checkbox" id="cueThumbs"><span><b data-ui="settings.cueThumbs"></b><small data-ui="settings.cueThumbsHint"></small></span></label>
         <div class="settings-actions"><button id="btnPrintCues" data-ui="settings.printCues"></button></div>
@@ -12756,7 +12783,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "settings.printNote": "Every slide in its final state. In the print window, choose \"Save as PDF\" as the printer to get a PDF.",
   "settings.printWhiteSlides": "Print slides on white",
   "settings.printWhiteHandout": "Print the handout on white",
-  "settings.printWhiteHint": "Light colours on a white page, so a dark theme uses much less ink. Kept in this browser.",
+  "settings.printWhiteHint": "Light colours on a white page, so a dark theme uses much less ink. On by default; turn it off to print the theme as it is. Kept in this browser.",
   "ui.quote": "“{text}”",
   "settings.fileHeading": "Presentation file",
   "settings.fileNote": "Save a copy of this presentation with the current theme, all themes, the time plan and the changed texts written into the file itself. Use that copy on any computer.",
@@ -12969,6 +12996,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "models.browserLine": "{browser} {version} · asked at {time}",
   "models.asking": "Asking the browser…",
   "models.askAgain": "Ask again",
+  "models.groupGemini": "Gemini Nano (writing, summaries, prompts)",
+  "models.downloadGroup": "Download for these languages",
+  "models.downloadGemini": "Download Gemini Nano",
+  "models.removeWaiting": "Remove",
+  "models.cancel": "Cancel",
+  "models.allLanguages": "Show all languages",
+  "models.fewLanguages": "Show fewer languages",
+  "models.hideList": "Hide the list",
   "models.details": "Details",
   "models.showList": "Show the list",
   "models.colApi": "Model",
@@ -18411,7 +18446,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.pausedBadge": "Gepauzeerd",
 "settings.printWhiteSlides": "Dia’s op wit afdrukken",
 "settings.printWhiteHandout": "Hand-out op wit afdrukken",
-"settings.printWhiteHint": "Lichte kleuren op een wit blad, zodat een donker thema veel minder inkt gebruikt. Bewaard in deze browser.",
+"settings.printWhiteHint": "Lichte kleuren op een wit blad, zodat een donker thema veel minder inkt gebruikt. Standaard aan; zet uit om het thema te printen zoals het is. Bewaard in deze browser.",
 "ui.quote": "“{text}”",
 "editor.pack.printTitle": "Afdrukversie",
 "editor.pack.printNote": "Dit opent de publieksversie met haar afdrukvenster. Kies Opslaan als pdf als printer voor één dia per pagina. Bewaar dit bestand in dezelfde map als de publieksversie.",
@@ -18888,6 +18923,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.browserLine": "{browser} {version} · gevraagd om {time}",
 "models.asking": "De browser wordt gevraagd…",
 "models.askAgain": "Opnieuw vragen",
+"models.groupGemini": "Gemini Nano (schrijven, samenvattingen, prompts)",
+"models.downloadGroup": "Download voor deze talen",
+"models.downloadGemini": "Download Gemini Nano",
+"models.removeWaiting": "Verwijderen",
+"models.cancel": "Annuleren",
+"models.allLanguages": "Alle talen tonen",
+"models.fewLanguages": "Minder talen tonen",
+"models.hideList": "Verberg de lijst",
 "models.details": "Details",
 "models.showList": "Toon de lijst",
 "models.colApi": "Model",
@@ -20389,7 +20432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.ls.pausedBadge": "En pause",
 "settings.printWhiteSlides": "Imprimer les diapositives sur fond blanc",
 "settings.printWhiteHandout": "Imprimer le document sur fond blanc",
-"settings.printWhiteHint": "Des couleurs claires sur une page blanche : un thème sombre consomme alors beaucoup moins d’encre. Gardé dans ce navigateur.",
+"settings.printWhiteHint": "Des couleurs claires sur une page blanche : un thème sombre consomme alors beaucoup moins d’encre. Activé par défaut ; désactivez-le pour imprimer le thème tel quel. Gardé dans ce navigateur.",
 "ui.quote": "« {text} »",
 "editor.pack.printTitle": "Copie à imprimer",
 "editor.pack.printNote": "Ceci ouvre la copie pour le public et sa fenêtre d’impression. Choisissez Enregistrer au format PDF comme imprimante pour une diapositive par page. Gardez ce fichier dans le même dossier que la copie pour le public.",
@@ -20866,6 +20909,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "models.browserLine": "{browser} {version} · demandé à {time}",
 "models.asking": "Question posée au navigateur…",
 "models.askAgain": "Redemander",
+"models.groupGemini": "Gemini Nano (rédaction, résumés, requêtes)",
+"models.downloadGroup": "Télécharger pour ces langues",
+"models.downloadGemini": "Télécharger Gemini Nano",
+"models.removeWaiting": "Retirer",
+"models.cancel": "Annuler",
+"models.allLanguages": "Afficher toutes les langues",
+"models.fewLanguages": "Afficher moins de langues",
+"models.hideList": "Masquer la liste",
 "models.details": "Détails",
 "models.showList": "Afficher la liste",
 "models.colApi": "Modèle",
@@ -22597,7 +22648,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       rehearseCoach: 'rehearseCoach',                 // the Presenter Coach: { on, hint }
       keyHint: 'keyHint',                             // the viewer's key hint was shown (js 21b)
       cueSheet: 'cueSheet',                           // the cue sheet's start time and picture column
-      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default slides false, handout true)
+      printWhite: 'printWhite',                       // Settings › Print on white: { slides, handout } (default both true)
       screens: 'screens',                             // the screen chosen for each kind of window, by screen name: { audience: 'DELL U2720Q', confidence: ... }
       shareWindow: 'shareWindow',                     // the window for screen sharing: { preset: quarter | left | full | custom, left, top, width }
     },
@@ -48355,12 +48406,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   /* ---- Print on white (Settings): a dark theme prints nearly all ink, so the printed pages can take light colours ----
-     Kept in this browser per kind: slides (default off) and handout (default on). The colours come from the active theme's light
+     Kept in this browser per kind: slides and handout (both default on). The colours come from the active theme's light
      variant (a theme named "<name> light"), else the Light theme, else a plain light set; the page itself is white. */
   const PLAIN_LIGHT = { '--color-background': '#ffffff', '--color-surface': '#ffffff', '--color-line': '#c9d6d8', '--color-text': '#0f2a31', '--color-text-muted': '#4f6b70',
     '--color-accent': '#c27400', '--color-accent-text': '#925b05', '--color-teal': '#0f736b', '--color-rose': '#ae4239', '--color-violet': '#5b4cc4', '--color-presenter-background': '#e3eaea' };
   const printOnWhite = {
-    DEFAULTS: { slides: false, handout: true },
+    DEFAULTS: { slides: true, handout: true },
     /** Whether `kind` ('slides' or 'handout') prints on white in this browser. */
     isOn(kind) {
       const saved = storage.read(CONFIG.storageKeys.printWhite);
@@ -52113,6 +52164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     markSheet() {
       const box = this.box, sheet = !!box && !box.hidden && innerWidth < 600 && (!box.classList.contains('is-prompt') || !!box.querySelector('.lesson-choices'));
       deck.classList.toggle('has-lesson-sheet', sheet);
+      deck.classList.toggle('has-lesson-choices', sheet && !!box.querySelector('.lesson-choices'));   // (the slide's own answer cards step back while the big ones show)
     },
     /** Hides the feedback box. */
     hideBox() { if (this.box) { this.box.hidden = true; this.box.className = 'lesson-feedback'; this.box.style.removeProperty('top'); this.box.style.removeProperty('bottom'); this.drawChoices(); } },
@@ -54141,7 +54193,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else captionTranslation.prepare(code, true);
       });
       const fold = byId('modelsFold');   // the On-device models list (16-on-device-models): asked when opened
-      fold.addEventListener('toggle', () => { if (fold.open) onDeviceModels.show(byId('modelsList')); });
+      const label = fold.querySelector('summary');
+      fold.addEventListener('toggle', () => { label.dataset.ui = fold.open ? 'models.hideList' : 'models.showList'; label.textContent = ui(label.dataset.ui); if (fold.open) onDeviceModels.show(byId('modelsList')); });   // (the label says what a press does)
     },
     /** Shows the live-caption state and the translation choices in Settings. */
     renderSettings() {
@@ -54277,10 +54330,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     running: new Set(),// ids whose download runs now (the browser downloads one model at a time)
     queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
+    allLanguages: false, // every caption language shown (off: nl, fr, en and the deck's own)
 
-    /** The languages asked about: nl, fr, en and the deck's own (base codes). */
+    /** The languages asked about: nl, fr, en and the deck's own (base codes); Show all languages adds de, es and it. */
     languages() {
-      return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code)).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
+      const more = this.allLanguages ? ['de', 'es', 'it'] : [];   // (the rest of the common languages, when asked for)
+      return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code), more).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
     },
     /** The browser's name ("Chrome"), or "The browser". */
     browserName() { return aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser'); },
@@ -54291,7 +54346,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!speech) rows.push({ id: 'speech', api: 'speech', apiName: Recognition ? 'SpeechRecognition' : '', subject: '', state: 'missing', noApi: !!Recognition });
       else {
         const locales = [];
-        CONFIG.captions.languages.forEach(entry => captionLocales(entry.code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }));
+        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) captionLocales(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
         locales.forEach(locale => rows.push({ id: 'speech ' + locale, api: 'speech', apiName: speech.name, subject: locale, ask: () => speech.available(locale), start: () => speech.install(locale) }));
       }
       MODEL_APIS.slice(1).forEach(entry => {
@@ -54341,12 +54396,30 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
           if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
+          if (event.target.closest('[data-models-all]')) { this.allLanguages = !this.allLanguages; this.refresh(); return; }
+          const group = event.target.closest('[data-models-group]');
+          if (group) { this.downloadGroup(group.dataset.modelsGroup); return; }
+          const cancel = event.target.closest('[data-model-cancel]');
+          if (cancel) { this.cancel(cancel.dataset.modelCancel); return; }
           const button = event.target.closest('[data-model-get]');
           if (button) this.download(button.dataset.modelGet);
         });
       }
       if ((this.askedAt && Date.now() - this.askedAt > 3000) || !this.rows.length) this.refresh();
       else this.draw();
+    },
+    /** The group a row belongs to: speech, translator, detector, or gemini (the five APIs on the one Gemini Nano model). */
+    groupOf(row) { return modelIsGemini(row.api) ? 'gemini' : row.api; },
+    /** Downloads every model of a group that can be downloaded: the first starts now (inside the click), the rest wait in line; Gemini Nano is one download, so one row. */
+    downloadGroup(group) {
+      const ready = this.rows.filter(row => this.groupOf(row) === group && row.start && (row.state === 'downloadable' || row.state === 'unknown') && !this.running.has(row.id) && !this.queue.includes(row.id));
+      (group === 'gemini' ? ready.slice(0, 1) : ready).forEach(row => this.download(row.id));
+    },
+    /** Stops a download that runs (the browser's signal; speech installs cannot be stopped) or takes a waiting one out of the line. */
+    cancel(id) {
+      if (this.queue.includes(id)) { this.queue = this.queue.filter(item => item !== id); this.draw(); return; }
+      downloadWatch.forget('model ' + id);
+      this.draw();
     },
     /** The look of one row now: its view (modelStateView), the words and the button. */
     viewOf(row) {
@@ -54359,7 +54432,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const view = modelStateView({ state: row.state, following: following || shared, share, failed: downloadWatch.needsRetry(id), size: this.sizes[row.id],
         waiting: this.queue.includes(row.id), language: !!row.subject, speech: row.api === 'speech' && !!row.subject });
       const words = ui(view.key, { browser: this.browserName(), percent: Math.round((share || 0) * 100), size: modelSizeText(this.sizes[row.id]) });
-      return { view, words, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
+      return { view, words, share, note: downloadWatch.needsRetry(id) ? downloadWatch.note(id) : '' };
     },
     /** Draws the list into its box (`asking`: the answers are still coming). */
     draw(asking) {
@@ -54367,24 +54440,34 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!box || !box.isConnected) return;
       const browser = aiBrowserOf(navigator.userAgent), name = this.browserName();
       const time = this.askedAt ? new Date(this.askedAt).toLocaleTimeString(interfaceTexts.english ? 'en' : interfaceLanguage(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-      let last = '';
+      let last = '', lastGroup = '';
+      const groupName = { speech: 'models.apiSpeech', translator: 'models.apiTranslator', detector: 'models.apiDetector', gemini: 'models.groupGemini' };
       const body = this.rows.map(row => {
-        const { view, words, note } = this.viewOf(row), first = row.api !== last;
-        last = row.api;
+        const { view, words, share, note } = this.viewOf(row), group = this.groupOf(row), firstOfGroup = group !== lastGroup, first = row.api !== last;
+        last = row.api; lastGroup = group;
         const entry = MODEL_APIS.find(item => item.id === row.api);
         const said = row.state === 'asking' ? '' : row.state === 'missing' ? (row.noApi ? ui('models.noSpeechApi', { browser: name }) : '') : modelSaysText(name, [{ subject: '', raw: row.raw }]);
-        const button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
-        return '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + (modelIsGemini(row.api) ? '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') : '') + '</th>' +
-          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' +
+        let button = view.button && row.start ? '<button type="button" data-model-get="' + escapeHtml(row.id) + '">' + escapeHtml(ui(modelButtonKey(view.button))) + '</button>' : '';
+        const watched = downloadWatch.state('model ' + row.id), running = this.running.has(row.id) || (!!watched && watched.phase === 'downloading');
+        if (this.queue.includes(row.id)) button = '<button type="button" data-model-cancel="' + escapeHtml(row.id) + '">' + escapeHtml(ui('models.removeWaiting')) + '</button>';
+        else if (running && row.api !== 'speech' && row.start) button = '<button type="button" data-model-cancel="' + escapeHtml(row.id) + '">' + escapeHtml(ui('models.cancel')) + '</button>';
+        const bar = running && !this.queue.includes(row.id) && view.tone === 'busy' ? '<span class="models-bar' + (share ? '' : ' is-wait') + '" role="progressbar" aria-label="' + escapeHtml(words) + '"' + (share ? ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(share * 100) + '"' : '') + '><i' + (share ? ' style="width:' + Math.round(share * 100) + '%"' : '') + '></i></span>' : '';   // (a thin bar; moving to and fro when the download tells no share)
+        let head = '';
+        if (firstOfGroup) {
+          const todo = this.rows.some(item => this.groupOf(item) === group && item.start && (item.state === 'downloadable' || item.state === 'unknown') && !this.running.has(item.id) && !this.queue.includes(item.id));
+          head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(ui(group === 'gemini' ? 'models.downloadGemini' : 'models.downloadGroup')) + '</button>' : '') + '</td></tr>';
+        }
+        return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
+          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
-          (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td>' + button + '</td></tr>';
+          (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button></div>';
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
@@ -95434,11 +95517,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.tip = document.createElement('p');
       this.tip.className = 'review-tip';
       this.tip.setAttribute('role', 'note');
+      this.tip.innerHTML = '<span></span><button type="button" class="review-tip-x"></button>';
+      this.tip.querySelector('button').addEventListener('click', () => { this.tipDone = true; this.drawTip(); });   // (the × puts the line away for the rest of the visit)
     },
     /** Shows the tip line only while nothing has been commented and the window has not been opened. */
     drawTip() {
       if (!this.tip) return;
-      this.tip.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      this.tip.firstChild.textContent = ui(this.touch() ? 'review.tipTouch' : 'review.tip');
+      const x = this.tip.querySelector('button');
+      x.textContent = '×';
+      x.setAttribute('aria-label', ui('review.close'));
       this.tip.hidden = this.tipDone || !!this.comments.length || this.isOpen();
       if (this.isOpen()) this.tipDone = true;
     },
@@ -95466,21 +95554,31 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         many rows the bar wraps to), else in the room under the slide, else as a sheet at the bottom of the screen. */
     placePanel() {
       if (!this.bar || !this.panel) return;
+      deck.style.removeProperty('--review-stage-top');   // (measured where the slide sits when centred)
       const box = deck.getBoundingClientRect(), slide = stage.getBoundingClientRect(), gap = 10, least = 280;
       const right = box.right - slide.right, left = slide.left - box.left, below = Math.round(slide.bottom - box.top + 8);
       const set = (name, value) => { if (value === '') this.panel.style.removeProperty(name); else this.panel.style.setProperty(name, value); };
-      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false;
+      let top = Math.max(56, Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8)), max = '', side = '', width = '', sheet = false, lift = 0, fit = null;
       if (box.width >= 900 && !this.panel.hidden) { side = gap + 'px'; width = 'calc(340px * var(--review-zoom, 1))'; max = 'calc(100% - ' + (top + 76) + 'px)'; }   // (a wide screen: the window floats over the slide's right side; the slide keeps its size and place)
       else if (right >= least + 2 * gap) { side = gap + 'px'; width = Math.min(340, Math.floor(right - 2 * gap)) + 'px'; }
       else if (left >= least + 2 * gap) { side = Math.ceil(box.width - left + gap) + 'px'; width = Math.min(340, Math.floor(left - 2 * gap)) + 'px'; }
-      else if (box.height - 8 - below >= 170) { top = below; max = (box.height - below) + 'px'; sheet = box.width < 600; }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
-      else sheet = true;
+      else if (box.height - 8 - below >= 170) {
+        top = below; max = (box.height - below) + 'px'; sheet = box.width < 600;
+        const barBottom = Math.round(this.bar.getBoundingClientRect().bottom - box.top + 8), centre = Math.round(slide.top - box.top + slide.height / 2);
+        if (sheet && barBottom + slide.height / 2 < centre) { fit = { barBottom, height: slide.height, centre }; lift = 2 * (barBottom + Math.round(slide.height / 2)); top = Math.round(barBottom + slide.height + 8); max = (box.height - top) + 'px'; }   // (an upright phone: the slide moves up under the bar, so the comments get the room it leaves)
+      }   // (an upright phone: under the slide; narrow: a full-width sheet up to the slide, the controls bar steps aside)
+      else { sheet = true; lift = Math.round(box.height - Math.min(box.height * 0.42, 380)); }   // (a sheet over the lower part: the slide moves up into the free band above it)
       this.panel.classList.toggle('is-sheet', sheet);
+      if (lift && !this.panel.hidden) deck.style.setProperty('--review-stage-top', Math.round(lift / 2) + 'px');
       deck.classList.toggle('has-review-sheet', sheet && !this.panel.hidden);
       set('--review-panel-top', top + 'px');
       set('--review-panel-max', max);
       set('--review-panel-right', side);
       set('--review-panel-width', width);
+      if (fit && !this.panel.hidden) {   // (the slide sits in the middle of the band between the bar and the window, as the window is now)
+        const bandTop = fit.barBottom, bandBottom = box.height - this.panel.getBoundingClientRect().height, middle = Math.round((bandTop + bandBottom) / 2);
+        if (bandBottom - bandTop >= fit.height && middle < fit.centre) deck.style.setProperty('--review-stage-top', middle + 'px');
+      }
     },
     /** Opens the comment panel and puts the focus in its field. */
     show() {
@@ -95488,6 +95586,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.bar.querySelector('.review-open').setAttribute('aria-expanded', 'true');
       this.placePanel();
       this.refresh();
+      this.placePanel();   // (again: the window's height is known now)
       const field = this.panel.querySelector('textarea, input');
       if (field && !this.touch()) field.focus();   // (a finger: no keyboard until the field is tapped, it would cover the slide)
     },
@@ -95496,6 +95595,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.stopPicking();
       this.panel.hidden = true;
       deck.classList.remove('has-review-sheet');
+      deck.style.removeProperty('--review-stage-top');
       this.placing = null;
       const open = this.bar.querySelector('.review-open');
       open.setAttribute('aria-expanded', 'false');
