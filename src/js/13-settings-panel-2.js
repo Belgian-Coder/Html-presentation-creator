@@ -133,6 +133,7 @@
 
     /** The editing area of the Look card: swatches with contrast badges, the palette suggestions and the font pairings, in the colours on screen. */
     renderLook() {
+      this.lookStale = false;
       this.renderThemeChoice();
       this.paintColors();
       const { accent, dark } = this.paletteSource(), look = colorSettings.look();
@@ -160,6 +161,7 @@
 
     /** The realized times: refreshed every presenter tick while the panel is open. */
     renderRealized() {
+      if (!byId('timesFold').open) return;   // (drawn when the fold opens: renderTimes)
       const hasRun = presenterTimer.initialized;
       ['btnExportReportCsv', 'btnExportReportJson'].forEach(id => { byId(id).disabled = !hasRun; });
       const report = buildRunReport();
@@ -203,20 +205,15 @@
     render() {
       applyInterfaceTexts(this.element);
       this.element.querySelectorAll('.settings-page').forEach(page => { page.dataset.label = ui(SETTINGS_GROUPS.find(([id]) => id === page.dataset.page)[2]); });   // (the page's name over its cards while searching)
-      this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
       talkRoutes.fillPicker(byId('routeSelect'), byId('routeSection'));
-      this.estimateInputs.forEach((input, index) => input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index)));   // (faint: not in the version presented)
-      this.renderLook();
+      if (this.page === 'look' || byId('settingsSections').classList.contains('is-searching')) this.renderLook();
+      else this.lookStale = true;   // (the tiles are drawn when the Look page shows: showPage)
       ['btnPrintInk', 'btnClearInk'].forEach(id => { byId(id).hidden = !ink.any(); });   // (only after something was drawn in the talk)
       if (byId('printKindNotes')) {   // (a handout with notes needs a note of the speaker's own somewhere)
         byId('printKindNotes').hidden = byId('printKindNotes').disabled = !scenes.some(scene => notesOf(scene));
         if (byId('printKind').value === 'notes' && byId('printKindNotes').disabled) byId('printKind').value = 'slides';
       }
-      this.estimateInputs.forEach((input, index) => {
-        if (input === document.activeElement) return;   // never overwrite what is being typed
-        input.value = formatMinutesSeconds(timePlan.seconds[index]);
-        input.classList.remove('is-invalid');
-      });
+      this.renderTimes();
       const [totalKey, totalValues] = planTotalText(timePlan.totalMs() / 1000, timePlan.talkMinutes());
       byId('estimateTotal').textContent = ui(totalKey, totalValues);
       byId('estimateTotal').classList.toggle('is-over-time', totalKey === 'settings.totalOver');
@@ -227,7 +224,6 @@
       byId('talkMinutes').placeholder = String(Math.max(1, Math.round(timePlan.totalMs() / 60000)));   // (no length set: the plan's, worked out again as slides come and go)
       const planSource = byId('planSource'), chosen = planSource.value;
       planSource.replaceChildren(...this.planSources().map(([value, label]) => new Option(label, value, false, value === chosen)));
-      this.renderRealized();
       this.renderSource();
       this.renderNav();
       this.renderSpotlight();
@@ -235,8 +231,36 @@
       clicker.render();
       ['Slides', 'Handout'].forEach(kind => { const box = byId('printWhite' + kind); if (box) box.checked = printOnWhite.isOn(kind.toLowerCase()); });
       if (hasPresenterView()) { const cue = presenterView.cueOptions(); byId('cueStart').value = cue.start; byId('cueThumbs').checked = cue.thumbs; }   // (the cue sheet's fields)
-      runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));   // Settings › Rehearsals (section 10)
+      this.renderRehearsals();
       this.renderStates();
+    },
+    /** The time of each slide (title, plan, time taken), only while its fold is open: the opening of Settings stays short with many slides (the fold's toggle draws it). */
+    renderTimes() {
+      if (!byId('timesFold').open) return;
+      this.estimateTitles.forEach((title, index) => { title.textContent = titleOf(scenes[index]); });
+      this.estimateInputs.forEach((input, index) => {
+        input.closest('tr').classList.toggle('is-off-route', talkRoutes.isLeftOut(index));   // (faint: not in the version presented)
+        if (input === document.activeElement) return;   // never overwrite what is being typed
+        input.value = formatMinutesSeconds(timePlan.seconds[index]);
+        input.classList.remove('is-invalid');
+      });
+      this.renderRealized();
+    },
+    /** Settings › Rehearsals (section 10), drawn once its page shows (or a search shows every page), after the panel's first
+        frame: a long list of runs never holds up the opening. */
+    renderRehearsals() {
+      if (this.rehearsalsDue) return;
+      this.rehearsalsDue = true;
+      requestAnimationFrame(() => setTimeout(() => {
+        this.rehearsalsDue = false;
+        if (this.element.hidden || (this.page !== 'talk' && !byId('settingsSections').classList.contains('is-searching'))) { this.rehearsalsStale = true; return; }
+        this.drawRehearsals();
+      }));
+    },
+    /** Draws Settings › Rehearsals now. */
+    drawRehearsals() {
+      this.rehearsalsStale = false;
+      runSafely('rehearsals', () => rehearsals.renderView(byId('rehearsalView'), false));
     },
     /** Shows the booth mode, narration, slide language and live-caption cards in their current state. */
     renderBoothAndCaptions() {

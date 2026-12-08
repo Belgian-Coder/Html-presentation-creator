@@ -1,5 +1,5 @@
 //@ Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor.
-//@ uses: dataBlocks, CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, byId, root, stage, runSafely, clamp, storage, hasOwn, escapeHtml, galleryTileHtml, showToast, ui, sync, fitHeroTitles, ink, saves, editor (from 01b-data-blocks, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 09-controls-bar, 17-editor-save-transaction, 17-editor-core)
+//@ uses: dataBlocks, CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS, byId, root, stage, runSafely, clamp, storage, hasOwn, escapeHtml, galleryTileHtml, showToast, ui, sync, slideComponents, ink, saves, editor (from 01b-data-blocks, 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 09-controls-bar, 17-editor-save-transaction, 17-editor-core)
 //@ where: shared
   /* ===========================================================================
      13. SETTINGS PANEL: THEMES, TIME PLAN, EXPORT AND IMPORT (gear button or S)
@@ -280,7 +280,7 @@
       const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
-      fitHeroTitles(stage);   // (other fonts or title sizes: the cover title fits again)
+      slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
     },
     /** Changes colours or look tokens ({ token: value }) on top of the theme. */
     set(values) {

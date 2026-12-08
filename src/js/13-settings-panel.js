@@ -84,8 +84,9 @@
       this.render();
       byId('themeFold').open = colorSettings.hasOverrides();   // (the colours and fonts stay folded until someone changed a colour)
       if (byId('settingsSearch').value) this.search('');
+      this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
-      this.showPage(this.page);   // (the page last shown, from its top)
+      requestAnimationFrame(() => this.fitNavStrip());
       if (!matchMedia('(pointer: coarse)').matches) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
@@ -93,6 +94,7 @@
         key closed it and goes on to the slides). */
     close(toSlides) {
       if (this.element.hidden) return;
+      byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();
@@ -126,6 +128,7 @@
       this.buildColorPickers();
       colorPicker.build();
       this.buildEstimateFields();
+      byId('timesFold').addEventListener('toggle', () => this.renderTimes());   // (the time of each slide: drawn when the fold opens)
       byId('routeSelect').addEventListener('change', event => talkRoutes.choose(event.target.value));   // the talk version presented (section 10)
       this.wirePresenting();
       this.wireTheme();
@@ -363,7 +366,9 @@
     showPage(page) {
       this.page = page;
       this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
-      byId('settingsSections').scrollTop = 0;
+      if (!this.element.hidden) byId('settingsSections').scrollTop = 0;   // (a panel that opens starts at the top by itself: no layout forced before its first frame)
+      if (page === 'talk' && this.rehearsalsStale) this.renderRehearsals();
+      if (page === 'look' && this.lookStale) this.renderLook();
       this.renderNav();
       this.renderStates();   // (a card that showed itself meanwhile gets its state)
     },
@@ -374,6 +379,7 @@
       if (!target) return;
       const card = target.closest('section') || target, lit = target.matches('.settings-head') ? card : target;
       this.showPage(target.closest('.settings-page').dataset.page);
+      if (target.closest('#rehearseSection')) this.drawRehearsals();   // (the place to go to is drawn first)
       for (let fold = target.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
       lit.scrollIntoView({ block: 'center', behavior: 'instant' });
       lit.classList.remove('is-flash');
@@ -400,10 +406,15 @@
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
         if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
-        if (current && button.parentElement.scrollWidth > button.parentElement.clientWidth) button.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // (a phone: the strip shows the page you are on)
       });
       const buttons = Array.from(byId('settingsNav').children).filter(button => !button.hidden), stop = buttons.find(button => button.classList.contains('is-current')) || buttons[0];
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
+      if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
+    },
+    /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
+    fitNavStrip() {
+      const nav = byId('settingsNav'), current = nav.querySelector('.is-current');
+      if (current && nav.scrollWidth > nav.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });
       this.markNavEdge();
     },
     /** A phone's tab strip fades at the right edge while more pages are out of sight there. */
@@ -476,6 +487,7 @@
         the folds open while searching. Enter goes to the first one (buildNav). An empty search shows the page again (Esc in the field empties it: settingsPanelKey). */
     search(query) {
       const searching = !!query.trim(), list = byId('settingsSections');
+      if (searching && this.lookStale) this.renderLook();   // (before the words are matched: the tiles hold theme and font names)
       byId('settingsSearch').value = query;
       list.classList.toggle('is-searching', searching);
       const cards = Array.from(this.element.querySelectorAll('#settingsSections section'));
@@ -491,6 +503,7 @@
         page.classList.toggle('is-empty', !page.querySelector('section:not([hidden], .is-filtered-out)'));
       });
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
+      if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);

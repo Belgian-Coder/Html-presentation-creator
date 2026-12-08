@@ -1,5 +1,5 @@
 //@ Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits.
-//@ uses: runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours, 07-components-agenda-morph)
+//@ uses: deck, runSafely, init, customAnimations, scenes, slideFooter, slideNumberText, progressLine, splitText, drawQrCode, drawChart, runEffects, backgroundVideo, agenda, quietHiddenSlides, measureShapeDraw, numberLines, startBreakTimer, revealStepsBehaviour, MEDIA_PLAYED, playStepOf, updateVideos, effectInfo, resetVideo, quietHiddenSlide, stillBreakTimer, applyCueState (from 03-helpers, 23-startup, 07-components-motion, 02-state, 10-stills-print, 07-qr-code, 07-components-charts, 07-effects-registry, 07-components-media, 08-navigation, 06-behaviours, 07-components-agenda-morph)
 //@ where: shared
   /* ---- The cover's big title (.hero h1): its size fits the room ----
      The CSS size (17rem) is the most it takes. A longer title gets smaller until it fits the room the slide leaves it
@@ -104,19 +104,32 @@
       runEffects(stage, 'build');
       runSafely('background video', () => backgroundVideo.build(stage));   // (a slide's background clip: its run-time layer)
       fitHeroTitles(stage);   // (the still copies take the size along)
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.afterFonts());   // (the fonts came: other widths, so the charts measure their texts again)
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureAgain());   // (the fonts came: other widths, so the charts measure their texts again)
+      window.addEventListener('beforeprint', () => { if (this.fontsPending) this.fontsPending.forEach(scene => this.settle(scene)); });   // (printing shows every slide: all measured first)
       agenda.setUp();
       runSafely('quiet slides', () => quietHiddenSlides(scenes));   // (a slide not yet visited runs no endless loop; wakeHiddenSlide starts it on its first visit)
     },
-    fontsPending: null,   // the slides still to measure again for the fonts that came in (settle)
-    /** The fonts came in: the slide on screen fits its cover title and draws its charts again at once, the others in free
-        moments, or when they come on or are copied first (start-up stays short). */
-    afterFonts() {
+    fontsPending: null,   // the slides still to measure again for the fonts or theme that came in (settle)
+    /** Other fonts or a theme came in: the slide on screen fits its cover title and draws its charts again at once, the
+        others in free moments, or when they come on or are copied first (start-up and a theme change stay short). */
+    measureAgain() {
       this.fontsPending = new Set(scenes);
+      this.resume();
+    },
+    /** Measures the slide on screen now and starts the free-moment work on the others; in the editor (the slides unseen)
+        it waits for the editor to close, which calls it again. */
+    resume() {
+      if (!this.fontsPending || deck.classList.contains('is-editing')) return;
       this.settle(currentScene());
-      const next = () => { const scene = this.fontsPending.values().next().value; if (scene) { this.settle(scene); whenIdle(next); } };
+      if (this.draining) return;   // (free moments already at work: they take the new list)
+      this.draining = true;
+      const next = () => {
+        const scene = this.fontsPending.values().next().value;
+        if (!scene || deck.classList.contains('is-editing')) { this.draining = false; return; }
+        this.settle(scene);
+        whenIdle(next);
+      };
       whenIdle(next);
-      window.addEventListener('beforeprint', () => this.fontsPending.forEach(scene => this.settle(scene)), { once: true });   // (printing shows every slide: all measured first)
     },
     /** A slide measured again for the fonts (its cover title and charts), once. */
     settle(scene) {
