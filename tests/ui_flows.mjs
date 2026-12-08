@@ -273,6 +273,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier: lateAI });
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(300);
+    // ---- 8. A message raised while an editor dialog is open stays a small card (round 209: it was a tall empty card covering the dialog)
+    const ctrlKey = async (k, code, vk) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: 2 }); };
+    await evaluate(`(b => b && !b.disabled && b.click())(document.querySelector('[data-action="duplicate-slide"]'))`); await sleep(300);
+    await evaluate(`(b => b && !b.disabled && b.click())(document.querySelector('[data-action="add-slide"]'))`); await sleep(600);
+    for (let k = 0; k < 4; k++) { await ctrlKey('z', 'KeyZ', 90); await sleep(40); await ctrlKey('y', 'KeyY', 89); await sleep(40); }
+    await sleep(250);
+    const toastHeight = await evaluate(`Math.max(0, ...[...document.querySelectorAll('.toast')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().height))`);
+    check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
+    await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

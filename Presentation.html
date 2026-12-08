@@ -6527,6 +6527,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 @media (max-width: 1399px) { .editor { --left-width: 184px; } .editor.left-unpinned .editor-slides { width: 184px; } }   /* (a narrower slide list on a smaller screen) */
 @media (max-width: 1760px) { .editor-lang-button .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (the language as its chip only: a long name wrapped the bar) */
 @media (max-width: 1199px) { .editor:not(.is-compact) .editor-bar :is([data-action="play"], [data-action="save"], [data-action="close"], .editor-find-button) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (a laptop window: Present, Save, Find and Close as signs, so the bar stays one row) */
+@media (max-width: 1700px) { .editor.is-touch .editor-bar :is([data-action="play"], [data-action="save"], [data-action="close"], .editor-find-button) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* (touch buttons are 44 px: a bar up to 1700 px wide would wrap, so these show as signs) */
 @media (max-width: 1560px) { .editor-bar :is([data-action="undo"], [data-action="redo"], [data-action="close"]) .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .editor-status { margin-left: auto; color: var(--color-teal); }
 .editor-status.is-unsaved { color: var(--color-accent-text, var(--color-accent)); }
@@ -12318,7 +12319,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "summary.difference": "Difference",
   "summary.notShown": "skipped",
   "summary.onTime": "On time",
-  "summary.shownCount": "{shown} of {total} chapters shown",
+  "summary.shownCount": "{shown} of {total} chapters visited",
   "keys.title": "Keys",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
@@ -18504,7 +18505,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.difference": "Verschil",
 "summary.notShown": "overgeslagen",
 "summary.onTime": "Op tijd",
-"summary.shownCount": "{shown} van {total} hoofdstukken getoond",
+"summary.shownCount": "{shown} van {total} hoofdstukken bezocht",
 "keys.title": "Toetsen",
 "keys.hint": "K, ? of de toetsenbordknop houdt het open",
 "keys.lastKey": "Laatste toets:",
@@ -20483,7 +20484,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.difference": "Écart",
 "summary.notShown": "sauté",
 "summary.onTime": "Dans les temps",
-"summary.shownCount": "{shown} chapitres montrés sur {total}",
+"summary.shownCount": "{shown} chapitres visités sur {total}",
 "keys.title": "Touches",
 "keys.hint": "K, ? ou le bouton clavier le garde ouvert",
 "keys.lastKey": "Dernière touche :",
@@ -23663,6 +23664,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       (Settings filling a 1366 x 768 screen: never astride the edge, nor over its head or buttons in the middle). */
   function placeToastOver(toast, open) {
     toast.classList.add('is-over-window');
+    toast.style.bottom = 'auto';   // (the editor's toast rule sets a bottom: with an inline top it would stretch the card)
     const card = open.matches('.editor-dialog, .settings-panel, .draft-ask') && open.firstElementChild ? open.firstElementChild : open;
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
@@ -94334,6 +94336,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const keepLater = () => { if (this.on) requestAnimationFrame(() => requestAnimationFrame(() => this.keepInView(document.activeElement))); };
       if (window.visualViewport) window.visualViewport.addEventListener('resize', keepLater);   // the on-screen keyboard came or went
       window.addEventListener('resize', keepLater);
+      let seenWidth = window.innerWidth;
+      window.addEventListener('resize', () => {   // (a turn of the phone: the form goes back to the open slide's card, not to the one the old scroll position now shows)
+        if (!this.on || window.innerWidth === seenWidth) return;
+        seenWidth = window.innerWidth;
+        if (!this.element.contains(document.activeElement)) requestAnimationFrame(() => requestAnimationFrame(() => this.scrollToCurrent(true)));
+      });
       scaleThumbnails(element);   // (the pictures scale again when the form changes width)
       this.drawSwitch();
     },

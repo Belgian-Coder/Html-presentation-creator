@@ -173,6 +173,7 @@
       (Settings filling a 1366 x 768 screen: never astride the edge, nor over its head or buttons in the middle). */
   function placeToastOver(toast, open) {
     toast.classList.add('is-over-window');
+    toast.style.bottom = 'auto';   // (the editor's toast rule sets a bottom: with an inline top it would stretch the card)
     const card = open.matches('.editor-dialog, .settings-panel, .draft-ask') && open.firstElementChild ? open.firstElementChild : open;
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
