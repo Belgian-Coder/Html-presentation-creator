@@ -46,6 +46,12 @@
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
     made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
 
+    pending: null,   // what the last Save asked for, until a file is written
+    /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
+    commit() {
+      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now() };
+      this.pending = null;
+    },
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
@@ -141,7 +147,7 @@
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
-      this.made[card.id] = { variant: sel.variant, language: sel.language, at: Date.now() };
+      this.pending = { id: card.id, variant: sel.variant, language: sel.language, at: Date.now() };   // (kept as made only when a file is written: Esc in the save window makes nothing)
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);
@@ -165,3 +171,4 @@
       editorCommands.runCommand('reading-version');
     },
   };
+  document.addEventListener('deck-file-made', () => editorShare.commit());

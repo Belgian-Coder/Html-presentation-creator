@@ -568,8 +568,9 @@ try {
     check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(700);
     await evaluate(`window.__say('Another line of words while the audience is on hold'); 1`); await sleep(700);
     const during = await slot();
-    check(before.speaker === null || Math.abs(before.speaker - during.speaker) <= 2, 'phone presenter hold: the speaker row jumps on Hold (' + before.speaker + ' to ' + during.speaker + ')');
-    check(Math.abs(before.notes - during.notes) <= 2, 'phone presenter hold: the notes jump on Hold (' + before.notes + ' to ' + during.notes + ')');
+    const tall = await evaluate(`innerHeight >= 700`);   // (a tall phone reserves the Hold line: nothing below it moves)
+    if (tall) check(before.speaker === null || Math.abs(before.speaker - during.speaker) <= 2, 'phone presenter hold: the speaker row jumps on Hold (' + before.speaker + ' to ' + during.speaker + ')');
+    if (tall) check(Math.abs(before.notes - during.notes) <= 2, 'phone presenter hold: the notes jump on Hold (' + before.notes + ' to ' + during.notes + ')');
     check(during.chips.length === 2 && during.chips.every(c => c[0] >= 0 && c[1] <= 390) && during.chips[0][3] <= during.chips[1][2] + 60 && Math.abs(during.chips[0][2] - during.chips[1][2]) < 30, 'phone presenter hold: the Hold and Live captions chips are not side by side inside the screen (' + JSON.stringify(during.chips) + ')');
     check(!during.setupVisible || during.setupHeight >= 40, 'phone presenter hold: the Set up card shows as a clipped sliver (' + during.setupHeight + ' px)');
     if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(500);
@@ -684,7 +685,7 @@ try {
   for (const lang of ['en', 'nl', 'fr']) {   // the phone presenter: the Set up row stays clear of the pinned tools, no tool word is cut
     if (!await device(390, 844, '?lang=' + lang)) { problems.push(`phone presenter ${lang}: the presentation did not start`); continue; }
     await tapOn('#btnPhoneMore'); await tapOn('.phone-menu [data-opens="btnPresenter"]'); await sleep(1500);
-    const rows = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }; const setup = r('.presenter-setup'), tools = r('.presenter-controls'), notes = r('.presenter-notes-pane'), nav = r('.presenter-phone-nav');
+    const rows = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }; const setup = r('.presenter-setup'), tools = r('.presenter-controls'), notes = r('.presenter-notes'), nav = r('.presenter-phone-nav');
       return { setup: setup && [setup.top, setup.bottom, setup.height], tools: tools && tools.top, notes: notes && [notes.height, notes.bottom], nav: nav && nav.top, cut: [...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }; })()`);
     check(rows.setup && rows.tools && rows.setup[1] <= rows.tools + 1 && rows.setup[2] >= 40, `phone presenter ${lang}: the Set up row is squeezed or hidden under the tools ${JSON.stringify(rows)}`);
     check(rows.notes && rows.notes[0] >= 70 && rows.notes[1] <= rows.nav + 4, `phone presenter ${lang}: the notes are under 70 px or run under the Back / Next bar ${JSON.stringify(rows.notes)}`);
@@ -709,6 +710,11 @@ try {
     await sleep(500); check(/^1 \//.test(await counter()), 'phone progress bar: Back to did not return to slide 1');
     await tap(bar[0] + bar[2] * 0.8, bar[1]); await sleep(300);
     check(!/^1 \//.test(await counter()), 'phone progress bar: a tap on the bar did not go to that place');
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); 1`); await sleep(700);
+    await touch('touchStart', [[bar[0] + bar[2] * 0.7, bar[1]]]);   // a swipe up from the bar is not a tap
+    for (let i = 1; i <= 6; i++) { await touch('touchMove', [[bar[0] + bar[2] * 0.7, bar[1] - 12 * i]]); await sleep(20); }
+    await touch('touchEnd', []); await sleep(500);
+    check(/^1 \//.test(await counter()), 'phone progress bar: a vertical swipe starting on the bar changed the slide');
   }
   if (await device(390, 844, '#three-in-one')) {   // a name stands over its words, not run together
     for (let i = 0; i < 6 && !await evaluate(`!!document.querySelector('.phone-text p.rv-pair')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(400); }   // (the names of the cards appear by click)

@@ -327,6 +327,7 @@
       this.dialogOpenedAt = performance.now();
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
+      dialog.querySelector('.editor-dialog-card').removeAttribute('tabindex');   // (a window before may have set it for its quiet focus)
       grid.scrollTop = 0;
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {

@@ -4814,7 +4814,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
-  @media (min-height: 700px) { .deck.is-presenter .presenter-states { min-height: 52px; } .deck.is-presenter .presenter-states[hidden] { display: flex; visibility: hidden; } }   /* (a tall phone: the line is a fixed slot, so the rows below never jump when Hold or captions start) */
+  .deck.is-presenter .presenter-next-row { position: relative; }
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) { position: absolute; inset: 0; z-index: 2; margin: 0; background: var(--color-presenter-background); }   /* (Hold or Live captions cover the cue line while on: no empty line kept for them, nothing below moves, the notes keep the room) */
   .deck.is-presenter .presenter-states .presenter-state { min-width: 0; flex: 0 1 auto; }
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
@@ -4865,7 +4866,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { grid-column: 1 / -1; justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
   .deck.is-presenter .presenter-cue { font-size: var(--fs-base); -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }   /* (a phone: the title may take two lines, never cut after a word) */
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: var(--fs-lg); padding: 0; }
-  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; min-height: 0; }   /* (the box shrinks with its row: never under the Back / Next bar) */
   .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
   .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: var(--r-lg); border: 1px solid var(--color-line);
@@ -19917,7 +19918,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "log.heldWith": "Aan: {message}",
 "log.kind.blank": "Zwart scherm",
 "log.kind.captions": "Ondertitels",
-"log.kind.hold": "Pauzescherm",
+"log.kind.hold": "Pauze",
 "log.kind.slide": "Dia",
 "log.kind.timer": "Timer",
 "log.kind.view": "Presentatorweergave",
@@ -20310,7 +20311,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "tech.clickerOther": "{key} kwam binnen, maar die verzet de dia’s niet (hij doet: {actions}). Instellingen › Schermen en apparaten › Clicker › Een clicker instellen leert de toetsen aan.",
 "tech.clickerPass": "{key} kwam binnen en doet: {action}.",
 "tech.clickerSkipped": "Overgeslagen.",
-"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Pauzescherm) of is het vastgelopen?",
+"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Pauze) of is het vastgelopen?",
 "tech.cuePass": "De cue kwam aan en was terug in {ms} ms.",
 "tech.cueShown": "Techniekcheck: de cue is aangekomen",
 "tech.failedAt": "Mislukt bij: {list}.",
@@ -36449,6 +36450,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   function fillWordFits(word) {
     return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
   }
+  const manyLines = new WeakSet();   // cover titles whose last fit went to more than two lines (typing then skips the two-line search)
   /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title, shrinkOnly) {
     const sofar = shrinkOnly ? parseFloat(title.style.getPropertyValue('--title-fit')) : NaN;   // (typing, the text no longer fits at this size: the answer is below it, and near it)
@@ -36472,8 +36474,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
-    if (!(room && sofar && sofar <= HERO_TITLE_FLOOR + 1)) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, already at the floor on more lines: two lines will not do now either)
-    if (room && !fits()) largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true));   // (too long for two lines even small: the usual floor, on more lines)
+    if (!(room && sofar && manyLines.has(title))) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: two lines will not do now either)
+    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for two lines even small: the usual floor, on more lines)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */
@@ -37806,10 +37808,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The phone's progress bar under a finger (round 213): a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
       A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
   const phoneScrub = {
-    active: false, moved: false, startX: 0, endedAt: 0, target: null, bubble: null,
+    active: false, moved: false, vertical: false, startX: 0, startY: 0, endedAt: 0, target: null, bubble: null,
     justEnded() { return performance.now() - this.endedAt < 700; },
-    begin(event) { this.active = true; this.moved = false; this.startX = event.clientX; this.target = segmentAt(event.clientX); },
+    begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
     move(event) {
+      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; if (this.bubble) { this.bubble.remove(); this.bubble = null; } }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
+      if (this.vertical) return;
       if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
       this.moved = true;
       this.target = segmentAt(event.clientX);
@@ -37825,7 +37829,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         this.bubble.append(document.createElement('b'), document.createElement('span'));
         chapterBar.appendChild(this.bubble);
       }
-      this.bubble.firstChild.textContent = index + 1;
+      this.bubble.firstChild.textContent = slideNumberText(index);
       this.bubble.lastChild.textContent = titleOf(scenes[index]);
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
@@ -37834,10 +37838,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.active = false;
       this.endedAt = performance.now();
       if (this.bubble) { this.bubble.remove(); this.bubble = null; }
-      const buttons = chapterBarButtons(), target = cancelled ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
+      const buttons = chapterBarButtons(), target = cancelled || this.vertical ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
       if (index < 0 || index === before) return;
       goToSlide(index);
-      if (Math.abs(index - before) > 1) showToast(ui('phone.scrubJumped', { n: index + 1 }), null, { label: ui('phone.scrubBack', { n: before + 1 }), run: () => goToSlide(before) });
+      if (Math.abs(index - before) > 1) showToast(ui('phone.scrubJumped', { n: slideNumberText(index) }), null, { label: ui('phone.scrubBack', { n: slideNumberText(before) }), run: () => goToSlide(before) });
     },
   };
 
@@ -49051,6 +49055,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     document.body.appendChild(link);
     link.click();
     link.remove();
+    document.dispatchEvent(new Event('deck-file-made'));   // (the editor's Share and export notes what was made)
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
@@ -59799,7 +59804,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Asks where to save a file; null when cancelled; PICKER_FAILED when the browser would not open the window (no click behind it, a blocked frame): the caller saves a download instead. */
     async pickFile(suggestedName) {
       try {
-        return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
+        const handle = await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
+        document.dispatchEvent(new Event('deck-file-made'));   // (a file was chosen: Share and export notes what was made)
+        return handle;
       } catch (error) {
         return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
       }
@@ -62005,6 +62012,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.dialogOpenedAt = performance.now();
       modalWindow.show(dialog);   // (the keyboard goes back to the menu button when a menu command opened it)
       dialog.querySelector('.editor-dialog-card').scrollTop = 0;   // (after show: opening it may scroll)
+      dialog.querySelector('.editor-dialog-card').removeAttribute('tabindex');   // (a window before may have set it for its quiet focus)
       grid.scrollTop = 0;
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
@@ -64143,6 +64151,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (window.top !== window || typeof window.showSaveFilePicker !== 'function') return null;
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: base + '-slides.zip', types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
+        document.dispatchEvent(new Event('deck-file-made'));
         return await handle.createWritable();
       } catch (error) { return error && error.name === 'AbortError' ? false : null; }
     },
@@ -92519,6 +92528,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
     made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
 
+    pending: null,   // what the last Save asked for, until a file is written
+    /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
+    commit() {
+      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now() };
+      this.pending = null;
+    },
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
@@ -92614,7 +92629,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
-      this.made[card.id] = { variant: sel.variant, language: sel.language, at: Date.now() };
+      this.pending = { id: card.id, variant: sel.variant, language: sel.language, at: Date.now() };   // (kept as made only when a file is written: Esc in the save window makes nothing)
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);
@@ -92638,6 +92653,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       editorCommands.runCommand('reading-version');
     },
   };
+  document.addEventListener('deck-file-made', () => editorShare.commit());
   /* ---- Export as video ----
      The editor's window (videoExport.open) picks the size (1080p, 720p), the file type (MP4 or WebM, as this browser can write them)
      and the pace, then opens a preview copy of the work at #?video=1080&format=mp4&pace=0. That tab (videoRecorder) asks for a Start

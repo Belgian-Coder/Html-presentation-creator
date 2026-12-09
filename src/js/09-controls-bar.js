@@ -52,10 +52,12 @@
   /** The phone's progress bar under a finger (round 213): a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
       A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
   const phoneScrub = {
-    active: false, moved: false, startX: 0, endedAt: 0, target: null, bubble: null,
+    active: false, moved: false, vertical: false, startX: 0, startY: 0, endedAt: 0, target: null, bubble: null,
     justEnded() { return performance.now() - this.endedAt < 700; },
-    begin(event) { this.active = true; this.moved = false; this.startX = event.clientX; this.target = segmentAt(event.clientX); },
+    begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
     move(event) {
+      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; if (this.bubble) { this.bubble.remove(); this.bubble = null; } }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
+      if (this.vertical) return;
       if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
       this.moved = true;
       this.target = segmentAt(event.clientX);
@@ -71,7 +73,7 @@
         this.bubble.append(document.createElement('b'), document.createElement('span'));
         chapterBar.appendChild(this.bubble);
       }
-      this.bubble.firstChild.textContent = index + 1;
+      this.bubble.firstChild.textContent = slideNumberText(index);
       this.bubble.lastChild.textContent = titleOf(scenes[index]);
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
@@ -80,10 +82,10 @@
       this.active = false;
       this.endedAt = performance.now();
       if (this.bubble) { this.bubble.remove(); this.bubble = null; }
-      const buttons = chapterBarButtons(), target = cancelled ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
+      const buttons = chapterBarButtons(), target = cancelled || this.vertical ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
       if (index < 0 || index === before) return;
       goToSlide(index);
-      if (Math.abs(index - before) > 1) showToast(ui('phone.scrubJumped', { n: index + 1 }), null, { label: ui('phone.scrubBack', { n: before + 1 }), run: () => goToSlide(before) });
+      if (Math.abs(index - before) > 1) showToast(ui('phone.scrubJumped', { n: slideNumberText(index) }), null, { label: ui('phone.scrubBack', { n: slideNumberText(before) }), run: () => goToSlide(before) });
     },
   };
 

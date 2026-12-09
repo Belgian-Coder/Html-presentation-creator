@@ -34,6 +34,7 @@
   function fillWordFits(word) {
     return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
   }
+  const manyLines = new WeakSet();   // cover titles whose last fit went to more than two lines (typing then skips the two-line search)
   /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
   function fitHeroTitleNow(title, shrinkOnly) {
     const sofar = shrinkOnly ? parseFloat(title.style.getPropertyValue('--title-fit')) : NaN;   // (typing, the text no longer fits at this size: the answer is below it, and near it)
@@ -57,8 +58,8 @@
       }
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
-    if (!(room && sofar && sofar <= HERO_TITLE_FLOOR + 1)) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, already at the floor on more lines: two lines will not do now either)
-    if (room && !fits()) largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true));   // (too long for two lines even small: the usual floor, on more lines)
+    if (!(room && sofar && manyLines.has(title))) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: two lines will not do now either)
+    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for two lines even small: the usual floor, on more lines)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */

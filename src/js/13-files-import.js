@@ -12,6 +12,7 @@
     document.body.appendChild(link);
     link.click();
     link.remove();
+    document.dispatchEvent(new Event('deck-file-made'));   // (the editor's Share and export notes what was made)
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
