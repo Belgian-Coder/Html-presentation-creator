@@ -60,6 +60,9 @@
 .fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -10px 0 0; font-size: 2.4rem; font-weight: 600; text-align: center; color: var(--color-text-muted); }   /* (the empty state, e.g. Allow the microphone to start: big enough to read from the back) */
 .fx-applause .applause-retry { margin-left: .4em; min-height: 44px; padding: 6px 18px; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .6em; font-weight: 600; cursor: pointer; }
 .fx-applause .applause-retry:hover { border-color: var(--color-accent); }
+.fx-applause.is-needs-mic .applause-msg { position: absolute; top: 0; left: 0; right: 0; height: 96px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 1.7rem; z-index: 1; }   /* (no microphone yet: the message and its button sit inside the empty gauge, not 300 px below it) */
+.fx-applause.is-needs-mic .applause-retry { margin: 0; font-size: 1.5rem; display: inline-flex; align-items: center; gap: 10px; border-color: var(--color-accent); }
+.fx-applause .applause-retry svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
 html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
 @media (prefers-reduced-motion: reduce) {

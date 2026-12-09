@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const { chartRowParse, chartUnits, chartSpread, chartDelays, chartLiftAxis, chartLeastOverlap } = load(['chartRowParse', 'chartUnits', 'chartSpread', 'chartDelays', 'chartStagger', 'chartLiftAxis', 'chartLeastOverlap']);
+const { chartRowParse, chartUnits, chartSpread, chartDelays, chartLiftAxis, chartLeastOverlap } = load(['chartRowParse', 'chartUnits', 'chartSpread', 'chartDelays', 'chartStagger', 'chartLiftAxis', 'chartTicks', 'chartNiceMax', 'chartLeastOverlap']);
 
 test('a line gives its name, numbers and the highlight mark', () => {
   assert.deepEqual(plain(chartRowParse('* Us: 9, 8, 7')), { highlight: true, label: 'Us', values: '9, 8, 7' });
@@ -40,8 +40,8 @@ test('many rows with one click are all in within 1.6 s', () => {
 
 test('an axis of values far above zero starts on a round mark below the smallest value', () => {
   const ticks = chartLiftAxis({ low: 0, high: 100, list: [0, 25, 50, 75, 100] }, [60, 90]);
-  assert.equal(ticks.low, 25);
-  assert.deepEqual(plain(ticks.list), [25, 50, 75, 100]);
+  assert.equal(ticks.low, 40);
+  assert.deepEqual(plain(ticks.list), [40, 60, 80, 100]);
 });
 
 test('a label takes the first free place', () => {

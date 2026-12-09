@@ -52,3 +52,8 @@ test('sankeyShares: an explicit path is exact, a stage fed by two sources is est
   assert.ok(share[1].get(link('B', 'X')) > 0);
   assert.equal(estimated[1].has(link('B', 'X')), true);
 });
+
+test('sankeyWords: one line per link, with the amount', () => {
+  const words = load(['sankeyLines', 'sankeyFlows', 'sankeyWords', 'parseWrittenNumber', 'formatChartNumber'], { ...ctx, ui: (key, v) => `${v.from} to ${v.to}: ${v.value}`, document: ctx.document }).sankeyWords;
+  assert.deepEqual(plain(words('Search > Trial: 40; Trial > Paying: 12.5')), ['Search to Trial: 40', 'Trial to Paying: 12.5']);
+});

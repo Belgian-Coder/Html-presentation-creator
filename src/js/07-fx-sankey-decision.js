@@ -36,6 +36,10 @@
     });
     return Array.from(merged.values());
   }
+  /** The words of a sankey for a reader who cannot see it: one line per link ("Search to Trial: 40"), the amounts as the chart writes them. */
+  function sankeyWords(text) {
+    return sankeyFlows(text).map(flow => ui('reading.sankeyLink', { from: flow.from, to: flow.to, value: formatChartNumber(flow.value) }));
+  }
   /** The explicit paths of a sankey text (lines with three names or more): [{ names, value }]. Only these say where a customer really went. */
   function sankeyPaths(text) {
     return sankeyLines(text).filter(line => line.names.length > 2);
