@@ -72,7 +72,8 @@
      The first part is "Kind: text" (the kind, such as Sound, Lights or Demo, is what stands before the first colon; a line
      without a colon is a cue of kind Cue). Then, in any order: "at start" (default), "at click N" or "at end" says when it goes;
      "stand by N slides before" or "stand by N clicks before" says when the operator is warned (default: 1 click before;
-     "no stand by" = no warning). A cue of kind Lower third (or Overlay) is not for the operator: it shows a lower third in the
+     "no stand by" = no warning). "nl = Geluid: zachte muziek" (a language code, then Kind: text) is the same cue in that language,
+     used while the page shows it. A cue of kind Lower third (or Overlay) is not for the operator: it shows a lower third in the
      broadcast overlay window; its text is "Name / Role", or empty for the chapter's speaker. The operator window and the presenter
      view's light (js 12c operatorDesk) and the overlay (js 12c broadcastOverlay) use these; the cue sheets list them.
      Private like the speaker notes: copies for the audience, review, narrated play and the show pack's audience copy do not carry
@@ -96,6 +97,7 @@
           else if ((match = /^at\s+click\s+(\d{1,3})$/i.exec(part))) cue.click = Number(match[1]);
           else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
           else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
+          else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) { const words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]); if (match[1].toLowerCase() === deckLanguages.code.toLowerCase() && words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } }   // ("nl = Geluid: zachte muziek": the cue in the language the page shows)
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
         return cue;

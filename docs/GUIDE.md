@@ -345,6 +345,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 
 **Operator window and production cues.** For whoever runs sound, lights or a demo.
 - **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
+- **Cues in another language.** Add a part such as `nl = Geluid: zachte intromuziek` to a cue line. The operator window and the cue light then show it while the page is in that language.
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window…*, or `?view=operator`. A dark window that follows you.
 - **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer.
 - **No cues?** Then it shows the slide on show and the next one as pictures, beside a big clock.

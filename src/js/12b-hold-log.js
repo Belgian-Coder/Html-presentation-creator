@@ -36,7 +36,7 @@
       else sendSnapshot();   // (the release is the snapshot alone: its hold is off, so the screen goes after the slide is in place, never before)
       logPresenterEvent('hold', this.on);
       this.render();
-      if (this.on && !peerWindow()) showToast(ui('hold.noAudience'));
+      if (this.on && !peerWindow() && !presenter.panel) showToast(ui('hold.noAudience'));   // (the hold chip in the presenter view says it already)
       updatePresenterView();
     },
     /** Presenter window, after a reload: the audience was held and still is (nothing is sent: the audience window's next presence brings the snapshot). */

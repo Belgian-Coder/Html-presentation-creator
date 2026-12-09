@@ -191,7 +191,7 @@
           item('setup-toggle', 'sliders', 'setup.button', 'setup.tooltip', '', 'aria-expanded="false"') +   // the talk version and the camera again (presenterSetup)
           item('rehearse', 'timer', 'rehearse.button', 'rehearse.buttonTooltip', '', 'aria-pressed="false"') +   // record this run (section 10 rehearsals)
           item('rehearse-voice', 'mic', 'rehearse.voiceButton', 'rehearse.voiceTooltip', '', 'aria-pressed="false"') +   // record my voice in the next rehearsal
-          item('rehearse-coach', 'users', 'coach.button', 'coach.tooltip', '', 'aria-pressed="false"') +   // the Presenter Coach in the next rehearsal
+          item('rehearse-coach', 'lightbulb', 'coach.button', 'coach.tooltip', '', 'aria-pressed="false"') +   // the Presenter Coach in the next rehearsal
           (narratedPlay.hasAny() ? item('narrated', 'play', 'narrated.button', 'narrated.tooltip') : '') +   // Play narrated
           item('connect', 'link', 'connect.button', 'connect.tooltip') +   // screens, windows, phone, devices, microphone, Tech check (connectHub, section 12e)
           item('log-toggle', 'history', 'log.button', 'log.tooltip', '', 'aria-expanded="false"') +   // the event log
@@ -368,7 +368,7 @@
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui(isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen');
+    panel.querySelector('.presenter-main').dataset.blankLabel = ui(isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen').replace(' · ', '\n');   // (two short lines, no separator)
     panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();

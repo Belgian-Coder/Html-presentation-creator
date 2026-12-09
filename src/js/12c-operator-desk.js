@@ -124,7 +124,7 @@
         slide: { number: slideNumberText(index), total: mainSlideCount, title: heading + (chapter && chapter !== heading ? ' · ' + chapter : ''), index, step: state.step },   // (the slide's own heading, then its chapter)
         next: nextIndex >= 0 ? { index: nextIndex, step: last ? 0 : state.step + 1, title: slideHeadingOf(scenes[nextIndex]) } : null,
         cues: this.items.filter(item => !item.cue.overlay).map(item => ({
-          id: item.id, kind: item.cue.kind, text: item.cue.text, slide: titleOf(scenes[item.index]), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
+          id: item.id, kind: item.cue.kind, text: item.cue.text, slide: ui('operator.cueSlide', { number: slideNumberText(item.index), title: slideHeadingOf(scenes[item.index]) }), number: slideNumberText(item.index), when: productionCues.timing(item.cue),
           state: this.states[item.id] || 'wait', ackStandby: (this.acks[item.id] || {}).standby || 0, ackGo: (this.acks[item.id] || {}).go || 0,
         })),
         log: this.log.slice(-80),

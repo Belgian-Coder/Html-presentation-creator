@@ -990,6 +990,8 @@ def cue_problems(line, clicks):
     if not text and not re.match(r'^(lower[ -]?third|overlay)$', kind, re.I):
         problems.append('no text after "%s:"' % kind)
     for part in parts[1:]:
+        if not part or re.match(r'^[a-z]{2,3}(-[a-z0-9]+)?\s*=\s*[^:]{1,24}:\s*.+$', part, re.I):
+            continue   # (a translation of the cue: "nl = Geluid: zachte muziek")
         if not part or re.match(r'^(at\s+(start|end)|no\s+stand[ -]?by|stand[ -]?by\s+\d{1,2}\s+(slide|click|step)s?(\s+before)?)$', part, re.I):
             continue
         click = re.match(r'^at\s+click\s+(\d{1,3})$', part, re.I)

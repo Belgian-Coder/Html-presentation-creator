@@ -90,3 +90,13 @@ test('broadcastOverlay.linesFor: the speaker and role, the chapter alone, or a t
   assert.deepEqual(plain(lines('').linesFor(0, '')), { name: 'Welcome', role: '', chapter: '', seconds: 8 });
   assert.deepEqual(plain(lines('').linesFor(0, 'A / B / C')), { name: 'A', role: 'B / C', chapter: 'Welcome', seconds: 8 });
 });
+
+test('productionCues.parse: a "nl = Kind: text" part gives the cue in the page language, and is no problem', () => {
+  const text = 'Sound: soft music | at start | nl = Geluid: zachte muziek | fr = Son : musique douce';
+  const nl = load(['productionCues'], { deckLanguages: { code: 'nl' } }).productionCues.parse(text)[0];
+  assert.deepEqual([nl.kind, nl.text, nl.problems.length], ['Geluid', 'zachte muziek', 0]);
+  const fr = load(['productionCues'], { deckLanguages: { code: 'fr' } }).productionCues.parse(text)[0];
+  assert.deepEqual([fr.kind, fr.text], ['Son', 'musique douce']);
+  const en = load(['productionCues'], { deckLanguages: { code: '' } }).productionCues.parse(text)[0];
+  assert.deepEqual([en.kind, en.text, en.problems.length], ['Sound', 'soft music', 0]);
+});

@@ -95,6 +95,17 @@
   .deck.is-presenter .presenter-preview-box.has-summary { display: grid; height: 240px; }
   .presenter-summary-chart li { grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto; gap: 8px; }
 }
+/* round 216: the talk ended on a low screen (a phone lying down, a short window): the summary is a sheet over the left half (it scrolls), the empty Next row folds away, the pace line already says the verdict */
+@media (max-height: 500px) {
+  .deck.is-presenter .presenter-view .presenter-preview-box.has-summary { display: block; position: fixed; left: 52px; top: 8px; bottom: 8px; width: calc(50% - 76px); height: auto; min-height: 0; overflow: hidden auto; box-sizing: border-box; padding: 0; z-index: 30; border-radius: var(--r-md); background: var(--color-presenter-background); overscroll-behavior: contain; container-type: normal; }
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-side > .presenter-next-row { flex: none; grid-template-rows: 0 0; gap: 0; min-height: 0; }
+  .deck.is-presenter .presenter-view[data-talk-ended="true"] .presenter-next-head { display: none; }
+}
+/* round 216: a phone held upright: the pace line says the verdict, so the summary leaves it out; the summary scrolls when the chapters are many */
+@media (max-width: 699px) and (min-height: 501px) {
+  .deck.is-presenter .presenter-preview-box.has-summary { height: auto; min-height: 240px; max-height: 44dvh; overflow: hidden auto; overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-summary-verdict { display: none; }
+}
 /* less motion: the bar jumps, the chapter on show stands still, the bars are there at once */
 @media (prefers-reduced-motion: reduce) {
   html:not(.force-motion) .presenter-time-seg, html:not(.force-motion) .presenter-time-seg::after { transition: none; }
