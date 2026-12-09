@@ -202,6 +202,7 @@
 }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; } }
 :root[data-theme="High contrast"] .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; }   /* (sharp letters only) */
+@media (forced-colors: active) { .glow, .deck::before, .split-pane.is-host::before { display: none; } .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; background: transparent; -webkit-text-fill-color: currentColor; } }   /* (round 213: forced colours: no soft glow or grid, and no sweep, under the words: the browser paints a black plate behind every word that lies over a picture, so the heading's words sat on black rectangles) */
 
 /* ---------------------------------------------------------------------------
    Content-only slides use the room under the heading (round 210): the heading stays on its fixed line, the block under it grows to about 80 % of the slide

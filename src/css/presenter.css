@@ -136,6 +136,7 @@
 .presenter-nav .presenter-nav-next:hover { background: var(--color-accent); filter: brightness(1.12); }
 .presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
+@media (pointer: coarse) { .presenter-tools { min-width: min-content; } }   /* (a finger: the tools wrap under Back / Next when the column is too narrow for both, never underneath them: a tap on Next must not hit Black) */
 .presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
 .presenter-tools > button .presenter-tool-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* (a long word in Dutch or French shrinks with an ellipsis; the tool row stays on one line beside Back and Next) */

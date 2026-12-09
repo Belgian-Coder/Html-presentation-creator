@@ -9,9 +9,9 @@
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: 96px; left: 50%; }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
-  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(0, 1fr); grid-template-areas: "slide" "side" "notes"; }
+  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
   .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); touch-action: none; }   /* (a finger on the slide places the spotlight: the page never scrolls under it) */
-  .deck.is-presenter .presenter-side { max-height: 46dvh; gap: 6px; }   /* (room for the speaker row above the pinned tools on a tall phone; a short one scrolls) */
+  .deck.is-presenter .presenter-side { max-height: none; gap: 4px; }   /* (round 213: the column takes the height its rows need, so the Set up row never hides behind the pinned tools in French or Dutch; the notes give up the room, down to 72 px) */
   .deck.is-presenter .presenter-head { order: -2; }
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
@@ -124,6 +124,7 @@
   .deck.is-presenter .presenter-drawer-tab { display: none; }
   .deck.is-presenter .presenter-drawer.is-open .presenter-sheet-close { display: inline-grid; align-self: flex-end; }
   .deck.is-presenter .presenter-chapters button { min-height: 44px; }
+  .deck.is-presenter .qa-layer .qa-search { position: fixed; inset: 0; z-index: 46; padding: max(12px, env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); }   /* (round 213: Find over a phone is a sheet of the whole screen; in the small slide area only one row of pictures fitted) */
 }
 
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */

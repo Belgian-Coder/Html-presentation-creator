@@ -7,6 +7,7 @@
 //   6. Settings on a phone: opens as a sheet, the tabs scroll by swipe, a tap closes it.
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
+//  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
 //   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
@@ -35,7 +36,10 @@ async function device(width, height, query = '') {
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await call('Emulation.setEmitTouchEventsForMouse', { enabled: false });
   const hash = query.startsWith('#') ? query : '';   // (a path with a # is no file: the hash is set once the deck is open)
-  if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
+  if (query.startsWith('?lang=')) {   // (a language in the address: the file's own address, as the browser writes it)
+    await call('Page.navigate', { url: pathToFileURL(page).href + query });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+  } else if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
   await sleep(1500);
   if (hash) { await evaluate(`location.hash = ${JSON.stringify(hash.slice(1))}; 1`); await sleep(1200); }
   return true;
@@ -659,11 +663,95 @@ try {
     }
   }
 
+  // ---- 16. Round 213: phone and tablet presenter, phone view, forced colours, Settings
+  for (const [w, h] of [[1024, 768], [1180, 820]]) {   // the tablet lying down: a tap on Next is Next, not the Black tool that used to lie under it
+    if (!await device(w, h)) { problems.push(`tablet presenter ${w}x${h}: the presentation did not start`); continue; }
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    const hit = await evaluate(`(n => { if (!n) return null; const r = n.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && !!top.closest('.presenter-nav-next'); })(document.querySelector('.presenter-nav-next'))`);
+    check(hit === true, `tablet presenter ${w}x${h}: the middle of the Next button is not Next (a tool lies over it)`);
+    const slide0 = await index(); await tapOn('.presenter-nav-next'); await sleep(500);
+    check(!await evaluate(`document.getElementById('deck').classList.contains('is-blank')`), `tablet presenter ${w}x${h}: a tap on Next blanked the screen`);
+    check(await index() !== slide0 || await evaluate(`document.querySelectorAll('#stage .is-revealed').length`) > 0, `tablet presenter ${w}x${h}: a tap on Next did not move the talk`);
+    const cut = await evaluate(`[...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)`);
+    check(cut.length === 0, `tablet presenter ${w}x${h}: tool labels are cut: ${cut.join(', ')}`);
+  }
+  for (const lang of ['nl', 'fr']) {   // the tablet's tool words in Dutch and French (Pauze, Spotlight) are not cut either
+    if (!await device(1024, 768, '?lang=' + lang)) { problems.push(`tablet presenter ${lang}: the presentation did not start`); continue; }
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    const cut = await evaluate(`[...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)`);
+    check(cut.length === 0, `tablet presenter 1024x768 ${lang}: tool labels are cut: ${cut.join(', ')}`);
+  }
+  for (const lang of ['en', 'nl', 'fr']) {   // the phone presenter: the Set up row stays clear of the pinned tools, no tool word is cut
+    if (!await device(390, 844, '?lang=' + lang)) { problems.push(`phone presenter ${lang}: the presentation did not start`); continue; }
+    await tapOn('#btnPhoneMore'); await tapOn('.phone-menu [data-opens="btnPresenter"]'); await sleep(1500);
+    const rows = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }; const setup = r('.presenter-setup'), tools = r('.presenter-controls'), notes = r('.presenter-notes-pane'), nav = r('.presenter-phone-nav');
+      return { setup: setup && [setup.top, setup.bottom, setup.height], tools: tools && tools.top, notes: notes && [notes.height, notes.bottom], nav: nav && nav.top, cut: [...document.querySelectorAll('.presenter-tools > button .presenter-tool-label')].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }; })()`);
+    check(rows.setup && rows.tools && rows.setup[1] <= rows.tools + 1 && rows.setup[2] >= 40, `phone presenter ${lang}: the Set up row is squeezed or hidden under the tools ${JSON.stringify(rows)}`);
+    check(rows.notes && rows.notes[0] >= 70 && rows.notes[1] <= rows.nav + 4, `phone presenter ${lang}: the notes are under 70 px or run under the Back / Next bar ${JSON.stringify(rows.notes)}`);
+    check(rows.cut.length === 0, `phone presenter ${lang}: tool words are cut: ${rows.cut.join(', ')}`);
+    if (lang === 'en') {   // Find takes the whole screen on a phone
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); 1`); await sleep(900);
+      const find = await evaluate(`(e => e && e.getBoundingClientRect().height)(document.querySelector('.qa-search:not([hidden])'))`);
+      check(find >= 800, `phone presenter: Find is only ${find} px tall (the whole screen wanted)`);
+    }
+  }
+  await evaluate(`document.querySelector('.presenter-exit')?.click(); 1`); await sleep(800);   // (a presenter view left open is open again after a reload: close it, so the phone view starts)
+  if (await device(390, 844, '?lang=en')) {   // the progress bar: a drag shows a bubble and goes at the lift, a tap goes to the tapped slide, Back to the slide before
+    const bar = await evaluate(`(r => [r.left, r.top + r.height / 2, r.width])(document.querySelector('.chapter-bar').getBoundingClientRect())`);
+    await touch('touchStart', [[bar[0] + 5, bar[1]]]);
+    for (let i = 1; i <= 8; i++) { await touch('touchMove', [[bar[0] + 5 + (bar[2] - 10) * 0.6 * i / 8, bar[1]]]); await sleep(20); }
+    const mid = { counter: await counter(), bubble: await evaluate(`document.querySelector('.chapter-scrub')?.textContent || ''`) };
+    check(/^1 \//.test(mid.counter) && /^\d+\S/.test(mid.bubble), 'phone progress bar: a drag changed the slide before the finger lifted or showed no bubble ' + JSON.stringify(mid));
+    await touch('touchEnd', []); await sleep(600);
+    check(!/^1 \//.test(await counter()), 'phone progress bar: the slide did not change when the finger lifted');
+    check(await evaluate(`!document.querySelector('.chapter-scrub')`), 'phone progress bar: the bubble stays after the finger lifted');
+    check(await tapOn('.toast button'), 'phone progress bar: a jump of several slides offers no Back to');
+    await sleep(500); check(/^1 \//.test(await counter()), 'phone progress bar: Back to did not return to slide 1');
+    await tap(bar[0] + bar[2] * 0.8, bar[1]); await sleep(300);
+    check(!/^1 \//.test(await counter()), 'phone progress bar: a tap on the bar did not go to that place');
+  }
+  if (await device(390, 844, '#three-in-one')) {   // a name stands over its words, not run together
+    for (let i = 0; i < 6 && !await evaluate(`!!document.querySelector('.phone-text p.rv-pair')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(400); }   // (the names of the cards appear by click)
+    await sleep(500);
+    const pair = await evaluate(`(b => b ? getComputedStyle(b).display : null)(document.querySelector('.phone-text p.rv-pair > b'))`);
+    check(pair === 'block', 'phone words: the name of a pair runs into its words (display ' + pair + ')');
+  }
+  if (await device(390, 844)) {   // a tap on the words of the first slide starts the talk
+    check(await index() === 0, 'phone: not on slide 1 at the start');
+    const at = await middle(`document.querySelector('.phone-text p')`);
+    if (at) { await tap(at[0], at[1]); await sleep(500); }
+    check(await index() === 1, 'phone: a tap on the words of slide 1 did not go to slide 2');
+  }
+  if (await device(844, 390)) {   // lying down the slide is narrower than the screen: its edges fade
+    const mask = await evaluate(`(s => getComputedStyle(s).maskImage || getComputedStyle(s).webkitMaskImage)(document.getElementById('stage'))`);
+    check(/gradient/.test(mask || ''), 'phone lying down: the stage edge is a hard line (no fade): ' + mask);
+  }
+  if (await device(390, 844)) {   // Settings: a pull on the handle closes it past a threshold and springs back under it; searching "caption" puts the card named for it first; no key hint for a finger
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    const grip = await evaluate(`(r => [r.x + r.width / 2, r.y + 12])(document.querySelector('#settingsPanel .sheet-handle').getBoundingClientRect())`);
+    await touch('touchStart', [[grip[0], grip[1]]]); for (let i = 1; i <= 6; i++) { await touch('touchMove', [[grip[0], grip[1] + 8 * i]]); await sleep(16); } await touch('touchEnd', []); await sleep(600);
+    check(await evaluate(`!document.getElementById('settingsPanel').hidden`), 'settings sheet: a short pull on the handle closed it');
+    await touch('touchStart', [[grip[0], grip[1]]]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[grip[0], grip[1] + 25 * i]]); await sleep(16); } await touch('touchEnd', []); await sleep(900);
+    check(await evaluate(`document.getElementById('settingsPanel').hidden`), 'settings sheet: a long pull on the handle did not close it');
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(f => { f.value = 'caption'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(700);
+    const first = await evaluate(`(() => { const card = [...document.querySelectorAll('#settingsSections section')].find(c => c.getClientRects().length); return { title: card ? (card.querySelector('h3')?.textContent || '') : '', status: document.getElementById('settingsSearchStatus').textContent }; })()`);
+    check(/caption/i.test(first.title), 'settings search "caption": the first card is not named for it: ' + first.title);
+    check(!/arrow|Enter/i.test(first.status), 'settings search: a touch screen is told about arrows and Enter: ' + first.status);
+  }
+  if (await device(1366, 768)) {   // forced colours: no glow or grid behind the words, so no black plates under them
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] }); await sleep(500);
+    const glow = await evaluate(`[...document.querySelectorAll('.glow')].every(e => getComputedStyle(e).display === 'none')`);
+    check(glow, 'forced colours: the soft glow stays behind the slide (the words get black plates)');
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'none' }] });
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 14 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 15 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;
