@@ -381,6 +381,27 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const print = await evaluate(`getComputedStyle(document.getElementById('btnPrint')).backgroundColor`);
       check(/^rgb\(/.test(print) && print !== 'rgb(0, 0, 0)' && !/0, 0, 0, 0/.test(print), where + ': Print or save as PDF is not the main button (' + print + ')');
     }
+    // Settings, Voice and captions (round 215): at 768 and 683x384 no select is cut and the models table stays inside the card; a language change opens Settings again
+    for (const [width, height, query] of [[768, 1024, '?lang=fr'], [768, 1024, '?lang=en'], [683, 384, '?lang=fr']]) {
+      const where = `settings voice ${width}x${height}${query}`;
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      await evaluate(`document.querySelector('#settingsNav button[data-page=voice]').click(); (f => { if (f) f.open = true; })(document.getElementById('modelsFold')); 1`); await sleep(500);
+      const bad = await evaluate(`[...document.querySelectorAll('.settings-card :is(select, .models-table, .models-table *)')].filter(e => e.getClientRects().length && !e.closest('thead') && e.scrollWidth > e.clientWidth + 1).map(e => e.localName + '#' + e.id + ' ' + e.scrollWidth + '>' + e.clientWidth).slice(0, 3).join(', ')`);
+      check(!bad, where + ': a text runs out of its box (' + bad + ')');
+      check(await evaluate(`(s => s.scrollWidth <= s.clientWidth + 1)(document.getElementById('settingsSections'))`), where + ': the card scrolls sideways');
+    }
+    {
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=fr' });
+      if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+        await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700);
+        await evaluate(`(s => { s.value = 'en'; s.dispatchEvent(new Event('change')); })(document.getElementById('slideLanguage')); 1`); await sleep(3500);
+        check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length > 0`), 'settings: after a change of the slides\' language Settings is not open again with a toast');
+      } else problems.push('settings language: did not start');
+    }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
 

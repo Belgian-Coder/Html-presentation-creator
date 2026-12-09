@@ -110,13 +110,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - shell/script-open.html, 18 lines: Opens the MAIN SCRIPT: <script> and the opening of the one closure (function () { ... })
 - js/01-config.js, 220 lines: Section 1, CONFIG: every timing, number, storage key and limit of the script in one object
 - js/01b-data-blocks.js, 88 lines: Section 1b: dataBlocks, the one rule of the JSON data blocks: a block that cannot be read is named once, the page runs on safe defaults, every save writes its own text back
-- js/02-state.js, 156 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
+- js/02-state.js, 157 lines: Section 2: page elements (byId, deck, stage, scenes) and the shared state of the page
 - js/03-helpers.js, 487 lines: Section 3: small helpers (safe calls, ui lookups, DOM and text utilities, key names, toast)
 - js/03b-icons.js, 139 lines: Section 3b: UI_ICONS and uiIcon, the one set of small line icons of the interface
 - js/03c-interface.js, 341 lines: Section 3c: shared interface parts (keycaps, askToConfirm, gallery tiles, toast, fadeOut, playAgain, announce, choiceAria, isTabStop, trapTab, the tab keys, the Needs internet mark)
 - js/03d-zip.js, 107 lines: Section 3d: zipWriter, the one store-only zip writer (the editor's exports: slides as pictures, PowerPoint, carousel, show pack; the transcript's subtitles), and zipTextFiles
 - js/04-texts.js, 145 lines: Section 4: ui(key), the interface texts read from the INTERFACE TEXTS block
-- js/04b-languages.js, 180 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
+- js/04b-languages.js, 181 lines: Section 4b: deckLanguages, the language of the slides (data-tr-CODE written into the slides at start)
 - js/05-sync.js, 462 lines: Section 5: window sync (messages between presenting, audience and extra windows) and WINDOW_KINDS, the one table of window kinds
 - js/05b-numbers.js, 139 lines: Section 5b: numbers as people write them (parseWrittenNumber, formatWrittenNumber, writtenDecimalSign) and as the shown language writes them (numberText, percentText, moneyText, numberGroupFrom, sampleNumberIn)
 - js/05c-count-ups.js, 195 lines: Section 5c: count-ups (animateCountUps, countUpText, rollCountUp, flashKeyFigure)
@@ -353,5 +353,5 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/21-audience-window.js, 165 lines: Section 21: the audience window (?audience=1)
 - js/21b-viewer-keys.js, 132 lines: Section 21b: viewerKeys, the keys for a viewer: a hint that fades at the first visit, and ? for the list of keys
 - js/22b-review.js, 411 lines: Section 22b: reviewMode, the comment bar of a review copy
-- js/23-startup.js, 196 lines: Section 23: init() and start-up
+- js/23-startup.js, 208 lines: Section 23: init() and start-up
 - shell/end.html, 6 lines: Closes the closure, the script, body and html

@@ -137,6 +137,7 @@
     talkPlace: DECK_ID + '-deck.talkPlace',          // the talk's place, for a reload of the presenting window (talkResume)
     reopenEditor: DECK_ID + '-deck.reopenEditor',    // Save reloads the page: the editor opens again where you were
     fileBound: DECK_ID + '-deck.fileBound',          // the save stamp of the file this tab's Save writes to
+    settingsAfterLanguage: DECK_ID + '-deck.settingsAfterLanguage',   // Settings was open when the slide language changed: it opens again after the reload (a page name)
     heldImports: DECK_ID + '-editor.heldImports',    // pictures that finished loading while a Save wrote (editorHeldImports)
   };
 

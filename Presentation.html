@@ -2946,7 +2946,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube .fx-cube-face:nth-child(2) { --tint: var(--color-teal); }
 .fx-cube .fx-cube-face:nth-child(3) { --tint: var(--color-violet); }
 .fx-cube .fx-cube-face:nth-child(4) { --tint: var(--color-rose); }
-.fx-cube .fx-cube-face b { font-family: var(--font-display); font-size: 3.6rem; line-height: 1.05; color: var(--color-text); }
+.fx-cube .fx-cube-face b { font-family: var(--font-display); font-size: 3.6rem; line-height: 1.05; color: var(--color-text); max-width: 100%; overflow-wrap: break-word; hyphens: auto; }   /* (a long translated word breaks at a hyphen inside the face, never out of it) */
 .fx-cube .fx-cube-face span { font-size: 1.9rem; line-height: 1.3; color: var(--color-text-muted); text-wrap: balance; }
 /* without the script: the four faces side by side, flat */
 .fx-cube .fx-cube-box { align-items: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
@@ -4131,7 +4131,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media (pointer: fine) and (min-width: 1000px) { .fullscreen-hint.is-keys { left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: none; } }   /* (a desktop window: docked in the bottom corner, never between the slide's cards and the bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
-.viewer-keys { outline: 0; padding: 14px 16px 8px; }
+.viewer-keys { outline: 0; padding: 14px 16px 8px; width: min(560px, calc(100vw - 32px)); }   /* (wider than the slide list: the long French labels keep to two lines) */
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
@@ -6194,8 +6194,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .captions-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }   /* (Place, Size, Rows: three even columns, each label over its select) */
 .captions-choices > .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; }
 .captions-choices > .theme-choice > select { width: 100%; }
+@media (max-width: 900px) { .captions-choices { grid-template-columns: minmax(0, 1fr); } }   /* (a panel under about 600 px wide: Place, Size and Rows one under the other, no select cut short) */
 @media (max-width: 600px) {
-  .captions-choices { grid-template-columns: minmax(0, 1fr); }
   .captions-switch > span { display: flex; flex-direction: column; align-items: flex-start; }   /* (a phone: the Internet mark goes after the hint, so it never pushes the switch down) */
   .captions-switch > span > b { display: contents; }
   .captions-switch > span > small { order: 1; }
@@ -6231,7 +6231,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @keyframes models-wait { from { translate: 0; } to { translate: 185%; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .models-bar.is-wait > i { animation: none; width: 100%; opacity: .5; } }
 /* a phone: each row is a small card (the model's name, what it is for, its state, the button at the side); the table would be wider than the screen */
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .models-table, .models-table tbody { display: block; }
   .models-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .models-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "for button" "state button"; gap: 2px 10px; padding: 6px 0; }
@@ -17590,8 +17590,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.linkMap": "Links between slides…",
   "controls.captions": "Captions of the video or sound (C)",
   "controls.narrated": "Play or pause the narration (Space)",
-  "keys.mediaPlay": "Pause or play the video of the slide (on a slide that has one; there K does not open this list: use ?)",
-  "keys.mediaCaptions": "Captions of a video or sound (on a slide that has them; there C does not open the chapters: use Shift+C)",
+  "keys.mediaPlay": "Pause or play the slide’s video (there K does not open this list: use ?)",
+  "keys.mediaCaptions": "Captions of a video or sound (there C does not open the chapters: use Shift+C)",
   "keys.chaptersShift": "Chapters, also on a slide where C is captions",
   "media.blocks": "In a reusable block",
   "data.badNumber": "Not a number: charts and numbers that follow this table leave this row out.",
@@ -19609,8 +19609,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.soundBlocked": "De browser hield het geluid tegen: klik één keer in dit venster en toon de dia opnieuw.",
 "controls.captions": "Ondertitels van de video of het geluid (C)",
 "controls.narrated": "De ingesproken uitleg afspelen of pauzeren (Spatie)",
-"keys.mediaPlay": "De video van de dia pauzeren of afspelen (op een dia met video; daar opent K deze lijst niet: gebruik ?)",
-"keys.mediaCaptions": "Ondertitels van een video of geluid (op een dia die ze heeft; daar opent C de hoofdstukken niet: gebruik Shift+C)",
+"keys.mediaPlay": "Video van de dia pauzeren of afspelen (daar opent K deze lijst niet: gebruik ?)",
+"keys.mediaCaptions": "Ondertitels van een video of geluid (daar opent C de hoofdstukken niet: gebruik Shift+C)",
 "keys.chaptersShift": "Hoofdstukken, ook op een dia waar C de ondertitels is",
 "reading.transcript": "Transcript",
 "settings.cueSheetHeading": "Draaiboek",
@@ -21259,7 +21259,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "voice.next": "Suivant ?",
 "voice.nextTip": "Vous avez dit la dernière ligne des notes pour ce clic. Appuyez sur Suivant quand vous êtes prêt.",
 "captions.state.ready": "Fonctionne hors ligne : {language} est sur cet ordinateur (déjà téléchargé).",
-"captions.state.downloadable": "Internet nécessaire pour l’instant. Téléchargez {language} une fois pour les sous-titres hors ligne.",
+"captions.state.downloadable": "Internet nécessaire pour l’instant. Téléchargez le modèle {language} une fois pour les sous-titres hors ligne.",
 "captions.state.downloading": "Téléchargement de {language} pour l’usage hors ligne…",
 "captions.state.needsInternet": "Internet nécessaire : ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
 "captions.state.blocked": "Ce navigateur n’autorise pas les sous-titres sur cet ordinateur dans un fichier local. Les sous-titres ont besoin d’internet.",
@@ -21268,7 +21268,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.state.server": "Par internet (le service vocal du navigateur).",
 "captions.state.waiting": "En pause : pas d’internet, et {language} n’est pas sur cet ordinateur.",
 "captions.state.serverRetry": "En pause : le service vocal du navigateur est injoignable, bien que cet ordinateur semble en ligne. Les sous-titres réessaient d’eux-mêmes.",
-"captions.download": "Télécharger {language} pour l’usage hors ligne",
+"captions.download": "Télécharger le modèle {language} (hors ligne)",
 "captions.downloading": "Téléchargement de {language}…",
 "captions.rowLabel": "Sous-titres en direct",
 "captions.stop": "Arrêter",
@@ -21281,7 +21281,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.notice.switched": "Pas d’internet : les sous-titres continuent, sur cet ordinateur.",
 "captions.notice.notInstalled": "Pas d’internet, et {language} n’est pas téléchargé pour l’usage hors ligne. Les sous-titres sont en pause jusqu’au retour de la connexion.",
 "captions.notice.noOffline": "Pas d’internet : les sous-titres sont en pause. Ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
-"captions.notice.canDownload": "Les sous-titres utilisent internet. Téléchargez {language} avant la présentation pour qu’ils fonctionnent hors ligne.",
+"captions.notice.canDownload": "Les sous-titres utilisent internet. Téléchargez le modèle {language} avant la présentation pour qu’ils fonctionnent hors ligne.",
 "captions.notice.localFailed": "Les sous-titres sur cet ordinateur ont échoué : ils continuent par internet.",
 "captions.translate.available": "Sur cet ordinateur (déjà téléchargé).",
 "captions.translate.downloadable": "Téléchargé une fois quand vous l’activez.",
@@ -21669,8 +21669,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
 "controls.narrated": "Lire ou mettre en pause la narration (Espace)",
-"keys.mediaPlay": "Mettre en pause ou lire la vidéo de la diapositive (sur une diapositive avec vidéo ; là, K n’ouvre pas cette liste : utilisez ?)",
-"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une diapositive qui en a ; là, C n’ouvre pas les chapitres : utilisez Maj+C)",
+"keys.mediaPlay": "Pause ou lecture de la vidéo (là, K n’ouvre pas cette liste : utilisez ?)",
+"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (là, C n’ouvre pas les chapitres : utilisez Maj+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
 "reading.transcript": "Transcription",
 "settings.cueSheetHeading": "Conduite",
@@ -23339,6 +23339,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     talkPlace: DECK_ID + '-deck.talkPlace',          // the talk's place, for a reload of the presenting window (talkResume)
     reopenEditor: DECK_ID + '-deck.reopenEditor',    // Save reloads the page: the editor opens again where you were
     fileBound: DECK_ID + '-deck.fileBound',          // the save stamp of the file this tab's Save writes to
+    settingsAfterLanguage: DECK_ID + '-deck.settingsAfterLanguage',   // Settings was open when the slide language changed: it opens again after the reload (a page name)
     heldImports: DECK_ID + '-editor.heldImports',    // pictures that finished loading while a Save wrote (editorHeldImports)
   };
 
@@ -24723,6 +24724,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (code) url.searchParams.set('lang', code); else url.searchParams.delete('lang');
         history.replaceState(null, '', url.href);
       } catch (e) { /* the address cannot be changed here */ }
+      if (!fromPeer && typeof settingsPanel !== 'undefined' && settingsPanel.isOpen()) { try { sessionStorage.setItem(SESSION_KEYS.settingsAfterLanguage, settingsPanel.page); } catch (e) { /* no session storage */ } }   // (Settings comes back after the reload)
       location.reload();
       return true;
     },
@@ -55233,7 +55235,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
-          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
+          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
@@ -96923,6 +96925,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
     sayUnknownSlide();             // (#name of no slide: a toast, the talk starts at its first slide)
     if (keptPlace) resumeKeptPlace(keptPlace);
+    reopenSettingsAfterLanguage();
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
     narratedPlay.setUp();          // a narrated copy asks for its Start click
@@ -96985,6 +96988,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }
+  }
+
+  /** A change of the slides' language reloads the page: Settings opens again on the same page and a toast names the language. */
+  function reopenSettingsAfterLanguage() {
+    let page = null;
+    try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
+    if (!page || sync.isAudience) return;
+    settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
+    settingsPanel.open();
+    const option = byId('slideLanguage').selectedOptions[0];
+    if (option) showToast(option.textContent.replace(/\s*\(.*\)\s*$/, ''));
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

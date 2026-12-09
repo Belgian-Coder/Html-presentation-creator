@@ -120,8 +120,8 @@
 .captions-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }   /* (Place, Size, Rows: three even columns, each label over its select) */
 .captions-choices > .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; }
 .captions-choices > .theme-choice > select { width: 100%; }
+@media (max-width: 900px) { .captions-choices { grid-template-columns: minmax(0, 1fr); } }   /* (a panel under about 600 px wide: Place, Size and Rows one under the other, no select cut short) */
 @media (max-width: 600px) {
-  .captions-choices { grid-template-columns: minmax(0, 1fr); }
   .captions-switch > span { display: flex; flex-direction: column; align-items: flex-start; }   /* (a phone: the Internet mark goes after the hint, so it never pushes the switch down) */
   .captions-switch > span > b { display: contents; }
   .captions-switch > span > small { order: 1; }
@@ -157,7 +157,7 @@
 @keyframes models-wait { from { translate: 0; } to { translate: 185%; } }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .models-bar.is-wait > i { animation: none; width: 100%; opacity: .5; } }
 /* a phone: each row is a small card (the model's name, what it is for, its state, the button at the side); the table would be wider than the screen */
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .models-table, .models-table tbody { display: block; }
   .models-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .models-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "for button" "state button"; gap: 2px 10px; padding: 6px 0; }
