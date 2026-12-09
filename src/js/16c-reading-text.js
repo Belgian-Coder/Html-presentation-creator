@@ -312,7 +312,7 @@
       if (element.matches('.fx-bubble-chart')) return this.bubbleHtml(element);
       if (element.matches('.fx-heatmap')) return this.heatmapHtml(element);
       if (element.matches('.fx-sankey')) return this.listHtml(sankeyWords(element.getAttribute('data-flows')).map(line => [line, []]));
-      if (element.matches('.fx-radar')) return this.listHtml(radarWords(Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item)), chartRows(element, element.querySelectorAll(':scope > ol > li').length)).map(line => [line, []]));
+      if (element.matches('.fx-radar')) return this.listHtml(radarWords(Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item)), chartRows(element, element.querySelectorAll(':scope > ol > li').length).filter(row => !(this.cx && this.cx.hidden && this.cx.hidden(row.item)))).map(line => [line, []]));
       if (element.matches('.fx-device, .fx-browser')) return this.mockHtml(element);
       return null;
     },

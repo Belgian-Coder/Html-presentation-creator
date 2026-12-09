@@ -175,7 +175,7 @@
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
-  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.7rem); }
+  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.3rem); padding-inline: clamp(4px, .6vh, 12px); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */

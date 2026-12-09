@@ -31,7 +31,7 @@
      --color-accent is too light to read (needs 4.5:1, big text 3:1). Rules use var(--color-accent-text, var(--color-accent)). */
   --color-teal: #45c1b6;                 /* the harness, checks that pass */
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
-  --color-success: #2f9e6a;               /* the right answer of a quiz: green in every theme, never the accent (a red accent reads as wrong) */
+  --color-success: color-mix(in srgb, #2f9e6a 75%, var(--color-text));               /* the right answer of a quiz: green in every theme, never the accent (a red accent reads as wrong) */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
   --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme */
@@ -4804,7 +4804,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
-  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.7rem); }
+  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.3rem); padding-inline: clamp(4px, .6vh, 12px); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
@@ -9525,7 +9525,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-optional-chapters='["local-ai"]' data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5 min","slides":["title","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5 min","slides":["title","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
@@ -15804,7 +15804,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "hold.needsPresenter": "Hold needs the presenter view. Press P to open it.",
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
   "blank.escHint": "The audience sees a black screen, so Esc does not close the view. Press B to show the slide; then Esc closes it.",
-  "hold.noAudience": "Hold on",
+  "hold.noAudience": "Hold screen on",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
   "log.button": "Event log",
   "log.tooltip": "What happened while presenting",
@@ -19939,7 +19939,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "hold.needsPresenter": "Het pauzescherm heeft de presentatorweergave nodig. Druk op P om die te openen.",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "blank.escHint": "Het publiek ziet een zwart scherm, dus Esc sluit de weergave niet. Druk op B om de dia te tonen; daarna sluit Esc de weergave.",
-"hold.noAudience": "Wacht aan",
+"hold.noAudience": "Wachtscherm aan",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
 "hold.messageShort": "Bericht",
@@ -33730,7 +33730,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** Lifts the start of an axis whose values are all above 0 to a round mark just below the smallest value (the spread's own power of ten, a little room under the lowest), so the marks use the room. */
   function chartLiftAxis(ticks, values) {
     const low = Math.min(...values), span = Math.max(...values) - low;
-    if (low <= 0) return ticks;
+    if (low <= 0 || span < low * 0.05) return ticks;   // (all values equal or nearly: a lifted axis would blow a tiny gap up to the full width)
     const unit = span > 0 ? Math.pow(10, Math.floor(Math.log10(span))) : (ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1), start = Math.max(0, Math.floor((low - span * 0.15) / unit) * unit);
     if (start <= ticks.low) return ticks;
     const fresh = chartTicks(start, ticks.high);
@@ -56526,7 +56526,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (element.matches('.fx-bubble-chart')) return this.bubbleHtml(element);
       if (element.matches('.fx-heatmap')) return this.heatmapHtml(element);
       if (element.matches('.fx-sankey')) return this.listHtml(sankeyWords(element.getAttribute('data-flows')).map(line => [line, []]));
-      if (element.matches('.fx-radar')) return this.listHtml(radarWords(Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item)), chartRows(element, element.querySelectorAll(':scope > ol > li').length)).map(line => [line, []]));
+      if (element.matches('.fx-radar')) return this.listHtml(radarWords(Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item)), chartRows(element, element.querySelectorAll(':scope > ol > li').length).filter(row => !(this.cx && this.cx.hidden && this.cx.hidden(row.item)))).map(line => [line, []]));
       if (element.matches('.fx-device, .fx-browser')) return this.mockHtml(element);
       return null;
     },

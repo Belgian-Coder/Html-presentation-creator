@@ -32,7 +32,7 @@
   /** Lifts the start of an axis whose values are all above 0 to a round mark just below the smallest value (the spread's own power of ten, a little room under the lowest), so the marks use the room. */
   function chartLiftAxis(ticks, values) {
     const low = Math.min(...values), span = Math.max(...values) - low;
-    if (low <= 0) return ticks;
+    if (low <= 0 || span < low * 0.05) return ticks;   // (all values equal or nearly: a lifted axis would blow a tiny gap up to the full width)
     const unit = span > 0 ? Math.pow(10, Math.floor(Math.log10(span))) : (ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1), start = Math.max(0, Math.floor((low - span * 0.15) / unit) * unit);
     if (start <= ticks.low) return ticks;
     const fresh = chartTicks(start, ticks.high);

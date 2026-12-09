@@ -21,7 +21,7 @@
      --color-accent is too light to read (needs 4.5:1, big text 3:1). Rules use var(--color-accent-text, var(--color-accent)). */
   --color-teal: #45c1b6;                 /* the harness, checks that pass */
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
-  --color-success: #2f9e6a;               /* the right answer of a quiz: green in every theme, never the accent (a red accent reads as wrong) */
+  --color-success: color-mix(in srgb, #2f9e6a 75%, var(--color-text));               /* the right answer of a quiz: green in every theme, never the accent (a red accent reads as wrong) */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
   --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme */
