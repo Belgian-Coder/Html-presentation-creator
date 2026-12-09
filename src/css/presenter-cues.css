@@ -102,14 +102,18 @@
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
-.op-beep input { accent-color: var(--op-green); }
+.op-beep input { appearance: none; flex: none; position: relative; width: 2.6em; height: 1.45em; margin: 0; border-radius: var(--r-pill); border: 1px solid var(--op-line); background: var(--op-card); cursor: pointer; transition: background-color var(--motion-quick), border-color var(--motion-quick); }
+.op-beep input::after { content: ""; position: absolute; left: .18em; top: 50%; width: 1em; height: 1em; margin-top: -.5em; border-radius: 50%; background: var(--op-muted); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick); }
+.op-beep input:checked { background: color-mix(in srgb, var(--op-green) 30%, var(--op-card)); border-color: var(--op-green); }
+.op-beep input:checked::after { translate: 1.1em 0; background: var(--op-green); }
+.op-beep input:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
 .operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
 .operator.is-cueless { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .3fr); }   /* a talk without cues: the slide pictures take the room (js operatorDesk.drawPictures) */
 .operator.is-cueless .op-main { display: block; }
 .operator.is-cueless .op-next, .operator.is-cueless .op-now > h2 { display: none; }
 .operator.is-cueless .op-clock { font-size: clamp(2rem, 9vmin, 6.4rem); }
-.op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
+.op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
 .op-pic { margin: 0; min-width: 0; display: grid; gap: 1vmin; }
 .op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
 .op-pic figcaption b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 clamp(.9rem, 2.2vmin, 1.4rem) var(--font-body); letter-spacing: 0; text-transform: none; color: var(--op-fg); }

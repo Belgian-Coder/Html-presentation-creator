@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -212,9 +212,9 @@
         const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
         return talk.map((scene, index) => ({
           name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
-          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: plannedSeconds(scene) }));
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', heading: slideHeadingOf(scene), planSeconds: plannedSeconds(scene) }));
       }
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), heading: slideHeadingOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
     /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
         which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
@@ -344,10 +344,12 @@
       card.dataset.name = slide.name;
       const head = addNode(card, 'div', 'rehearsal-head');
       addNode(head, 'b', '', String(slide.number));
-      addNode(head, 'span', '', slide.title).title = slide.title;
+      const heading = slide.heading || slide.title;   // (the slide's own heading: slides of one chapter differ; the chapter goes in the small line)
+      addNode(head, 'span', '', heading).title = heading;
       if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);
       const plan = formatMinutesSeconds(slide.planSeconds);
       addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
+      if (heading !== slide.title) addNode(card, 'p', 'rehearsal-chapter', slide.title);
       if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
         const seen = measured[slide.name];
         addNode(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +

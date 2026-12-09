@@ -20,6 +20,7 @@
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .rehearsal-head b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .rehearsal-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal-chapter { margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rehearsal-head small { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; }
 .rehearsal-bar { display: grid; grid-template-columns: 1fr 7.2em; align-items: center; gap: 8px; transition: var(--state-transition); font: .72rem var(--font-mono); color: var(--color-text-muted); }
 .rehearsal-track { position: relative; display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--color-line) 60%, transparent); }

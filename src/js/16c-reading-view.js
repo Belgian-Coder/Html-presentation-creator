@@ -80,6 +80,7 @@
       this.apply();
       this.update();
       setInterval(() => this.updateStatus(), 1500);
+      addEventListener('resize', () => this.fitPicture());
     },
     /** The reading window's HTML: the bar with its buttons and look menu, the page and the captions. */
     windowHtml() {
@@ -258,6 +259,12 @@
       picture.className = 'rv-slide-stage';
       picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
+      this.fitPicture();
+    },
+    /** Scales the slide's picture to its box (the box grows with a wide window). */
+    fitPicture() {
+      const figure = this.box && this.box.querySelector('.rv-slide'), stage = figure && figure.querySelector('.rv-slide-stage');
+      if (stage && figure.clientWidth) stage.style.transform = 'scale(' + (figure.clientWidth - 2) / CONFIG.stage.width + ')';   // (inside the 1 px border)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {

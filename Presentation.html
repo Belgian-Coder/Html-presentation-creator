@@ -5186,19 +5186,20 @@ html.calm-motion .hold-screen::before { animation: none; }
 .prompter [hidden] { display: none !important; }
 .pt-view { position: absolute; inset: 0 0 2.4rem 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
 .pt-view.is-mirrored { transform: scaleX(-1); }
-.pt-body { box-sizing: border-box; padding: 38vh var(--pt-margin) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
+.pt-body { box-sizing: border-box; padding: 38vh max(var(--pt-margin), 40px) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
 .pt-body p, .pt-body li { margin: 0 0 .6em; overflow-wrap: anywhere; }
 .pt-body ul, .pt-body ol { margin: 0 0 .6em; padding-left: 1.2em; }
 .pt-body .pt-empty { color: #9a9a9a; font-weight: 400; }
-.pt-line { position: absolute; left: 0; top: 38vh; width: 2.4vmin; height: 0; border-top: 1.4vmin solid transparent; border-bottom: 1.4vmin solid transparent; border-left: 2.2vmin solid #ffd84a; transform: translateY(-1.4vmin); pointer-events: none; }
+.pt-line { position: absolute; left: 12px; top: 38vh; width: 2.4vmin; height: 0; border-top: 1.4vmin solid transparent; border-bottom: 1.4vmin solid transparent; border-left: 2.2vmin solid #ffd84a; transform: translateY(-1.4vmin); pointer-events: none; }
 .prompter.is-mirrored .pt-top, .prompter.is-mirrored .pt-help { transform: scaleX(-1); }
-.prompter.is-mirrored .pt-line { left: auto; right: 0; border-left: 0; border-right: 2.2vmin solid #ffd84a; }
+.prompter.is-mirrored .pt-line { left: auto; right: 12px; border-left: 0; border-right: 2.2vmin solid #ffd84a; }
 .pt-top { position: absolute; left: 3vmin; right: 3vmin; top: 1.6vmin; display: flex; flex-wrap: wrap; align-items: center; gap: 1vmin 2vmin; font: 700 clamp(.8rem, 2vmin, 1.3rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #bdbdbd; pointer-events: none; }
 .pt-pace { margin-left: auto; }
 .pt-flag { padding: .3vmin 1.4vmin; border: .3vmin solid #ffd84a; border-radius: var(--r-pill); color: #ffd84a; }
 .pt-flag-lost { border-color: #ff7b7b; color: #ff7b7b; }
 .prompter.is-paused .pt-body { opacity: .55; }
-.pt-help { position: absolute; left: 0; right: 0; bottom: 0; padding: .5rem 3vmin; background: #000; z-index: 2; font: clamp(.75rem, 1.6vmin, 1rem) var(--font-body); color: #a8a8a8; text-align: center; pointer-events: none; }   /* (a solid strip, 12 px at least: the text above never runs under it) */
+.pt-help { position: absolute; left: 0; right: 0; bottom: 0; padding: .5rem 3vmin; background: #000; z-index: 2; font: clamp(.75rem, 1.6vmin, 1rem) var(--font-body); color: #a8a8a8; text-align: center; pointer-events: none; transition: opacity .6s; }   /* (a solid strip, 12 px at least: the text above never runs under it; it fades after 5 s, a key or a press brings it back) */
+.prompter.is-help-gone .pt-help { opacity: 0; }
 .presenter-prompter-label { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-stage-row[hidden] { display: none; }
@@ -5360,14 +5361,18 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .op-flag.audience-flag { border-color: var(--op-amber); color: var(--op-amber); }   /* (what the audience sees: amber, not the red of a lost connection) */
 .op-beep { display: flex; align-items: center; gap: .8vmin; font-size: clamp(.85rem, 1.9vmin, 1.2rem); color: var(--op-muted); cursor: pointer; }
-.op-beep input { accent-color: var(--op-green); }
+.op-beep input { appearance: none; flex: none; position: relative; width: 2.6em; height: 1.45em; margin: 0; border-radius: var(--r-pill); border: 1px solid var(--op-line); background: var(--op-card); cursor: pointer; transition: background-color var(--motion-quick), border-color var(--motion-quick); }
+.op-beep input::after { content: ""; position: absolute; left: .18em; top: 50%; width: 1em; height: 1em; margin-top: -.5em; border-radius: 50%; background: var(--op-muted); transition: translate var(--motion-quick) var(--ease-out), background-color var(--motion-quick); }
+.op-beep input:checked { background: color-mix(in srgb, var(--op-green) 30%, var(--op-card)); border-color: var(--op-green); }
+.op-beep input:checked::after { translate: 1.1em 0; background: var(--op-green); }
+.op-beep input:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
 .op-clock { font: 700 clamp(1.4rem, 4.6vmin, 3.4rem) var(--font-mono); font-variant-numeric: tabular-nums; }
 .operator.is-stale .op-cards, .operator.is-stale .op-upcoming { opacity: .45; }
 .operator.is-cueless { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, .3fr); }   /* a talk without cues: the slide pictures take the room (js operatorDesk.drawPictures) */
 .operator.is-cueless .op-main { display: block; }
 .operator.is-cueless .op-next, .operator.is-cueless .op-now > h2 { display: none; }
 .operator.is-cueless .op-clock { font-size: clamp(2rem, 9vmin, 6.4rem); }
-.op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
+.op-pics { min-height: 0; overflow: hidden; container-type: size; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: start; gap: 3vmin; }
 .op-pic { margin: 0; min-width: 0; display: grid; gap: 1vmin; }
 .op-pic figcaption { display: flex; gap: 1.2vmin; align-items: baseline; min-width: 0; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
 .op-pic figcaption b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 clamp(.9rem, 2.2vmin, 1.4rem) var(--font-body); letter-spacing: 0; text-transform: none; color: var(--op-fg); }
@@ -5547,13 +5552,13 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .reading-view.is-contrast ::highlight(read-aloud) { background-color: #ffe94d; color: #000; }
 .rv-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--rv-soft); }
 .rv-progress i { display: block; height: 100%; width: 0; border-radius: 0 3px 3px 0; background: var(--rv-link); transition: width var(--motion-slow) var(--ease-out); }
-.rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; font-size: calc(1.2rem * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
-.rv-page > * { max-width: calc(56rem * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; }
+.rv-page { flex: 1 1 auto; overflow: auto; padding: 36px clamp(16px, 5vw, 72px) 72px; --rv-base: clamp(1.2rem, .75vw + .6rem, 2.6rem); font-size: calc(var(--rv-base) * var(--rv-scale)); line-height: 1.65; outline: none; scroll-behavior: smooth; }
+.rv-page > * { max-width: calc(56 * var(--rv-base) * var(--rv-scale)); margin-left: auto; margin-right: auto; --ui-shift: 8px; }
 .rv-page.is-new-slide > * { animation: ui-in var(--motion-slow) var(--ease-out) both; }   /* (only a new slide comes in; a click step on the same slide does not flash) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .rv-page { scroll-behavior: auto; } }
 .rv-count { margin-top: 0; margin-bottom: .3em; color: var(--rv-link); font: 600 .62em/1.2 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .rv-title { margin-top: 0; margin-bottom: .6em; font: 700 1.75em/1.2 var(--font-display, var(--font-body, system-ui, sans-serif)); letter-spacing: var(--title-tracking, 0); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
-.rv-slide { float: right; box-sizing: border-box; position: relative; width: 300px; aspect-ratio: 16 / 9; margin: 0 0 1em 1.6em; overflow: hidden; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--color-background); color: var(--color-text); box-shadow: var(--shadow-pop); }
+.rv-slide { float: right; box-sizing: border-box; position: relative; width: clamp(300px, 17vw, 560px); aspect-ratio: 16 / 9; margin: 0 calc((100% - min(100%, 56 * var(--rv-base) * var(--rv-scale))) / 2) 1em 1.6em; overflow: hidden; border-radius: var(--r-md); border: 1px solid var(--rv-line); background: var(--color-background); color: var(--color-text); box-shadow: var(--shadow-pop); }
 .rv-slide-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(.18625);   /* (298 px inside the 300 px box, border-box) */  pointer-events: none; }
 @media (max-width: 760px) { .rv-slide { display: none; } }
 .rv-page h3 { font-size: 1.15em; line-height: 1.3; margin: 1.4em auto .4em; }
@@ -6030,6 +6035,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .rehearsal-head b { font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }
 .rehearsal-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal-chapter { margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rehearsal-head small { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; }
 .rehearsal-bar { display: grid; grid-template-columns: 1fr 7.2em; align-items: center; gap: 8px; transition: var(--state-transition); font: .72rem var(--font-mono); color: var(--color-text-muted); }
 .rehearsal-track { position: relative; display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--color-line) 60%, transparent); }
@@ -13248,7 +13254,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "operator.waiting": "Waiting for the presenter…",
   "operator.noPresenter": "Open this window from the presenter view: More, Operator window.",
   "operator.lost": "Connection lost",
-  "operator.beep": "Beep",
+  "operator.beep": "Beep on cues",
   "operator.log": "History",
   "operator.logEmpty": "Nothing yet.",
   "operator.copyLog": "Copy the log",
@@ -19778,7 +19784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notes.none": "Geen notities bij deze dia. Voeg ze toe in de editor, op het tabblad ‘{tab}’ bij ‘{field}’.",
 "notes.noneHere": "Geen notities bij deze dia.",
 "notes.sampleTip": "Voorbeeldtip van het startbestand (nog niet je eigen notities)",
-"operator.beep": "Piep",
+"operator.beep": "Piep bij cues",
 "operator.button": "Operatorvenster…",
 "operator.copied": "Het logboek is gekopieerd.",
 "operator.copyFailed": "Het logboek kon niet gekopieerd worden.",
@@ -21785,7 +21791,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "notes.none": "Pas de notes pour cette diapositive. Ajoutez-les dans l’éditeur : onglet « {tab} », champ « {field} ».",
 "notes.noneHere": "Pas de notes pour cette diapositive.",
 "notes.sampleTip": "Conseil d’exemple du modèle de départ (pas encore vos propres notes)",
-"operator.beep": "Bip",
+"operator.beep": "Bip à chaque top",
 "operator.button": "Fenêtre régie…",
 "operator.copied": "Le journal est copié.",
 "operator.copyFailed": "Impossible de copier le journal.",
@@ -39638,9 +39644,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const talk = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup')), names = speakers.namesOf(talk);
         return talk.map((scene, index) => ({
           name: scene.getAttribute('data-name') || '', number: index + 1, speaker: names[index],
-          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', planSeconds: plannedSeconds(scene) }));
+          title: scene.getAttribute('data-title') || scene.getAttribute('data-name') || '', heading: slideHeadingOf(scene), planSeconds: plannedSeconds(scene) }));
       }
-      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
+      return scenes.slice(0, mainSlideCount).map((scene, index) => ({ name: scene.dataset.name, number: index + 1, speaker: speakers.of(index), title: titleOf(scene), heading: slideHeadingOf(scene), planSeconds: timePlan.seconds[index] || 0 }));
     },
     /** Per slide name what the runs measured: { count, meanMs } over every kept run, and { planCount, planMs } over the runs in
         which the slide had a real visit: a visit shorter than passMs was passing through and is left out BEFORE a run's visits
@@ -39770,10 +39776,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.dataset.name = slide.name;
       const head = addNode(card, 'div', 'rehearsal-head');
       addNode(head, 'b', '', String(slide.number));
-      addNode(head, 'span', '', slide.title).title = slide.title;
+      const heading = slide.heading || slide.title;   // (the slide's own heading: slides of one chapter differ; the chapter goes in the small line)
+      addNode(head, 'span', '', heading).title = heading;
       if (slide.speaker) addNode(head, 'i', 'rehearsal-speaker', slide.speaker);
       const plan = formatMinutesSeconds(slide.planSeconds);
       addNode(head, 'small', '', ui('rehearse.summaryNoRuns', { plan }));
+      if (heading !== slide.title) addNode(card, 'p', 'rehearsal-chapter', slide.title);
       if (hasOwn(measured, slide.name)) {   // what was measured (and over how many runs), then the plan it proposes
         const seen = measured[slide.name];
         addNode(card, 'p', 'rehearsal-measured', ui(seen.count === 1 ? 'rehearse.measuredOne' : 'rehearse.measuredMany', { average: this.shortTime(seen.meanMs), runs: seen.count }) + ' · ' +
@@ -45220,11 +45228,19 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.view = box.querySelector('.pt-view');
       this.body = box.querySelector('.pt-body');
       box.addEventListener('click', () => this.toggle());   // (a click or a tap in the window pauses too)
+      box.addEventListener('pointerdown', () => this.showHelp());
+      this.showHelp();
       window.addEventListener('resize', () => { this.shown.layout = null; this.refresh(); });
       setInterval(() => this.refresh(), 250);
       requestAnimationFrame(now => this.frame(now));
       this.applySettings();
       this.refresh();
+    },
+    /** The key help shows for 5 seconds (at the start, and after a key or a press), then fades. */
+    showHelp() {
+      this.box.classList.remove('is-help-gone');
+      clearTimeout(this.helpTimer);
+      this.helpTimer = setTimeout(() => this.box.classList.add('is-help-gone'), 5000);
     },
     /** The presenter's message (every second): the prompter only needs to know the presenter is there. */
     receive(payload) {
@@ -45264,6 +45280,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The keys of this window; true when the key was used. No key moves a slide: this window follows the presenter. */
     onKey(event) {
       if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
+      this.showHelp();
       const key = event.key, settings = this.settings;
       let used = true;
       if (key === ' ' || key === 'Enter' || key === 'PageDown') this.toggle();
@@ -45561,7 +45578,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       box.innerHTML =
         '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
           '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
-          '<label class="op-beep"><input type="checkbox" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
+          '<label class="op-beep"><input type="checkbox" role="switch" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
           '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
@@ -45704,7 +45721,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         delete frame.dataset.empty;
         const holder = document.createElement('div');
         holder.className = 'op-pic-stage';
-        holder.appendChild(makeStillCopy(index, step));
+        holder.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));   // (a slide at its first click: its end state, as the presenter's Next picture)
         frame.replaceChildren(holder);
       };
       draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);
@@ -56206,6 +56223,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.apply();
       this.update();
       setInterval(() => this.updateStatus(), 1500);
+      addEventListener('resize', () => this.fitPicture());
     },
     /** The reading window's HTML: the bar with its buttons and look menu, the page and the captions. */
     windowHtml() {
@@ -56384,6 +56402,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       picture.className = 'rv-slide-stage';
       picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
+      this.fitPicture();
+    },
+    /** Scales the slide's picture to its box (the box grows with a wide window). */
+    fitPicture() {
+      const figure = this.box && this.box.querySelector('.rv-slide'), stage = figure && figure.querySelector('.rv-slide-stage');
+      if (stage && figure.clientWidth) stage.style.transform = 'scale(' + (figure.clientWidth - 2) / CONFIG.stage.width + ')';   // (inside the 1 px border)
     },
     /** The bookmark button says whether the slide on the page is bookmarked. */
     refreshMarks() {
