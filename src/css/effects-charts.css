@@ -27,6 +27,9 @@
   .fx-adjust button { position: relative; }
   .fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translateY(-50%); left: 0; }
   .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
+  /* (a phone lying down: the number box between them is a finger's size too, and the three are spread apart; a poll row and the upright phone have their own rules) */
+  .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust { gap: calc(10px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
+  .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust input { box-sizing: border-box; min-width: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); min-height: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
 }
 .fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .fx-adjust :is(button, input):focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 999px; }

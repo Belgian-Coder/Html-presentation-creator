@@ -1146,6 +1146,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
   .fx-adjust button { position: relative; }
   .fx-adjust button::after { content: ''; position: absolute; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translateY(-50%); left: 0; }
   .fx-adjust button[data-fx-change^="-"]::after { left: auto; right: 0; }
+  /* (a phone lying down: the number box between them is a finger's size too, and the three are spread apart; a poll row and the upright phone have their own rules) */
+  .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust { gap: calc(10px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
+  .deck:not(.is-phone-view, .is-audience, .is-extra) [data-fx-adjustable]:not(.fx-poll) > .fx-adjust input { box-sizing: border-box; min-width: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); min-height: calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1))); }
 }
 .fx-adjust button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .fx-adjust :is(button, input):focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: 999px; }
@@ -3181,6 +3184,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 /* ---- fx-zoom-detail: a CSS-drawn dashboard with numbered spots; each click zooms into one (data-zoom-in) ---- */
 .fx-zoom-detail { display: flex; flex-direction: column; gap: 36px; }
 .fx-zoom-detail .zd-picture { position: relative; height: 440px; }
+.scene.is-step-zoomed .content > :is(.eyebrow, h1, h2, h3):not(.fx-zoom-detail) { opacity: .2 !important; transition: opacity .35s var(--ease-out); }   /* (the zoom camera cuts the heading at the top: it dims while a spot is magnified; never under .15, so the slide still counts it as shown) */
 .fx-zoom-detail .zd-screen { position: absolute; inset: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-surface) 70%, var(--color-background)); box-shadow: 0 18px 44px rgb(0 0 0 / .3); }
 .fx-zoom-detail .zd-top { position: absolute; top: 0; left: 0; right: 0; height: 11%; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .fx-zoom-detail .zd-top i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-line); }
@@ -3965,12 +3969,13 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* ==== Keyboard on the controls bar (js 9): the bar shows while the keyboard is on it (Tab), even when idle; the counter
    is a button that opens the slide list (slideJump), large rows to pick a slide from ==== */
 .deck.is-idle:not(.is-booth) .controls:has(:focus-visible), .deck.is-idle > .controls:has(~ .slide-jump:not([hidden])) { opacity: 1; translate: 0; pointer-events: auto; }
-.controls button.slide-counter { width: auto; min-width: 5ch; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
+.controls button.slide-counter { width: auto; min-width: 5ch; flex: none; white-space: nowrap; height: 40px; padding: 0 8px; justify-content: end; border-color: transparent; background: none; color: var(--color-text-muted); }
 .controls button.slide-counter:hover, .controls button.slide-counter[aria-expanded="true"] { border-color: var(--color-line); color: var(--color-text); }
 /* a finger: every button 44 px; the chapter bar is one 44 px strip a finger can also drag along (js 9 buildChapterBar), as the segments of a long talk are narrower than a finger */
 @media (pointer: coarse), (hover: none) {
   .controls > button, .controls button.slide-counter { height: 44px; }
   .controls > button:not(.slide-counter) { width: 44px; }
+  .controls button.slide-counter { min-width: 9ch; }   /* (room for "121 / 121": the bar never moves between 2 and 3 digits, and `all: unset` of the buttons keeps no nowrap from the class above) */
   .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
 }
@@ -5664,7 +5669,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .rv-table.has-more-left :is(th, td):first-child { box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--color-text) 40%, transparent); }   /* (no fade on the left: the names column stays sharp, a soft edge shows the years slide under it) */
   .phone-text .rv-table-caption { margin: .6em 0 0; font-weight: 600; }   /* (the table's title stands outside the scrolling box: the edge fades never touch it) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
-  .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .5em; text-align: left; vertical-align: top; }
+  .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .35em; text-align: left; vertical-align: top; }
+  .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
   .phone-text pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .6em .8em; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: .85em; }
@@ -17834,6 +17840,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "reading.colWeek": "Week",
   "reading.week": "Week {number}",
   "reading.day": "Day {number}",
+  "reading.matrixAxes": "Vertical axis: {y}. Horizontal axis: {x}.",
+  "reading.intervalRow": "{estimate} ({low} to {high})",
+  "reading.bubbleX": "x",
+  "reading.bubbleY": "y",
+  "reading.labelThen": "{label}: {words}",
+  "reading.bubbleRow": "{x} {a}, {y} {b}, size {c}",
+  "reading.heatmapSummary": "Calendar heatmap, {weeks} weeks. Busiest: week {mostWeek}, day {mostDay}. Quietest: week {leastWeek}, day {leastDay}.",
+  "reading.mockDevices": "A phone and a laptop showing the same page.",
+  "reading.mockBrowser": "A browser window showing {address}.",
+  "reading.mockBrowserBare": "A browser window.",
   "media.title": "Pictures and media",
   "media.section": "Pictures and media",
   "media.panelNote": "{count} files in this presentation · {size}",
@@ -19508,6 +19524,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colWeek": "Week",
 "reading.week": "Week {number}",
 "reading.day": "Dag {number}",
+"reading.matrixAxes": "Verticale as: {y}. Horizontale as: {x}.",
+"reading.intervalRow": "{estimate} ({low} tot {high})",
+"reading.bubbleX": "x",
+"reading.bubbleY": "y",
+"reading.labelThen": "{label}: {words}",
+"reading.bubbleRow": "{x} {a}, {y} {b}, grootte {c}",
+"reading.heatmapSummary": "Kalender-hittekaart, {weeks} weken. Drukste: week {mostWeek}, dag {mostDay}. Rustigste: week {leastWeek}, dag {leastDay}.",
+"reading.mockDevices": "Een telefoon en een laptop met dezelfde pagina.",
+"reading.mockBrowser": "Een browservenster met {address}.",
+"reading.mockBrowserBare": "Een browservenster.",
 "hint.move": "verder",
 "hint.fullscreen": "volledig scherm",
 "hint.allKeys": "alle toetsen",
@@ -21515,6 +21541,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.colWeek": "Semaine",
 "reading.week": "Semaine {number}",
 "reading.day": "Jour {number}",
+"reading.matrixAxes": "Axe vertical : {y}. Axe horizontal : {x}.",
+"reading.intervalRow": "{estimate} ({low} à {high})",
+"reading.bubbleX": "x",
+"reading.bubbleY": "y",
+"reading.labelThen": "{label} : {words}",
+"reading.bubbleRow": "{x} {a}, {y} {b}, taille {c}",
+"reading.heatmapSummary": "Carte de chaleur, {weeks} semaines. Le plus actif : semaine {mostWeek}, jour {mostDay}. Le plus calme : semaine {leastWeek}, jour {leastDay}.",
+"reading.mockDevices": "Un téléphone et un ordinateur portable affichent la même page.",
+"reading.mockBrowser": "Une fenêtre de navigateur affichant {address}.",
+"reading.mockBrowserBare": "Une fenêtre de navigateur.",
 "hint.move": "avancer",
 "hint.fullscreen": "plein écran",
 "hint.allKeys": "toutes les touches",
@@ -25488,6 +25524,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     if (!host.contains(scene)) return;
     clearTimeout(host.stepZoomTimer);
     const item = step > 0 ? Array.from(scene.querySelectorAll('[data-zoom-in][data-reveal-step]')).find(element => revealStepOf(element) === step) : null;
+    scene.classList.toggle('is-step-zoomed', !!item && item.getClientRects().length > 0);   // (the eyebrow and heading the camera would cut at the top fade out meanwhile, css)
     if (!item || !item.getClientRects().length) {
       if (host.hasAttribute('data-step-zoomed')) {
         host.style.setProperty('--step-zoom', 1);
@@ -26435,7 +26472,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The fill of each series: its own colour (data-colour on its header cell), else the tokens --chart-1 to --chart-8 and --chart-hi of the slide: the highlighted one stands out and the rest are muted, or one colour each. */
   function chartSeriesColours(series) {
     const bold = Array.from({ length: 8 }, (x, k) => 'var(--chart-' + (k + 1) + ')');
-    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 58%, var(--color-background))'));
+    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 74%, var(--color-background))'));
     const lead = series.some(item => item.highlight);
     let quiet = 0;
     return series.map((item, s) => item.colour || (lead ? (item.highlight ? 'var(--chart-hi)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));
@@ -26834,8 +26871,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return chartAmount(Number(value.toFixed(Math.min(decimals, 4))), token, unit);
   }
   /** The place of a callout of `size` (w, h) for the mark at `anchor`: the first spot around it (above right, above left, below right ... then further away, then any free place) that lies inside `bounds`, clear of the `taken` boxes and with a leader line that cuts none of them; else the first one pushed inside. */
-  function chartNotePlace(anchor, size, bounds, taken) {
-    const spots = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
+  function chartNotePlace(anchor, size, bounds, taken, beside) {
+    const spots = beside ? [[1, 0], [1, -1], [1, 1], [-1, 0], [-1, -1], [-1, 1], [0, -1], [0, 1]] : [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];   // (beside: a takeaway of bars in rows stands level with its number, in the free column after it)
     const boxes = [54, 110, 170].flatMap(gap => spots.map(([dx, dy]) => ({ x: anchor.x + (dx > 0 ? gap * .5 : dx < 0 ? -gap * .5 - size.w : -size.w / 2), y: anchor.y + (dy > 0 ? gap : dy < 0 ? -gap - size.h : -size.h / 2), w: size.w, h: size.h })));
     const inside = box => box.x >= bounds.x && box.y >= bounds.y && box.x + box.w <= bounds.x + bounds.w && box.y + box.h <= bounds.y + bounds.h;
     const apart = box => taken.every(other => box.x + box.w <= other.x || other.x + other.w <= box.x || box.y + box.h <= other.y || other.y + other.h <= box.y);
@@ -26864,7 +26901,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
       const first = outside(found);
-      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken);
+      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken, group.classList.contains('is-takeaway') && /^h/.test(figure.getAttribute('data-chart') || ''));
       const box = found.box, aside = box && spot.y < box.y + box.h && spot.y + spot.h > box.y;   // (after the pill is placed: the leader starts on the side of the number that faces it, never across it)
       const anchor = !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)
@@ -39010,7 +39047,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
     playedByTouch(target) {
-      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && (control => control && !!control.closest(PHONE_PLAY))(target.closest('button, input, label, li, select, [role="button"], .fx-poll')));   // (a control of the effect, not its empty part: a tap there still wakes the bar or turns the slide)
+      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && (target.closest('.fx-live.fx-wheel, .fx-live.fx-before-after') || (control => control && !!control.closest(PHONE_PLAY))(target.closest('button, input, label, li, select, [role="button"], .fx-poll'))));   // (a control of the effect, not its empty part: a tap there still wakes the bar or turns the slide; the wheel and the before-after slider answer a tap anywhere on them)
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */
@@ -55770,6 +55807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
+    WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
     /** A <small> that is only a sign such as % or ° stays on its number ("95%"); any other <small> part is a word apart. */
@@ -55802,8 +55840,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (!memo.has(element)) {
           let hidden = cueAccess.hidden(element);
           if (!hidden) {
-            // (the written number of an odometer stays hidden on screen behind its rolling digits, but is read once its click has come)
-            const own = element.matches('.fx-odometer.is-rolled > .fx-odometer-number') ? null : getComputedStyle(element);
+            // (the written number of an odometer, waffle, gauge or timer stays hidden on screen behind its counting copy, but is read once its click has come)
+            const own = element.matches(this.WRITTEN_NUMBER) ? null : getComputedStyle(element);
             const moving = own && element.getAnimations ? element.getAnimations() : [];   // (a part fading or coming into view right now counts as shown: its end state)
             hidden = !!own && (own.display === 'none' || (own.visibility === 'hidden' && !moving.some(run => run.transitionProperty === 'visibility')) || (own.opacity === '0' && !moving.length));
             if (!hidden && element.parentElement) hidden = notShown(element.parentElement);
@@ -55825,7 +55863,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
     /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
@@ -55862,7 +55900,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
     linesOnScreen(element) {
       const boxes = Array.from(element.children).filter(part => !this.skipped(part)).map(part => part.getBoundingClientRect());
-      return boxes.length > 1 && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+      return boxes.length > 1 && boxes.every(box => box.width || box.height) && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
         boxes.every((box, i) => i === 0 || box.top >= boxes[i - 1].bottom - 1);
     },
     /** The background picture of a slide or block (data-asset-background) as a figure, with its description (or a note that it has none). */
@@ -55881,6 +55919,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tag = element.tagName, cx = this.cx;
       if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
+      const own = this.liveListHtml(element);
+      if (own !== null) return own;
       const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
       if (made !== null) return made;
       if (element.matches('.formula')) return '<p>' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is; a screen reader reads its MathML)
@@ -55942,7 +55982,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
-        if (node.tagName === 'SMALL' ? !this.isSign(node) : (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
+        if (node.tagName === 'SMALL' ? !this.isSign(node) : (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)) && !node.matches('.fx-odometer-suffix'))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
         const tag = node.tagName.toLowerCase();
         if (this.FORMATS.has(node.tagName)) html += '<' + tag + '>' + inner + '</' + tag + '>';
         else if (tag === 'a' && node.getAttribute('href')) html += this.linkHtml(node.getAttribute('href'), inner);
@@ -56053,7 +56093,87 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
       if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
       if (element.matches('.fx-what-if.fx-live') && element._wi) return this.whatIfHtml(element);
+      if (element.matches('.fx-line-draw')) return this.lineDrawHtml(element);
+      if (element.matches('.fx-matrix')) return this.matrixHtml(element);
+      if (element.matches('.fx-interval')) return this.intervalHtml(element);
+      if (element.matches('.fx-bubble-chart')) return this.bubbleHtml(element);
+      if (element.matches('.fx-heatmap')) return this.heatmapHtml(element);
+      if (element.matches('.fx-device, .fx-browser')) return this.mockHtml(element);
       return null;
+    },
+    /** A list of lines as bullets, each line `[words, sub-lines]` ('' when there is none). */
+    listHtml(lines) {
+      const one = line => '<li>' + escapeHtml(line[0]) + (line[1] && line[1].length ? '<ul>' + line[1].map(one).join('') + '</ul>' : '') + '</li>';
+      return lines.length ? '<ul>\n' + lines.map(one).join('\n') + '\n</ul>\n' : '';
+    },
+    /** The effects whose words are lists: a kanban's cards under their lanes, a balance's pans (null for any other element). */
+    liveListHtml(element) {
+      if (element.matches('.fx-kanban')) {
+        const lanes = Array.from(element.querySelectorAll(':scope > .fx-lane')).map(lane => [this.text(lane), []]);
+        const ghosts = Array.from(element.querySelectorAll(':scope > .fx-ghosts > .fx-ghost'));
+        Array.from(element.querySelectorAll(':scope > .fx-cards > .fx-card')).forEach((card, index) => {
+          const at = /\bfx-at-(\d)\b/.exec(ghosts[index] ? ghosts[index].className : ''), lane = lanes[at ? Number(at[1]) : 0] || lanes[0];
+          if (lane && this.text(card)) lane[1].push([this.text(card), []]);
+        });
+        return this.listHtml(lanes.filter(lane => lane[0] || lane[1].length));
+      }
+      if (element.matches('.fx-balance')) {
+        const pans = Array.from(element.querySelectorAll(':scope > .bal-pan')).map(pan => {
+          const items = Array.from(pan.querySelectorAll('.bal-item')).filter(item => !this.skipped(item)).map(item => this.text(item)).filter(Boolean).reverse();   // (the newest weight lies on top, as on the slide)
+          return this.text(pan.querySelector('.bal-plate')) ? '<p>' + escapeHtml(ui('reading.labelThen', { label: this.text(pan.querySelector('.bal-plate')), words: items.join(', ') })) + '</p>\n' : '';
+        });
+        return pans.join('');
+      }
+      return null;
+    },
+    /** A growth line: each point with its number (and its callout). */
+    lineDrawHtml(element) {
+      return this.listHtml(Array.from(element.querySelectorAll('li')).filter(item => !this.skipped(item)).map(item => {
+        const label = this.text(item.querySelector('span')), callout = item.getAttribute('data-callout');
+        const value = this.minusText(this.text(item.querySelector('b'))) + (callout ? ' (' + callout + ')' : '');
+        return [label ? ui('reading.labelThen', { label, words: value }) : value, []];
+      }));
+    },
+    /** A 2x2 matrix: its two axes, then each quadrant with the chips in it. */
+    matrixHtml(element) {
+      const axis = name => this.text(element.querySelector(':scope > .fx-axis-' + name));
+      const lines = Array.from(element.querySelectorAll('.fx-quad')).filter(quad => !this.skipped(quad)).map(quad => [this.text(quad.querySelector('.fx-quad-name')), Array.from(quad.querySelectorAll('.fx-chip')).filter(chip => !this.skipped(chip)).map(chip => [this.text(chip), []])]);
+      return (axis('y') || axis('x') ? '<p>' + escapeHtml(ui('reading.matrixAxes', { y: axis('y'), x: axis('x') })) + '</p>\n' : '') + this.listHtml(lines);
+    },
+    /** An interval chart: the reference line, then each row as "estimate (low to high)" under its group. */
+    intervalHtml(element) {
+      const written = String(element.getAttribute('data-reference') || '').trim(), label = String(element.getAttribute('data-reference-label') || '').trim();
+      const lines = [];
+      Array.from(element.querySelectorAll(':scope > ul > li')).filter(item => !this.skipped(item)).forEach(item => {
+        const name = this.text(item.querySelector(':scope > b')), spans = Array.from(item.querySelectorAll(':scope > span')).map(span => this.minusText(this.text(span)));
+        if (item.classList.contains('group')) { lines.push([name, []]); return; }
+        const words = spans.length > 2 ? ui('reading.intervalRow', { estimate: spans[0], low: spans[1], high: spans[2] }) : spans.join(', ');
+        const row = [spans.length ? ui('reading.labelThen', { label: name, words }) : name, []], last = lines[lines.length - 1];
+        if (last && last[1]) last[1].push(row); else lines.push(row);
+      });
+      return (written ? '<p>' + escapeHtml(ui('reading.intervalRef', { value: this.minusText(written), label: label ? ' (' + label + ')' : '' })) + '</p>\n' : '') + this.listHtml(lines);
+    },
+    /** A bubble chart: each bubble with its three numbers named by the axes. */
+    bubbleHtml(element) {
+      const x = element.getAttribute('data-x') || ui('reading.bubbleX'), y = element.getAttribute('data-y') || ui('reading.bubbleY');
+      return this.listHtml(Array.from(element.querySelectorAll(':scope > ul > li')).filter(item => !this.skipped(item)).map(item => {
+        const numbers = this.text(item.querySelector('span')).split(/\s*[,;]\s*/);
+        return [ui('reading.labelThen', { label: this.text(item.querySelector('b')), words: numbers.length >= 3 ? ui('reading.bubbleRow', { x, y, a: numbers[0], b: numbers[1], c: numbers[2] }) : numbers.join(', ') }), []];
+      }));
+    },
+    /** A calendar heatmap: how many weeks, and where the busiest and the quietest day lie (the first of each). */
+    heatmapHtml(element) {
+      const levels = String(element.getAttribute('data-levels') || '').replace(/[^0-9]/g, '');
+      if (!levels) return '';
+      const digits = levels.split('').map(Number), most = digits.indexOf(Math.max(...digits)), least = digits.indexOf(Math.min(...digits));
+      const where = at => ({ week: Math.floor(at / 7) + 1, day: at % 7 + 1 });
+      return '<p>' + escapeHtml(ui('reading.heatmapSummary', { weeks: Math.ceil(digits.length / 7), mostWeek: where(most).week, mostDay: where(most).day, leastWeek: where(least).week, leastDay: where(least).day })) + '</p>\n';
+    },
+    /** A phone or laptop mock-up, a browser window: one line (its address) and the descriptions of any pictures put in it. */
+    mockHtml(element) {
+      const address = this.text(element.querySelector('.fx-url'));
+      const pictures = Array.from(element.querySelectorAll('img[alt]')).filter(image => image.getAttribute('alt').trim() && !this.skipped(image)).map(image => this.pictureHtml(image)).join('');
+      return '<p>' + escapeHtml(ui(element.matches('.fx-browser') ? (address ? 'reading.mockBrowser' : 'reading.mockBrowserBare') : 'reading.mockDevices', { address })) + '</p>\n' + pictures;
     },
     /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
     whatIfHtml(element) {
@@ -56108,13 +56228,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
       const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
       const totals = many && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
-      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total')] : []);
+      const mark = unit.trim(), inHead = many && mark ? ' (' + mark + ')' : '', bare = text => (inHead && String(text).endsWith(mark) ? String(text).slice(0, -mark.length).trim() : text);   // (several columns: the unit stands once in each header, not in every cell)
+      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total') + inHead] : []);
       if (many && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [totals[rows.indexOf(row)]] : []))) +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : []))) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
@@ -57106,7 +57227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
-        this.fadeEdges(wrap, !more);
+        this.fadeEdges(wrap);
       });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
@@ -57134,15 +57255,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         tag.after(words);
       });
     },
-    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
-    fadeEdges(wrap, atEnd) {
+    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll); a table opens at its first column. */
+    fadeEdges(wrap) {
       const paint = () => {
         const room = wrap.scrollWidth - wrap.clientWidth;
         wrap.classList.toggle('has-more-right', room > 2 && wrap.scrollLeft < room - 2);
         wrap.classList.toggle('has-more-left', room > 2 && wrap.scrollLeft > 2);
       };
       wrap.addEventListener('scroll', paint, { passive: true });
-      if (atEnd && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = wrap.scrollWidth;
       paint();
     },
   };
@@ -72519,7 +72639,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       copy.querySelectorAll(':is(h1, h2, h3, h4, h5, h6) :is(span, b, strong, em, mark):is(:not([class]), .highlight):empty').forEach(word => word.remove());   // a word of a heading typed over (its highlight box would stay)
       copy.classList.remove('is-visible');   // play-through classes (section 19), in case they are still there
       copy.querySelectorAll('.is-editor-selected, .is-editor-dragged, .is-revealed, .is-previewing, .is-dimmed, .is-focus-now').forEach(element => element.classList.remove('is-editor-selected', 'is-editor-dragged', 'is-revealed', 'is-previewing', 'is-dimmed', 'is-focus-now'));   // also a running ▶ Preview, Dim the rest
-      copy.classList.remove('has-focus');
+      copy.classList.remove('has-focus', 'is-step-zoomed');
       copy.querySelectorAll('.chart-drawing').forEach(drawing => drawing.remove());
       copy.querySelectorAll('[data-story-at]').forEach(figure => figure.removeAttribute('data-story-at'));   // (the state of a story chart on show: run-time only)
       copy.querySelectorAll('[data-fx-runtime]').forEach(part => part.remove());   // effects: what their script added (section 7)

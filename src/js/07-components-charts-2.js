@@ -55,7 +55,7 @@
   /** The fill of each series: its own colour (data-colour on its header cell), else the tokens --chart-1 to --chart-8 and --chart-hi of the slide: the highlighted one stands out and the rest are muted, or one colour each. */
   function chartSeriesColours(series) {
     const bold = Array.from({ length: 8 }, (x, k) => 'var(--chart-' + (k + 1) + ')');
-    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 58%, var(--color-background))'));
+    const muted = ['color-mix(in srgb, var(--color-text-muted) 75%, var(--color-background))'].concat(Array.from({ length: 6 }, (x, k) => 'color-mix(in srgb, var(--chart-' + (k + 1) + ') 74%, var(--color-background))'));
     const lead = series.some(item => item.highlight);
     let quiet = 0;
     return series.map((item, s) => item.colour || (lead ? (item.highlight ? 'var(--chart-hi)' : muted[quiet++ % muted.length]) : bold[s % bold.length]));

@@ -147,7 +147,7 @@
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
-        this.fadeEdges(wrap, !more);
+        this.fadeEdges(wrap);
       });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
@@ -175,15 +175,14 @@
         tag.after(words);
       });
     },
-    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
-    fadeEdges(wrap, atEnd) {
+    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll); a table opens at its first column. */
+    fadeEdges(wrap) {
       const paint = () => {
         const room = wrap.scrollWidth - wrap.clientWidth;
         wrap.classList.toggle('has-more-right', room > 2 && wrap.scrollLeft < room - 2);
         wrap.classList.toggle('has-more-left', room > 2 && wrap.scrollLeft > 2);
       };
       wrap.addEventListener('scroll', paint, { passive: true });
-      if (atEnd && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = wrap.scrollWidth;
       paint();
     },
   };

@@ -4,6 +4,7 @@
 /* ---- fx-zoom-detail: a CSS-drawn dashboard with numbered spots; each click zooms into one (data-zoom-in) ---- */
 .fx-zoom-detail { display: flex; flex-direction: column; gap: 36px; }
 .fx-zoom-detail .zd-picture { position: relative; height: 440px; }
+.scene.is-step-zoomed .content > :is(.eyebrow, h1, h2, h3):not(.fx-zoom-detail) { opacity: .2 !important; transition: opacity .35s var(--ease-out); }   /* (the zoom camera cuts the heading at the top: it dims while a spot is magnified; never under .15, so the slide still counts it as shown) */
 .fx-zoom-detail .zd-screen { position: absolute; inset: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); background: color-mix(in srgb, var(--color-surface) 70%, var(--color-background)); box-shadow: 0 18px 44px rgb(0 0 0 / .3); }
 .fx-zoom-detail .zd-top { position: absolute; top: 0; left: 0; right: 0; height: 11%; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .fx-zoom-detail .zd-top i { width: 14px; height: 14px; border-radius: 50%; background: var(--color-line); }

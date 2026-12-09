@@ -60,8 +60,8 @@
     return chartAmount(Number(value.toFixed(Math.min(decimals, 4))), token, unit);
   }
   /** The place of a callout of `size` (w, h) for the mark at `anchor`: the first spot around it (above right, above left, below right ... then further away, then any free place) that lies inside `bounds`, clear of the `taken` boxes and with a leader line that cuts none of them; else the first one pushed inside. */
-  function chartNotePlace(anchor, size, bounds, taken) {
-    const spots = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
+  function chartNotePlace(anchor, size, bounds, taken, beside) {
+    const spots = beside ? [[1, 0], [1, -1], [1, 1], [-1, 0], [-1, -1], [-1, 1], [0, -1], [0, 1]] : [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];   // (beside: a takeaway of bars in rows stands level with its number, in the free column after it)
     const boxes = [54, 110, 170].flatMap(gap => spots.map(([dx, dy]) => ({ x: anchor.x + (dx > 0 ? gap * .5 : dx < 0 ? -gap * .5 - size.w : -size.w / 2), y: anchor.y + (dy > 0 ? gap : dy < 0 ? -gap - size.h : -size.h / 2), w: size.w, h: size.h })));
     const inside = box => box.x >= bounds.x && box.y >= bounds.y && box.x + box.w <= bounds.x + bounds.w && box.y + box.h <= bounds.y + bounds.h;
     const apart = box => taken.every(other => box.x + box.w <= other.x || other.x + other.w <= box.x || box.y + box.h <= other.y || other.y + other.h <= box.y);
@@ -90,7 +90,7 @@
       const found = anchors.find(item => item.i === +group.dataset.noteRow && item.s === +group.dataset.noteState);
       if (!found || (only && !only(group))) return;
       const first = outside(found);
-      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken);
+      const size = { w: Math.ceil(chartTextWidth(group.textContent, 21, figure)) + 40, h: 42 }, spot = chartNotePlace(first, size, bounds, taken, group.classList.contains('is-takeaway') && /^h/.test(figure.getAttribute('data-chart') || ''));
       const box = found.box, aside = box && spot.y < box.y + box.h && spot.y + spot.h > box.y;   // (after the pill is placed: the leader starts on the side of the number that faces it, never across it)
       const anchor = !box ? first : aside ? { x: spot.x + spot.w / 2 > box.x + box.w / 2 ? box.x + box.w + 9 : box.x - 9, y: box.y + box.h / 2 } : { x: box.x + box.w / 2, y: spot.y + spot.h <= box.y ? box.y - 4 : box.y + box.h + 4 };
       const joint = { x: clamp(anchor.x, spot.x + 20, spot.x + spot.w - 20), y: anchor.y < spot.y ? spot.y : spot.y + spot.h };   // (the leader meets the pill on its top or bottom edge)

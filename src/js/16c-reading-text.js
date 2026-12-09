@@ -20,6 +20,7 @@
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
+    WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
     cx: null,   // the context of the slide being read
     /** A <small> that is only a sign such as % or ° stays on its number ("95%"); any other <small> part is a word apart. */
@@ -52,8 +53,8 @@
         if (!memo.has(element)) {
           let hidden = cueAccess.hidden(element);
           if (!hidden) {
-            // (the written number of an odometer stays hidden on screen behind its rolling digits, but is read once its click has come)
-            const own = element.matches('.fx-odometer.is-rolled > .fx-odometer-number') ? null : getComputedStyle(element);
+            // (the written number of an odometer, waffle, gauge or timer stays hidden on screen behind its counting copy, but is read once its click has come)
+            const own = element.matches(this.WRITTEN_NUMBER) ? null : getComputedStyle(element);
             const moving = own && element.getAnimations ? element.getAnimations() : [];   // (a part fading or coming into view right now counts as shown: its end state)
             hidden = !!own && (own.display === 'none' || (own.visibility === 'hidden' && !moving.some(run => run.transitionProperty === 'visibility')) || (own.opacity === '0' && !moving.length));
             if (!hidden && element.parentElement) hidden = notShown(element.parentElement);
@@ -75,7 +76,7 @@
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
     /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
@@ -112,7 +113,7 @@
     /** Live slide: parts that the slide shows one under the other (a heading and its subline as two blocks, no loose words): read as lines too. */
     linesOnScreen(element) {
       const boxes = Array.from(element.children).filter(part => !this.skipped(part)).map(part => part.getBoundingClientRect());
-      return boxes.length > 1 && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+      return boxes.length > 1 && boxes.every(box => box.width || box.height) && !Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
         boxes.every((box, i) => i === 0 || box.top >= boxes[i - 1].bottom - 1);
     },
     /** The background picture of a slide or block (data-asset-background) as a figure, with its description (or a note that it has none). */
@@ -131,6 +132,8 @@
       const tag = element.tagName, cx = this.cx;
       if (element.matches('.fx-poll-list')) return this.pollHtml(element, Array.from(element.querySelectorAll('.fx-poll')));
       if (element.matches('figure.chart, .chart') && element.querySelector('table')) return this.chartHtml(element);
+      const own = this.liveListHtml(element);
+      if (own !== null) return own;
       const made = cx.effect ? cx.effect(element) : this.numbersEffectHtml(element);
       if (made !== null) return made;
       if (element.matches('.formula')) return '<p>' + (element.querySelector('math') || element).outerHTML + '</p>\n';   // (a formula: drawn as it is; a screen reader reads its MathML)
@@ -192,7 +195,7 @@
         if (node.tagName === 'BR') { html += '<br>'; afterElement = false; return; }
         const inner = this.inlineHtml(node);
         if (!inner) return;
-        if (node.tagName === 'SMALL' ? !this.isSign(node) : (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
+        if (node.tagName === 'SMALL' ? !this.isSign(node) : (afterElement && !(this.FORMATS.has(afterTag) && this.FORMATS.has(node.tagName)) && !node.matches('.fx-odometer-suffix'))) html += ' ';   // (an explanation in <small> is a word apart, also right after text: "$9 per month")
         const tag = node.tagName.toLowerCase();
         if (this.FORMATS.has(node.tagName)) html += '<' + tag + '>' + inner + '</' + tag + '>';
         else if (tag === 'a' && node.getAttribute('href')) html += this.linkHtml(node.getAttribute('href'), inner);
@@ -303,7 +306,87 @@
       if (element.matches('.fx-funnel')) return this.funnelHtml(element, ui('reading.funnel'));
       if (element.matches('.fx-waterfall')) return this.waterfallHtml(element, ui('reading.waterfall'));
       if (element.matches('.fx-what-if.fx-live') && element._wi) return this.whatIfHtml(element);
+      if (element.matches('.fx-line-draw')) return this.lineDrawHtml(element);
+      if (element.matches('.fx-matrix')) return this.matrixHtml(element);
+      if (element.matches('.fx-interval')) return this.intervalHtml(element);
+      if (element.matches('.fx-bubble-chart')) return this.bubbleHtml(element);
+      if (element.matches('.fx-heatmap')) return this.heatmapHtml(element);
+      if (element.matches('.fx-device, .fx-browser')) return this.mockHtml(element);
       return null;
+    },
+    /** A list of lines as bullets, each line `[words, sub-lines]` ('' when there is none). */
+    listHtml(lines) {
+      const one = line => '<li>' + escapeHtml(line[0]) + (line[1] && line[1].length ? '<ul>' + line[1].map(one).join('') + '</ul>' : '') + '</li>';
+      return lines.length ? '<ul>\n' + lines.map(one).join('\n') + '\n</ul>\n' : '';
+    },
+    /** The effects whose words are lists: a kanban's cards under their lanes, a balance's pans (null for any other element). */
+    liveListHtml(element) {
+      if (element.matches('.fx-kanban')) {
+        const lanes = Array.from(element.querySelectorAll(':scope > .fx-lane')).map(lane => [this.text(lane), []]);
+        const ghosts = Array.from(element.querySelectorAll(':scope > .fx-ghosts > .fx-ghost'));
+        Array.from(element.querySelectorAll(':scope > .fx-cards > .fx-card')).forEach((card, index) => {
+          const at = /\bfx-at-(\d)\b/.exec(ghosts[index] ? ghosts[index].className : ''), lane = lanes[at ? Number(at[1]) : 0] || lanes[0];
+          if (lane && this.text(card)) lane[1].push([this.text(card), []]);
+        });
+        return this.listHtml(lanes.filter(lane => lane[0] || lane[1].length));
+      }
+      if (element.matches('.fx-balance')) {
+        const pans = Array.from(element.querySelectorAll(':scope > .bal-pan')).map(pan => {
+          const items = Array.from(pan.querySelectorAll('.bal-item')).filter(item => !this.skipped(item)).map(item => this.text(item)).filter(Boolean).reverse();   // (the newest weight lies on top, as on the slide)
+          return this.text(pan.querySelector('.bal-plate')) ? '<p>' + escapeHtml(ui('reading.labelThen', { label: this.text(pan.querySelector('.bal-plate')), words: items.join(', ') })) + '</p>\n' : '';
+        });
+        return pans.join('');
+      }
+      return null;
+    },
+    /** A growth line: each point with its number (and its callout). */
+    lineDrawHtml(element) {
+      return this.listHtml(Array.from(element.querySelectorAll('li')).filter(item => !this.skipped(item)).map(item => {
+        const label = this.text(item.querySelector('span')), callout = item.getAttribute('data-callout');
+        const value = this.minusText(this.text(item.querySelector('b'))) + (callout ? ' (' + callout + ')' : '');
+        return [label ? ui('reading.labelThen', { label, words: value }) : value, []];
+      }));
+    },
+    /** A 2x2 matrix: its two axes, then each quadrant with the chips in it. */
+    matrixHtml(element) {
+      const axis = name => this.text(element.querySelector(':scope > .fx-axis-' + name));
+      const lines = Array.from(element.querySelectorAll('.fx-quad')).filter(quad => !this.skipped(quad)).map(quad => [this.text(quad.querySelector('.fx-quad-name')), Array.from(quad.querySelectorAll('.fx-chip')).filter(chip => !this.skipped(chip)).map(chip => [this.text(chip), []])]);
+      return (axis('y') || axis('x') ? '<p>' + escapeHtml(ui('reading.matrixAxes', { y: axis('y'), x: axis('x') })) + '</p>\n' : '') + this.listHtml(lines);
+    },
+    /** An interval chart: the reference line, then each row as "estimate (low to high)" under its group. */
+    intervalHtml(element) {
+      const written = String(element.getAttribute('data-reference') || '').trim(), label = String(element.getAttribute('data-reference-label') || '').trim();
+      const lines = [];
+      Array.from(element.querySelectorAll(':scope > ul > li')).filter(item => !this.skipped(item)).forEach(item => {
+        const name = this.text(item.querySelector(':scope > b')), spans = Array.from(item.querySelectorAll(':scope > span')).map(span => this.minusText(this.text(span)));
+        if (item.classList.contains('group')) { lines.push([name, []]); return; }
+        const words = spans.length > 2 ? ui('reading.intervalRow', { estimate: spans[0], low: spans[1], high: spans[2] }) : spans.join(', ');
+        const row = [spans.length ? ui('reading.labelThen', { label: name, words }) : name, []], last = lines[lines.length - 1];
+        if (last && last[1]) last[1].push(row); else lines.push(row);
+      });
+      return (written ? '<p>' + escapeHtml(ui('reading.intervalRef', { value: this.minusText(written), label: label ? ' (' + label + ')' : '' })) + '</p>\n' : '') + this.listHtml(lines);
+    },
+    /** A bubble chart: each bubble with its three numbers named by the axes. */
+    bubbleHtml(element) {
+      const x = element.getAttribute('data-x') || ui('reading.bubbleX'), y = element.getAttribute('data-y') || ui('reading.bubbleY');
+      return this.listHtml(Array.from(element.querySelectorAll(':scope > ul > li')).filter(item => !this.skipped(item)).map(item => {
+        const numbers = this.text(item.querySelector('span')).split(/\s*[,;]\s*/);
+        return [ui('reading.labelThen', { label: this.text(item.querySelector('b')), words: numbers.length >= 3 ? ui('reading.bubbleRow', { x, y, a: numbers[0], b: numbers[1], c: numbers[2] }) : numbers.join(', ') }), []];
+      }));
+    },
+    /** A calendar heatmap: how many weeks, and where the busiest and the quietest day lie (the first of each). */
+    heatmapHtml(element) {
+      const levels = String(element.getAttribute('data-levels') || '').replace(/[^0-9]/g, '');
+      if (!levels) return '';
+      const digits = levels.split('').map(Number), most = digits.indexOf(Math.max(...digits)), least = digits.indexOf(Math.min(...digits));
+      const where = at => ({ week: Math.floor(at / 7) + 1, day: at % 7 + 1 });
+      return '<p>' + escapeHtml(ui('reading.heatmapSummary', { weeks: Math.ceil(digits.length / 7), mostWeek: where(most).week, mostDay: where(most).day, leastWeek: where(least).week, leastDay: where(least).day })) + '</p>\n';
+    },
+    /** A phone or laptop mock-up, a browser window: one line (its address) and the descriptions of any pictures put in it. */
+    mockHtml(element) {
+      const address = this.text(element.querySelector('.fx-url'));
+      const pictures = Array.from(element.querySelectorAll('img[alt]')).filter(image => image.getAttribute('alt').trim() && !this.skipped(image)).map(image => this.pictureHtml(image)).join('');
+      return '<p>' + escapeHtml(ui(element.matches('.fx-browser') ? (address ? 'reading.mockBrowser' : 'reading.mockBrowserBare') : 'reading.mockDevices', { address })) + '</p>\n' + pictures;
     },
     /** A live what-if: the slider's value and every measure with the number the slider gives now (the slide's own live read-outs). */
     whatIfHtml(element) {
@@ -358,13 +441,14 @@
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
       const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
       const totals = many && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
-      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total')] : []);
+      const mark = unit.trim(), inHead = many && mark ? ' (' + mark + ')' : '', bare = text => (inHead && String(text).endsWith(mark) ? String(text).slice(0, -mark.length).trim() : text);   // (several columns: the unit stands once in each header, not in every cell)
+      const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total') + inHead] : []);
       if (many && setup.target !== null) notes.push(chartTargetWords(figure, setup));
       if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
       if (many && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
       chartNotesOf(rows).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => chartShown(value, unit)) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [totals[rows.indexOf(row)]] : []))) +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : []))) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
