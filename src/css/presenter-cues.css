@@ -196,9 +196,22 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .ov-help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 70vw; padding: 2vmin 3vmin; border-radius: 1vmin; background: rgb(0 0 0 / .85); color: #fff; font-size: clamp(.9rem, 2.4vmin, 1.6rem); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ov-third, .ov-plate, .ov-chapter { transition: opacity var(--motion-base) var(--ease-out); translate: 0 0; clip-path: none; } }
 /* a phone held sideways: the notes in view (the extras give way) */
-@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools :is(.presenter-white, .presenter-zoom, .presenter-search), .keys-drawer) { display: none; } .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
+@media (max-height: 500px) and (pointer: coarse) { .deck.is-presenter :is(.presenter-hold-row, .presenter-checks, .presenter-preview-box, .presenter-pace, .presenter-tools > .presenter-zoom, .keys-drawer) { display: none; } .deck.is-presenter .presenter-more-group .presenter-zoom-more:not([hidden]) { display: flex; }   /* (Find, White screen and Zoom stay in the More list: the same rows as upright; Zoom has no tool button here) */ .deck.is-presenter :is(.presenter-tools button, .presenter-notes-label button) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; } .deck.is-presenter .presenter-timer { font-size: 1.8rem; } .deck.is-presenter .presenter-top { padding: 4px 12px 8px; } }
 /* a short window upright or sideways (a phone on its side): no next-slide picture for the time card to cover, and each tool keeps its name */
 @media (max-height: 500px) { .deck.is-presenter .presenter-preview-box { display: none; } .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } .deck.is-presenter .presenter-tools > button { min-width: 0; } }
+/* a phone held sideways (wider than a phone upright, lower than 500 px): Back / Next and the tools share one row, every tool a 44 px button with its frame (icon only: the name stays for screen readers and the tooltip), a small timer so the time card fits */
+@media (max-height: 500px) and (min-width: 700px) {
+  .deck.is-presenter .presenter-controls { flex-wrap: nowrap; }
+  .deck.is-presenter .presenter-tools { flex: 0 0 auto; gap: 2px; }
+  .deck.is-presenter .presenter-tools > button { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid var(--color-line); background: var(--color-surface); }
+  .deck.is-presenter .presenter-tools > button.is-on, .deck.is-presenter .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); }
+  .deck.is-presenter .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); }
+  .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .deck.is-presenter .presenter-timer { font-size: var(--fs-lg); }
+  .deck.is-presenter .presenter-top { gap: 2px; }
+  .deck.is-presenter .presenter-nav-count { min-width: 4ch; padding: 0 4px; }
+  .deck.is-presenter .presenter-controls { gap: 4px; }
+}
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: var(--fs-base); }

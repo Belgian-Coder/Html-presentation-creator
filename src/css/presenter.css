@@ -29,9 +29,14 @@
 .deck.is-audience #btnPresenter { display: none; }
 /* black screen: only the slide area goes black here, with a label */
 .deck.is-presenter.is-blank::after { display: none; }
-.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
-  display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-body); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #555; }
+.deck.is-presenter.is-blank .presenter-main::before { content: ""; position: absolute; inset: 0; z-index: 20; background: rgb(0 0 0 / .74); pointer-events: none; }   /* (the slide stays visible under a dark veil: it is still the slide here, only the audience sees black) */
+.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 21; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
+  padding: 10px 20px; border-radius: var(--r-pill); background: #000; border: 1px solid rgb(255 255 255 / .28); text-align: center; color: #e6e6e6; font-family: var(--font-body); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; pointer-events: none; }
+.deck.is-presenter.is-blank.is-white .presenter-main::before { background: rgb(255 255 255 / .72); }
+.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #333; border-color: rgb(0 0 0 / .3); }
+/* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
+.presenter-tool-chip { position: absolute; left: 10px; top: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
+.presenter-tool-chip[hidden] { display: none; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
@@ -74,8 +79,14 @@
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; }
 .presenter-pace span { opacity: .7; }
 /* the live states (js 10b presenterStates): a dot, a word and Stop for each one that is on */
-.presenter-states { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.presenter-states { display: flex; flex-wrap: wrap; gap: 6px; }
 .presenter-states[hidden], .presenter-state[hidden] { display: none; }
+/* the states float over the bottom of the next slide's picture, nothing is pushed: Hold, a recording or the captions coming and going never move the time card, the picture or the tools */
+.presenter-next-row { position: relative; }
+.presenter-next-row > .presenter-states { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; margin: 0; align-items: flex-end; pointer-events: none; }
+.presenter-next-row > .presenter-states > * { pointer-events: auto; }
+.presenter-next-row > .presenter-states .presenter-state { background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
+.presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .presenter-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-rose); animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-state:is([data-state="coach"], [data-state="offline"]) { padding-right: 10px; }   /* (no Stop button) */
@@ -120,12 +131,14 @@
 .presenter-nav { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
 .presenter-nav button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; border-radius: var(--r-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-nav button .ic { width: 22px; height: 22px; }
-.presenter-nav .presenter-nav-next { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.presenter-nav .presenter-nav-next { background: var(--color-accent); color: var(--on-accent); }   /* (the same bright amber as the phone's Next: never muted like a disabled button) */
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.presenter-nav .presenter-nav-next:hover { background: var(--color-accent); filter: brightness(1.12); }
 .presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.presenter-tools { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
-.presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 5px; border-radius: var(--r-md);
+.presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
+.presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
+.presenter-tools > button .presenter-tool-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* (a long word in Dutch or French shrinks with an ellipsis; the tool row stays on one line beside Back and Next) */
 .presenter-tools > button .ic { width: 20px; height: 20px; }
 .presenter-tools > button:hover { background: var(--color-surface); }
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
@@ -144,6 +157,7 @@
 .presenter-more-panel button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .presenter-more-panel button kbd { flex: none; margin-left: auto; font-family: var(--font-body); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-more-panel button:hover { background: var(--color-surface); }
+@media (pointer: coarse) { .presenter-more-panel button kbd { display: none; } }   /* (a finger has no keys: no key hints in the list) */
 .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]), .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]) .ic { color: var(--color-accent-text, var(--color-accent)); }.presenter-more-panel .presenter-chapters-toggle { display: none; }   /* (a phone only: elsewhere the chapters have their edge tab and C) */
 .presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
@@ -189,7 +203,7 @@
 /* the check row: only what needs a look (amber worth a look, rose a problem) */
 .presenter-checks { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .presenter-checks:empty { display: none; }
-.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: default; }
+.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 .presenter-checks .check i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); flex: none; }
 .presenter-checks .check.is-warn { color: var(--color-text); }
 .presenter-checks .check.is-warn i { background: var(--color-accent); }

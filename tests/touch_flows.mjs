@@ -445,6 +445,50 @@ try {
     check(/click\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');
   }
 
+  // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
+  //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
+  const openPresenter = async (w, h) => {
+    if (!await device(w, h)) return false;
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    return await evaluate(`!!document.querySelector('.presenter-tools') && document.querySelector('.presenter-tools').getClientRects().length > 0`);
+  };
+  const lastMoreRow = () => evaluate(`(p => { if (!p || p.hidden) return null; p.scrollTop = p.scrollHeight; const rows = [...p.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.classList.contains('presenter-more-close')), last = rows[rows.length - 1].getBoundingClientRect(), nav = document.querySelector('.presenter-phone-nav'), n = nav && nav.getClientRects().length ? nav.getBoundingClientRect() : null; return { bottom: last.bottom, navTop: n ? n.top : null, kbd: [...p.querySelectorAll('kbd')].filter(k => k.getClientRects().length).length, names: rows.map(b => b.textContent.trim()) }; })(document.getElementById('presenterMorePanel'))`);
+  if (!await device(390, 844)) problems.push('phone presenter captions: the presentation did not start');
+  else {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await tapOn(CLOSE); await sleep(500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`window.__say('Today we want to talk about how the numbers changed over the last quarter and what that means for the team going forward'); 1`); await sleep(1500);
+    const geo = await evaluate(`(r => { const row = document.querySelector('.presenter-captions-row'), bar = document.querySelector('.presenter-controls'), tools = document.querySelector('.presenter-cap-tools, .presenter-main .live-captions .cap-tools'), text = document.querySelector('.presenter-main .live-captions .cap-text'); return row && bar ? { rowBottom: row.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, chips: tools ? getComputedStyle(tools).display : 'none', textHeight: text ? text.getBoundingClientRect().height : 0, font: text ? parseFloat(getComputedStyle(text).fontSize) : 0 } : null; })()`);
+    if (!geo) problems.push('phone presenter captions: no captions row');
+    else {
+      check(geo.rowBottom <= geo.barTop + 1, 'phone presenter captions: the captions row (ends ' + Math.round(geo.rowBottom) + ') runs under the tools (start ' + Math.round(geo.barTop) + ')');
+      check(geo.chips === 'none', 'phone presenter captions: the A- / A+ chips cover the small preview');
+      check(geo.textHeight <= geo.font * 1.5, 'phone presenter captions: more than one caption line in the preview (' + Math.round(geo.textHeight) + ' px for ' + Math.round(geo.font) + ' px type)');
+    }
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && more.navTop && more.bottom <= more.navTop + 1, 'phone presenter 390x844: the last More row (' + (more && Math.round(more.bottom)) + ') is under the Back / Next bar (' + (more && more.navTop) + ')');
+  }
+  if (!await openPresenter(683, 384)) problems.push('phone presenter 683x384: the presenter view did not open');
+  else {
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && more.navTop && more.bottom <= more.navTop + 1, 'phone presenter 683x384: the last More row (' + (more && Math.round(more.bottom)) + ') is under the Back / Next bar (' + (more && more.navTop) + ')');
+  }
+  if (!await openPresenter(844, 390)) problems.push('landscape presenter: the presenter view did not open');
+  else {
+    const row = await evaluate(`(c => { const n = c.querySelector('.presenter-nav').getBoundingClientRect(), t = c.querySelector('.presenter-tools').getBoundingClientRect(), side = document.querySelector('.presenter-side'); return { dy: Math.abs(n.top - t.top), right: t.right, sideRight: side.getBoundingClientRect().right, framed: [...c.querySelectorAll('.presenter-tools > button')].every(b => parseFloat(getComputedStyle(b).borderTopWidth) > 0), scrolls: side.scrollHeight > side.clientHeight + 1 }; })(document.querySelector('.presenter-controls'))`);
+    check(row.dy < 12 && row.right <= row.sideRight + 1, 'landscape presenter: the tools do not share the Back / Next row (' + JSON.stringify(row) + ')');
+    check(row.framed, 'landscape presenter: the tool buttons have no frame');
+    check(!row.scrolls, 'landscape presenter: the right column scrolls');
+    await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
+    const more = await lastMoreRow();
+    check(more && ['Find', 'White screen', 'Zoom'].every(n => more.names.some(x => x.startsWith(n))), 'landscape presenter: the More list lacks Find, White screen or Zoom (' + (more && more.names.join(', ')) + ')');
+    check(more && more.kbd === 0, 'landscape presenter: key hints show in the More list on a touch screen');
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

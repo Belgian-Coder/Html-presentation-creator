@@ -77,6 +77,8 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Laser pointer.** Hold **Ctrl** and move the mouse for a red dot on the slide. **Ctrl+L** keeps it on. The audience window shows it too. **Esc** ends it.
 
+**Tool chip.** While Pen, Highlighter, Spotlight or Zoom is on, a small chip in the corner of your slide names it and how to end it (*Pen · X wipes · Esc stops*). No message lingers over the slide.
+
 **Pen and highlighter.** **D** draws, **H** highlights, **X** wipes the drawing on this slide. On a touch screen the pen's message has a **Highlighter** button.
 - **Per slide and click.** Drawings belong to their slide and click. Back there, they show again. The audience window shows the same.
 - **Kept in this browser.** A reload keeps them. *More › Save drawings as a PDF* prints every slide with its drawings (choose "Save as PDF" as the printer). *More › Clear all drawings* removes them. Without the presenter view, both buttons are in *Settings › Sharing and print › Print, handout and PDF*.
@@ -123,7 +125,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 | Top bar | **Slides** (G) and the keyboard button (K or ?) open their drawers. **Full screen** and **Exit** sit in the corner |
 | Next | A chip (*Next slide*, *2 clicks left*) and what the next click does, on one line. Under it a large picture of the next slide, or of the slide after the next click. *waits for your click* means an effect rests until you click |
 | Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
-| Live states | A strip in the time card for what runs now: *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
+| Live states | A strip over the bottom of the Next picture (it floats, so a state coming or going moves nothing) for what runs now: *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
 | Coming up | When the side column has room, the three slides after the one the Next picture shows, as small pictures above the buttons. A chapter of more than one slide that starts has an amber edge. Click one to go there |
 | Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
@@ -134,7 +136,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 
 **Your own look.** The presenter view keeps calm dark colours, also with a light theme, so it never lights up a dark room. The slides keep their theme. To give the presenter view the colours of the slides, tick *Settings › Look › Presenter view in the colours of the slides*.
 
-**Audience sees.** While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of your slide. Messages appear over the bottom of the slide frame, never over your notes or the time.
+**Audience sees.** While the audience sees something other than your slide (the hold screen, or a slide you look at privately with Find), a small **Audience sees** picture shows it in the corner of the Next picture. **Black** and **White** keep your slide in view under a dark or light veil with a label, *Audience screen is black*. Messages appear over the bottom of the slide frame, never over your notes or the time.
 
 **Break slide.** On a break slide a row offers **−1 min**, **+1 min**, **+5 min** and **End break now**. The countdown changes in every window. Nothing is saved.
 
