@@ -1,5 +1,5 @@
 //@ Section 10: rehearsals (kept runs): recording, the report view, average times as the plan.
-//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
+//@ uses: storage, CONFIG, sync, presenter, editorIsOpen, boothMode, currentScene, state, presenterTimer, rehearsalAudio, slideHeadingOf, slideNumberText, scenes, mainSlideCount, timePlan, addNode, rehearsalCoach, showToast (from 03-helpers, 01-config, 05-sync, 10-timer, 16-booth-captions, 02-state, 10-timer-rehearsal-audio, 10-rehearsal-coach, 03c-interface)
 //@ where: shared
   /* ---- Rehearsals: runs in the presenter view, kept with the time per slide and per click ----
      Recorded only in the presenter view (never in the audience window, in booth mode or behind the editor): while
@@ -153,7 +153,8 @@
         const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
         const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
-        this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
+        const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
+        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
         if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
@@ -166,6 +167,40 @@
         }
       }
       this.renderButton();
+    },
+    /** The sheet after a kept rehearsal: its time against the plan, the three slowest slides, and a button that takes its times as the plan. */
+    showSheet(host, kept, voice) {
+      const old = host.querySelector('.rehearsal-sheet');
+      if (old) old.remove();
+      const rows = scenes.map((scene, index) => ({ scene, index, ms: kept.slides[scene.dataset.name] ? kept.slides[scene.dataset.name].ms : 0 })).filter(row => row.ms > 0 && row.index < mainSlideCount);
+      const planMs = rows.reduce((sum, row) => sum + timePlan.durationMs(row.index), 0);
+      const sheet = addNode(host, 'div', 'rehearsal-sheet');
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
+      addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
+      addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
+      if (rows.length) {
+        addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
+        const list = addNode(sheet, 'ol');
+        rows.slice().sort((first, second) => second.ms - first.ms).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]) })));
+      }
+      if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
+      const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
+      const close = () => { sheet.remove(); };
+      const use = addNode(actions, 'button', 'is-primary', ui('rehearse.sheetUse'));
+      use.addEventListener('click', () => {
+        const times = {};
+        rows.forEach(row => { times[row.scene.dataset.name] = Math.max(1, Math.round(row.ms / 1000)); });
+        timePlan.setMany(times);
+        close();
+        showToast(ui('rehearse.sheetUsed', { count: rows.length }));
+      });
+      const report = addNode(actions, 'button', '', ui('rehearse.seeReport'));
+      report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
+      const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
+      done.addEventListener('click', close);
+      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
+      (rows.length ? use : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
     renderButton() {

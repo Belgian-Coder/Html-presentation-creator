@@ -5493,6 +5493,18 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 :is(.screen-ask, .screen-identify-row, .screen-windows, .screen-share-custom)[hidden] { display: none; }
 .screen-number { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; font: 700 min(40vh, 40vw)/1 var(--font-display, system-ui); color: #fff; text-shadow: 0 0 40px rgb(0 0 0 / .8); background: rgb(0 0 0 / .45); }
 .deck.is-share-window :is(.controls, .fullscreen-hint) { display: none; }
+/* the sheet after a kept rehearsal (js rehearsals.showSheet): time against the plan, the slowest slides, Use these times as the plan */
+.rehearsal-sheet { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 36; box-sizing: border-box; width: min(520px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); color: var(--color-text); box-shadow: var(--shadow-dialog); font-family: var(--font-body); animation: ui-in var(--motion-base) var(--ease-out); }
+.rehearsal-sheet :is(h2, h3, p, ol) { margin: 0; }
+.rehearsal-sheet h2 { font-size: var(--fs-lg); }
+.rehearsal-sheet h3 { font-size: var(--label-fs); letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--color-text-muted); }
+.rehearsal-sheet ol { list-style: none; padding: 0; display: grid; gap: 3px; font-size: var(--fs-md); }
+.rehearsal-sheet-total, .rehearsal-sheet-voice { font-size: var(--fs-md); color: var(--color-text-muted); }
+.rehearsal-sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.rehearsal-sheet-actions button { all: unset; cursor: pointer; box-sizing: border-box; min-height: 34px; display: inline-flex; align-items: center; padding: 3px 14px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); color: var(--color-text); }
+.rehearsal-sheet-actions button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.rehearsal-sheet-actions button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (pointer: coarse) { .rehearsal-sheet-actions button { min-height: 44px; } }
 /* PRESENTER-ONLY-END */
 /* PRESENTER-ONLY-START: Settings › Screens and devices › Stream Deck and Logitech Spotlight and the device laser dot (section 12e) */
 .device-list { display: grid; gap: 10px; margin: 0 0 8px; }
@@ -15837,6 +15849,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.kept": "Rehearsal kept: {slides} slides in {time}.",
   "rehearse.keptAtEnd": "Rehearsal kept: {slides} slides timed.",
   "rehearse.seeReport": "See report",
+  "rehearse.sheetTitle": "Rehearsal kept",
+  "rehearse.sheetTotal": "{slides} slides in {time}. Plan for these slides: {plan}.",
+  "rehearse.sheetSlowest": "Slowest slides",
+  "rehearse.sheetSlide": "{slide}: {time} (plan {plan})",
+  "rehearse.sheetUse": "Use these times as the plan",
+  "rehearse.sheetUsed": "The plan now follows this rehearsal for {count} slides.",
+  "rehearse.sheetClose": "Close",
   "rehearse.tooShort": "Rehearsal stopped. It was too short to keep.",
   "rehearse.heading": "Rehearsals",
   "rehearse.title": "Rehearsals",
@@ -20038,6 +20057,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.recUnkept": "De opname zit niet meer in het bestand. Nog niet bewaard: Ongedaan maken draait het terug.",
 "rehearse.runLine": "{when} · {kind} · {slides} dia’s · {time}",
 "rehearse.seeReport": "Rapport bekijken",
+"rehearse.sheetTitle": "Repetitie bewaard",
+"rehearse.sheetTotal": "{slides} dia’s in {time}. Planning voor deze dia’s: {plan}.",
+"rehearse.sheetSlowest": "Langzaamste dia’s",
+"rehearse.sheetSlide": "{slide}: {time} (planning {plan})",
+"rehearse.sheetUse": "Gebruik deze tijden als planning",
+"rehearse.sheetUsed": "De planning volgt nu deze repetitie voor {count} dia’s.",
+"rehearse.sheetClose": "Sluiten",
 "rehearse.speakerLine": "{name}: planning {plan} · laatste doorloop {last} · gemiddeld {average} ({runs} doorlopen)",
 "rehearse.speakerLineOne": "{name}: planning {plan} · laatste doorloop {last} (1 doorloop)",
 "rehearse.speakerPlan": "{name}: planning {plan}",
@@ -22045,6 +22071,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "rehearse.recUnkept": "L’enregistrement n’est plus dans le fichier. Pas encore enregistré : Annuler le défait.",
 "rehearse.runLine": "{when} · {kind} · {slides} diapositives · {time}",
 "rehearse.seeReport": "Voir le rapport",
+"rehearse.sheetTitle": "Répétition gardée",
+"rehearse.sheetTotal": "{slides} diapositives en {time}. Prévu pour ces diapositives : {plan}.",
+"rehearse.sheetSlowest": "Diapositives les plus lentes",
+"rehearse.sheetSlide": "{slide} : {time} (prévu {plan})",
+"rehearse.sheetUse": "Utiliser ces durées comme plan",
+"rehearse.sheetUsed": "Le plan suit maintenant cette répétition pour {count} diapositives.",
+"rehearse.sheetClose": "Fermer",
 "rehearse.speakerLine": "{name} : prévu {plan} · dernier passage {last} · moyenne {average} ({runs} passages)",
 "rehearse.speakerLineOne": "{name} : prévu {plan} · dernier passage {last} (1 passage)",
 "rehearse.speakerPlan": "{name} : prévu {plan}",
@@ -39592,7 +39625,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
         const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
-        this.voiceSaid(kept).then(voice => showToast(voice ? text + ' ' + voice : text, null, report));   // (one message: the voice's result never pushes See report away)
+        const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
+        this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
         if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
@@ -39605,6 +39639,40 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
       }
       this.renderButton();
+    },
+    /** The sheet after a kept rehearsal: its time against the plan, the three slowest slides, and a button that takes its times as the plan. */
+    showSheet(host, kept, voice) {
+      const old = host.querySelector('.rehearsal-sheet');
+      if (old) old.remove();
+      const rows = scenes.map((scene, index) => ({ scene, index, ms: kept.slides[scene.dataset.name] ? kept.slides[scene.dataset.name].ms : 0 })).filter(row => row.ms > 0 && row.index < mainSlideCount);
+      const planMs = rows.reduce((sum, row) => sum + timePlan.durationMs(row.index), 0);
+      const sheet = addNode(host, 'div', 'rehearsal-sheet');
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-label', ui('rehearse.sheetTitle'));
+      addNode(sheet, 'h2', '', ui('rehearse.sheetTitle'));
+      addNode(sheet, 'p', 'rehearsal-sheet-total', ui('rehearse.sheetTotal', { slides: rows.length, time: formatMinutesSeconds(kept.totalMs / 1000), plan: formatMinutesSeconds(planMs / 1000) }));
+      if (rows.length) {
+        addNode(sheet, 'h3', '', ui('rehearse.sheetSlowest'));
+        const list = addNode(sheet, 'ol');
+        rows.slice().sort((first, second) => second.ms - first.ms).slice(0, 3).forEach(row => addNode(list, 'li', '', ui('rehearse.sheetSlide', { slide: slideNumberText(row.index) + '. ' + slideHeadingOf(row.scene), time: formatMinutesSeconds(row.ms / 1000), plan: formatMinutesSeconds(timePlan.seconds[row.index]) })));
+      }
+      if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
+      const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
+      const close = () => { sheet.remove(); };
+      const use = addNode(actions, 'button', 'is-primary', ui('rehearse.sheetUse'));
+      use.addEventListener('click', () => {
+        const times = {};
+        rows.forEach(row => { times[row.scene.dataset.name] = Math.max(1, Math.round(row.ms / 1000)); });
+        timePlan.setMany(times);
+        close();
+        showToast(ui('rehearse.sheetUsed', { count: rows.length }));
+      });
+      const report = addNode(actions, 'button', '', ui('rehearse.seeReport'));
+      report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
+      const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
+      done.addEventListener('click', close);
+      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
+      (rows.length ? use : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */
     renderButton() {
