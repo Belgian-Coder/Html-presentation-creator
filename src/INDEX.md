@@ -52,13 +52,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/review-narrated.css, 246 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 220 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-routes.css [presenter], 179 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
-- css/presenter-phone-qa.css [presenter], 189 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
+- css/presenter-phone-qa.css [presenter], 196 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-glance.css [presenter], 96 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 189 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-cues.css [presenter], 226 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 124 lines: Reading view and audience notebook styles
-- css/phone-view.css, 109 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
+- css/phone-view.css, 111 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/settings.css, 285 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 218 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
@@ -196,7 +196,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/13-files-import.js, 207 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 223 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 368 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
-- js/13-settings-panel-nav.js, 420 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-2)
+- js/13-settings-panel-nav.js, 430 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-2)
 - js/13-settings-panel-2.js, 354 lines: Section 13: the settings panel, second part: the Look card (theme tiles, colours, palettes), the slide time fields and render
 - js/13-projector-check.js, 201 lines: Section 13: projectorCheck (Settings › Projector check) and handleStorageChange (a setting changed in another window)
 - js/13-colour-picker.js, 88 lines: Section 13: colorPicker, the colour picker of Settings (a square for saturation and brightness, a hue slider, a hex field, an eyedropper and the theme's own colours); pickScreenColour
@@ -220,7 +220,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16c-reading-view.js, 336 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 229 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 185 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-view.js, 189 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
 - js/17-editor-storage.js [editor], 182 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 177 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 413 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)

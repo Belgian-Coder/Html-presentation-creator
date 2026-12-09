@@ -27,7 +27,9 @@
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
   .phone-text .phone-upcoming-title { margin: 1em 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); }
-  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 1.6em; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
+  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
+  .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
+  .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
   .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
   .phone-text .phone-rotate-row { margin: .6em 0; }

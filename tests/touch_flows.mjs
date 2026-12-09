@@ -468,6 +468,7 @@ try {
     check(up.length === 4, 'phone steps: the words do not list the four steps to come (' + JSON.stringify(up) + ' on ' + await evaluate(`JSON.stringify([document.querySelector('.scene.is-active')?.dataset.name, document.querySelector('.phone-text')?.innerText.slice(0, 80), document.getElementById('deck').className, innerWidth + 'x' + innerHeight])`) + ')');
     await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(700);
     check((await evaluate(`document.querySelectorAll('.phone-text .phone-upcoming li').length`)) === 3, 'phone steps: a click does not take the shown step off the list');
+    check((await evaluate(`document.querySelector('.phone-text .phone-upcoming li')?.dataset.step`)) === '02', 'phone steps: the first step to come is not numbered 02 as the slide numbers it');
   }
   // (the turn tip comes after three swipes, never in the first 10 s: the clock is moved on; it waits on a slide that has the chip)
   const turnTip = async (start, swipes) => {
@@ -553,11 +554,68 @@ try {
     check(rv.bar < 844 * 0.2, 'phone reading view: the header takes ' + Math.round(rv.bar) + ' px of 844');
   }
 
+  // ---- 15. Round 211 final: a lying phone keeps the rows still on Hold with captions (683x384, 844x390), a tap on the empty part of a poll turns the slide, Settings: search order, header and keyboard, toast and Close, tab centring by a real tap
+  for (const [w, h] of [[683, 384], [844, 390]]) {
+    if (!await device(w, h)) { problems.push(`lying presenter ${w}x${h}: the presentation did not start`); continue; }
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(() => { for (const id of ['captionsShow', 'captionsOn']) { const e = document.getElementById(id); if (e && !e.checked) e.click(); } return 1; })()`); await sleep(500);
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    await evaluate(`document.getElementById('btnPresenter')?.click(); 1`); await sleep(1500);
+    await evaluate(`window.__say('Hello everyone, today the numbers'); 1`); await sleep(800);
+    const rows = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; }; return { setup: y('.presenter-setup'), speaker: y('.presenter-speaker'), caprow: y('.presenter-captions-row'), notes: y('.presenter-notes'), chips: [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().right)) }; })()`);
+    const was = await rows();
+    const at = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-hold'))`);
+    if (!at) { problems.push(`lying presenter ${w}x${h}: no Hold button`); continue; }
+    await tap(at[0], at[1]); await sleep(800);
+    await evaluate(`window.__say('More words while on hold'); 1`); await sleep(600);
+    const now = await rows();
+    check(was.setup === null && now.setup === null, `lying presenter ${w}x${h}: the Set up card shows while captions run (${was.setup}, ${now.setup})`);
+    check(was.speaker === now.speaker && was.caprow === now.caprow && was.notes === now.notes, `lying presenter ${w}x${h}: Hold moves the rows (${JSON.stringify(was)} to ${JSON.stringify(now)})`);
+    check(now.chips.length === 2 && now.chips.every(r => r <= w), `lying presenter ${w}x${h}: the Hold and Live captions chips run off the screen (${JSON.stringify(now.chips)})`);
+    await tap(at[0], at[1]); await sleep(400);
+  }
+  if (await device(844, 390, '#what-if')) {
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(2200);
+    const empty = await evaluate(`(() => { const fx = document.querySelector('#stage > section.scene.is-active .fx-what-if'); if (!fx) return null; const r = fx.getBoundingClientRect(); for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) { const t = document.elementFromPoint(x, y); if (t && fx.contains(t) && !t.closest('button, input, li, [role=button], label, select')) return [x, y]; } return null; })()`);
+    if (!empty) problems.push('landscape what-if: no empty part of the effect to tap');
+    else {
+      const slide = () => evaluate(`document.querySelector('#stage > section.scene.is-active')?.dataset.name`);
+      const was = await slide(); await tap(empty[0], empty[1]); await sleep(500);
+      check(await slide() !== was || await evaluate(`getComputedStyle(document.querySelector('.controls')).opacity > 0.5`), 'landscape what-if: a tap on an empty part of the effect neither turned the slide nor woke the bar');
+    }
+  }
+  if (await device(390, 844)) {
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    // search "captions": the page name comes first on every page, the cards follow in the order seen
+    await evaluate(`(f => { f.focus(); f.value = 'captions'; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(600);
+    const order = await evaluate(`(() => { const out = []; for (const page of document.querySelectorAll('.settings-page')) { if (!page.getClientRects().length) continue; const tops = [...page.children].filter(c => c.matches('section') && c.getClientRects().length).map(c => c.getBoundingClientRect().top); out.push({ page: page.dataset.page, sorted: tops.every((t, i) => !i || t >= tops[i - 1]), first: tops.length ? tops[0] - page.getBoundingClientRect().top : 99 }); } return out; })()`);
+    check(order.length > 0, 'settings search: no page shows for "captions"');
+    for (const o of order) check(o.sorted && o.first > 10, 'settings search: on the ' + o.page + ' page a card stands over its page name or out of order (' + JSON.stringify(o) + ')');
+    await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.getElementById('settingsSearch')); 1`); await sleep(400);
+    // the search has the focus while the list scrolls: the header stays, the field stays focused
+    await evaluate(`(f => { f.focus(); document.getElementById('settingsSections').scrollTop = 500; })(document.getElementById('settingsSearch')); 1`); await sleep(600);
+    check(await evaluate(`document.activeElement === document.getElementById('settingsSearch') && !document.querySelector('.settings-card').classList.contains('is-compact')`), 'settings search: scrolling with the search in use folds the header away and drops the focus');
+    await evaluate(`document.activeElement.blur(); document.getElementById('settingsSections').scrollTop = 0; 1`); await sleep(300);
+    // a toast raised in Settings never covers Close, and Close stays tappable
+    await evaluate(`document.querySelector('#settingsNav [data-page="look"]').click(); 1`); await sleep(400);
+    await evaluate(`(x => { x.focus(); x.click(); })(document.getElementById('presenterMatchLook')); 1`); await sleep(600);
+    const toast = await evaluate(`(t => { if (!t) return null; const c = document.getElementById('btnCloseSettings').getBoundingClientRect(), hit = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2); return { shown: t.getClientRects().length > 0, closeFree: !!hit && !!hit.closest('#btnCloseSettings') }; })([...document.querySelectorAll('.toast')].pop())`);
+    if (!toast) problems.push('settings toast: no toast came up to measure');
+    else check(!toast.shown || toast.closeFree, 'settings toast: a toast covers the Close button at 390x844');
+    // a real tap on a tab centres it clear of the fade (the scroll snap must not undo it)
+    await evaluate(`document.querySelectorAll('.toast').forEach(t => t.remove()); 1`);
+    for (const page of ['voice', 'files']) {
+      await tapOn(`#settingsNav [data-page="${page}"]`); await sleep(700);
+      const fit = await evaluate(`(n => { const c = n.querySelector('.is-current').getBoundingClientRect(), r = n.getBoundingClientRect(), more = n.classList.contains('has-more'), less = n.classList.contains('has-less'); return { ok: (!more || c.right <= r.right - 60) && (!less || c.left >= r.left + 60), c: [Math.round(c.left), Math.round(c.right)], r: [Math.round(r.left), Math.round(r.right)] }; })(document.getElementById('settingsNav'))`);
+      check(fit.ok, 'settings tabs: after a tap the ' + page + ' tab lies in the fade of the strip ' + JSON.stringify(fit));
+    }
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 13 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 14 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

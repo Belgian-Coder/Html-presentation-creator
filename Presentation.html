@@ -4922,6 +4922,13 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
+/* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
+@media (max-height: 520px) and (orientation: landscape) {
+  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; min-height: 52px; }   /* (the height of the Hold chip: it joining the captions chip moves nothing) */
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
 
@@ -5640,7 +5647,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text :is(figcaption, .effect, .drawing, .phone-more) { color: var(--color-text-muted); font-size: .9em; }
   .phone-text .phone-more { font-style: italic; }
   .phone-text .phone-upcoming-title { margin: 1em 0 0; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); }
-  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 1.6em; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
+  .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
+  .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
+  .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
   .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
   .phone-text .phone-rotate-row { margin: .6em 0; }
@@ -5840,7 +5849,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways: the page cards keep the height, no tab left alone on a second row) */
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
-  .settings-nav > button { scroll-snap-align: start; }
+  .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
   .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
   .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
   .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
@@ -23876,7 +23885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const box = card.getBoundingClientRect(), page = deck.getBoundingClientRect(), height = toast.offsetHeight, gap = 10;
     if (box.top - page.top >= height + 2 * gap) toast.style.top = Math.round(box.top - page.top - height - gap) + 'px';
     else if (page.bottom - box.bottom >= height + 2 * gap) toast.style.top = Math.round(box.bottom - page.top + gap) + 'px';
-    else if (open.matches('.settings-panel')) toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - gap - 56))) + 'px';   // (Settings, no room outside: low in the sheet over the cards, never over its title, search, tabs or Close)
+    else if (open.closest('.settings-panel')) toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.bottom - page.top - height - gap - 56))) + 'px';   // (Settings, no room outside: low in the sheet over the cards, never over its title, search, tabs or Close)
     else toast.style.top = Math.round(Math.max(gap, Math.min(page.height - height - gap, box.top - page.top + gap))) + 'px';   // (no room outside: over the window's title, never over its last card's switches)
   }
   /** Fades an interface part out, then removes it; nothing waits for it (no clicks, no keyboard meanwhile). */
@@ -39001,7 +39010,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
     playedByTouch(target) {
-      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && target.closest(PHONE_PLAY));
+      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && (control => control && !!control.closest(PHONE_PLAY))(target.closest('button, input, label, li, select, [role="button"], .fx-poll')));   // (a control of the effect, not its empty part: a tap there still wakes the bar or turns the slide)
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */
@@ -42725,7 +42734,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /* ---- The set-up box: the talk version, the camera and the record question ----
      They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it), then hides.
      More › Set up shows it again (Done or the same item hides it). */
-  const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view: the same query as css/presenter-phone-qa.css)
+  const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse)';   // (a phone: the one-column presenter view of css/presenter-phone-qa.css, or lying down)
   const presenterSetup = {
     open: false,
 
@@ -49578,7 +49587,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** A phone: once the page has scrolled, the title and the search fold away (is-compact, css 10; only the tabs stay), and come back at the top; `reset` unfolds at once. */
     compactHeader(reset) {
       const top = byId('settingsSections').scrollTop, card = this.element.firstElementChild, now = card.classList.contains('is-compact');
-      const want = reset ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
+      const search = byId('settingsSearch'), typing = document.activeElement === search || !!search.value.trim();   // (never fold while the search has the focus or holds words: the field would vanish with the keyboard)
+      const want = reset || typing ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
@@ -49690,7 +49700,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
         else results.push(head || card);
       });
-      this.results = results;
+      this.rankCards(cards, query, searching);
+      this.results = results.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));   // (in the order seen: the arrows and Tab agree)
       this.markResult(searching ? Math.max(0, results.indexOf(this.firstHit())) : -1);
       list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
         page.hidden = !searching && page.dataset.page !== this.page;
@@ -49701,16 +49712,24 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);
-      this.rankCards(cards, query, searching);
       this.markWords(query, searching);
       list.scrollTop = 0;
       this.renderNav();
     },
-    /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (CSS order inside its page); no search: the page order again. */
+    /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (the cards move in their page, so Tab and the arrows follow what is seen); no search: the page order again. */
     rankCards(cards, query, searching) {
+      const score = new Map();
       cards.forEach(card => {
+        if (!card.dataset.pageIndex) card.dataset.pageIndex = String(cards.indexOf(card));
         const head = card.querySelector('h3');
-        card.style.order = searching && !card.classList.contains('is-filtered-out') ? String(-settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) })) : '';
+        score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
+      });
+      this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
+        const own = Array.from(page.children).filter(child => child.matches('section'));
+        const sorted = own.slice().sort((a, b) => (score.get(b) - score.get(a)) || (a.dataset.pageIndex - b.dataset.pageIndex));
+        if (sorted.every((card, i) => card === own[i])) return;
+        const foot = page.querySelector(':scope > .settings-page-foot');
+        sorted.forEach(card => page.insertBefore(card, foot));
       });
     },
     /** The words typed light up where they are found in the cards shown (the CSS Custom Highlight API, no change to the texts); nothing where the browser lacks it. */
@@ -56953,6 +56972,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   }
 
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
+  /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
+  function upcomingSteps(items) {
+    return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
+  }
   const phoneView = {
     box: null,        // the words under the slide (div.phone-text), made the first time
     on: false,
@@ -57091,8 +57114,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
     upcomingHtml(scene) {
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
-      const names = held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'); return head ? readingText.text(head, true) : ''; }).filter(name => name && name.length <= 80).slice(0, 8);
-      return names.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ol class="phone-upcoming">' + names.map(name => '<li>' + escapeHtml(name) + '</li>').join('') + '</ol>' : '';
+      const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
+      return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
     /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
     markVerdicts() {

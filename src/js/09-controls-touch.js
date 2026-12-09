@@ -85,7 +85,7 @@
     },
     /** True for a tap on a part played by touch (a poll row, a what-if chip) on a phone lying down: the tap is that part's own, so no Back, Next or bar change moves the slide under the finger before its click lands. */
     playedByTouch(target) {
-      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && target.closest(PHONE_PLAY));
+      return !deck.classList.contains('is-phone-view') && !!(target && target.closest && (control => control && !!control.closest(PHONE_PLAY))(target.closest('button, input, label, li, select, [role="button"], .fx-poll')));   // (a control of the effect, not its empty part: a tap there still wakes the bar or turns the slide)
     },
     /** A tap: zoomed in, a second tap soon after fits the slide again; else the sides go back and on, the middle shows or hides the controls.
         True when the browser's click must not follow (another slide or step, or the bar woke up). */

@@ -136,6 +136,13 @@
   .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
+/* a phone lying down (683 x 384, 844 x 390): Hold and Live captions stay in one line, the captions chip a dot (its word is for a screen reader; the captions row says it), so Hold never moves a row */
+@media (max-height: 520px) and (orientation: landscape) {
+  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; min-height: 52px; }   /* (the height of the Hold chip: it joining the captions chip moves nothing) */
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
 

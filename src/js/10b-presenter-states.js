@@ -57,7 +57,7 @@
   /* ---- The set-up box: the talk version, the camera and the record question ----
      They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it), then hides.
      More › Set up shows it again (Done or the same item hides it). */
-  const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view: the same query as css/presenter-phone-qa.css)
+  const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse)';   // (a phone: the one-column presenter view of css/presenter-phone-qa.css, or lying down)
   const presenterSetup = {
     open: false,
 

@@ -121,7 +121,7 @@
   .settings-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-bottom: 2px; }   /* (one row that scrolls sideways: the page cards keep the height, no tab left alone on a second row) */
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
-  .settings-nav > button { scroll-snap-align: start; }
+  .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
   .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
   .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
   .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }

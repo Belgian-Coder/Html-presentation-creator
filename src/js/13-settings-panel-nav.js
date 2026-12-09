@@ -116,7 +116,8 @@
     /** A phone: once the page has scrolled, the title and the search fold away (is-compact, css 10; only the tabs stay), and come back at the top; `reset` unfolds at once. */
     compactHeader(reset) {
       const top = byId('settingsSections').scrollTop, card = this.element.firstElementChild, now = card.classList.contains('is-compact');
-      const want = reset ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
+      const search = byId('settingsSearch'), typing = document.activeElement === search || !!search.value.trim();   // (never fold while the search has the focus or holds words: the field would vanish with the keyboard)
+      const want = reset || typing ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
       if (want !== now) card.classList.toggle('is-compact', want);
     },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
@@ -228,7 +229,8 @@
         if (head && !head.classList.contains('is-hit') && foundRows.length) { this.onlyRows(card, foundRows); results.push(...foundRows); }   // (the words are in a switch or a choice: only that row shows, working, under the card's name)
         else results.push(head || card);
       });
-      this.results = results;
+      this.rankCards(cards, query, searching);
+      this.results = results.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));   // (in the order seen: the arrows and Tab agree)
       this.markResult(searching ? Math.max(0, results.indexOf(this.firstHit())) : -1);
       list.querySelectorAll('.settings-page').forEach(page => {   // (searching: every page shows, but one without a match)
         page.hidden = !searching && page.dataset.page !== this.page;
@@ -239,16 +241,24 @@
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);
-      this.rankCards(cards, query, searching);
       this.markWords(query, searching);
       list.scrollTop = 0;
       this.renderNav();
     },
-    /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (CSS order inside its page); no search: the page order again. */
+    /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (the cards move in their page, so Tab and the arrows follow what is seen); no search: the page order again. */
     rankCards(cards, query, searching) {
+      const score = new Map();
       cards.forEach(card => {
+        if (!card.dataset.pageIndex) card.dataset.pageIndex = String(cards.indexOf(card));
         const head = card.querySelector('h3');
-        card.style.order = searching && !card.classList.contains('is-filtered-out') ? String(-settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) })) : '';
+        score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
+      });
+      this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
+        const own = Array.from(page.children).filter(child => child.matches('section'));
+        const sorted = own.slice().sort((a, b) => (score.get(b) - score.get(a)) || (a.dataset.pageIndex - b.dataset.pageIndex));
+        if (sorted.every((card, i) => card === own[i])) return;
+        const foot = page.querySelector(':scope > .settings-page-foot');
+        sorted.forEach(card => page.insertBefore(card, foot));
       });
     },
     /** The words typed light up where they are found in the cards shown (the CSS Custom Highlight API, no change to the texts); nothing where the browser lacks it. */
