@@ -224,8 +224,8 @@
       if (covered.size) points += extra ? -Math.min(0.5, 0.25 * extra) : 1;   // (never below a task word: a name match stays at 2.5 or more)
       return { matched, points };
     },
-    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or a section once there
-        is one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
+    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or plain title and bullets once
+        the deck has one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
         Change layout. */
     suggestion() {
       const scene = editor.selected, scenes = editor.modelScenes();
@@ -236,7 +236,7 @@
       if (scene.querySelector('.closing, .thanks-contact')) return pick('template-backup', 'template-title-bullets');
       if (scene.querySelector('.agenda')) return pick('template-section', 'template-title-bullets');
       if (scene.querySelector('h1.template-title') || (index === 0 && scene.querySelector('h1')))
-        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-section', 'template-title-bullets') : pick('template-agenda', 'template-title-bullets');
+        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-title-bullets') : pick('template-agenda', 'template-title-bullets');   // (a deck that has its agenda: plain content next, not a divider)
       if (number && !number.querySelector('.count-up')) return pick('template-title-bullets');
       if (index === scenes.length - 1 && scenes.length >= 4) return pick('template-thanks', 'template-title-bullets');
       return pick('template-title-bullets');

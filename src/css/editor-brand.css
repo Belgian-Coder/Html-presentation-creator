@@ -29,6 +29,7 @@
 
 /* the start screen: Make it mine under the three tiles, a drop place for a logo */
 .editor .welcome-mine { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; width: 100%; height: auto; margin: -6px 0 14px; padding: 10px 14px; text-align: left; white-space: normal; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: .46s; }
+.welcome-mine > b { font-size: var(--fs-base); }   /* (the same title size as the three tiles) */
 .welcome-mine > .ic { grid-row: span 2; width: 18px; height: 18px; padding: 7px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor .welcome-mine:hover, .editor .welcome-mine.is-over { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
 

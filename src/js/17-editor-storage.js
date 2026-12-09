@@ -127,8 +127,8 @@
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }
   /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).
-      Resolves the chosen value; Esc resolves `onEscape`. */
-  function askChoice(text, choices, onEscape) {
+      Resolves the chosen value; Esc resolves `onEscape`. With `anchor` (a button on screen) the card hangs under it, at its right edge. */
+  function askChoice(text, choices, onEscape, anchor) {
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'draft-ask';
@@ -153,6 +153,13 @@
       card.append(words, buttons);
       box.appendChild(card);
       deck.appendChild(box);
+      const spot = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
+      if (spot && spot.width) {
+        const room = box.getBoundingClientRect();
+        box.classList.add('is-anchored');
+        card.style.top = Math.round(spot.bottom - room.top + 8) + 'px';
+        card.style.right = Math.max(8, Math.round(room.right - spot.right)) + 'px';
+      }
       made[0].focus();
     });
   }

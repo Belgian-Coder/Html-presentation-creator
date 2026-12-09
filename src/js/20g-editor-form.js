@@ -339,6 +339,8 @@
       if (element.closest('.eyebrow')) return ui('editor.formEyebrow');
       if (element.closest('cite, .quote-source, .source, .source-note')) return ui('editor.formSource');
       if (element.closest('blockquote, .quote')) return ui('editor.formQuote');
+      if (element.closest('.on-keys')) return ui('editor.formKeysLine');   // (the two lines of a title slide, one for each kind of device)
+      if (element.closest('.on-touch')) return ui('editor.formTouchLine');
       if (element.closest('.subtitle, .lead, .tagline')) return ui('editor.formSubtitle');
       if (element.closest('figcaption')) return ui('editor.formCaption');
       if (element.matches('time')) return ui('editor.formWhen');

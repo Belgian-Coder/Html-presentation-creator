@@ -6606,7 +6606,9 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
   .editor { --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; --fs-base: 1.25rem; --fs-lg: 1.4063rem; --fs-xl: 1.875rem; --left-width: 320px; --right-width: 560px; }   /* (1.25 times the usual tokens) */
   .editor :is(.scene, .editor-stage) { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-md: .875rem; --fs-base: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; }
 }
-.editor .editor-slide-actions .editor-icon-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(34px, 1fr)); gap: 4px; border: 0; overflow: visible; }   /* (the slide list's seven buttons: separate 34 px+ buttons that wrap to a second row in a narrow list, never 22 px slivers) */
+.editor .editor-slide-actions .editor-icon-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; border: 0; overflow: visible; }
+.editor .editor-slide-actions .editor-icon-strip > button { grid-column: span 3; }   /* (seven buttons, always 4 + 3: each row fills the list's width evenly, at any list width) */
+.editor .editor-slide-actions .editor-icon-strip > button:nth-child(n+5) { grid-column: span 4; }
 .editor .editor-slide-actions .editor-icon-strip > button { border: 1px solid var(--color-line) !important; border-radius: var(--r-sm) !important; min-width: 34px; }
 /* canvas */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
@@ -6837,6 +6839,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 /* the question about unsaved work (js 17 askAboutDraft) */
 .draft-ask { position: absolute; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .draft-ask-card { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; display: grid; gap: 14px; background: var(--color-elevated); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); font-family: var(--font-body); font-size: var(--fs-base); }
+.draft-ask.is-anchored { display: block; }
+.draft-ask.is-anchored .draft-ask-card { position: absolute; }   /* (under the Close button, at its right edge: top and right come from the script) */
 .draft-ask-card p { margin: 0; line-height: 1.45; }
 .draft-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .draft-ask button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-md); }
@@ -6878,6 +6882,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-field.has-help > span { padding-right: 22px; }
 .help-dot { position: absolute; top: -1px; right: 0; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--color-text-muted); cursor: help; transition: var(--state-transition); }
 .help-dot .ic { width: 100%; height: 100%; }
+.help-dot::after { content: ""; position: absolute; inset: -4px; }   /* (the 16 px round button has a 24 px hit area; 46 px on touch, css/form) */
 .editor .help-about { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 2px 10px 2px 6px; border: 0; border-radius: var(--r-pill); background: none; color: var(--color-text-muted); font-size: var(--fs-sm); cursor: help; }
 .help-about .ic { width: 16px; height: 16px; }
 .help-dot:hover, .help-dot:focus-visible, .editor .help-about:hover, .editor .help-about:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); color: var(--color-accent-text, var(--color-accent)); }
@@ -7478,7 +7483,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
-.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+.share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .share-later-title { margin: 4px 0 -4px; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }   /* the cards that cannot be made yet: last, one small line each */
@@ -7530,6 +7535,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 @media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */
+@container (max-width: 290px) { .share-pic { width: auto; height: auto; margin: 0; } .share-pic i { display: none; } .share-pic b { position: static; display: block; } }   /* (a narrow card: no big file picture, only the badge, by the title) */
 @media (max-width: 600px) { .share-pic { width: auto; height: auto; margin: 0; } .share-pic i { display: none; } .share-pic b { position: static; display: block; } }   /* (a phone: no big file picture, only the badge, by the title) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .share-card { animation: none; transition: none; translate: none; } }
 
@@ -8075,6 +8081,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
+.editor-menu-note { margin: 0 10px 4px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
 .editor-stage .scene .is-free:not([data-editor-locked]):not([contenteditable="true"]) { cursor: move; touch-action: none; }   /* touch: a drag moves it, it does not scroll */
@@ -8879,7 +8886,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-compact .editor-dialog { z-index: 80; }
 /* menus come up from the bottom as sheets, easy to reach with a thumb */
 .editor.is-compact .editor-menu { left: var(--menu-left, 0px) !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: auto !important; max-width: none !important; max-height: min(calc(100% - var(--editor-bar-height, 52px) - 12px), 720px) !important; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px)); }   /* (up to the top bar, so a phone's Menu fits to Close the editor; room under the last row and the home bar) */
-@media (min-width: 700px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide screen: the sheet stays a sheet, in the middle) */
+@media (min-width: 900px) { .editor.is-compact .editor-menu { max-width: 600px !important; margin-inline: auto; } }   /* (a wide landscape screen: the sheet stays a sheet, in the middle; an upright tablet: full width like the other sheets) */
 .editor.is-compact:has(> .editor-insert-menu:not(.is-leaving)) .editor-scrim { background: none; animation: none; }   /* (no dimming: the slide above it stays readable) */
 .editor.is-compact .editor-insert-menu { height: 52% !important; max-height: none !important; }   /* (+ Insert: lies over the lower part of the slide, which keeps its zoom) */
 .editor:is(.is-narrow, .is-compact) .editor-menubar-menu.is-columns { display: grid; column-count: 1; }   /* a sheet from the bottom (a phone lying down too): one column that scrolls */
@@ -9180,6 +9187,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
 /* the start screen: Make it mine under the three tiles, a drop place for a logo */
 .editor .welcome-mine { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; width: 100%; height: auto; margin: -6px 0 14px; padding: 10px 14px; text-align: left; white-space: normal; border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: .46s; }
+.welcome-mine > b { font-size: var(--fs-base); }   /* (the same title size as the three tiles) */
 .welcome-mine > .ic { grid-row: span 2; width: 18px; height: 18px; padding: 7px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .editor .welcome-mine:hover, .editor .welcome-mine.is-over { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
 
@@ -14052,6 +14060,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.formWhere": "Slide {number} of {count}",
   "editor.formEyebrow": "Eyebrow",
   "editor.formSubtitle": "Subtitle",
+  "menu.noteSelectText": "Select a text first",
+  "editor.formTouchLine": "Touch line",
+  "editor.formKeysLine": "Keys line",
   "editor.formQuote": "Quote",
   "editor.formSource": "Source",
   "editor.formCaption": "Caption",
@@ -18406,6 +18417,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "ui.labelSep": ": ",
 "editor.otherTabEditing": "Dit bestand is ook in een ander tabblad open in de editor: wie het laatst bewaart, wint.",
 "editor.otherTabClose": "Sluit de editor hier",
+"menu.noteSelectText": "Selecteer eerst een tekst",
+"editor.formTouchLine": "Regel voor aanraking",
+"editor.formKeysLine": "Regel voor toetsen",
 "projector.title": "Projectorcontrole",
 "projector.note": "Gesimuleerd · er wordt niets bewaard",
 "projector.previous": "Vorige dia (←)",
@@ -20394,6 +20408,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "ui.labelSep": " : ",
 "editor.otherTabEditing": "Ce fichier est aussi ouvert dans l’éditeur d’un autre onglet : le dernier enregistrement l’emporte.",
 "editor.otherTabClose": "Fermer l’éditeur ici",
+"menu.noteSelectText": "Sélectionnez d’abord un texte",
+"editor.formTouchLine": "Ligne pour le tactile",
+"editor.formKeysLine": "Ligne pour le clavier",
 "projector.title": "Vérification du projecteur",
 "projector.note": "Simulation · rien n’est enregistré",
 "projector.previous": "Diapositive précédente (←)",
@@ -56987,8 +57004,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }
   /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).
-      Resolves the chosen value; Esc resolves `onEscape`. */
-  function askChoice(text, choices, onEscape) {
+      Resolves the chosen value; Esc resolves `onEscape`. With `anchor` (a button on screen) the card hangs under it, at its right edge. */
+  function askChoice(text, choices, onEscape, anchor) {
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'draft-ask';
@@ -57013,6 +57030,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       card.append(words, buttons);
       box.appendChild(card);
       deck.appendChild(box);
+      const spot = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
+      if (spot && spot.width) {
+        const room = box.getBoundingClientRect();
+        box.classList.add('is-anchored');
+        card.style.top = Math.round(spot.bottom - room.top + 8) + 'px';
+        card.style.right = Math.max(8, Math.round(room.right - spot.right)) + 'px';
+      }
       made[0].focus();
     });
   }
@@ -58593,7 +58617,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.element || this.element.hidden) return;
       if (!this.dirty) { this.close(); return; }
       editorCanvas.finishTyping();
-      const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['stay', 'editor.closeAskStay'], ['save', 'editor.closeAskSave'], ['close', 'editor.closeAskClose']], 'stay');
+      const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['save', 'editor.closeAskSave'], ['stay', 'editor.closeAskStay'], ['close', 'editor.closeAskClose']], 'stay', this.element.querySelector('.editor-bar [data-action="close"]'));   // (Save is the main button; the question hangs under the Close button)
       if (choice === 'save') this.save();
       else if (choice === 'close') this.close();
       else this.focusRegion(0, true);
@@ -62401,8 +62425,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (covered.size) points += extra ? -Math.min(0.5, 0.25 * extra) : 1;   // (never below a task word: a name match stays at 2.5 or more)
       return { matched, points };
     },
-    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or a section once there
-        is one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
+    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or plain title and bullets once
+        the deck has one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
         Change layout. */
     suggestion() {
       const scene = editor.selected, scenes = editor.modelScenes();
@@ -62413,7 +62437,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene.querySelector('.closing, .thanks-contact')) return pick('template-backup', 'template-title-bullets');
       if (scene.querySelector('.agenda')) return pick('template-section', 'template-title-bullets');
       if (scene.querySelector('h1.template-title') || (index === 0 && scene.querySelector('h1')))
-        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-section', 'template-title-bullets') : pick('template-agenda', 'template-title-bullets');
+        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-title-bullets') : pick('template-agenda', 'template-title-bullets');   // (a deck that has its agenda: plain content next, not a divider)
       if (number && !number.querySelector('.count-up')) return pick('template-title-bullets');
       if (index === scenes.length - 1 && scenes.length >= 4) return pick('template-thanks', 'template-title-bullets');
       return pick('template-title-bullets');
@@ -88554,7 +88578,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
       if (row === '-') return '<hr>';
-      if (row.heading) return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>';
+      if (row.heading) {   // (a heading with a note: one small grey line says what its greyed rows wait for, instead of a tooltip on each)
+        const why = row.note ? this.blockedReason(row.note) : '';
+        return '<p class="editor-menu-heading" role="presentation">' + escapeHtml(ui(row.heading)) + '</p>' + (why ? '<p class="editor-menu-note" role="presentation">' + escapeHtml(ui('menu.noteSelectText')) + '</p>' : '');
+      }
       if (Array.isArray(row)) {
         const rows = menuRowsHtml(row[1], inner => this.menuRowHtml(inner));
         return rows ? '<div class="menu-sub"><button role="menuitem" class="menu-sub-head" aria-haspopup="true" aria-expanded="false">' + uiIcon(SUBMENU_ICONS[row[0]] || 'chevron') + '<span class="menu-label">' + escapeHtml(ui(row[0])) + '</span>' + uiIcon('chevron') + '</button>' +
@@ -89287,7 +89314,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
       bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
-      const { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      let { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      if (editorTouch.on && window.innerWidth < 600 && window.innerHeight >= 500) {   // (a phone held upright: the bar sits in the free room just under the slide, never on its words)
+        const under = editorCanvas.scene.getBoundingClientRect().bottom + 12;
+        if (under + bar.offsetHeight <= area.bottom - 4) { left = area.left + 4; top = under; }
+      }
       bar.classList.toggle('is-gliding', glides);
       this.barFor = element;
       bar.style.left = left + 'px';
@@ -89626,7 +89657,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     COMMANDS.push([id, tool.label, '', () => aiWriting.start(id), { text: 'text', image: 'image' }[tool.needs]]);
   });
   COMMANDS.push(['ai-assistant', 'ai.cmdAssistant', '', () => aiAssistant.open()], ['ai-status', 'ai.cmdStatus', '', () => onDeviceAI.openStatus()]);
-  const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
+  const AI_MENU = ['ai', 'menu.ai', ['ai-assistant', { heading: 'menu.secRewrite', note: 'text' }, 'ai-shorter', 'ai-clearer', 'ai-formal', 'ai-energetic', 'ai-proofread',
     { heading: 'menu.secWrite' }, 'ai-write', 'ai-alt', 'ai-title', 'ai-takeaway', 'ai-speaker-notes',
     { heading: 'menu.secDeckAI' }, 'ai-summary-slide', 'ai-handout', 'ai-notes', 'ai-translate', '-', 'ai-status'], aiMenuShown];   // (Slides from my notes and Translate the whole deck stay in the Slide menu too)
   /** True: the AI menu is drawn at once whenever the browser has an on-device AI API (AI_SHOWN, known at the first draw), so nothing in the bar moves later.
@@ -91565,7 +91596,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
       };
-      layer.addEventListener('click', event => { if (event.target.closest('[data-welcome-close]')) { this.end(); return; }
+      layer.addEventListener('click', event => { if (event.target.closest('[data-welcome-close]') || !event.target.closest('.editor-tour-card')) { this.end(); return; }   // (a click on the dimmed backdrop closes it too)
         const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       // a picture dropped anywhere on the start screen: Make it mine with it
@@ -94713,6 +94744,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.closest('.eyebrow')) return ui('editor.formEyebrow');
       if (element.closest('cite, .quote-source, .source, .source-note')) return ui('editor.formSource');
       if (element.closest('blockquote, .quote')) return ui('editor.formQuote');
+      if (element.closest('.on-keys')) return ui('editor.formKeysLine');   // (the two lines of a title slide, one for each kind of device)
+      if (element.closest('.on-touch')) return ui('editor.formTouchLine');
       if (element.closest('.subtitle, .lead, .tagline')) return ui('editor.formSubtitle');
       if (element.closest('figcaption')) return ui('editor.formCaption');
       if (element.matches('time')) return ui('editor.formWhen');

@@ -190,6 +190,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-coach .coach-hide { background: transparent; border-color: transparent; color: var(--color-text-muted); }
 .editor-coach .coach-next { background: var(--color-accent); color: var(--on-accent); border-color: var(--color-accent); }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) :is(.editor-tour, .editor-tour-hole, .editor-tour-hole::after, .editor-tour-card, .editor-tour-card :is(h3, p), .editor-tour-art rect) { transition: none; animation: none; } }
+.editor-menu-note { margin: 0 10px 4px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .editor-menu-heading { margin: 4px 10px 2px; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 /* a freely placed element can be dragged by its body (section 18, armBodyDrag): a text shows the text cursor until it moves */
 .editor-stage .scene .is-free:not([data-editor-locked]):not([contenteditable="true"]) { cursor: move; touch-action: none; }   /* touch: a drag moves it, it does not scroll */

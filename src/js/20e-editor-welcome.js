@@ -62,7 +62,7 @@
         else if (name === 'mine') brandKit.open(true);
         else this.showCoach(0);
       };
-      layer.addEventListener('click', event => { if (event.target.closest('[data-welcome-close]')) { this.end(); return; }
+      layer.addEventListener('click', event => { if (event.target.closest('[data-welcome-close]') || !event.target.closest('.editor-tour-card')) { this.end(); return; }   // (a click on the dimmed backdrop closes it too)
         const button = event.target.closest('[data-welcome], .welcome-tour'); if (button) choose(button.dataset.welcome || 'tour'); });
       layer.addEventListener('pointerdown', event => { if (!event.target.closest('.editor-tour-card')) event.preventDefault(); });
       // a picture dropped anywhere on the start screen: Make it mine with it

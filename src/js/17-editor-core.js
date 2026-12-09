@@ -330,7 +330,7 @@
       if (!this.element || this.element.hidden) return;
       if (!this.dirty) { this.close(); return; }
       editorCanvas.finishTyping();
-      const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['stay', 'editor.closeAskStay'], ['save', 'editor.closeAskSave'], ['close', 'editor.closeAskClose']], 'stay');
+      const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['save', 'editor.closeAskSave'], ['stay', 'editor.closeAskStay'], ['close', 'editor.closeAskClose']], 'stay', this.element.querySelector('.editor-bar [data-action="close"]'));   // (Save is the main button; the question hangs under the Close button)
       if (choice === 'save') this.save();
       else if (choice === 'close') this.close();
       else this.focusRegion(0, true);

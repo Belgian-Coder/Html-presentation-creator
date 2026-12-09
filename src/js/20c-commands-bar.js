@@ -35,7 +35,11 @@
       if (docked) { bar.style.left = bar.style.top = bar.style.maxWidth = ''; editorTouch.updateCues(bar); return; }
       const area = editorCanvas.stageElement.closest('.editor-canvas').getBoundingClientRect();
       bar.style.maxWidth = Math.max(160, area.width - 8) + 'px';   // (it wraps to a second row rather than leave the canvas)
-      const { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      let { left, top } = this.quickbarSpot(bar, element, members, outline, area);
+      if (editorTouch.on && window.innerWidth < 600 && window.innerHeight >= 500) {   // (a phone held upright: the bar sits in the free room just under the slide, never on its words)
+        const under = editorCanvas.scene.getBoundingClientRect().bottom + 12;
+        if (under + bar.offsetHeight <= area.bottom - 4) { left = area.left + 4; top = under; }
+      }
       bar.classList.toggle('is-gliding', glides);
       this.barFor = element;
       bar.style.left = left + 'px';
