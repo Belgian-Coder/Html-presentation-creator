@@ -29,9 +29,14 @@
 .deck.is-audience #btnPresenter { display: none; }
 /* black screen: only the slide area goes black here, with a label */
 .deck.is-presenter.is-blank::after { display: none; }
-.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; inset: 0; z-index: 20; background: #000;
-  display: grid; place-items: center; text-align: center; padding: 0 24px; color: #c4c4c4; font-family: var(--font-body); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #555; }
+.deck.is-presenter.is-blank .presenter-main::before { content: ""; position: absolute; inset: 0; z-index: 20; background: rgb(0 0 0 / .74); pointer-events: none; }   /* (the slide stays visible under a dark veil: it is still the slide here, only the audience sees black) */
+.deck.is-presenter.is-blank .presenter-main::after { content: attr(data-blank-label);   /* text: interface text presenter.blankScreen */ position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 21; box-sizing: border-box; max-width: calc(100% - 24px); width: max-content;
+  padding: 10px 20px; border-radius: var(--r-pill); background: #000; border: 1px solid rgb(255 255 255 / .28); text-align: center; color: #e6e6e6; font-family: var(--font-body); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; pointer-events: none; }
+.deck.is-presenter.is-blank.is-white .presenter-main::before { background: rgb(255 255 255 / .72); }
+.deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #333; border-color: rgb(0 0 0 / .3); }
+/* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
+.presenter-tool-chip { position: absolute; left: 10px; top: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
+.presenter-tool-chip[hidden] { display: none; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
 .deck.is-presenter .scene.is-finished .missed .missed-word { animation: none; opacity: 1; }
@@ -152,6 +157,7 @@
 .presenter-more-panel button > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .presenter-more-panel button kbd { flex: none; margin-left: auto; font-family: var(--font-body); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--color-line); color: var(--color-text-muted); }
 .presenter-more-panel button:hover { background: var(--color-surface); }
+@media (pointer: coarse) { .presenter-more-panel button kbd { display: none; } }   /* (a finger has no keys: no key hints in the list) */
 .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]), .presenter-more-panel button:is(.is-on, [aria-pressed="true"], [aria-expanded="true"]) .ic { color: var(--color-accent-text, var(--color-accent)); }.presenter-more-panel .presenter-chapters-toggle { display: none; }   /* (a phone only: elsewhere the chapters have their edge tab and C) */
 .presenter-tools button:focus-visible, .presenter-nav button:focus-visible, .presenter-chapters button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .deck .presenter-side :is(button, input):focus-visible, .presenter-chapters button:focus-visible { outline-offset: -2px; }   /* (the side column and the chapter list clip: the ring goes inside) */
@@ -197,7 +203,7 @@
 /* the check row: only what needs a look (amber worth a look, rose a problem) */
 .presenter-checks { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .presenter-checks:empty { display: none; }
-.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: default; }
+.presenter-checks .check { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: default; }
 .presenter-checks .check i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-teal); flex: none; }
 .presenter-checks .check.is-warn { color: var(--color-text); }
 .presenter-checks .check.is-warn i { background: var(--color-accent); }

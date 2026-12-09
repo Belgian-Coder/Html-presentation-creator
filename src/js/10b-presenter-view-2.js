@@ -45,7 +45,7 @@
   /** The presenter view's markup: the slide, the side column, the notes under the slide, the big phone buttons and the four drawers.
       The texts come from the interface texts (data-ui, see section 4). */
   function presenterPanelHtml() {
-    return '<div class="presenter-main"></div>' +
+    return '<div class="presenter-main"><div class="presenter-tool-chip" role="status" hidden></div></div>' +
       presenterNotesHtml() +   // (before the side column: Tab goes down the left column, then down the right one, as the eye reads it)
       '<aside class="presenter-side" data-ui-aria-label="presenter.sideLabel">' +
         presenterHeadHtml() + presenterNextHtml() + presenterTopHtml() + presenterSetupHtml() + presenterRowsHtml() + presenterInfoHtml() + presenterControlsHtml() +
@@ -116,7 +116,7 @@
   function presenterRowsHtml() {
     return (
       '<div class="presenter-rows">' +
-      '<div class="presenter-hold-row" hidden><label class="presenter-hold-label"><span data-ui="hold.messageShort"></span><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></label></div>' +
+      '<div class="presenter-hold-row" hidden><label class="presenter-hold-label"><span data-ui="hold.messageShort"></span><input class="presenter-hold-message" type="text" maxlength="80" autocomplete="off" data-ui-placeholder="hold.placeholder" data-ui-aria-label="hold.messageLabel" data-ui-title="hold.note"></label><span class="presenter-hold-hint"></span></div>' +
       breakControl.html() +   // the live break control
       '<div class="presenter-stage-row" hidden><input class="presenter-stage-message" type="text" maxlength="140" autocomplete="off" data-ui-placeholder="conf.messagePlaceholder" data-ui-aria-label="conf.messageLabel">' +
         '<label class="presenter-stage-notes-label"><input class="presenter-stage-notes" type="checkbox"> <span data-ui="conf.showNotes"></span></label>' +

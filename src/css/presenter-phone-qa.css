@@ -38,7 +38,7 @@
   .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }
-  .deck.is-presenter.is-blank .presenter-main::after { padding: 0 10px; font-size: var(--fs-sm); line-height: 1.3; }   /* (the small slide: the black-state words wrap inside it) */
+  .deck.is-presenter.is-blank .presenter-main::after { padding: 4px 10px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.3; width: auto; }   /* (the small slide: the black-state words wrap inside the badge) */
   .deck.is-presenter .presenter-audience-inset { display: none; }   /* (a small slide: the corner picture of what the audience sees would cover half of it; the Black and Hold buttons show the state) */
   /* Set up: one line ("Set up ›") until pressed, then a sheet from the bottom with Done */
   .deck.is-presenter .presenter-setup:not(.is-open) { padding: 0; border: 0; }
@@ -53,7 +53,11 @@
   .deck.is-presenter .presenter-route select { flex: 1 1 100%; width: 100%; }
   .deck.is-presenter .presenter-captions-row:not(.is-roomy) { flex-wrap: nowrap; }   /* (Live captions, the badge and Stop: one line; the microphone list opens on a press of the label) */
   .deck.is-presenter .presenter-captions-row .presenter-prompter-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-  .deck.is-presenter .presenter-captions-row { scroll-margin-bottom: 100px; }
+  .deck.is-presenter .presenter-main .live-captions { --cap-rows: 1; }   /* (the small preview: one caption line at most, and no size chips over it; the Live captions row below says it is on) */
+  .deck.is-presenter .presenter-main .live-captions .cap-text { display: flex; flex-direction: column; justify-content: flex-end; max-height: 1.25em; overflow: hidden; }
+  .deck.is-presenter .presenter-main .live-captions .cap-tools { display: none; }
+  .deck.is-presenter .presenter-rows { display: contents; }   /* (the rows are items of the column itself, so the captions row can stick above the tools) */
+  .deck.is-presenter .presenter-captions-row:not([hidden]) { position: sticky; bottom: 62px; z-index: 2; padding-block: 4px; background: var(--color-presenter-background); }   /* (own line right above the tools: its Stop never runs under More) */
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
   .deck.is-presenter .presenter-captions-row.show-mic .mic-picker { flex: 1 1 100%; order: 5; }

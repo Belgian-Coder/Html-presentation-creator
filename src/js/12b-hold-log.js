@@ -57,7 +57,13 @@
     reveal() {
       const input = presenter.panel.querySelector('.presenter-hold-message');
       input.closest('.presenter-hold-row').hidden = false;
+      this.renderHint(presenter.panel);
       input.focus();
+    },
+    /** Presenter window: the line under the message field says what comes next (press Hold, or Enter on a screen that is up). */
+    renderHint(panel) {
+      const hint = panel.querySelector('.presenter-hold-hint');
+      if (hint) hint.textContent = ui(this.on ? 'hold.hintOn' : 'hold.hintBefore');
     },
     /** Presenter window: the button and the note show whether the audience is held. */
     render() {
@@ -87,7 +93,11 @@
       const active = document.activeElement;
       if (!active || !active.matches('.presenter-hold-message, .presenter-log-format, .presenter-stage-message')) return false;
       if (event.key === 'PageDown' || event.key === 'PageUp') { active.blur(); return false; }
-      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) { event.preventDefault(); active.blur(); }
+      if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) {
+        event.preventDefault();
+        active.blur();
+        if (active.matches('.presenter-hold-message')) { const more = presenter.panel.querySelector('.presenter-more'); if (more) more.focus(); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
+      }
       return true;
     },
 

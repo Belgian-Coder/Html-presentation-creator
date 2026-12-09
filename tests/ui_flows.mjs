@@ -9,13 +9,15 @@
 //      ends by itself, and the browser stopping it while the window is away (a click in the audience window); the words and both
 //      translations keep coming (a stand-in recognizer and a stand-in Translator with delays).
 //
+//   9. The presenter view at 1366x768 (round 210): in Dutch the tools and Back / Next share one row; Hold moves nothing (the next picture, the time card, the tools); Next is solid amber;
+//      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
 
@@ -299,12 +301,49 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
     await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
 
+    // ---- 9. The presenter view (round 210)
+    const presenterAt = async (width, height, query) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      return !!await evaluate(`!!document.querySelector('.presenter-tools')`);
+    };
+    const geometry = selector => evaluate(`(e => { if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })(document.querySelector(${JSON.stringify(selector)}))`);
+    if (!await presenterAt(1366, 768, '?lang=nl')) problems.push('presenter nl: the presenter view did not open');
+    else {
+      const rows = await evaluate(`(n => [n.querySelector('.presenter-nav').getBoundingClientRect().top, n.querySelector('.presenter-tools').getBoundingClientRect().top, n.querySelector('.presenter-tools').getBoundingClientRect().bottom - n.querySelector('.presenter-nav').getBoundingClientRect().bottom])(document.querySelector('.presenter-controls'))`);
+      check(Math.abs(rows[0] - rows[1]) < 12 && rows[2] < 12, 'presenter nl 1366: the tools wrap below Back / Next (' + JSON.stringify(rows) + ')');
+    }
+    if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
+    else {
+      const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];
+      const before = await Promise.all(names.map(geometry));
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
+      const after = await Promise.all(names.map(geometry));
+      names.forEach((name, i) => check(before[i] && after[i] && before[i][1] === after[i][1] && before[i][3] === after[i][3], 'presenter hold: ' + name + ' moved or changed height (' + JSON.stringify([before[i], after[i]]) + ')'));
+      check(await evaluate(`!!document.querySelector('.presenter-states:not([hidden])') && getComputedStyle(document.querySelector('.presenter-states')).position === 'absolute'`), 'presenter hold: the hold chip is not floating over the picture');
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
+      const nextColor = await evaluate(`getComputedStyle(document.querySelector('.presenter-nav-next')).backgroundColor`);
+      check(/^rgb\(/.test(nextColor) && !/\//.test(nextColor), 'presenter: Next is see-through at rest (' + nextColor + ')');
+      await evaluate(`document.querySelectorAll('.presenter-open-drawer')[1].click(); 1`); await sleep(900);
+      const keys = await Promise.all(['.keys-drawer', '.presenter-head'].map(geometry));
+      check(keys[0][1] >= keys[1][1] + keys[1][3], 'presenter keys: the key list starts at ' + keys[0][1] + ', over the top bar (ends at ' + (keys[1][1] + keys[1][3]) + ')');
+      const small = await evaluate(`[...document.querySelectorAll('.presenter-head > button, .presenter-notes-label button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
+      await press('Escape');
+      if (await presenterAt(2560, 1440, '')) {
+        const big = await evaluate(`[...document.querySelectorAll('.presenter-head > button, .presenter-notes-label button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
+        check(Math.min(...big) > Math.min(...small), 'presenter 2560x1440: the top bar and notes buttons are no larger than at 1366 (' + Math.min(...big) + ' against ' + Math.min(...small) + ' px high)');
+      }
+      await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    }
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 7 flows, ${problems.length} problems`);
+console.log(`ui_flows: 8 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;

@@ -40,6 +40,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-md); font-weight: 400; padding: 5px 9px; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 32%, var(--color-line)); background: var(--color-background); color: var(--color-text); }   /* (a clear edge: it reads as a field, not as a line of text) */
+.presenter-hold-hint { flex: 1 1 100%; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-hold-message::placeholder { color: var(--color-text-muted); opacity: .8; }
 .presenter-hold-message:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-log[hidden] { display: none; }

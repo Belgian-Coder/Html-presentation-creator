@@ -459,9 +459,12 @@
       if (this.mode && pointerTools.zoom) { pointerTools.zoom = false; pointerTools.changed(true); }
       this.render();
       const highlighter = this.mode === 'pen' && isTouchScreen() ? { label: ui('keys.highlighter'), run: () => this.toggle('highlighter') } : null;   // (a finger has no H key)
+      if (this.chipShows()) return;   // (the presenter view's chip says it, over the slide)
       if (this.mode) presenterHint(ui(this.mode === 'pen' ? 'toast.penOn' : 'toast.highlighterOn'), highlighter);
       else this.offToast();
     },
+    /** True in the presenter view's own window with a keyboard: its chip over the slide names the drawing tool, so no message is shown (a finger keeps the message: its Highlighter and Wipe buttons). */
+    chipShows() { return !!presenter.panel && !sync.isAudience && !isTouchScreen(); },
     /** "Drawing off", with a Wipe button when this slide has lines (a finger has no X key). */
     offToast() {
       presenterHint(ui('toast.inkOff'), this.shown().length ? { label: ui('toast.inkWipeAction'), run: () => this.wipe() } : null);
@@ -472,7 +475,7 @@
       this.mode = '';
       this.end();
       this.render();
-      if (this.shown().length) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
+      if (this.shown().length && !this.chipShows()) this.offToast();   // (Esc says it only when lines are on the slide, with their Wipe button: with nothing drawn the pen button already shows it, and the toast would sit on the notes while sheets close)
       return true;
     },
     /** X: the lines on this slide go. */

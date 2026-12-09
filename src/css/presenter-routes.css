@@ -63,6 +63,7 @@
 .slides-drawer { width: min(1180px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }   /* (they end at the slide's right edge: the time card stays in view) */
 .texts-drawer { width: min(600px, calc(var(--pv-pad-x) + var(--pv-slide-w))); }
 .keys-drawer { bottom: calc(var(--pv-pad-y) + 64px); }   /* (it ends above the control row: the tools stay in reach) */
+@media not all and ((max-width: 699px) or ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) { .keys-drawer { top: calc(var(--pv-pad-y) + 46px); } }   /* (it opens under the top bar: the Keys button that opened it stays in view, and a press on it closes it) */
 
 /* Slides drawer (G): every slide as a small picture in its end state */
 .slide-grid { display: grid; grid-template-columns: repeat(var(--slide-grid-columns, 4), minmax(0, 1fr)); gap: 14px; overflow: auto; min-height: 0; align-content: start; padding: 2px; }
@@ -160,5 +161,19 @@
   .presenter-tools > button { min-width: 56px; min-height: 56px; font-size: .875rem; } .presenter-tools > button .ic { width: 24px; height: 24px; } .presenter-nav button { min-width: 48px; min-height: 48px; } }   /* (tools and Back / Next grow with the screen) */
 /* a tall window (QHD and 4K): the small print of the side column and its gaps grow with the height, so the column does not look empty */
 @media (min-height: 1100px) { .presenter-side { --fs-xs: clamp(.75rem, 1.05vh, 1.1rem); --fs-sm: clamp(.8125rem, 1.15vh, 1.2rem); --fs-md: clamp(.875rem, 1.25vh, 1.3rem); --fs-base: clamp(1rem, 1.4vh, 1.5rem); gap: clamp(10px, 1.1vh, 20px); } }
+/* QHD and 4K: the chrome around the slide grows with the height as well (top bar, notes buttons and label, tool row, Back / Next, time, notes): clamps, 1440 px high is 1.4 times the size at 1100 */
+@media (min-height: 1100px) {
+  .presenter-view { --label-fs: clamp(.75rem, 1.1vh, 1.15rem); }
+  .presenter-head > button { min-width: clamp(32px, 2.7vh, 48px); min-height: clamp(32px, 2.7vh, 48px); font-size: clamp(.875rem, 1.2vh, 1.3rem); }
+  .presenter-head > button .ic { width: clamp(16px, 1.5vh, 26px); height: clamp(16px, 1.5vh, 26px); }
+  .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
+  .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
+  .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
+  .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
+  .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
+  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.1vh, 1.2rem); }
+  .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
+}
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
