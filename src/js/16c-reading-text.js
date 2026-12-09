@@ -357,12 +357,13 @@
     intervalHtml(element) {
       const written = String(element.getAttribute('data-reference') || '').trim(), label = String(element.getAttribute('data-reference-label') || '').trim();
       const lines = [];
+      let group = null;
       Array.from(element.querySelectorAll(':scope > ul > li')).filter(item => !this.skipped(item)).forEach(item => {
         const name = this.text(item.querySelector(':scope > b')), spans = Array.from(item.querySelectorAll(':scope > span')).map(span => this.minusText(this.text(span)));
-        if (item.classList.contains('group')) { lines.push([name, []]); return; }
+        if (item.classList.contains('group')) { group = [name, []]; lines.push(group); return; }
         const words = spans.length > 2 ? ui('reading.intervalRow', { estimate: spans[0], low: spans[1], high: spans[2] }) : spans.join(', ');
-        const row = [spans.length ? ui('reading.labelThen', { label: name, words }) : name, []], last = lines[lines.length - 1];
-        if (last && last[1]) last[1].push(row); else lines.push(row);
+        const row = [spans.length ? ui('reading.labelThen', { label: name, words }) : name, []];
+        (group ? group[1] : lines).push(row);
       });
       return (written ? '<p>' + escapeHtml(ui('reading.intervalRef', { value: this.minusText(written), label: label ? ' (' + label + ')' : '' })) + '</p>\n' : '') + this.listHtml(lines);
     },

@@ -90,6 +90,7 @@
       layer.querySelector('.qa-preview').hidden = true;
       layer.querySelector('.qa-preview-picture').replaceChildren();
       this.previewIndex = -1;
+      if (this.pictureWatch) { this.pictureWatch.disconnect(); this.pictureWatch = null; }
       if (hadFocus) document.activeElement.blur();   // (the keys go to the slides again)
     },
     /** Each slide's title, texts and notes, with their folded forms for matching (texts can change during the talk). */
@@ -134,6 +135,7 @@
       const list = this.element('.qa-results');
       if (!list) return;
       list.replaceChildren();
+      if (this.pictureWatch) { this.pictureWatch.disconnect(); this.pictureWatch = null; }
       list.classList.toggle('is-all', !searched);
       if (!searched) { this.renderAll(list); return; }
       if (!this.results.length) {

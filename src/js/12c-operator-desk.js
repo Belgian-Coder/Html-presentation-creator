@@ -315,7 +315,7 @@
         delete frame.dataset.empty;
         const holder = document.createElement('div');
         holder.className = 'op-pic-stage';
-        holder.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));   // (a slide at its first click: its end state, as the presenter's Next picture)
+        holder.appendChild(figure.classList.contains('op-pic-next') && step <= 0 ? makeStillCopy(index) : makeStillCopy(index, step));   // (Next at its first click: its end state, as the presenter's Next picture; Now: the step on show)
         frame.replaceChildren(holder);
       };
       draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);

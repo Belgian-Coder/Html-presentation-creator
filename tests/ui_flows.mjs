@@ -206,6 +206,11 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(await evaluate(count) === was, `insert: one Undo did not take the new ${kind} off the ${name} slide`);
       }
     }
+    // round 212: Insert > Heading on the first slide offers no "little room left" slide (only a squeezed block does)
+    await evaluate(`document.querySelectorAll('.editor-slide-list > li')[0].click(); 1`); await sleep(700);
+    await evaluate(`(b => { b.dataset.action = 'insert-kind'; b.dataset.kind = 'heading'; document.querySelector('.editor').appendChild(b); b.click(); b.remove(); return 1; })(document.createElement('button'))`); await sleep(1100);
+    check(!await evaluate(`/little room left|Put it on a new slide/.test(document.body.innerText)`), 'insert: a new heading on the first slide offered "little room left"');
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }); await sleep(600);
     // ---- 6. Mouse (round 206): a drag from the selected box's edge moves it out of the layout; no frame round the canvas under a menu; the top bar stays one row at 1092 px
     await evaluate(`document.querySelectorAll('.editor-slide-list > li')[0].click(); 1`); await sleep(700);
     if (await click(`document.querySelector('.editor-canvas section.scene h1')`)) {

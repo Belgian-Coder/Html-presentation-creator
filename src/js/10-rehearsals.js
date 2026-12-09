@@ -168,6 +168,12 @@
       }
       this.renderButton();
     },
+    /** The plan times (seconds per slide name) one kept run proposes: only visits of passMs or more count; a slide passed through has none. */
+    planTimes(kept) {
+      const measured = this.measured([kept]), times = {};
+      Object.keys(measured).forEach(name => { if (measured[name].planCount > 0) times[name] = Math.max(1, Math.round(measured[name].planMs / 1000)); });
+      return times;
+    },
     /** The sheet after a kept rehearsal: its time against the plan, the three slowest slides, and a button that takes its times as the plan. */
     showSheet(host, kept, voice) {
       const old = host.querySelector('.rehearsal-sheet');
@@ -186,20 +192,19 @@
       }
       if (voice) addNode(sheet, 'p', 'rehearsal-sheet-voice', voice);
       const actions = addNode(sheet, 'div', 'rehearsal-sheet-actions');
-      const close = () => { sheet.remove(); };
+      const close = () => { sheet.remove(); const again = presenter.panel && presenter.panel.querySelector('.presenter-rehearse'); if (again) again.focus(); };
       const use = addNode(actions, 'button', 'is-primary', ui('rehearse.sheetUse'));
       use.addEventListener('click', () => {
-        const times = {};
-        rows.forEach(row => { times[row.scene.dataset.name] = Math.max(1, Math.round(row.ms / 1000)); });
+        const times = this.planTimes(kept);
         timePlan.setMany(times);
         close();
-        showToast(ui('rehearse.sheetUsed', { count: rows.length }));
+        showToast(ui('rehearse.sheetUsed', { count: Object.keys(times).length }));
       });
       const report = addNode(actions, 'button', '', ui('rehearse.seeReport'));
       report.addEventListener('click', () => { close(); settingsPanel.openAt('rehearsalView'); });
       const done = addNode(actions, 'button', '', ui('rehearse.sheetClose'));
       done.addEventListener('click', close);
-      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
+      sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } else if (event.key === 'Tab') trapTab(sheet, event); });
       (rows.length ? use : done).focus();
     },
     /** The Rehearse button of the presenter view: on (a red dot) while a rehearsal is recorded. */

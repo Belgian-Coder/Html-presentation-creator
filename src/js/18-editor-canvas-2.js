@@ -139,7 +139,8 @@
     offerRoom(block) {
       if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
       const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
-      if (!(high < slide * 0.2 || this.squeezed(block))) return;
+      const needsHeight = block.matches('figure, table, .chart, [class*="fx-"], .image-frame') || !!block.querySelector('figure, table, .chart, .image-frame');
+      if (!((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
       showToast(ui('cmd.squeezedNow'), null, { label: ui('cmd.overflowNewSlide'), run: move });

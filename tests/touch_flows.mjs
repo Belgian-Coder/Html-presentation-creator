@@ -397,6 +397,14 @@ try {
       for (const text of wanted) check(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
       check(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
     }
+    // an interval chart without group rows: the rows stand side by side, none nested under the first
+    await evaluate(`location.hash = 'template-uncertainty'; 1`); await sleep(1200);
+    await evaluate(`document.querySelectorAll('section[data-name="template-uncertainty"] .fx-interval li.group').forEach(li => li.remove()); 1`);
+    for (let k = 0; k < 3; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(450); }
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 }); await sleep(800);
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(1200);
+    const flat = await evaluate(`(() => { const ul = document.querySelector('.phone-text ul'); return ul ? [ul.querySelectorAll('li').length, ul.querySelectorAll('li li').length] : null; })()`);
+    check(flat && flat[0] > 1 && flat[1] === 0, 'phone words uncertainty without groups: rows are nested under the first (' + JSON.stringify(flat) + ')');
   }
   await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });

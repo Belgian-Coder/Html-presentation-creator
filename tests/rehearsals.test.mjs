@@ -59,3 +59,8 @@ test('shortTime: tenths of a second under 10 s, minutes from 10 s', () => {
   assert.equal(rehearsals.shortTime(10000), '0:10');
   assert.equal(rehearsals.shortTime(66000), '1:06');
 });
+
+test('planTimes: only visits of passMs or more count; a slide passed through in seconds has no plan time', () => {
+  const kept = { slides: { a: { ms: 9000, visits: [2000, 2000, 5000] }, b: { ms: 4000, visits: [1000, 1000, 1000, 1000] }, c: { ms: 1000 }, d: { ms: 12000 } } };
+  assert.deepEqual(plain(rehearsals.planTimes(kept)), { a: 5, d: 12 });
+});

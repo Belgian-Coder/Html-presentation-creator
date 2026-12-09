@@ -189,6 +189,7 @@
 .qa-empty { margin: 8px 2px; color: var(--color-text-muted); }
 .qa-results.is-all { grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); }   /* (no words yet: every slide as a small picture) */
 .qa-results.is-all > .qa-empty { grid-column: 1 / -1; }
+@media (max-width: 699px) { .qa-results.is-all { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } .qa-results.is-all .qa-result-picture { width: 120px; height: 68px; } .qa-results.is-all .qa-result-stage { transform: scale(.075); } }   /* (a phone: two or more small pictures a line, not less than one) */
 .qa-layer .qa-results.is-all .qa-result { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; justify-items: start; }
 .qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: var(--fs-base); color: var(--color-text-muted); }
 .qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: var(--fs-md); margin-right: 6px; }
