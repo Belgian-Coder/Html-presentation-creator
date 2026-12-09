@@ -175,7 +175,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/16c-read-aloud.js: speechSentences, pickSpeechVoice, speechScript, narrationFromNotes, speech, readAloud
 - js/16c-notebook.js: NOTEBOOK_PAGE_CSS, audienceNotebook
 - js/16c-phone-view.js: phoneViewApplies, PHONE_PLAY, upcomingSteps, phoneView
-- js/17-editor-storage.js: editorStorage, editorStore, editorDrafts, editorFiles, EDITOR_PAGE, draftKey, livePages, draftText, isDraft, readDrafts, askAboutDraft, askChoice, pruneDrafts
+- js/17-editor-storage.js: editorStorage, editorStore, editorDrafts, editorFiles, EDITOR_PAGE, draftKey, livePages, draftText, isDraft, readDrafts, draftSummary, askAboutDraft, askChoice, pruneDrafts
 - js/17-editor-save-transaction.js: saves, waitOrCancel, overOrGiveUp, saveTransaction, editorTabLock, offerEarlierDrafts, restoreEditorPlace, savedPill, finishSaveAfterReload
 - js/17-editor-versions.js: PACK_PART, textPartEnd, editorVersions. Methods: editorVersions.openDatabase, editorVersions.pack, editorVersions.unpack, editorVersions.hashOf, editorVersions.changeText, editorVersions.dropOldest, editorVersions.keepSaved, editorVersions.lineOf, editorVersions.ofThisFile, editorVersions.otherCopyPins, editorVersions.keepWhenOpened, editorVersions.timeLabel, editorVersions.downloadName, editorVersions.load, editorVersions.open, editorVersions.versionRow, editorVersions.labelOf, editorVersions.dressPin, editorVersions.askPin, editorVersions.setPin, editorVersions.fillThumbnails, editorVersions.download, editorVersions.separateCopy, editorVersions.themeOf, editorVersions.themeTokens, editorVersions.cssRootValue, editorVersions.paintTheme, editorVersions.restore
 - js/17-editor-routes.js: editorSpeakers, editorCues, editorRoutes

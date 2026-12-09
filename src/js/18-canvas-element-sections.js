@@ -10,7 +10,7 @@
       const kind = this.kindOf(element);
       if (kind === 'image') {
         const image = element.matches('img') ? element : element.querySelector('img');
-        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
+        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="' + (image.getAttribute('data-asset') === 'img/placeholder.svg' ? 'editor.choosePicture' : 'editor.replaceImage') + '"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
           '<label class="editor-check"><input type="checkbox" data-element-field="popout"' + (picturePopout.opens(image) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.popout')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08)
           pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)

@@ -157,7 +157,7 @@
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
-        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));
+        if (isPicture && !ownAlt) media.setAttribute('alt', fresh ? '' : this.altOfFile(file));   // (a new picture: no alt yet, so Check my slides asks for a description)
         if (isPicture) {   // the old picture's crop, zoom and shape do not fit the new one
           ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
           media.removeAttribute('data-crop');
@@ -238,7 +238,7 @@
         roadmap: '<ol class="roadmap">' + [['Q1', 1], ['Q2', 2], ['Q3', 3], ['Q4', 4]].map(([when, n]) => '<li class="reveal" style="--order:' + (order + n - 1) + '"><time>' + when + '</time><b>' + escapeHtml(ui('editor.newMilestone', { number: n })) + '</b><span>' + escapeHtml(ui('editor.newStepText')) + '</span></li>').join('') + '</ol>',
         ring: '<div class="progress-ring reveal" style="--order:' + order + '; --value: 70"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/>' +
           '<circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="70 100"/></svg><span class="progress-value" data-no-edit>70 %</span><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span></div>',
-        table: '<table class="data-table reveal" style="--order:' + order + '"><thead><tr>' + [1, 2, 3].map(n => '<th>' + escapeHtml(ui('editor.newColumn', { number: n })) + '</th>').join('') + '</tr></thead><tbody>' +
+        table: '<table class="data-table reveal" data-table-header style="--order:' + order + '"><thead><tr>' + [1, 2, 3].map(n => '<th>' + escapeHtml(ui('editor.newColumn', { number: n })) + '</th>').join('') + '</tr></thead><tbody>' +
           [1, 2].map(row => '<tr>' + [1, 2, 3].map(n => '<td>' + escapeHtml(ui(n === 1 ? 'editor.newRow' : 'editor.newCell', { number: row })) + '</td>').join('') + '</tr>').join('') + '</tbody></table>',
         progress: '<div class="progress reveal" style="--order:' + order + '; --value: 70%"><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span>' +
           '<span class="progress-track"><span class="progress-fill"></span></span><span class="progress-value" data-no-edit>70 %</span></div>',   // (the number follows Filled (%), Element tab)

@@ -167,6 +167,7 @@
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.classList.add('is-layouts');
+      dialog.querySelector('.editor-dialog-card').classList.add('is-layouts-card');   // (a big screen: a wider window, more tiles a row)
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
       const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.templateScenes().map(layout => {
@@ -319,6 +320,7 @@
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
+      dialog.querySelector('.editor-dialog-card').classList.remove('is-layouts-card');
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)

@@ -167,6 +167,7 @@
       const active = document.activeElement;
       const typing = this.on && editor.isOpen() && !!(active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active));
       element.classList.toggle('is-typing', typing);
+      requestAnimationFrame(() => this.placeToasts());   // (the strip came back or went: the toasts stand above it)
     },
     /** Typing ended (the text lost the keyboard): the whole slide again, when it was zoomed in for typing. */
     afterTyping() {

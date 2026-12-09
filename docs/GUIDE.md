@@ -479,7 +479,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **Form view.** *View › More views › Form view*, or by default on a phone. All slides show as one scrolling page, a card each with a small picture and one field per text in reading order. Each card also holds the effect's settings (the same controls as the Element tab) and the speaker notes.
 - **Follows the list.** The card of the chosen slide is marked and follows the slide list. Touching a field of another card chooses that slide.
 - **Fast.** Cards fill in as you scroll, so long decks stay fast.
-- **Editing.** Points have ↑ ↓ × and **+ Add point**. **Find** lights the matches in the fields too. **▭ Slide view** shows the slide itself. Every change is a normal change, so Undo works.
+- **Editing.** Points have ↑ ↓ × and **+ Add point** (on a phone one **⋯** button opens them). **Find** lights the matches in the fields too. **Edit on slide** (the switch at the bottom) shows the slide itself. Every change is a normal change, so Undo works.
 
 **Outline view.** *View › More views › Outline view* (or **Ctrl+K**, *outline*) shows every slide's title and its points as one text. Type to change them; **Enter** adds a point, **Tab** and **Shift+Tab** change its level, **Alt+↑ ↓** or the grip move a slide or a point, and a point moved up to the top level starts a new slide. A new point under a point that comes on a click comes one click later. Pasted Markdown keeps its levels: `#` lines start slides, `-` lines are points, and indented `-` lines are sub-points. The slides follow after a short pause, one undo step per burst of typing; pictures, cards, charts and other parts stay as they are and show as small chips. **Esc** goes back to the slide.
 

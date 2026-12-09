@@ -48,6 +48,8 @@
 .editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
 .editor-form-row-tools { display: flex; gap: 4px; }
+.editor-form-row-more { display: none; }
+.editor.is-phone .editor-form-to-slide { display: none; }   /* (a phone: the switch in the status bar is the one control; the picture still opens the slide) */
 .editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* + New slide after the last card; a chart's rows field */
 .editor .editor-form-new-slide { gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--color-line); border-radius: var(--r-lg); background: none; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
@@ -74,8 +76,10 @@
 .editor .editor-form-input small { margin-inline-start: .35em; }
 /* a phone upright: the buttons of a point under its text, so the text keeps the width */
 @container (max-width: 480px) {
-  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr); }
-  .editor-form-row-tools { grid-column: 2; justify-content: flex-end; }
+  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr) 44px; }
+  .editor-form-row-more { display: block; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.3em; line-height: 1; }
+  .editor-form-row-tools { grid-column: 2 / 4; justify-content: flex-end; display: none; }
+  .editor-form-row.is-tools-open .editor-form-row-tools { display: flex; }
   .editor-form-doc { padding-inline: 10px; }
   .editor-form-head { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); padding-inline: 10px; }
   .editor-form-body { padding-inline: 10px; }
