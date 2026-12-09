@@ -227,7 +227,8 @@
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
+    if (ms < 30000) return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), ui('summary.tooFast')];
+    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'summary.overPlan' : 'summary.underPlan', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */

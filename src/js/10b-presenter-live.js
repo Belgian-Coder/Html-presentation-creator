@@ -61,6 +61,7 @@
       if (key === this.key || index < 0) return;
       this.key = key;
       box.dataset.shows = shows;
+      inset.dataset.shows = shows || 'slide';
       if (shows === 'held') { box.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>'; return; }   // (the hold screen as the audience sees it, small)
       if (shows) { box.textContent = ui(audienceFlag.TEXTS[shows]); return; }
       const holder = document.createElement('div');

@@ -211,6 +211,7 @@
       const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
+      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (round 214: too little for pictures but room for a line: the titles only, in French too)
       if (!this.room) return;
       strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
       strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
@@ -248,8 +249,25 @@
     verdict() {
       const plan = this.shownPlanMs(), off = talkEnd.talkMs - plan, status = paceTracker.status(off);
       if (!plan) return ['', ''];
+      if (talkEnd.talkMs < 30000) return [ui('summary.tooFast'), ''];   // (a run of a few seconds says nothing about the pace)
       if (status === 'on-time') return [ui('summary.onTime'), status];
-      return [ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+      return [ui(off > 0 ? 'summary.overPlan' : 'summary.underPlan', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+    },
+    /** The slide of the talk that ran furthest over its plan (at least 10 s over), or null: { index, over } with `over` in ms. */
+    mostOver() {
+      let best = null;
+      plannedChapters().flatMap(chapter => chapter.indexes).forEach(index => {
+        const over = paceTracker.spentOn(index) - timePlan.durationMs(index);
+        if (over >= 10000 && (!best || over > best.over)) best = { index, over };
+      });
+      return best;
+    },
+    /** The "Next time" line of the summary: the slide most over its plan and a button to go to it ('' when none ran over). */
+    nextTimeHtml() {
+      const worst = this.mostOver();
+      if (!worst) return '';
+      const words = ui('summary.nextTime', { slide: slideHeadingOf(scenes[worst.index]), time: formatMinutesSeconds(Math.round(worst.over / 1000)) });
+      return '<p class="presenter-summary-next"><span>' + escapeHtml(words) + '</span><button type="button" class="presenter-summary-jump" data-index="' + worst.index + '">' + escapeHtml(ui('summary.nextTimeGo', { number: slideNumberText(worst.index) })) + '</button></p>';
     },
     /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
@@ -271,7 +289,7 @@
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
+        summary.addEventListener('click', event => { const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
@@ -280,7 +298,7 @@
         '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
-        this.chartHtml(chapters);
+        this.chartHtml(chapters) + this.nextTimeHtml();
       box.classList.add('has-summary');
       if (!motion.reduced && summary.animate) summary.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
       return true;

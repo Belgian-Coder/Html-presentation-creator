@@ -127,7 +127,7 @@
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview-box { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }   /* (the room the column leaves: the picture fits both sides of it) */
+.presenter-preview-box { grid-area: 2 / 1; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }   /* (the room the column leaves: the picture fits both sides of it) */
 .presenter-preview { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: var(--color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent), var(--shadow-pop); }   /* (scaleNextSlidePreview follows its width) */
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
@@ -136,7 +136,9 @@
 /* what the audience sees (js 10b audienceView): a small card in the side column (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
-.presenter-side .presenter-next-row > .presenter-audience-inset { position: absolute; top: 44px; right: 8px; bottom: auto; left: auto; width: clamp(110px, 26%, 160px); z-index: 3; gap: 3px; padding: 4px 5px; }   /* (over the picture's top corner, not in the column: it moves nothing; the label above the small picture) */
+.presenter-side .presenter-next-row > .presenter-audience-inset:not([hidden]) { grid-area: 1 / 1; position: relative; contain: size; justify-self: end; align-self: stretch; z-index: 4; inset: auto; width: min(170px, 60%); display: flex; align-items: center; gap: 6px; padding: 0 0 0 6px; border-radius: 0; background: var(--color-presenter-background); box-shadow: none; white-space: nowrap; overflow: hidden; }   /* (round 214: in the Next slide line, beside the Hold chip, never over the picture; a held screen is the chip itself, so it shows only for black, white and the Q&A preview) */
+.presenter-side .presenter-next-row > .presenter-audience-inset[data-shows="held"] { display: none; }
+.presenter-side .presenter-next-row > .presenter-audience-inset:not([hidden]) .presenter-audience { flex: none; height: 22px; width: auto; }
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
@@ -169,10 +171,11 @@
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-timer { font-size: clamp(1.1rem, 2.4vh, 2.8rem); }   /* (round 214: the elapsed time grows with the height) */
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
-  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.1vh, 1.2rem); }
+  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.7rem); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */

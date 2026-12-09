@@ -27,7 +27,10 @@
 /* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
    amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
-.presenter-upnext:not(.has-room) > *, .presenter-upnext.is-empty > * { display: none; }
+.presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
+.presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
+.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - 2 * 10px) / 3); }
+@media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
 .presenter-upnext-row { display: flex; gap: 10px; }
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
@@ -65,6 +68,10 @@
 .presenter-summary-save:active, .presenter-summary-copy:active { scale: var(--press-scale); }
 .presenter-summary-save:focus-visible, .presenter-summary-copy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-copy { margin-left: auto; }
+.presenter-summary-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: var(--fs-base); color: var(--color-text); }   /* (the "Next time" line under the bars: the slide most over its plan, and a button to it) */
+.presenter-summary-jump { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-sm); font-weight: 500; color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-jump:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-summary-jump:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
 .presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
