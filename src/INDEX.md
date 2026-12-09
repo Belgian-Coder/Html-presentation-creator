@@ -176,7 +176,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10b-presenter-states.js [presenter], 102 lines: Section 10b: the presenter view's live states (presenterStates: the strip in the time card), the set-up box (presenterSetup: talk version, camera, record question) and its look (presenterLook: own dark colours or the slides')
 - js/10b-presenter-live.js [presenter], 77 lines: Section 10b: the presenter view's live break control (breakControl) and the small picture of what the audience sees (audienceView)
 - js/10b-presenter-glance.js [presenter], 332 lines: Section 10b: the presenter view at a glance: the chapter time bar in the time card (chapterTimeBar), the Coming up filmstrip (upNextStrip) and the talk's time per chapter once it ended (talkSummary, Save report)
-- js/11-presenter-drawers.js [presenter], 243 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
+- js/11-presenter-drawers.js [presenter], 245 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 545 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
 - js/12b-hold-log.js [presenter], 269 lines: Section 12b: hold screen and event log
@@ -271,7 +271,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-translate-text.js [editor], 313 lines: Section 17: machine translation's pure helpers: formatting and names kept safe as placeholders (protectForTranslation, restoreTranslation), the per-deck glossary, the outdated check (translationHash, translationStates), first-letter case, French spacing in HTML, the je/u and tu/vous count
 - js/17-editor-translate-run.js [editor], 192 lines: Section 17: translationMarks (data-trans-state: machine-translated and changed-since texts) and machineTranslation (the glossary, one text translated with its formatting and names kept, a run over many texts with stop and per-text errors)
 - js/17-editor-translate-review.js [editor], 282 lines: Section 17: translationReview, the review side of the Translations window: the filter (to translate, to check, changed), per-slide counts and preview, Checked, Translate what is left with the browser (progress, Stop, per-text errors, one undo step), the glossary, Alt+arrows and Ctrl+Enter
-- js/18-editor-canvas.js [editor], 373 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
+- js/18-editor-canvas.js [editor], 383 lines: Section 18: ANIMATION_PRESETS, editorFxDrawings, and the start of `editorCanvas`: showing the slide, writing the canvas back
 - js/18-editor-canvas-2.js [editor], 207 lines: Section 18: editorCanvas methods for scrolling, fitting, typing, inserting blocks and pictures, second half of 18-editor-canvas
 - js/18-editor-canvas-3.js [editor], 266 lines: Section 18: editorCanvas methods for writing the canvas back into the model, typing and bullet points, third part of 18-editor-canvas
 - js/18-canvas-select.js [editor], 437 lines: Section 18: editorCanvas methods for selecting, numbers typed in place, picture placeholders, double-click, marquee and body drag

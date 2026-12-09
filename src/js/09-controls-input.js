@@ -389,7 +389,7 @@
     // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
     if (textEditor.isTyping()) {
-      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); closePresenterMore(); return true; }   // (one Esc leaves the field and closes its drawer)
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;
       textEditor.leaveField();
     }

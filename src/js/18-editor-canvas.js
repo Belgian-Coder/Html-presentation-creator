@@ -213,10 +213,20 @@
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('focusin', () => { this.recordedInput = null; });   // a new field: a new undo step
-      window.addEventListener('resize', () => {
+      let fitAt = 0, fitTimer = 0, fitSize = '';   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
+      const refit = () => {
+        fitTimer = 0;
         if (!editor.isOpen()) return;
+        const area = this.stageElement.closest('.editor-canvas-scroll'), size = area ? area.offsetWidth + 'x' + area.offsetHeight : '';
+        if (size && size === fitSize) return;
+        fitSize = size;
+        fitAt = performance.now();
         this.fit();
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
+      };
+      window.addEventListener('resize', () => {
+        if (!editor.isOpen() || fitTimer) return;
+        fitTimer = setTimeout(refit, Math.max(0, 100 - (performance.now() - fitAt)));   // (the last size always gets its turn)
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('input', event => {
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)
