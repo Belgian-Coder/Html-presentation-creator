@@ -136,8 +136,11 @@
 /* a menu taller than the window (Insert): two columns instead of a long scroll (openMenu in js/20) */
 .editor .editor-menubar-menu.is-columns { display: block; column-count: 2; column-gap: 6px; width: min(780px, calc(100vw - 16px)); }
 .editor-menubar-menu.is-columns > * { break-inside: avoid; }
-.editor-menubar-menu.is-columns > button { width: 100%; box-sizing: border-box; }
-.editor-menubar-menu.is-columns > hr { margin: 4px 0; }
+.editor-menubar-menu.is-columns :is(button) { width: 100%; box-sizing: border-box; }
+.editor-menubar-menu.is-columns hr { margin: 4px 0; }
+/* a slide just made by Put it on a new slide: its line in the slide list pulses once */
+@keyframes new-line-pulse { from { background-color: color-mix(in srgb, var(--color-accent) 45%, transparent); } to { background-color: transparent; } }
+.editor-slide-list > li.is-new-pulse { animation: new-line-pulse 1.3s var(--ease-out) 1; }
 /* History (▾ next to Undo, section 20): a timeline, newest first; each step has an icon for its kind of change */
 .editor-history { width: 320px; max-height: 60vh; overflow: auto; --line: 25px; }
 .editor-history .history-now { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 4px 10px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }

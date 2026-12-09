@@ -61,9 +61,10 @@
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
       const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
-      const chapter = fromLayout && !detached && after ? this.chapterAround(after) : '';
+      const chapter = (fromLayout || source.hasAttribute('data-blank-layout')) && !detached && after ? this.chapterAround(after) : '';
       if (chapter && !/^template-(section|title|thanks|agenda)$/.test(source.getAttribute('data-name'))) scene.setAttribute('data-title', chapter);   // (put between two slides of one chapter: it joins that chapter, not splits it; a divider starts its own)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
+      scene.removeAttribute('data-blank-layout');   // (the empty slide's mark: it only lets it join the chapter)
       scene.removeAttribute('data-category');   // (only the layouts in + New slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + New slide: layoutFinder)
       scene.classList.remove('is-active');

@@ -362,4 +362,11 @@
         }, { render: false });
       } finally { editor.nextLabel = null; }
       editor.select(second);
+      requestAnimationFrame(() => requestAnimationFrame(() => {   // (the new slide shows in the slide list, with a short pulse)
+        const line = editor.element && editor.element.querySelector('.editor-slide-list > li.is-selected');
+        if (!line) return;
+        line.scrollIntoView({ block: 'nearest' });
+        line.classList.add('is-new-pulse');
+        setTimeout(() => line.classList.remove('is-new-pulse'), 1400);
+      }));
     },

@@ -7295,6 +7295,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .layout-glyph svg { width: 52%; height: 52%; }
 .layout-glyph text { fill: currentColor; font: 700 26px/1 var(--font-display); }
 .is-previewing .layout-glyph { display: none; }
+.layout-tile.is-enter-pick > button[data-action="add-template"] { outline: 2px solid var(--color-accent); outline-offset: 2px; }   /* (the layout Enter adds while searching) */
 .layout-tile.is-suggested > button[data-action="add-template"] { border-color: color-mix(in srgb, var(--color-text) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 70%, transparent); }   /* (+ New slide: the layout most likely next, 17 layoutFinder.suggestion) */
 .layout-suggested-tag { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-background); background: var(--color-text); pointer-events: none; }
 .layout-suggested-tag[hidden] { display: none; }
@@ -7458,7 +7459,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-lang-menu button[aria-current]::after { content: "✓"; margin-left: auto; color: var(--color-accent-text, var(--color-accent)); }
 .lang-chip .ic { width: 16px; height: 16px; }
 .editor-lang-menu button[aria-current] .lang-chip { background: var(--color-accent); color: var(--on-accent); }
-.editor-lang-note { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-sm); text-align: center; pointer-events: none; }
+.editor-lang-note { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 1px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-accent); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-xs); text-align: center; pointer-events: none; }
 .editor-lang-note[hidden] { display: none; }
 .editor-form > .editor-lang-note { position: sticky; top: 6px; left: auto; transform: none; margin: 0 auto 8px; width: fit-content; }
 .editor-stage .is-untranslated { opacity: .55 !important; outline: 1px dashed color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 2px; }
@@ -8040,8 +8041,11 @@ html.is-reopening { background: var(--color-presenter-background); }
 /* a menu taller than the window (Insert): two columns instead of a long scroll (openMenu in js/20) */
 .editor .editor-menubar-menu.is-columns { display: block; column-count: 2; column-gap: 6px; width: min(780px, calc(100vw - 16px)); }
 .editor-menubar-menu.is-columns > * { break-inside: avoid; }
-.editor-menubar-menu.is-columns > button { width: 100%; box-sizing: border-box; }
-.editor-menubar-menu.is-columns > hr { margin: 4px 0; }
+.editor-menubar-menu.is-columns :is(button) { width: 100%; box-sizing: border-box; }
+.editor-menubar-menu.is-columns hr { margin: 4px 0; }
+/* a slide just made by Put it on a new slide: its line in the slide list pulses once */
+@keyframes new-line-pulse { from { background-color: color-mix(in srgb, var(--color-accent) 45%, transparent); } to { background-color: transparent; } }
+.editor-slide-list > li.is-new-pulse { animation: new-line-pulse 1.3s var(--ease-out) 1; }
 /* History (▾ next to Undo, section 20): a timeline, newest first; each step has an icon for its kind of change */
 .editor-history { width: 320px; max-height: 60vh; overflow: auto; --line: 25px; }
 .editor-history .history-now { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 4px 10px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
@@ -8259,6 +8263,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .welcome-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; text-align: left; }
 .editor .welcome-tile { display: grid; align-content: start; gap: 4px; padding: 14px; height: auto; border-radius: var(--r-lg); text-align: left; background: color-mix(in srgb, var(--color-text) 5%, transparent); animation: ui-in var(--motion-slow) var(--ease-out) backwards; animation-delay: calc(.25s + var(--n) * 70ms); }
 .editor .welcome-tile:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); box-shadow: var(--shadow-pop); }
+.editor .editor-welcome.no-ring .welcome-tile:focus { outline: none; box-shadow: none; }   /* (touch: no ring on the first tile until a key is pressed) */
 .editor .welcome-tile:focus-visible { background: color-mix(in srgb, var(--color-text) 8%, transparent); }   /* (the keyboard: the editor's one ring, no second accent edge) */
 .welcome-tile > .ic { width: 20px; height: 20px; padding: 8px; margin-bottom: 6px; border-radius: var(--r-lg); color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .welcome-tile > b { font-size: var(--fs-base); white-space: normal; text-wrap: balance; }   /* (a long title wraps inside its tile; the button around it keeps one line) */
@@ -8621,6 +8626,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
 .editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: var(--fs-sm); line-height: 1.35; }
+.editor-check-item p > b { display: block; }   /* (the slide's name on a line of its own, the message under it) */
 .editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor .editor-check-item button { font-size: var(--fs-xs); padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */
@@ -9185,6 +9191,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-touch.is-narrow .layout-add-pill { display: none; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-tile > button { font-size: var(--fs-sm); }
 .editor.is-touch.is-narrow .layout-suggested-tag { top: 10px; right: 10px; padding: 2px 8px; }
+/* a finger has no tooltip: the open Properties tab shows its name beside its icon; with 600 px or more every tab does */
+.editor.is-touch .editor-tabs button.is-selected { flex: 0 0 auto; }
+.editor.is-touch .editor-tabs button.is-selected .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
+@media (min-width: 600px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
@@ -14402,6 +14412,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.layoutSearch": "Search: trend, compare, quote, team…",
   "editor.layoutSearchLabel": "Find a layout",
   "editor.layoutFound": "{count} found",
+  "editor.layoutFoundEnter": "{count} found · Enter adds the first",
   "editor.layoutNoneFound": "No layout fits these words. Try a task word:",
   "editor.layoutTaskWords": "trend, compare, timeline, quote, numbers, team, poll, wow",
   "editor.layoutTaskWordsFr": "tendance, comparer, chronologie, témoignage, chiffres, équipe, sondage, tarifs",
@@ -15779,8 +15790,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.transRegisterTip": "This translation speaks to the audience in another way than the glossary asks ({want}).",
   "editor.checkTranslations": "Texts not translated yet: {list}",
   "editor.checkTranslationLine": "{name}: {count} of {total} texts missing (slides: {slides})",
-  "editor.checkSummaryTranslation": "1 text not translated",
-  "editor.checkSummaryTranslations": "{count} texts not translated",
   "editor.saveOneTitle": "Save one language",
   "editor.saveOneNote": "Writes a copy of the presentation with only the chosen language in it, as plain HTML. The other languages are left out of the copy.",
   "editor.saveOneChoose": "Language to keep",
@@ -59576,6 +59585,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!this.element || this.element.hidden) return;
       if (!this.dirty) { this.close(); return; }
       editorCanvas.finishTyping();
+      editorCommands.hideTextBar();   // (the bold/italic bar of a title in edit stays below the question)
+      if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
       const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['save', 'editor.closeAskSave'], ['stay', 'editor.closeAskStay'], ['close', 'editor.closeAskClose']], 'stay', this.element.querySelector('.editor-bar [data-action="close"]'));   // (Save is the main button; the question hangs under the Close button)
       if (choice === 'save') this.save();
       else if (choice === 'close') this.close();
@@ -60961,9 +60972,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const fromLayout = /^template-/.test(source.getAttribute('data-name') || '');   // (a copy, an import or a split keeps its own title)
       const ownTitle = title.charAt(0).toUpperCase() + title.slice(1), lang = editorLanguages.originalCode();
       scene.setAttribute('data-title', (fromLayout && headingText && !this.isSampleHeading(heading) && headingText) || (fromLayout && this.sampleWord(ownTitle, lang)) || ownTitle);   // (a heading that is still the layout's example words is no title: the layout's own name, in the slide language)
-      const chapter = fromLayout && !detached && after ? this.chapterAround(after) : '';
+      const chapter = (fromLayout || source.hasAttribute('data-blank-layout')) && !detached && after ? this.chapterAround(after) : '';
       if (chapter && !/^template-(section|title|thanks|agenda)$/.test(source.getAttribute('data-name'))) scene.setAttribute('data-title', chapter);   // (put between two slides of one chapter: it joins that chapter, not splits it; a divider starts its own)
       scene.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));   // ids must stay unique
+      scene.removeAttribute('data-blank-layout');   // (the empty slide's mark: it only lets it join the chapter)
       scene.removeAttribute('data-category');   // (only the layouts in + New slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + New slide: layoutFinder)
       scene.classList.remove('is-active');
@@ -61917,7 +61929,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     blankSlide() {
       const lang = editorLanguages.originalCode(), word = key => { const english = editorUi(key); return escapeHtml(this.sampleWord(english, lang) || english); };
       const template = this.model.createElement('template');
-      template.innerHTML = '<section class="scene" data-name="slide" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
+      template.innerHTML = '<section class="scene" data-name="slide" data-blank-layout="" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
         '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + word('editor.blankEyebrow') + '</div>\n' +
         '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
       return template.content.firstElementChild;
@@ -63347,6 +63359,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.query = query;
       if (query) this.reshow(grid, 'all');
       else { const back = this.tabBeforeSearch || 'all'; this.tabBeforeSearch = null; this.reshow(grid, back); }
+      this.markEnterPick(grid);
+    },
+    /** A ring round the layout that Enter adds (the first of a search); none without a search. */
+    markEnterPick(grid) {
+      grid.querySelectorAll('.layout-tile.is-enter-pick').forEach(tile => tile.classList.remove('is-enter-pick'));
+      const first = this.searching ? this.shownTiles(grid)[0] : null;
+      if (first && first.parentElement.classList.contains('layout-tile')) first.parentElement.classList.add('is-enter-pick');
     },
     /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
     wordsOf(text) {
@@ -63453,7 +63472,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         button.hidden = !best || scores[index].matched < best;   // (only the layouts that fit the most words)
         if (!button.hidden) { shown++; button.rank = 100 - scores[index].points; }
       });
-      if (count) count.textContent = ui('editor.layoutFound', { count: shown });
+      if (count) count.textContent = ui(shown ? 'editor.layoutFoundEnter' : 'editor.layoutFound', { count: shown });
       if (none) none.hidden = shown > 0;
       this.labelTabs(grid, buttons);
       scaleThumbnails(grid);
@@ -67713,6 +67732,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (note.parentElement !== host) host.prepend(note);
       note.hidden = !this.code();
       note.textContent = this.code() ? ui('editor.langNote', { name: this.nameOf(this.code()) }) : '';
+      note.title = note.textContent;   // (one line on the slide's edge; the whole text on hover)
       if (this.isOpen()) this.refresh();
     },
     /** Shows a language ('' the original) on the canvas, the slide list and the Slide tab. Not an undo step, not a change. */
@@ -82147,6 +82167,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         }, { render: false });
       } finally { editor.nextLabel = null; }
       editor.select(second);
+      requestAnimationFrame(() => requestAnimationFrame(() => {   // (the new slide shows in the slide list, with a short pulse)
+        const line = editor.element && editor.element.querySelector('.editor-slide-list > li.is-selected');
+        if (!line) return;
+        line.scrollIntoView({ block: 'nearest' });
+        line.classList.add('is-new-pulse');
+        setTimeout(() => line.classList.remove('is-new-pulse'), 1400);
+      }));
     },
     /** A CSS colour as [r, g, b, alpha] (any form the browser knows: hex, rgb(), color(srgb …), oklch …), or null. */
     rgbaOf(css) {
@@ -82465,7 +82492,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
-      const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet)
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
@@ -82474,7 +82500,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
-        untranslated ? part(untranslated, 'editor.checkSummaryTranslation', 'editor.checkSummaryTranslations') : '',
         tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
@@ -82559,11 +82584,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
+           (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button></div>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary === ui('editor.checkSummaryNoProblems') ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary === ui('editor.checkSummaryNoProblems') ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
         aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },
@@ -82583,7 +82609,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Go: that slide, the row's first element selected. */
     checkGo(index) {
       const group = this.checkTargets && this.checkTargets[index];
-      if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
+      if (group && group.kind === 'translation') editorLanguages.openWindow(false);   // (texts not translated: the Translations window)
+      else if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
     },
     /** A finding's slide shown and its element (a model element, or null) selected on the canvas. */
     goToFinding(scene, element) {
@@ -89616,6 +89643,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
+    /** A menu in two columns: each section (from a heading or a line to the next) goes in a box of its own, so no column cuts one in two. */
+    groupMenuSections(box) {
+      let group = null;
+      Array.from(box.children).forEach(child => {
+        if (!group || child.matches('.editor-menu-heading, hr')) { group = document.createElement('div'); group.setAttribute('role', 'presentation'); box.insertBefore(group, child); }
+        group.appendChild(child);
+      });
+    },
     /** Opens the menu `id` of the menu bar under its button. */
     openMenu(id) {
       this.closeMenu();
@@ -89635,7 +89670,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
-      if (box.scrollHeight > window.innerHeight - place.bottom - 16 && window.innerWidth >= 560) box.classList.add('is-columns');
+      if (box.scrollHeight > window.innerHeight - place.bottom - 16 && window.innerWidth >= 560) { box.classList.add('is-columns'); this.groupMenuSections(box); }
       box.style.left = Math.min(place.left, window.innerWidth - box.offsetWidth - 8) + 'px';
       box.style.top = place.bottom + 2 + 'px';
       fitMenuOnScreen(box, true);   // (a long menu scrolls, under its button)
@@ -92620,6 +92655,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
+      if (editor.element.classList.contains('is-touch')) { layer.classList.add('no-ring'); layer.addEventListener('keydown', () => layer.classList.remove('no-ring'), { once: true }); }   // (a finger: the first tile has the focus but no ring until a key is pressed)
       layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
     },
     /** Takes the start screen away. */

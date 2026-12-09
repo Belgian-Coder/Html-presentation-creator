@@ -79,6 +79,7 @@
       });
       modalWindow.wire(layer.querySelector('.editor-tour-card'), () => this.end());
       editor.element.appendChild(layer);
+      if (editor.element.classList.contains('is-touch')) { layer.classList.add('no-ring'); layer.addEventListener('keydown', () => layer.classList.remove('no-ring'), { once: true }); }   // (a finger: the first tile has the focus but no ring until a key is pressed)
       layer.querySelector('.welcome-tile[data-welcome="template"]').focus({ preventScroll: true });   // (the first choice, with the editor's usual ring)
     },
     /** Takes the start screen away. */

@@ -333,6 +333,8 @@
       if (!this.element || this.element.hidden) return;
       if (!this.dirty) { this.close(); return; }
       editorCanvas.finishTyping();
+      editorCommands.hideTextBar();   // (the bold/italic bar of a title in edit stays below the question)
+      if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
       const choice = await askChoice(ui(this.draftFailed ? 'editor.closeAskNoDraft' : 'editor.closeAsk'), [['save', 'editor.closeAskSave'], ['stay', 'editor.closeAskStay'], ['close', 'editor.closeAskClose']], 'stay', this.element.querySelector('.editor-bar [data-action="close"]'));   // (Save is the main button; the question hangs under the Close button)
       if (choice === 'save') this.save();
       else if (choice === 'close') this.close();

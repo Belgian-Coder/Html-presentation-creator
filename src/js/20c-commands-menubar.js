@@ -69,6 +69,14 @@
     },
     /** The rows of the open menu the keyboard can reach: commands and submenu heads, not those inside a folded submenu. */
     menuRows() { return Array.from(this.menu.box.querySelectorAll('[data-command], .menu-sub-head')).filter(row => !row.closest('[hidden]')); },
+    /** A menu in two columns: each section (from a heading or a line to the next) goes in a box of its own, so no column cuts one in two. */
+    groupMenuSections(box) {
+      let group = null;
+      Array.from(box.children).forEach(child => {
+        if (!group || child.matches('.editor-menu-heading, hr')) { group = document.createElement('div'); group.setAttribute('role', 'presentation'); box.insertBefore(group, child); }
+        group.appendChild(child);
+      });
+    },
     /** Opens the menu `id` of the menu bar under its button. */
     openMenu(id) {
       this.closeMenu();
@@ -88,7 +96,7 @@
       editor.element.appendChild(box);
       const place = button.getBoundingClientRect();
       // taller than the room under its button: two columns side by side (all of Insert at a glance, no long scroll)
-      if (box.scrollHeight > window.innerHeight - place.bottom - 16 && window.innerWidth >= 560) box.classList.add('is-columns');
+      if (box.scrollHeight > window.innerHeight - place.bottom - 16 && window.innerWidth >= 560) { box.classList.add('is-columns'); this.groupMenuSections(box); }
       box.style.left = Math.min(place.left, window.innerWidth - box.offsetWidth - 8) + 'px';
       box.style.top = place.bottom + 2 + 'px';
       fitMenuOnScreen(box, true);   // (a long menu scrolls, under its button)

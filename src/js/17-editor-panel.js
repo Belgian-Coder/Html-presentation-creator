@@ -7,7 +7,7 @@
     blankSlide() {
       const lang = editorLanguages.originalCode(), word = key => { const english = editorUi(key); return escapeHtml(this.sampleWord(english, lang) || english); };
       const template = this.model.createElement('template');
-      template.innerHTML = '<section class="scene" data-name="slide" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
+      template.innerHTML = '<section class="scene" data-name="slide" data-blank-layout="" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
         '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + word('editor.blankEyebrow') + '</div>\n' +
         '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
       return template.content.firstElementChild;
