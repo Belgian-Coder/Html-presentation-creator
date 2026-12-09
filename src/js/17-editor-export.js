@@ -76,7 +76,7 @@
       const step = deadline => {
         if (!list.isConnected) return;   // (the window closed, or the list was drawn again)
         const filled = [];
-        for (; at < rows.length && (filled.length < 2 || deadline.timeRemaining() > 4); at++) {
+        for (; at < rows.length && (filled.length < 4 || deadline.timeRemaining() > 4); at++) {
           const scene = scenes[at], stage = rows[at] && rows[at].querySelector('.editor-thumb-stage');
           if (!stage || !rows[at].isConnected) return;
           if (!made.has(scene)) made.set(scene, editorCanvas.stillCopyOf(scene, assets));

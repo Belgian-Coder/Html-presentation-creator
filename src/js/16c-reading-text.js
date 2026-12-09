@@ -76,7 +76,7 @@
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && !!element.closest('.on-touch, .on-keys')) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
     /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */

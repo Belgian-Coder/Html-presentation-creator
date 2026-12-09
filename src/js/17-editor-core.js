@@ -207,6 +207,9 @@
     return { start, endBefore, endAfter };
   }
 
+  /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
+  const PICKER_FAILED = { pickerFailed: true };
+
   const editor = {
     element: null,
     model: null,              // the document being edited

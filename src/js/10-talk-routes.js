@@ -151,10 +151,10 @@
       return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + plannedSeconds(scene), 0) };
     },
     /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers (`summary`: the editor's, else this page's). */
-    label(route, summary = this.summary(route)) {
+    label(route, summary = this.summary(route), short = false) {   // short: no time (a phone's picker is one line wide: the name and the slides always show)
       const { slides, seconds } = summary;
       const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
-      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
+      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + (short ? '' : ' · ' + time);
     },
     /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
     fillPicker(select, holder) {
@@ -167,7 +167,9 @@
       holder.hidden = !list.length;
       if (!list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null, summary(null)), ''), ...list.map(route => new Option(this.label(route, summary(route)), route.id)));
+      const short = matchMedia('(max-width: 700px)').matches;
+      const option = (route, id) => { const item = new Option(this.label(route, summary(route), short), id); item.title = this.label(route, summary(route)); return item; };   // (the title keeps the time)
+      select.replaceChildren(option(null, ''), ...list.map(route => option(route, route.id)));
       select.value = list.some(route => route.id === this.activeId()) ? this.activeId() : '';
     },
   };

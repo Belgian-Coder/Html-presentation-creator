@@ -52,7 +52,7 @@ const FAKE_TRANSLATOR = `window.Translator = { availability: async () => 'availa
   translate: text => new Promise(done => setTimeout(() => done(text.split(' ').map(word => options.targetLanguage + '_' + word).join(' ')), 40 + Math.random() * 350)), destroy() {} }) }; 1`;
 const KEYS = { Escape: 27, ArrowDown: 40, End: 35, ArrowRight: 39, ArrowLeft: 37 };
 
-const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 7 });
+const { call, evaluate, waitFor, errors, close } = await launch({ width: 1366, height: 768, minutes: 10 });
 const problems = [];
 /** Presses one key (a letter, or a name in KEYS). */
 const press = async k => { const code = KEYS[k] ? k : 'Key' + k.toUpperCase(); await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: KEYS[k] || k.toUpperCase().charCodeAt(0) }); await sleep(120); };
@@ -306,6 +306,68 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
     await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
 
+    // ---- 10. Round 213: Share and export and Settings, at every size
+    const shareAt = async (width, height, query, touch) => {
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the flows before leave the presenter view open in storage)
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
+      await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('e');
+      if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) {  return false; }
+      await sleep(4500); await press('Escape'); await sleep(400);
+      await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
+      await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(900);
+      const opened = !!await evaluate(`!!document.querySelector('.share-cards')`);
+      return opened;
+    };
+    for (const [width, height, query, touch] of [[1366, 768, '', false], [1920, 1080, '', false], [2560, 1440, '', false], [768, 1024, '?lang=nl', true], [768, 1024, '?lang=fr', false], [390, 844, '?lang=fr', true]]) {
+      const where = `share ${width}x${height}${query}${touch ? ' touch' : ''}`;
+      if (!await shareAt(width, height, query, touch)) { problems.push(where + ': the window did not open'); continue; }
+      const m = await evaluate(`(() => {
+        const card = document.querySelector('.editor-dialog-card'), bad = [];
+        for (const e of document.querySelectorAll('.share-card *')) { if (!e.getClientRects().length || e.closest('.share-pic i') || ['svg', 'path'].includes(e.localName)) continue; if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) bad.push(e.localName + '.' + e.className + ' ' + e.scrollWidth + '>' + e.clientWidth); }
+        const more = [...document.querySelectorAll('.share-more-private')].map(e => e.getBoundingClientRect().height);
+        const pics = [...document.querySelectorAll('.share-pic')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), b = e.querySelector('b').getBoundingClientRect(); return Math.max(b.right - r.right, b.bottom - r.bottom); });
+        const lines = [...document.querySelectorAll('.share-head h3')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+        return { bad, more, pics, lines, over: card.scrollWidth > card.clientWidth + 1, cols: getComputedStyle(document.querySelector('.share-cards')).gridTemplateColumns.split(' ').length, focus: document.activeElement === card, ring: getComputedStyle(document.querySelector('.share-choices button')).outlineStyle };
+      })()`);
+      check(!m.bad.length, where + ': a text runs out of its box (' + m.bad.slice(0, 3).join(', ') + ')');
+      check(m.more.length && m.more.every(h => h >= (touch ? 44 : 32)), where + ': the "+N more" button is ' + m.more.join('/') + ' px high');
+      check(m.pics.every(d => d <= 0.5), where + ': a file badge sticks out of its picture box');
+      check(!m.over, where + ': the window scrolls sideways');
+      check(m.focus && m.ring === 'none', where + ': the keyboard is not on the window itself, or a choice carries a ring when it opens');
+      if (width >= 1366 && !touch) check(Math.max(...m.lines) <= 2 && m.cols >= 4, where + ': ' + m.cols + ' columns, a title on ' + Math.max(...m.lines) + ' lines');
+    }
+    // a save window the browser refuses: the copy is downloaded, with the plain words (no browser error)
+    if (await shareAt(1366, 768, '', false)) {
+      await evaluate(`window.showSaveFilePicker = async () => { throw new DOMException("Failed to execute 'showSaveFilePicker' on 'Window': Must be handling a user gesture", 'SecurityError'); }; document.querySelector('.share-card[data-card=colleague] [data-go]').click(); 1`); await sleep(1200);
+      const said = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ')`);
+      check(/Downloads folder/.test(said) && !/showSaveFilePicker|user gesture/.test(said), 'share: a refused save window says "' + said.slice(0, 120) + '"');
+      await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(300);
+      await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(700);
+      check(await evaluate(`!!document.querySelector('.share-card[data-card=colleague] .share-last [data-again]')`), 'share: a card made before has no "Last made" line with Make it again');
+    }
+    // Settings: the search opens with a thin ring, the print button is the main one, the version picker never cuts its text, a finger gets bigger switches
+    for (const [width, height, query, touch] of [[1366, 768, '', false], [390, 844, '?lang=fr', true]]) {
+      const where = `settings ${width}x${height}${query}${touch ? ' touch' : ''}`;
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
+      await call('Page.navigate', { url: pathToFileURL(page).href + query });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push(where + ': did not start'); continue; }
+      await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      const s = await evaluate(`(() => { const sel = document.getElementById('routeSelect'), sw = document.querySelector('.settings-card input[type=checkbox]').getBoundingClientRect(), search = document.getElementById('settingsSearch');
+        return { cut: sel && !sel.closest('section').hidden ? sel.scrollWidth > sel.clientWidth + 1 : false, sw: [Math.round(sw.width), Math.round(sw.height)], thin: ${touch} || (search.classList.contains('is-fresh') && getComputedStyle(search).boxShadow === 'none'), nav: document.getElementById('settingsNav').scrollWidth }; })()`);
+      check(!s.cut, where + ': the Version picker cuts its text');
+      check(touch ? s.sw[0] >= 48 && s.sw[1] >= 28 : s.sw[0] >= 42, where + ': a switch is ' + s.sw.join('x'));
+      check(s.thin, where + ': the search opens with the strong ring');
+      await evaluate(`document.querySelector('#settingsNav button[data-page=files]').click(); 1`); await sleep(500);
+      const print = await evaluate(`getComputedStyle(document.getElementById('btnPrint')).backgroundColor`);
+      check(/^rgb\(/.test(print) && print !== 'rgb(0, 0, 0)' && !/0, 0, 0, 0/.test(print), where + ': Print or save as PDF is not the main button (' + print + ')');
+    }
+    await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+
     // ---- 9. The presenter view (round 210)
     const presenterAt = async (width, height, query) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -361,6 +423,6 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 8 flows, ${problems.length} problems`);
+console.log(`ui_flows: 10 flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;

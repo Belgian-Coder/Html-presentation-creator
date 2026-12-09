@@ -283,7 +283,7 @@
       <section data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
-        <div class="settings-actions">
+        <div class="settings-actions settings-print-row">
           <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind" data-no-undo>
             <option value="slides" data-ui="settings.printKindSlides"></option>
             <option value="lines" data-ui="settings.printKindLines"></option>
@@ -291,7 +291,7 @@
             <option value="notes" id="printKindNotes" data-ui="settings.printKindNotes"></option>
             <!-- PRESENTER-ONLY-END -->
           </select></label>
-          <button id="btnPrint" data-ui="settings.print"></button>
+          <button id="btnPrint" class="is-primary" data-ui="settings.print"></button>
           <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
           <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
         </div>

@@ -122,9 +122,9 @@
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 92px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -205,7 +205,8 @@
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
 /* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
 .settings-models { display: grid; gap: 8px; }
-.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
+.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }
+@media (pointer: coarse) { .settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 48px; --sw-h: 28px; } }   /* (a finger: the switch a little bigger) */   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
 /* a setting: its name with a one-line hint under it */
 .settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: var(--fs-base); }
 .settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; }

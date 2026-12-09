@@ -235,6 +235,8 @@
 .scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: var(--fs-md); display: grid; gap: 2px; }
 .scope-list.has-pictures { padding: 2px; list-style: none; max-height: min(300px, 40vh); grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px 8px; }   /* (Save a copy with the slides only: a small picture of each slide) */
 .scope-list.has-pictures li { display: grid; gap: 4px; min-width: 0; }
+.scope-list .editor-thumb-stage:empty { background: linear-gradient(100deg, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 30%, color-mix(in srgb, var(--color-text) 20%, var(--color-background)) 50%, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 70%) 100% 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }   /* (a slide picture not drawn yet: a clear skeleton, never a blank tile) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scope-list .editor-thumb-stage:empty { animation: none; } }
 .scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, .8rem); }
 .scope-name b { color: var(--color-text-muted); font-weight: 600; }
 .scope-slides-box > .editor-buttons { justify-content: flex-end; }   /* (the main button bottom right, where a window's Save is) */

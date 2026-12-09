@@ -58,7 +58,7 @@
       // the reading version is in the language shown; a part without a translation keeps the original's language mark
       const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
       const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
-        effect: element => this.effectHtml(element),
+        effect: element => this.effectHtml(element), noHints: true,
         imageUrl: image => pictures.get(this.pictureUrl(image, assets)),
         backgroundUrl: name => pictures.get(String(assetUrl(name, assets))) });
       // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
@@ -107,7 +107,7 @@
         'nav h2 { margin: 1.5rem 0 .5rem; padding: 0; border: 0; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); } nav ol { margin: 0; padding-left: 2rem; } nav li { margin: .25rem 0; }',
         'section.slide { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--soft) 45%, var(--back)); } section.slide > h3:first-child { margin-top: 0; }',
         'html { scroll-behavior: smooth; scroll-padding-top: 1rem; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }',
-        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left: 3px solid var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } main { grid-row: 2; } }',
+        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left: 3px solid var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } nav li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; } nav li a { flex: 1 1 auto; } nav .count { padding-left: .75rem; font-size: .85rem; white-space: nowrap; } main { grid-row: 2; } }',
         '@supports (animation-timeline: scroll()) { @keyframes reading-progress { to { transform: scaleX(1); } } body::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto 0; height: 3px; background: var(--link); transform: scaleX(0); transform-origin: 0 50%; animation: reading-progress linear both; animation-timeline: scroll(root); } }',
         'h4 { font-size: 1.05rem; margin: 1.25rem 0 .35rem; }',
         'a { color: var(--link); } a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }',
@@ -143,7 +143,7 @@
       if (this.QUIET.has(effect.name)) return null;
       const words = readingText.blockHtml(element);
       if (!words) { readingText.cx.gaps.add('effect'); return ''; }   // (an effect with no words in it: nothing to read)
-      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + words;
+      return words;   // (the words as they are: a label with nothing after its colon says nothing)
     },
 
     /** One slide: its heading (h3), its texts in reading order, its speaker notes when asked. */
