@@ -122,7 +122,7 @@
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
-    let left = action ? CONFIG.toastActionMs : CONFIG.toastMs, started = Date.now(), timer = 0;
+    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? CONFIG.toastPhoneMs : CONFIG.toastMs, started = Date.now(), timer = 0;
     toast.style.setProperty('--toast-ms', left + 'ms');
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
@@ -155,6 +155,13 @@
       window.addEventListener('keydown', reach, true);
     }
     toast.stopToast = done;
+    if (!action && deck.classList.contains('is-phone-view')) {   // (a phone: a message over the words goes after a few seconds, and a touch or a short drag on it sends it away)
+      let from = null;
+      toast.style.touchAction = 'none';
+      toast.addEventListener('pointerdown', event => { from = [event.clientX, event.clientY]; });
+      toast.addEventListener('pointermove', event => { if (from && Math.hypot(event.clientX - from[0], event.clientY - from[1]) > 20) { from = null; done(); fadeOut(toast); } });
+      toast.addEventListener('click', () => { done(); fadeOut(toast); });
+    }
     const windows = openWindows();
     if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return; }   // (raised inside a window: shown above it at once)
     watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-modal', 'inert'] });   // (childList: a window that closes by going away; inert: one that fades out)

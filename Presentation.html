@@ -4815,6 +4815,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
+  .deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }   /* (the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped) */
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
   .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
@@ -5689,6 +5690,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
+  .phone-text p.phone-stat { display: flex; align-items: baseline; gap: 14px; margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it) */
+  .phone-text p.phone-stat > b:first-child { display: block; flex: none; min-width: 2.4ch; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
@@ -5716,6 +5719,19 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
+  .phone-text { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); box-shadow: inset 0 9px 9px -9px rgba(0, 0, 0, .22); }   /* (a slim bar in the theme's own tone, the last line fading out above the nav bar, and a faint shadow under the slide so a light theme's picture stands out from its words) */
+  .phone-text::-webkit-scrollbar { width: 6px; }
+  .phone-text::-webkit-scrollbar-thumb { border-radius: 3px; background: color-mix(in srgb, var(--color-text) 28%, transparent); }
+  .phone-text::-webkit-scrollbar-track { background: transparent; }
+  .deck.is-scrubbing .phone-text .phone-next { visibility: hidden; }   /* (the bubble of the progress bar stands over it) */
+  .phone-text .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
+  .phone-text .phone-vote { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
+  .phone-text .phone-vote:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+  .phone-text .phone-vote:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text .phone-vote b { flex: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out); }
+  @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
+  .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
@@ -5765,6 +5781,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-scrub { position: absolute; bottom: calc(100% + 14px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; width: max-content; max-width: min(260px, 80vw); box-sizing: border-box; padding: 8px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-base); pointer-events: none; }   /* (the bubble over the finger: the number and the title of the slide it would go to) */
   .chapter-scrub b { flex: none; color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); }
+  .chapter-scrub b::after { content: '\00b7'; margin-left: 8px; color: var(--color-text-muted); }   /* ("15 · Slide title") */
   .chapter-scrub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
   .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
@@ -5777,6 +5794,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
   @media (min-width: 601px) {
     .deck.is-phone-view:not(.is-editing) > .phone-text { padding-inline: max(32px, calc((100% - 720px) / 2)); }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; }   /* (a tablet: bigger words, so the room under the picture is not empty) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: 100%; height: 4px; border-radius: 0; transition: background var(--duration-fast) var(--ease-out); }
@@ -5789,7 +5809,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .stage .talk-end { display: none; }
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
     .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
+    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
   }
 }
 /* ===========================================================================
@@ -15937,6 +15957,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "touch.spotHint": "Drag to aim, pinch to resize",
   "phone.words": "The words of this slide",
   "phone.moreComes": "Tap or swipe for more.",
+  "phone.voteHint": "Tap an answer to add a vote.",
+  "phone.votes": "Your votes: {n}",
   "phone.comingUp": "Coming up",
   "phone.turnByHand": "This browser cannot turn the screen for you. Turn your phone sideways.",
   "phone.myth": "Myth",
@@ -17966,6 +17988,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "reading.chartTarget": "Target: {value}.",
   "reading.chartCompare": "{name} compared with {other}: {changes}.",
   "reading.chartStory": "A story chart: each column ({names}) is one state, shown one click after the other.",
+  "reading.chartMore": "More on the next clicks",
   "reading.chartNote": "Note on {where}: {text}.",
   "reading.colShare": "Share",
   "reading.colNote": "Note",
@@ -19562,6 +19585,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "touch.spotHint": "Sleep om te richten, knijp om het formaat te wijzigen",
 "phone.words": "De woorden van deze dia",
 "phone.moreComes": "Tik of veeg voor meer.",
+"phone.voteHint": "Tik op een antwoord om een stem toe te voegen.",
+"phone.votes": "Jouw stemmen: {n}",
 "phone.comingUp": "Straks",
 "phone.turnByHand": "Deze browser kan je scherm niet draaien. Draai je telefoon zijwaarts.",
 "phone.myth": "Mythe",
@@ -19685,6 +19710,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "reading.chartTarget": "Doel: {value}.",
 "reading.chartCompare": "{name} vergeleken met {other}: {changes}.",
 "reading.chartStory": "Een verhalende grafiek: elke kolom ({names}) is één toestand, klik na klik getoond.",
+"reading.chartMore": "Meer bij de volgende klikken",
 "reading.chartNote": "Opmerking bij {where}: {text}.",
 "reading.colShare": "Aandeel",
 "reading.colNote": "Opmerking",
@@ -21622,6 +21648,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "touch.spotHint": "Faites glisser pour viser, pincez pour redimensionner",
 "phone.words": "Les mots de cette diapositive",
 "phone.moreComes": "Touchez ou balayez pour la suite.",
+"phone.voteHint": "Touchez une réponse pour ajouter une voix.",
+"phone.votes": "Vos voix : {n}",
 "phone.comingUp": "À suivre",
 "phone.turnByHand": "Ce navigateur ne peut pas tourner l’écran. Tournez votre téléphone sur le côté.",
 "phone.myth": "Mythe",
@@ -21745,6 +21773,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "reading.chartTarget": "Objectif : {value}.",
 "reading.chartCompare": "{name} comparé à {other} : {changes}.",
 "reading.chartStory": "Un graphique narratif : chaque colonne ({names}) est un état, montré clic après clic.",
+"reading.chartMore": "Plus aux clics suivants",
 "reading.chartNote": "Note sur {where} : {text}.",
 "reading.colShare": "Part",
 "reading.colNote": "Note",
@@ -23056,6 +23085,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
+    toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
@@ -24098,7 +24128,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
-    let left = action ? CONFIG.toastActionMs : CONFIG.toastMs, started = Date.now(), timer = 0;
+    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? CONFIG.toastPhoneMs : CONFIG.toastMs, started = Date.now(), timer = 0;
     toast.style.setProperty('--toast-ms', left + 'ms');
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
@@ -24131,6 +24161,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       window.addEventListener('keydown', reach, true);
     }
     toast.stopToast = done;
+    if (!action && deck.classList.contains('is-phone-view')) {   // (a phone: a message over the words goes after a few seconds, and a touch or a short drag on it sends it away)
+      let from = null;
+      toast.style.touchAction = 'none';
+      toast.addEventListener('pointerdown', event => { from = [event.clientX, event.clientY]; });
+      toast.addEventListener('pointermove', event => { if (from && Math.hypot(event.clientX - from[0], event.clientY - from[1]) > 20) { from = null; done(); fadeOut(toast); } });
+      toast.addEventListener('click', () => { done(); fadeOut(toast); });
+    }
     const windows = openWindows();
     if (toastPlace(windows.length > 0, windows.length > 0) === 'over') { placeToastOver(toast, windows[windows.length - 1]); run(); return; }   // (raised inside a window: shown above it at once)
     watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'aria-modal', 'inert'] });   // (childList: a window that closes by going away; inert: one that fades out)
@@ -37889,13 +37926,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     justEnded() { return performance.now() - this.endedAt < 700; },
     begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
     move(event) {
-      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; if (this.bubble) { this.bubble.remove(); this.bubble = null; } }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
+      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
       if (this.vertical) return;
       if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
       this.moved = true;
       this.target = segmentAt(event.clientX);
       this.showBubble(event.clientX);
     },
+    /** Takes the bubble away, and with it the mark that hides "Up next". */
+    dropBubble() { if (this.bubble) { this.bubble.remove(); this.bubble = null; } deck.classList.remove('is-scrubbing'); },
     showBubble(x) {
       const index = chapterBarButtons().indexOf(this.target);
       if (index < 0) return;
@@ -37905,16 +37944,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.bubble.setAttribute('aria-hidden', 'true');
         this.bubble.append(document.createElement('b'), document.createElement('span'));
         chapterBar.appendChild(this.bubble);
+        deck.classList.add('is-scrubbing');   // (the words' "Up next" line gives way: the bubble stands over it)
       }
       this.bubble.firstChild.textContent = slideNumberText(index);
-      this.bubble.lastChild.textContent = titleOf(scenes[index]);
+      this.bubble.lastChild.textContent = slideHeadingOf(scenes[index]) || titleOf(scenes[index]);
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
     },
     end(event, cancelled) {
       this.active = false;
       this.endedAt = performance.now();
-      if (this.bubble) { this.bubble.remove(); this.bubble = null; }
+      this.dropBubble();
       const buttons = chapterBarButtons(), target = cancelled || this.vertical ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
       if (index < 0 || index === before) return;
       goToSlide(index);
@@ -39361,11 +39401,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
       return false;
+    },
+    /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
+    onStartHint(x, y) {
+      const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');
+      const box = line && line.getClientRects().length ? line.getBoundingClientRect() : null;
+      return !!box && x > box.left - 16 && x < box.right + 16 && y > box.top - 16 && y < box.bottom + 16;
     },
     /** A tap on the presenter's own slide: its left third goes back, its right third on. True when it did. */
     tappedOwn(x) {
@@ -56286,7 +56333,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (lifted) deck.classList.add('rv-measure');
       try {
         const { title, html } = this.render(scene, cx);
-        return { title: title || scene.getAttribute('data-title') || '', html };
+        return { title: title || scene.getAttribute('data-title') || '', html, onSlide: !!title };
       } finally {
         if (lifted) deck.classList.remove('rv-measure');
       }
@@ -56651,23 +56698,26 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A chart (figure.chart): its rows as a table, under the kind of chart. */
     chartHtml(figure) {
-      const rows = chartRowsOf(figure), series = chartSeriesOf(figure, rows), many = series.length > 1 && figure.getAttribute('data-chart') !== 'pie';
-      const unit = chartUnitOf(figure, rows);
+      const allRows = chartRowsOf(figure), allSeries = chartSeriesOf(figure, allRows), many = allSeries.length > 1 && figure.getAttribute('data-chart') !== 'pie';
+      const storyAt = many && this.cx.hidden && figure.hasAttribute('data-story') ? parseInt(figure.getAttribute('data-story-at'), 10) : NaN;   // (the live slide's story chart: only the columns its clicks have shown)
+      const cut = storyAt >= 0 && storyAt < allSeries.length - 1 ? storyAt + 1 : 0;
+      const series = cut ? allSeries.slice(0, cut) : allSeries, rows = cut ? allRows.map(row => Object.assign({}, row, { values: row.values.slice(0, cut) })) : allRows;
+      const unit = chartUnitOf(figure, allRows);
       const kind = figure.getAttribute('data-chart') || 'bar';
       const kindName = ui({ line: 'chart.kindLine', pie: 'chart.kindPie', hbar: 'chart.kindBarsH', stacked: figure.getAttribute('data-stack') === 'percent' ? 'chart.kindStacked100' : 'chart.kindStacked', hstacked: 'chart.kindStackedH', area: 'chart.kindArea' }[kind] || (many ? 'chart.kindBar' : 'chart.kindBarOne'));
       const caption = this.text(figure.querySelector('figcaption')) || kindName;
       const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0);   // (a pie leaves negative numbers out, like the chart)
       const valueHead = ui('reading.colValue') + (unit ? ' (' + unit + ')' : '');
-      const setup = many ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words)
-      const totals = many && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
+      const setup = many && !cut ? chartMultiSetup(figure, rows, series, unit, kind) : null, notes = [];   // (the target and the comparison, in words; a story chart part shown has neither: they would name columns not yet shown)
+      const totals = setup && /^h?stacked$/.test(kind) && setup.totals && !setup.percent ? chartStackTotals(setup) : null;   // (stacked bars: the sum each bar shows at its end)
       const mark = unit.trim(), inHead = many && mark ? ' (' + mark + ')' : '', bare = text => (inHead && String(text).endsWith(mark) ? String(text).slice(0, -mark.length).trim() : text);   // (several columns: the unit stands once in each header, not in every cell)
       const columns = [ui('reading.colItem')].concat(many ? series.map(item => item.name + inHead + (item.highlight ? ' (' + ui('reading.highlighted') + ')' : '')) : [valueHead]).concat(kind === 'pie' ? [ui('reading.colShare')] : []).concat(totals ? [ui('reading.total') + inHead] : []);
-      if (many && setup.target !== null) notes.push(chartTargetWords(figure, setup));
-      if (many && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
-      if (many && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
-      chartNotesOf(rows).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
+      if (setup && setup.target !== null) notes.push(chartTargetWords(figure, setup));
+      if (setup && setup.compare >= 0 && setup.compare !== setup.lead) notes.push(ui('reading.chartCompare', { name: series[setup.lead].name, other: series[setup.compare].name, changes: rows.map((row, i) => row.label + ' ' + (setup.delta(i) || { text: '' }).text).join(', ') }));
+      if (many && !cut && figure.hasAttribute('data-story')) notes.push(ui('reading.chartStory', { names: series.map(item => item.name).join(', ') }));   // (every column is one state: the table lists all of them)
+      chartNotesOf(rows).filter(item => item.s < series.length).forEach(item => notes.push(ui('reading.chartNote', { where: rows[item.i].label + (many ? ', ' + series[item.s].name : ''), text: item.text })));
       return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: kindName })) + '</p>\n' +
-        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : []))) +
+        this.dataTableHtml(caption, columns, rows.map(row => [row.label + (!many && row.highlight ? ' (' + ui('reading.highlighted') + ')' : '')].concat(many ? row.values.map(value => bare(chartShown(value, unit))) : [row.valueText]).concat(kind === 'pie' ? [row.value < 0 ? ui('chart.negativeNotShown') : this.shareText(row.value, total)] : []).concat(totals ? [bare(totals[rows.indexOf(row)])] : [])).concat(cut ? [[ui('reading.chartMore')].concat(columns.slice(1).map(() => '\u2026'))] : [])) +
         notes.map(note => '<p>' + escapeHtml(note) + '</p>\n').join('');
     },
     /** Poll bars: answer, votes and share. */
@@ -57536,6 +57586,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   }
 
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
+  const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
@@ -57652,19 +57703,22 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else this.tap(event); });
+        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
-      this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
+      const onSlide = reading.onSlide;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      this.box.innerHTML = (reading.title ? '<h2' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
-      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
+      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       this.tidy(scene);
+      this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
-      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      this.pollButtons(scene);
+      if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
@@ -57680,6 +57734,66 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
       const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
+    },
+    /** A poll whose results wait for their click: its answers as buttons, a tap adds one vote on the slide (the + of that row) and the button counts the votes added here. */
+    pollButtons(scene) {
+      const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
+      const rows = [...scene.querySelectorAll('.fx-poll')];
+      if (!wrap || !rows.length) return;
+      this.votes = this.votes || new Map();
+      const list = document.createElement('div');
+      list.className = 'phone-polls';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('reading.poll'));
+      wrap.querySelectorAll('tbody th').forEach(cell => {
+        const label = cell.textContent.trim(), key = scene.dataset.name + ':' + label, added = this.votes.get(key) || 0;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-vote';
+        button.dataset.label = label;
+        button.setAttribute('aria-label', label + (added ? ', ' + ui('phone.votes', { n: added }) : ''));
+        const name = document.createElement('span');
+        name.textContent = label;
+        button.appendChild(name);
+        if (added) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = '+' + added; button.appendChild(chip); }
+        list.appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = 'phone-vote-hint';
+      hint.textContent = ui('phone.voteHint');
+      list.appendChild(hint);
+      wrap.replaceWith(list);
+      const caption = this.box.querySelector('.rv-table-caption');
+      if (caption && caption.textContent === ui('reading.poll')) caption.remove();
+    },
+    /** A tap on an answer button: one vote on the slide's poll row of that answer. */
+    vote(button) {
+      const scene = currentScene(), label = button.dataset.label;
+      const row = scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === label);
+      const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
+      if (!plus) return;
+      const key = scene.dataset.name + ':' + label;
+      this.votes.set(key, (this.votes.get(key) || 0) + 1);
+      plus.click();
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+    },
+    /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
+    markPairs(fresh) {
+      this.box.querySelectorAll('p:not(.rv-pair)').forEach(p => {
+        const lead = p.firstChild;
+        if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
+      });
+      this.box.querySelectorAll('p.rv-pair').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
+        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
+        if (!count) return;
+        p.classList.add('phone-stat');
+        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
+        const to = Number(count[2]), start = performance.now();
+        lead.setAttribute('aria-label', written);
+        lead.setAttribute('role', 'text');
+        const step = now => { const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
     },
     /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
     markVerdicts() {
