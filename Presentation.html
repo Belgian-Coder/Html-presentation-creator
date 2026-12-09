@@ -4814,7 +4814,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
-  @media (min-height: 900px) { .deck.is-presenter .presenter-states { min-height: 52px; } .deck.is-presenter .presenter-states[hidden] { display: flex; visibility: hidden; } }   /* (a tall phone: the line is a fixed slot, so the rows below never jump when Hold or captions start) */
+  .deck.is-presenter .presenter-next-row { position: relative; }
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) { position: absolute; inset: 0; z-index: 2; margin: 0; background: var(--color-presenter-background); }   /* (Hold or Live captions cover the cue line while on: no empty line kept for them, nothing below moves, the notes keep the room) */
   .deck.is-presenter .presenter-states .presenter-state { min-width: 0; flex: 0 1 auto; }
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */

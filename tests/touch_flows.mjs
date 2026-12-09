@@ -568,7 +568,7 @@ try {
     check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(700);
     await evaluate(`window.__say('Another line of words while the audience is on hold'); 1`); await sleep(700);
     const during = await slot();
-    const tall = await evaluate(`innerHeight >= 900`);   // (a taller phone reserves the Hold line; a shorter one gives that room to the notes)
+    const tall = await evaluate(`innerHeight >= 700`);   // (a tall phone reserves the Hold line: nothing below it moves)
     if (tall) check(before.speaker === null || Math.abs(before.speaker - during.speaker) <= 2, 'phone presenter hold: the speaker row jumps on Hold (' + before.speaker + ' to ' + during.speaker + ')');
     if (tall) check(Math.abs(before.notes - during.notes) <= 2, 'phone presenter hold: the notes jump on Hold (' + before.notes + ' to ' + during.notes + ')');
     check(during.chips.length === 2 && during.chips.every(c => c[0] >= 0 && c[1] <= 390) && during.chips[0][3] <= during.chips[1][2] + 60 && Math.abs(during.chips[0][2] - during.chips[1][2]) < 30, 'phone presenter hold: the Hold and Live captions chips are not side by side inside the screen (' + JSON.stringify(during.chips) + ')');
