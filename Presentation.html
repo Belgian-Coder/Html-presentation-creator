@@ -31,6 +31,7 @@
      --color-accent is too light to read (needs 4.5:1, big text 3:1). Rules use var(--color-accent-text, var(--color-accent)). */
   --color-teal: #45c1b6;                 /* the harness, checks that pass */
   --color-rose: #ef7d6d;                 /* watch-outs, plans that changed */
+  --color-success: #2f9e6a;               /* the right answer of a quiz: green in every theme, never the accent (a red accent reads as wrong) */
   --color-on-rose: var(--color-background);   /* text on a rose fill: the theme's background reads on its rose in every theme (white did not) */
   --color-violet: #a99cf4;               /* the developer lane */
   --color-diagram-line: color-mix(in srgb, var(--color-text) 62%, var(--color-background));   /* connector lines of diagrams (decision tree): 3:1 or more against the background in every theme */
@@ -395,15 +396,17 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer)))::after { content: ""; flex: 1.25 1 0; }
 /* rows of cards and figures take a share of the free room too: their rows grow taller (a card's words stay at its top, a figure in its middle);
    flex-grow only hands out room that is free, so nothing ever runs past the slide */
-.scene.scene.scene > .content > .cards { flex-grow: 1.3; }
-.scene.scene.scene > .content > .stats { flex-grow: .7; }
-.scene.scene.scene > .content > .agenda { flex-grow: 1.3; }
+/* (round 214: rows of cards, figures and agenda items shrink to their words, and the block stands in the middle of the room under the
+   heading: the spacer under the heading and the one after the block take equal shares, so no card has an empty lower half) */
+.scene.scene.scene > .content > :is(.cards, .stats, .agenda, .process-steps):not(.quiz-answers) { flex-grow: 0; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(.cards, .stats, .agenda, .process-steps):not(.quiz-answers))::before { flex: 1 1 0; height: auto; min-height: 16px; margin-top: -40px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(.cards, .stats, .agenda, .process-steps):not(.quiz-answers))::after { flex: 1 1 0; }
 .scene > .content > .stats > .stat { display: grid; align-content: start; }   /* (the numbers of a row share one line, also when a label wraps) */
 .scene.scene.scene > .content > .cards.quiz-answers { flex-grow: 2; }   /* (a quiz sits close under its question: its answers take more of the room) */
 /* what reads as the heading's own text (a list, a table, a picture with its caption, a QR code, the answers of a quiz:
    cards of which one lights up) stays close under the heading: its empty item is at most 16 px (so 56 px in all) */
 .scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + :is(.big-list, .data-table, .two-columns, .qr-block))::before,
-.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + .cards > .card[data-reveal-effect="highlight"])::before { max-height: 16px; }
+.scene.scene.scene > .content:not(.hero, .closing, .statement):has(> :is(.eyebrow, h2):first-child):not(:has(> :is(h1, .section-number, .quote, .break-timer))):has(> :is(h2:first-child, .eyebrow:first-child + h2, :is(h2:first-child, .eyebrow:first-child + h2) + .subtitle) + .cards.quiz-answers)::before { max-height: 16px; }
 
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
@@ -493,6 +496,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .card > b + span { grid-row: var(--card-text-row, auto); }
 .cards.cols-4 .card { padding: 32px; } .cards.cols-4 .card b { font-size: 2.2rem; } .cards.cols-4 .card span { font-size: 1.75rem; }
 .cards.cols-5 .card { padding: 24px; } .cards.cols-5 .card b { font-size: 1.8rem; } .cards.cols-5 .card span { font-size: 1.5rem; }   /* (five in a row: less room each) */
+.key-cap { display: inline-block; padding: .05em .5em; margin: 0 .1em; border: 2px solid var(--color-line); border-bottom-width: 4px; border-radius: .4em; background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: .9em; line-height: 1.2; }   /* (a key shown as a key: the hint on the title slide) */
 .card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: 72px; height: 72px; margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
 .card .card-icon svg { width: 40px; height: 40px; fill: none; stroke: var(--icon-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* .draw-icons: the card icons draw themselves line by line (paths need pathLength="1") */
@@ -502,7 +506,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* ---- Generic building blocks, used by the slide templates (open the file with ?templates=1) ---- */
 .template-title { font-size: calc(8rem * var(--title-scale, 1)); font-weight: 800; letter-spacing: var(--title-tracking, -.02em); line-height: .95; }   /* (the theme's title spacing: big heavy letters never touch) */
-.section-number { font-family: var(--font-display); font-weight: 800; font-size: 14rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
+.section-number { font-family: var(--font-display); font-weight: 800; font-size: 16.8rem; line-height: .8; letter-spacing: calc(var(--title-tracking, -.02em) * .5); color: var(--color-accent); }   /* (numbers: looser than titles, so 87% and 98.5 stay apart) */
 .count-up { display: inline-block; font-variant-numeric: tabular-nums; text-align: right; }   /* (while it counts, js 5c holds the end number's width: the digits never jiggle) */
 .content:has(> .eyebrow:first-child + .section-number) { text-align: center; }   /* (one big number: the column in the middle of the slide, not only its left half) */
 .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
@@ -804,9 +808,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 @media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .agenda-item:is(:hover, :focus-visible) { transform: none; } }
-.quiz-answers .card { align-content: center; padding: 44px; }   /* (a quiz answer fills its box: big letter, big words, centred in the room the quiz takes) */
+.quiz-answers .card { align-content: start; padding: 44px; }   /* (a quiz answer fills its box: big letter, big words, letter and words at the top so every letter sits at the same height) */
 .quiz-answers .card b { font-size: 3.6rem; }
-.quiz-answers .card span { font-size: 2.6rem; }
+.quiz-answers .card span { font-size: 2.6rem; line-height: 1.25; }
 .agenda-item b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; }
 .agenda-item small { font-size: 2rem; line-height: 1.3; color: var(--color-text-muted); }
 .agenda-number { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
@@ -992,9 +996,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
    (the label is hidden until its click; still copies and the editor show it, so it can be typed over) */
 .scene.has-focus .quiz-answers .is-dimmed { opacity: var(--element-opacity, 1) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
 .scene .quiz-answers [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out), border-color var(--duration-medium) var(--ease-out); }
-.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-success); background-color: color-mix(in srgb, var(--color-success) 14%, transparent); }   /* (the right answer is marked in the success colour, never the theme's accent: a red accent reads as wrong) */
 .quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
+  color: var(--color-text); background: color-mix(in srgb, var(--color-success) 16%, transparent); border: 2px solid var(--color-success); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-answers .is-revealed { background-color: transparent; }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-correct { background: transparent; }   /* (on a colour slide: the right answer is marked by its border and an outlined badge, no tint, so every word keeps the slide's contrast) */
 .scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
@@ -3175,6 +3179,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-applause .applause-msg { display: block; min-height: 1.3em; margin: -10px 0 0; font-size: 2.4rem; font-weight: 600; text-align: center; color: var(--color-text-muted); }   /* (the empty state, e.g. Allow the microphone to start: big enough to read from the back) */
 .fx-applause .applause-retry { margin-left: .4em; min-height: 44px; padding: 6px 18px; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .6em; font-weight: 600; cursor: pointer; }
 .fx-applause .applause-retry:hover { border-color: var(--color-accent); }
+.fx-applause.is-needs-mic .applause-msg { position: absolute; top: 0; left: 0; right: 0; height: 96px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 1.7rem; z-index: 1; }   /* (no microphone yet: the message and its button sit inside the empty gauge, not 300 px below it) */
+.fx-applause.is-needs-mic .applause-retry { margin: 0; font-size: 1.5rem; display: inline-flex; align-items: center; gap: 10px; border-color: var(--color-accent); }
+.fx-applause .applause-retry svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 html.calm-motion .scene .fx-applause .applause-stamp[data-reveal-step] { transform: rotate(-4deg); transition: opacity .25s; }
 html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -3299,7 +3306,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .fx-multiples .tick.top { top: 0; transform: translateY(-50%); }
 .fx-multiples .tick.base { bottom: 0; transform: translateY(50%); }
 .fx-multiples .mbar { position: absolute; translate: -50% 0; background: var(--color-accent); border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
-.fx-multiples .mband { position: absolute; top: -8px; bottom: -4px; border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+.fx-multiples .mband { position: absolute; top: -38px; bottom: -4px; border-radius: 8px; background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .fx-multiples .mdot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--color-teal); box-shadow: 0 0 0 4px var(--color-surface); }
 .fx-multiples .mval { position: absolute; transform: translate(-50%, -150%); font-style: normal; font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; white-space: nowrap; color: var(--color-text);
   text-shadow: 0 0 6px var(--color-surface), 0 0 6px var(--color-surface), 0 0 3px var(--color-surface); }
@@ -3337,7 +3344,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 
 /* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
 .fx-sankey { position: relative; width: 1280px; }
-.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 16px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-sankey .fx-sankey-heads > span { overflow-wrap: anywhere; }   /* (a grid, not a flex row: a short head keeps its word whole, only a head too long for the room wraps, instead of running into the next) */
 .fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-sankey svg { display: block; width: 1280px; overflow: visible; }
@@ -3714,6 +3721,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .scene.has-bleed .fx-swap { font-size: min(calc(7.2rem * var(--title-scale, 1)), 3.8rem); text-wrap: balance; }   /* (2 lines in every theme font, the last words end before the laptop: the text column is 640px, 33% of the slide) */
 .content > .image-frame.is-bleed { position: absolute; inset: 0; z-index: -1; border: 0; border-radius: 0; }
 .image-frame.is-bleed img { width: 100%; height: 100%; object-fit: cover; }
+.image-frame.is-bleed img[data-asset="img/demo-local-ai.svg"] { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 42%); mask-image: linear-gradient(90deg, transparent 0, #000 42%); }   /* (the demo picture's own panel fades into the slide on the words' side in every theme: no seam where it meets the slide colour) */
 .image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }
 
 /* the highlighted word of a heading gets one light sweep as the heading lands (the shine of the fill-text layout); not with less motion */
@@ -3888,7 +3896,6 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
 :is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1) sepia(.6) hue-rotate(-8deg); }
-:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) .image-frame.is-bleed img[data-asset="img/demo-local-ai.svg"] { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%); mask-image: linear-gradient(90deg, transparent 0, #000 34%); }   /* (the picture's pale panel fades out on the words' side: no hard edge) */
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
@@ -9512,7 +9519,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
       <h1 class="template-title reveal" style="--order:1" data-split="word" data-tr-nl="Je hele talk in één bestand" data-tr-fr="Toute votre présentation dans un seul fichier">Your whole talk in one file</h1>
       <div class="tagline reveal" style="--order:4" data-tr-nl="Dia’s&nbsp;· Presentatorweergave&nbsp;· <span class='highlight'>Editor</span>" data-tr-fr="Diapositives&nbsp;· Mode&nbsp;présentateur&nbsp;· <span class='highlight'>Éditeur</span>">Slides&nbsp;· Presenter&nbsp;view&nbsp;· <span class="highlight">Editor</span></div>
-      <p class="subtitle reveal on-keys" style="--order:6" data-needs="editor" data-tr-nl="Druk op → om te starten · E om te bewerken" data-tr-fr="Appuyez sur → pour commencer · E pour modifier">Press → to start · E to edit</p>
+      <p class="subtitle reveal on-keys" style="--order:6" data-needs="editor" data-tr-nl="Druk op <span class='key-cap'>→</span> om te starten · <span class='key-cap'>E</span> om te bewerken" data-tr-fr="Appuyez sur <span class='key-cap'>→</span> pour commencer · <span class='key-cap'>E</span> pour modifier">Press <span class="key-cap">→</span> to start · <span class="key-cap">E</span> to edit</p>
       <p class="subtitle reveal on-touch" style="--order:6" data-tr-nl="Veeg naar links om te starten" data-tr-fr="Balayez vers la gauche pour commencer">Swipe left to start</p>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Dit is een echte presentatie en ook de app zelf: alles draait uit dit ene HTML-bestand, zonder installatie en zonder internet. In de komende vijftien minuten zie je wat ze kan.</p><p>Druk op → om te starten.</p>" data-tr-fr="<p>Ceci est une vraie présentation, et aussi l’application elle-même : tout tourne depuis ce seul fichier HTML, sans installation ni internet. En quinze minutes, vous voyez ce qu’elle sait faire.</p><p>Appuyez sur → pour commencer.</p>"><p>This is a real presentation and the app itself: everything runs from this one HTML file, with no install and no internet. In the next fifteen minutes you see what it can do.</p><p>Press → to start.</p></aside>
@@ -14470,8 +14477,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.camera.elsewhere": "Your camera shows in the audience window",
   "fx.camera.turnOn": "Turn on camera",
   "fx.applause.asking": "Asking for the microphone…",
-  "fx.applause.noMic": "Allow the microphone to start",
-  "fx.applause.retry": "Turn on microphone",
+  "fx.applause.noMic": "No microphone yet",
+  "fx.applause.retry": "Try again",
+  "fx.applause.allow": "Allow microphone",
   "fx.ls.stateHere": "Shown in this window",
   "fx.ls.stateDirect": "Also live in the audience window",
   "fx.ls.stateRelay": "Sent to the audience window as pictures (about 10 a second)",
@@ -17948,6 +17956,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "reading.labelThen": "{label}: {words}",
   "reading.bubbleRow": "{x} {a}, {y} {b}, size {c}",
   "reading.heatmapSummary": "Calendar heatmap, {weeks} weeks. Busiest: week {mostWeek}, day {mostDay}. Quietest: week {leastWeek}, day {leastDay}.",
+  "reading.sankeyLink": "{from} to {to}: {value}",
   "reading.mockDevices": "A phone and a laptop showing the same page.",
   "reading.mockBrowser": "A browser window showing {address}.",
   "reading.mockBrowserBare": "A browser window.",
@@ -19661,6 +19670,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.labelThen": "{label}: {words}",
 "reading.bubbleRow": "{x} {a}, {y} {b}, grootte {c}",
 "reading.heatmapSummary": "Kalender-hittekaart, {weeks} weken. Drukste: week {mostWeek}, dag {mostDay}. Rustigste: week {leastWeek}, dag {leastDay}.",
+"reading.sankeyLink": "{from} naar {to}: {value}",
 "reading.mockDevices": "Een telefoon en een laptop met dezelfde pagina.",
 "reading.mockBrowser": "Een browservenster met {address}.",
 "reading.mockBrowserBare": "Een browservenster.",
@@ -20667,8 +20677,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.camera.elsewhere": "Je camera is te zien in het publieksvenster",
 "fx.camera.turnOn": "Camera aanzetten",
 "fx.applause.asking": "De microfoon wordt gevraagd…",
-"fx.applause.noMic": "Sta de microfoon toe om te starten",
-"fx.applause.retry": "Zet de microfoon aan",
+"fx.applause.noMic": "Nog geen microfoon",
+"fx.applause.retry": "Opnieuw proberen",
+"fx.applause.allow": "Microfoon toestaan",
 "fx.ls.stateHere": "Getoond in dit venster",
 "fx.ls.stateDirect": "Ook live in het publieksvenster",
 "fx.ls.stateRelay": "Als beelden naar het publieksvenster gestuurd (ongeveer 10 per seconde)",
@@ -21714,6 +21725,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "reading.labelThen": "{label} : {words}",
 "reading.bubbleRow": "{x} {a}, {y} {b}, taille {c}",
 "reading.heatmapSummary": "Carte de chaleur, {weeks} semaines. Le plus actif : semaine {mostWeek}, jour {mostDay}. Le plus calme : semaine {leastWeek}, jour {leastDay}.",
+"reading.sankeyLink": "{from} vers {to} : {value}",
 "reading.mockDevices": "Un téléphone et un ordinateur portable affichent la même page.",
 "reading.mockBrowser": "Une fenêtre de navigateur affichant {address}.",
 "reading.mockBrowserBare": "Une fenêtre de navigateur.",
@@ -22720,8 +22732,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.camera.elsewhere": "Votre caméra s’affiche dans la fenêtre du public",
 "fx.camera.turnOn": "Activer la caméra",
 "fx.applause.asking": "Demande du micro…",
-"fx.applause.noMic": "Autorisez le micro pour commencer",
-"fx.applause.retry": "Activer le micro",
+"fx.applause.noMic": "Pas encore de micro",
+"fx.applause.retry": "Réessayer",
+"fx.applause.allow": "Autoriser le micro",
 "fx.ls.stateHere": "Affiché dans cette fenêtre",
 "fx.ls.stateDirect": "Aussi en direct dans la fenêtre du public",
 "fx.ls.stateRelay": "Envoyé à la fenêtre du public sous forme d’images (environ 10 par seconde)",
@@ -33232,6 +33245,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     });
     return Array.from(merged.values());
   }
+  /** The words of a sankey for a reader who cannot see it: one line per link ("Search to Trial: 40"), the amounts as the chart writes them. */
+  function sankeyWords(text) {
+    return sankeyFlows(text).map(flow => ui('reading.sankeyLink', { from: flow.from, to: flow.to, value: formatChartNumber(flow.value) }));
+  }
   /** The explicit paths of a sankey text (lines with three names or more): [{ names, value }]. Only these say where a customer really went. */
   function sankeyPaths(text) {
     return sankeyLines(text).filter(line => line.names.length > 2);
@@ -33649,6 +33666,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         ok: values.length >= count && values.slice(0, count).every(Number.isFinite) };
     });
   }
+  /** The words of a radar for a reader who cannot see it: one line per axis with every item's value ("Speed: Us 9, Rival A 6"); an item whose numbers do not read is left out. */
+  function radarWords(axes, rows) {
+    const good = rows.filter(row => row.ok);
+    return axes.map((axis, index) => axis + ': ' + good.map(row => row.label + ' ' + formatChartNumber(row.values[index])).join(', '));
+  }
   /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within about 1.6 s. */
   function chartDelays(rows, order) {
     const seen = {}, delays = [], groups = {};
@@ -33657,13 +33679,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * gap - gap; });
     return delays;
   }
-  /** Lifts the start of an axis whose values are all above 0 to a round mark below the smallest value, so the marks use the room. */
+  /** Lifts the start of an axis whose values are all above 0 to a round mark just below the smallest value (the spread's own power of ten, a little room under the lowest), so the marks use the room. */
   function chartLiftAxis(ticks, values) {
-    const low = Math.min(...values), span = Math.max(...values) - low, step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
+    const low = Math.min(...values), span = Math.max(...values) - low;
     if (low <= 0) return ticks;
-    ticks.low = Math.max(0, Math.floor((low - span * 0.5) / step) * step);
-    ticks.list = ticks.list.filter(value => value >= ticks.low);
-    if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
+    const unit = span > 0 ? Math.pow(10, Math.floor(Math.log10(span))) : (ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1), start = Math.max(0, Math.floor((low - span * 0.15) / unit) * unit);
+    if (start <= ticks.low) return ticks;
+    const fresh = chartTicks(start, ticks.high);
+    ticks.low = fresh.low; ticks.high = fresh.high; ticks.list = fresh.list;
     return ticks;
   }
   /** The first of the `options` (rectangles { x, y, w, h }, best first) that overlaps the `taken` rectangles least (nothing: at once). */
@@ -34800,17 +34823,21 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.say(el, '');
       ap.stop = listenToLevel(stream, level => this.hear(el, level));
     },
-    /** After a refused microphone: a Try again button in the status line asks once more (the next say() removes it). */
+    /** Without a microphone: an Allow microphone button (Try again after a refusal) in the status line, which sits inside the empty gauge, asks once more (the next say() removes it). */
     retryButton(el) {
-      const status = el.querySelector('.applause-msg');
-      if (!status) return;
-      const again = document.createElement('button');
+      const status = el.querySelector('.applause-msg'), ap = el._ap;
+      if (!status || !ap) return;
+      const again = document.createElement('button'), icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       again.type = 'button';
       again.className = 'applause-retry';
       again.setAttribute('data-fx-runtime', '');
-      again.textContent = ui('fx.applause.retry');
+      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+      again.append(icon, ui(ap.refused ? 'fx.applause.retry' : 'fx.applause.allow'));
+      ap.refused = true;
       again.addEventListener('click', () => this.listen(el));
-      status.append(' ', again);
+      status.append(again);
+      el.classList.add('is-needs-mic');
     },
     /** Stops following the microphone and lets it go. */
     stopListening(el) {
@@ -34850,7 +34877,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       el.classList.toggle('is-silent', ap.final === 0);   // (a round with no sound: the stamp stays away)
     },
     /** The status line of the presenting window (asking, no microphone). */
-    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; },
+    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; el.classList.remove('is-needs-mic'); },
   };
 
   effects.push({
@@ -56136,7 +56163,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-avatar, .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
@@ -56429,6 +56456,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (element.matches('.fx-interval')) return this.intervalHtml(element);
       if (element.matches('.fx-bubble-chart')) return this.bubbleHtml(element);
       if (element.matches('.fx-heatmap')) return this.heatmapHtml(element);
+      if (element.matches('.fx-sankey')) return this.listHtml(sankeyWords(element.getAttribute('data-flows')).map(line => [line, []]));
+      if (element.matches('.fx-radar')) return this.listHtml(radarWords(Array.from(element.querySelectorAll(':scope > ol > li')).map(item => this.text(item)), chartRows(element, element.querySelectorAll(':scope > ol > li').length)).map(line => [line, []]));
       if (element.matches('.fx-device, .fx-browser')) return this.mockHtml(element);
       return null;
     },

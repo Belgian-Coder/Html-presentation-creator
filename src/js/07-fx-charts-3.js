@@ -16,6 +16,11 @@
         ok: values.length >= count && values.slice(0, count).every(Number.isFinite) };
     });
   }
+  /** The words of a radar for a reader who cannot see it: one line per axis with every item's value ("Speed: Us 9, Rival A 6"); an item whose numbers do not read is left out. */
+  function radarWords(axes, rows) {
+    const good = rows.filter(row => row.ok);
+    return axes.map((axis, index) => axis + ': ' + good.map(row => row.label + ' ' + formatChartNumber(row.values[index])).join(', '));
+  }
   /** The delay in seconds of each row (by index) in the order `order`: rows that come on with the same click follow each other, all of them within about 1.6 s. */
   function chartDelays(rows, order) {
     const seen = {}, delays = [], groups = {};
@@ -24,13 +29,14 @@
     order.forEach(index => { const step = rows[index].step; delays[index] = (seen[step] = (seen[step] || 0) + 1) * gap - gap; });
     return delays;
   }
-  /** Lifts the start of an axis whose values are all above 0 to a round mark below the smallest value, so the marks use the room. */
+  /** Lifts the start of an axis whose values are all above 0 to a round mark just below the smallest value (the spread's own power of ten, a little room under the lowest), so the marks use the room. */
   function chartLiftAxis(ticks, values) {
-    const low = Math.min(...values), span = Math.max(...values) - low, step = ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1;
+    const low = Math.min(...values), span = Math.max(...values) - low;
     if (low <= 0) return ticks;
-    ticks.low = Math.max(0, Math.floor((low - span * 0.5) / step) * step);
-    ticks.list = ticks.list.filter(value => value >= ticks.low);
-    if (ticks.list[0] !== ticks.low) ticks.list.unshift(ticks.low);
+    const unit = span > 0 ? Math.pow(10, Math.floor(Math.log10(span))) : (ticks.list.length > 1 ? ticks.list[1] - ticks.list[0] : 1), start = Math.max(0, Math.floor((low - span * 0.15) / unit) * unit);
+    if (start <= ticks.low) return ticks;
+    const fresh = chartTicks(start, ticks.high);
+    ticks.low = fresh.low; ticks.high = fresh.high; ticks.list = fresh.list;
     return ticks;
   }
   /** The first of the `options` (rectangles { x, y, w, h }, best first) that overlaps the `taken` rectangles least (nothing: at once). */

@@ -3,7 +3,7 @@
 /*@ where: shared */
 /* ---- fx-sankey: proportional bands from sources through stages to outcomes; a click traces one source's share to the end ---- */
 .fx-sankey { position: relative; width: 1280px; }
-.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 4px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.fx-sankey .fx-sankey-heads { display: grid; grid-auto-flow: column; justify-content: space-between; column-gap: 32px; margin: 0 0 16px; padding: 0 234px 0 260px; font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
 .fx-sankey .fx-sankey-heads > span { overflow-wrap: anywhere; }   /* (a grid, not a flex row: a short head keeps its word whole, only a head too long for the room wraps, instead of running into the next) */
 .fx-sankey > span[data-reveal-step] { position: absolute; width: 0; height: 0; overflow: hidden; }
 .fx-sankey svg { display: block; width: 1280px; overflow: visible; }

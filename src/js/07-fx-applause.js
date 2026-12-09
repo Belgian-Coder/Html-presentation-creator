@@ -89,17 +89,21 @@
       this.say(el, '');
       ap.stop = listenToLevel(stream, level => this.hear(el, level));
     },
-    /** After a refused microphone: a Try again button in the status line asks once more (the next say() removes it). */
+    /** Without a microphone: an Allow microphone button (Try again after a refusal) in the status line, which sits inside the empty gauge, asks once more (the next say() removes it). */
     retryButton(el) {
-      const status = el.querySelector('.applause-msg');
-      if (!status) return;
-      const again = document.createElement('button');
+      const status = el.querySelector('.applause-msg'), ap = el._ap;
+      if (!status || !ap) return;
+      const again = document.createElement('button'), icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       again.type = 'button';
       again.className = 'applause-retry';
       again.setAttribute('data-fx-runtime', '');
-      again.textContent = ui('fx.applause.retry');
+      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+      again.append(icon, ui(ap.refused ? 'fx.applause.retry' : 'fx.applause.allow'));
+      ap.refused = true;
       again.addEventListener('click', () => this.listen(el));
-      status.append(' ', again);
+      status.append(again);
+      el.classList.add('is-needs-mic');
     },
     /** Stops following the microphone and lets it go. */
     stopListening(el) {
@@ -139,7 +143,7 @@
       el.classList.toggle('is-silent', ap.final === 0);   // (a round with no sound: the stamp stays away)
     },
     /** The status line of the presenting window (asking, no microphone). */
-    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; },
+    say(el, text) { const status = el.querySelector('.applause-msg'); if (status) status.textContent = text; el.classList.remove('is-needs-mic'); },
   };
 
   effects.push({

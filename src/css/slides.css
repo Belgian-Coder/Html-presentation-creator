@@ -190,6 +190,7 @@
 .scene.has-bleed .fx-swap { font-size: min(calc(7.2rem * var(--title-scale, 1)), 3.8rem); text-wrap: balance; }   /* (2 lines in every theme font, the last words end before the laptop: the text column is 640px, 33% of the slide) */
 .content > .image-frame.is-bleed { position: absolute; inset: 0; z-index: -1; border: 0; border-radius: 0; }
 .image-frame.is-bleed img { width: 100%; height: 100%; object-fit: cover; }
+.image-frame.is-bleed img[data-asset="img/demo-local-ai.svg"] { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 42%); mask-image: linear-gradient(90deg, transparent 0, #000 42%); }   /* (the demo picture's own panel fades into the slide on the words' side in every theme: no seam where it meets the slide colour) */
 .image-frame.is-bleed::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--color-background) 94%, transparent) 0, color-mix(in srgb, var(--color-background) 86%, transparent) 44%, color-mix(in srgb, var(--color-background) 20%, transparent) 72%, transparent); }
 
 /* the highlighted word of a heading gets one light sweep as the heading lands (the shine of the fill-text layout); not with less motion */

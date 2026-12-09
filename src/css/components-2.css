@@ -8,9 +8,9 @@
 .agenda-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 @media (forced-colors: active) { .agenda-item:focus-visible { outline: 3px solid Highlight; } }   /* (high contrast: the focus ring stays) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .agenda-item:is(:hover, :focus-visible) { transform: none; } }
-.quiz-answers .card { align-content: center; padding: 44px; }   /* (a quiz answer fills its box: big letter, big words, centred in the room the quiz takes) */
+.quiz-answers .card { align-content: start; padding: 44px; }   /* (a quiz answer fills its box: big letter, big words, letter and words at the top so every letter sits at the same height) */
 .quiz-answers .card b { font-size: 3.6rem; }
-.quiz-answers .card span { font-size: 2.6rem; }
+.quiz-answers .card span { font-size: 2.6rem; line-height: 1.25; }
 .agenda-item b { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; }
 .agenda-item small { font-size: 2rem; line-height: 1.3; color: var(--color-text-muted); }
 .agenda-number { font-family: var(--font-mono); font-size: 1.9rem; font-weight: 700; color: var(--color-accent); margin-bottom: 18px; }
@@ -196,9 +196,9 @@
    (the label is hidden until its click; still copies and the editor show it, so it can be typed over) */
 .scene.has-focus .quiz-answers .is-dimmed { opacity: var(--element-opacity, 1) !important; filter: var(--image-look, ) var(--element-shadow, ) !important; }
 .scene .quiz-answers [data-reveal-step][data-reveal-effect="highlight"] { transition: color var(--duration-medium) var(--ease-out), background-color var(--duration-medium) var(--ease-out), border-color var(--duration-medium) var(--ease-out); }
-.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.scene .quiz-answers [data-reveal-step].is-revealed { border-color: var(--color-success); background-color: color-mix(in srgb, var(--color-success) 14%, transparent); }   /* (the right answer is marked in the success colour, never the theme's accent: a red accent reads as wrong) */
 .quiz-answers .quiz-correct { justify-self: start; padding: 4px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 16%, transparent); border: 2px solid var(--color-accent); }
+  color: var(--color-text); background: color-mix(in srgb, var(--color-success) 16%, transparent); border: 2px solid var(--color-success); }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-answers .is-revealed { background-color: transparent; }
 .scene:is([style*="background-color: var(--color-accent)"], [style*="background-color: var(--color-teal)"], [style*="background-color: var(--color-violet)"], [style*="background-color: var(--color-rose)"]) .quiz-correct { background: transparent; }   /* (on a colour slide: the right answer is marked by its border and an outlined badge, no tint, so every word keeps the slide's contrast) */
 .scene .quiz-answers [data-reveal-step]:not(.is-revealed) .quiz-correct { visibility: hidden; }
