@@ -1,5 +1,5 @@
 //@ Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch.
-//@ uses: CONFIG, deck, stage, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
+//@ uses: CONFIG, deck, stage, state, clamp, glide, storage, editorIsOpen, showToast, ui, sync, goNext, goBack, showControlsBriefly, toggleControls, isBlank, setBlank, ink, slideJump, settingsPanel, reviewMode, presenter, pointerTools, hapticTick, currentScene, PHONE_PLAY (from 01-config, 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 08-navigation, 09-controls-bar, 09-controls-modal, 13-settings-panel, 22b-review, 10-timer, 16c-phone-view)
 //@ where: shared
   /* ---- Touch: a finger on the slide (a phone or tablet) ----
      One finger: a swipe changes slides (the slide follows the finger a little, then snaps back); a tap on the left or right third
@@ -96,11 +96,18 @@
         this.lastTap = time;
       }
       else if (isBlank()) setBlank(false);
+      else if (this.onStartHint(x, y)) { goNext(); return true; }
       else if (y > innerHeight - CONFIG.controls.wakeZonePx && deck.classList.contains('is-idle')) { showControlsBriefly(true); return true; }   // (the bar's own place: it comes back, and the same tap's click must not press a bar button)
       else if (x < innerWidth / 3) { goBack(); return true; }
       else if (x > innerWidth * 2 / 3) { goNext(); return true; }
       else toggleControls();
       return false;
+    },
+    /** True for a tap on (or a finger's width around) the first slide's "Swipe left to start" line: a tap there starts the talk, as a swipe does. */
+    onStartHint(x, y) {
+      const line = state.currentIndex === 0 && currentScene() && currentScene().querySelector('.on-touch');
+      const box = line && line.getClientRects().length ? line.getBoundingClientRect() : null;
+      return !!box && x > box.left - 16 && x < box.right + 16 && y > box.top - 16 && y < box.bottom + 16;
     },
     /** A tap on the presenter's own slide: its left third goes back, its right third on. True when it did. */
     tappedOwn(x) {

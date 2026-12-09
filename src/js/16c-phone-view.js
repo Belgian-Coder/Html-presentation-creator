@@ -1,5 +1,5 @@
 //@ Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar.
-//@ uses: root, deck, stage, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, readingText, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
+//@ uses: root, deck, stage, motion, state, scenes, sync, nextSlideIndex, goNext, stepsOf, escapeHtml, dropToasts, showToast, ui, readingText, currentScene, CONFIG, byId, uiIcon, PHONE_PLAY, hasEditor, hasPresenterView (from 02-state, 03-helpers, 04-texts, 05-sync, 08-navigation, 09-controls-input, 16c-reading-text, 01-config, 03b-icons)
 //@ where: shared
   /* ==== Phone view ====
      A phone or tablet held upright (a finger, at most 1024 px wide, taller than wide) shows the 16:9 slide full width at the top, never reflowed, and the
@@ -13,6 +13,7 @@
   }
 
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
+  const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
@@ -129,19 +130,22 @@
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else this.tap(event); });
+        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
         deck.appendChild(this.box);
       }
       const reading = readingText.read(scene, true);
       const more = state.step < stepsOf(scene);   // (a click still to come; a part a click took away is not "more")
-      this.box.innerHTML = (reading.title ? '<h2>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
+      const onSlide = reading.onSlide;   // (the slide's own heading is in the picture above: the words skip it, and its kicker, and a screen reader still finds it)
+      this.box.innerHTML = (reading.title ? '<h2' + (onSlide ? ' class="sr-only"' : '') + '>' + escapeHtml(reading.title) + '</h2>' : '') + reading.html +
         (more ? '<p class="phone-more">' + escapeHtml(ui('phone.moreComes')) + '</p>' + this.upcomingHtml(scene) : '');
       this.box.querySelectorAll('p.effect + .rv-table').forEach(table => table.previousElementSibling.remove());   // (the kind of chart above its table: the table's caption says enough on a phone)
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
-      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
+      if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       this.tidy(scene);
+      this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
-      if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
+      this.pollButtons(scene);
+      if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
@@ -157,6 +161,66 @@
       const held = [...scene.querySelectorAll('[data-cue-hidden]')].filter(item => !item.parentElement.closest('[data-cue-hidden]') && !item.closest('.fx-quiz, .fx-poll'));
       const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
+    },
+    /** A poll whose results wait for their click: its answers as buttons, a tap adds one vote on the slide (the + of that row) and the button counts the votes added here. */
+    pollButtons(scene) {
+      const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
+      const rows = [...scene.querySelectorAll('.fx-poll')];
+      if (!wrap || !rows.length) return;
+      this.votes = this.votes || new Map();
+      const list = document.createElement('div');
+      list.className = 'phone-polls';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('reading.poll'));
+      wrap.querySelectorAll('tbody th').forEach(cell => {
+        const label = cell.textContent.trim(), key = scene.dataset.name + ':' + label, added = this.votes.get(key) || 0;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-vote';
+        button.dataset.label = label;
+        button.setAttribute('aria-label', label + (added ? ', ' + ui('phone.votes', { n: added }) : ''));
+        const name = document.createElement('span');
+        name.textContent = label;
+        button.appendChild(name);
+        if (added) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = '+' + added; button.appendChild(chip); }
+        list.appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = 'phone-vote-hint';
+      hint.textContent = ui('phone.voteHint');
+      list.appendChild(hint);
+      wrap.replaceWith(list);
+      const caption = this.box.querySelector('.rv-table-caption');
+      if (caption && caption.textContent === ui('reading.poll')) caption.remove();
+    },
+    /** A tap on an answer button: one vote on the slide's poll row of that answer. */
+    vote(button) {
+      const scene = currentScene(), label = button.dataset.label;
+      const row = scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === label);
+      const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
+      if (!plus) return;
+      const key = scene.dataset.name + ':' + label;
+      this.votes.set(key, (this.votes.get(key) || 0) + 1);
+      plus.click();
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+    },
+    /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
+    markPairs(fresh) {
+      this.box.querySelectorAll('p:not(.rv-pair)').forEach(p => {
+        const lead = p.firstChild;
+        if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
+      });
+      this.box.querySelectorAll('p.rv-pair').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
+        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
+        if (!count) return;
+        p.classList.add('phone-stat');
+        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
+        const to = Number(count[2]), start = performance.now();
+        lead.setAttribute('aria-label', written);
+        lead.setAttribute('role', 'text');
+        const step = now => { const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
     },
     /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
     markVerdicts() {

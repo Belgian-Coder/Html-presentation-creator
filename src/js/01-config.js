@@ -156,6 +156,7 @@
     notes: { minScale: .7, maxScale: 2.2, scaleStep: .15 },   // text size of the speaker notes (A− / A+)
     print: { slidePageWidthMm: 338, portraitWidthMm: 160, linesWidthMm: 116, cueThumbnailMm: 30, pictureWaitMs: 4000 },  // slidePageWidthMm: the 16:9 page of a slides-only print (no margins); linesWidthMm: a slide of the handout with writing lines (two with their lines fit an A4 page); pictureWaitMs: print waits at most this long for the slides' pictures
     toastMs: 7000,
+    toastPhoneMs: 3000,                             // a plain message over the phone view's words stays this long
     toastActionMs: 10000,                           // a message with a button (Make smaller…) stays this long
     glideMs: 220,                                   // a moved slide glides in the slide list this long (= --motion-slow)
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS

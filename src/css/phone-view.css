@@ -12,6 +12,8 @@
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
+  .phone-text p.phone-stat { display: flex; align-items: baseline; gap: 14px; margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it) */
+  .phone-text p.phone-stat > b:first-child { display: block; flex: none; min-width: 2.4ch; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
@@ -39,6 +41,19 @@
   .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
+  .phone-text { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-text) 28%, transparent) transparent; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent); box-shadow: inset 0 9px 9px -9px rgba(0, 0, 0, .22); }   /* (a slim bar in the theme's own tone, the last line fading out above the nav bar, and a faint shadow under the slide so a light theme's picture stands out from its words) */
+  .phone-text::-webkit-scrollbar { width: 6px; }
+  .phone-text::-webkit-scrollbar-thumb { border-radius: 3px; background: color-mix(in srgb, var(--color-text) 28%, transparent); }
+  .phone-text::-webkit-scrollbar-track { background: transparent; }
+  .deck.is-scrubbing .phone-text .phone-next { visibility: hidden; }   /* (the bubble of the progress bar stands over it) */
+  .phone-text .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
+  .phone-text .phone-vote { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
+  .phone-text .phone-vote:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+  .phone-text .phone-vote:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text .phone-vote b { flex: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out); }
+  @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
+  .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
   .phone-text .rv-table:is(.has-more-left, .has-more-right) :is(th, td):first-child { position: sticky; left: 0; background: var(--color-background); }   /* (the names stay while the years slide) */
@@ -88,6 +103,7 @@
   .deck.is-phone-view:not(.is-editing) .controls #btnPhoneMore { display: grid; order: 2; }
   .deck.is-phone-view:not(.is-editing) .controls .chapter-scrub { position: absolute; bottom: calc(100% + 14px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 8px; width: max-content; max-width: min(260px, 80vw); box-sizing: border-box; padding: 8px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text); font-size: var(--fs-base); pointer-events: none; }   /* (the bubble over the finger: the number and the title of the slide it would go to) */
   .chapter-scrub b { flex: none; color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); }
+  .chapter-scrub b::after { content: '\00b7'; margin-left: 8px; color: var(--color-text-muted); }   /* ("15 · Slide title") */
   .chapter-scrub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the ⋯ sheet over the bar: Settings, All slides, Edit, Presenter view */
   .deck.is-phone-view:not(.is-editing) > .phone-menu:not([hidden]) { display: grid; position: absolute; z-index: 40; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 8px;
@@ -100,6 +116,9 @@
   /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
   @media (min-width: 601px) {
     .deck.is-phone-view:not(.is-editing) > .phone-text { padding-inline: max(32px, calc((100% - 720px) / 2)); }
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.3); line-height: 1.55; padding-top: 28px; }   /* (a tablet: bigger words, so the room under the picture is not empty) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: 100%; height: 4px; border-radius: 0; transition: background var(--duration-fast) var(--ease-out); }
@@ -112,6 +131,6 @@
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .stage .talk-end { display: none; }
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
     .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
+    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
   }
 }

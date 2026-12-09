@@ -1,5 +1,5 @@
 //@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT
@@ -56,13 +56,15 @@
     justEnded() { return performance.now() - this.endedAt < 700; },
     begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
     move(event) {
-      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; if (this.bubble) { this.bubble.remove(); this.bubble = null; } }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
+      if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
       if (this.vertical) return;
       if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
       this.moved = true;
       this.target = segmentAt(event.clientX);
       this.showBubble(event.clientX);
     },
+    /** Takes the bubble away, and with it the mark that hides "Up next". */
+    dropBubble() { if (this.bubble) { this.bubble.remove(); this.bubble = null; } deck.classList.remove('is-scrubbing'); },
     showBubble(x) {
       const index = chapterBarButtons().indexOf(this.target);
       if (index < 0) return;
@@ -72,16 +74,17 @@
         this.bubble.setAttribute('aria-hidden', 'true');
         this.bubble.append(document.createElement('b'), document.createElement('span'));
         chapterBar.appendChild(this.bubble);
+        deck.classList.add('is-scrubbing');   // (the words' "Up next" line gives way: the bubble stands over it)
       }
       this.bubble.firstChild.textContent = slideNumberText(index);
-      this.bubble.lastChild.textContent = titleOf(scenes[index]);
+      this.bubble.lastChild.textContent = slideHeadingOf(scenes[index]) || titleOf(scenes[index]);
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
     },
     end(event, cancelled) {
       this.active = false;
       this.endedAt = performance.now();
-      if (this.bubble) { this.bubble.remove(); this.bubble = null; }
+      this.dropBubble();
       const buttons = chapterBarButtons(), target = cancelled || this.vertical ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
       if (index < 0 || index === before) return;
       goToSlide(index);
