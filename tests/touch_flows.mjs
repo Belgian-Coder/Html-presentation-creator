@@ -428,11 +428,28 @@ try {
     check(!/rgba\(.*,\s*0?\.\d+\)$/.test(alpha) && !/ \/ /.test(alpha), 'phone: a message over the tiles is see-through (' + alpha + ')');
   }
 
+  // ---- 11. Round 210: a phone's myth-fact words show the struck myths and the fact tags (4th time asked), the quiz's right-answer mark waits for its click, the counter names the click
+  if (await device(390, 844)) {
+    const right = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`);
+    await evaluate(`location.hash = 'quiz'; 1`); await sleep(1800);
+    check(!/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words show the right answer before its click');
+    await right(); await sleep(1200);
+    check(/Correct/i.test(await evaluate(`document.querySelector('.phone-text')?.innerText || ''`)), 'phone quiz: the words do not show the right answer after its click');
+    await evaluate(`location.hash = 'myth-fact'; 1`); await sleep(1800);
+    for (let i = 0; i < 4; i++) { await right(); await sleep(700); }
+    await sleep(600);
+    const myth = await evaluate(`(() => { const list = [...document.querySelectorAll('.phone-text li')]; const tag = li => li.querySelector('.phone-tag'); const struck = li => { const w = li.querySelector('.phone-struck'); return !!w && getComputedStyle(w).textDecorationLine.includes('line-through'); };
+      const m = list.filter(li => li.classList.contains('phone-myth')), f = list.filter(li => li.classList.contains('phone-fact'));
+      return { m: m.length, f: f.length, tags: [...m, ...f].every(li => tag(li) && tag(li).getClientRects().length > 0), struck: m.every(struck), factsPlain: f.every(li => !struck(li)), counter: document.querySelector('#slideCounter').textContent }; })()`);
+    check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
+    check(/click\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 10 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 11 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

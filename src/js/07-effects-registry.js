@@ -284,9 +284,11 @@
       ['pointerdown', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
       input.addEventListener('keydown', event => {   // typing here never changes slides
         event.stopPropagation();
-        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }
+        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); if (event.key === 'Escape') toDeck(); }
       });
       input.addEventListener('change', () => apply(input.value));
+      const toDeck = () => { if (!deck.hasAttribute('tabindex')) deck.tabIndex = -1; deck.focus({ preventScroll: true }); };   // (the bar hands the keys back to the slides: the next arrow goes on)
+      bar.title = ui('fx.adjustHint');
       const stops = Array.from(bar.querySelectorAll('button, input'));   // one tab stop per bar: Tab lands on the value, the arrow keys move between −, value and +
       const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
       rove(input);
@@ -294,12 +296,14 @@
       bar.setAttribute('aria-label', spoken);
       bar.addEventListener('focusin', event => rove(event.target));
       bar.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && stops.includes(event.target)) { event.preventDefault(); event.stopPropagation(); toDeck(); return; }
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const field = event.target;
         if (field === input && field.selectionStart != null && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
         event.preventDefault(); event.stopPropagation();
-        stops[(at + move + stops.length) % stops.length].focus();
+        if (at + move < 0 || at + move >= stops.length) { toDeck(); return; }   // (past the last button, or before the first: the keys go back to the slides)
+        stops[at + move].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)

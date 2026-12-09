@@ -1130,6 +1130,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-adjust { position: absolute; z-index: 5; top: -22px; right: -22px; display: flex; align-items: center; gap: 2px; padding: 4px;
   font: 600 1.1rem/1 var(--font-body); letter-spacing: 0; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line);
   border-radius: 999px; box-shadow: 0 6px 18px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.fx-poll.fx-live > .fx-adjust { top: 50%; transform: translateY(-50%); right: -30px; }
+.fx-poll.fx-live > .fx-adjust button { width: 26px; height: 26px; }   /* (a poll row: the bar sits in the middle of its own row, never up beside the neighbour's count) */
 [data-fx-adjustable]:hover > .fx-adjust, .fx-adjust:focus-within { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .deck:not(.is-audience, .is-extra) .fx-adjust { opacity: 1; pointer-events: auto; } .fx-adjust button { width: 52px; height: 52px; }
   /* (a poll row: the bar sits in the row's middle, takes the votes' column, and shows only once the bars have grown) */
@@ -3471,6 +3473,11 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .fx-what-if:not(.fx-live) :is(.wi-now-line, .wi-now-dot, .wi-now-lab) { display: none; }
 .fx-what-if.is-base :is(.wi-now-line, .wi-now-lab) { display: none; }   /* (at the baseline its own mark says it) */
 
+@media (pointer: coarse) and (max-height: 500px) {   /* (a phone lying down shows the slide about 0.4 times its size: the small mono lines, baselines and axis labels would be 6 px, so they give way and the numbers grow) */
+  .fx-what-if.fx-live .wi-delta, .fx-what-if .wi-chart figcaption, .fx-what-if .wi-lab:not(.is-strong) { display: none; }
+  .fx-what-if > ul > li span { font-size: 3rem; }
+  .fx-what-if .wi-chips span { font-size: 1.3rem; }
+}
 /* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale, a reference line; one group of rows per click ---- */
 .fx-interval { width: 1280px; display: grid; gap: 6px; }
 .fx-interval > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(380px) minmax(340px, 1fr) max-content max-content max-content; }
@@ -3678,16 +3685,6 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 /* the browser window is drawn light, like the real application */
 .screenshot { position: relative; overflow: hidden; background: #f3f5f5; height: 598px; }
 .screenshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }   /* (a later screenshot lies over the earlier ones) */
-
-/* ---------------------------------------------------------------------------
-   Next steps and a line that fills
-   A thin amber line fills its track from left to right once, and stays full: the talk is done, now it is theirs.
-   --------------------------------------------------------------------------- */
-.exit-progress { position: relative; height: 4px; margin-top: 24px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
-.exit-progress::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-accent); transform-origin: 0 50%; }
-.scene.is-visible .exit-progress::before { animation: progress-fill 2.4s var(--ease-in-out) 1.6s both; }
-@keyframes progress-fill { from { transform: scaleX(0); } }
-
 /* ---------------------------------------------------------------------------
    Thank you, contact and a QR code
    --------------------------------------------------------------------------- */
@@ -3725,6 +3722,14 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 }
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; } }
 :root[data-theme="High contrast"] .scene.is-visible .content > :is(h1, h2) .highlight { animation: none; }   /* (sharp letters only) */
+
+/* ---------------------------------------------------------------------------
+   Content-only slides use the room under the heading (round 210): the heading stays on its fixed line, the block under it grows to about 80 % of the slide
+   --------------------------------------------------------------------------- */
+.scene[data-name="compare"] .compare-column { min-height: 420px; }
+.scene[data-name="compare"] .compare-column ul { font-size: 2.8rem; gap: 20px; }
+.scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 56px; }
+.scene[data-name="next"] .big-list { --pic-list-size: 3.8rem; gap: 72px; }
 /* ===========================================================================
    7z. DESIGN PASS: the shared fine-tuning of type, depth and rhythm, in one place
    Tokens first (--card-shadow, --card-edge), then what reads as text, then numbers, then single layouts.
@@ -5569,6 +5574,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
   .phone-text ul, .phone-text ol { padding-left: 1.3em; }
+  .phone-text :is(.phone-myth, .phone-fact) { list-style: none; margin-left: -1.3em; }   /* (a myth and its fact: a tag leads each line instead of a bullet) */
+  .phone-text .phone-tag { display: inline-block; margin-right: .5em; padding: .05em .55em; border-radius: 999px; font-size: .72em; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; vertical-align: .12em; text-decoration: none; background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--color-text-muted); }
+  .phone-text .phone-fact .phone-tag { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-myth .phone-struck { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--color-text-muted); }
   .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
@@ -9700,7 +9709,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         <li class="reveal" style="--order:3"><span data-tr-nl="File › New presentation… voor je eigen talk" data-tr-fr="File › New presentation… pour votre présentation">File › New presentation… for your own talk</span></li>
         <li class="reveal" style="--order:4"><span data-tr-nl="Ctrl+S bewaart in hetzelfde bestand" data-tr-fr="Ctrl+S enregistre dans le même fichier">Ctrl+S saves into the same file</span></li>
       </ul>
-      <div class="exit-progress reveal" style="--order:5" aria-hidden="true"></div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
   </section>
@@ -14260,6 +14268,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "fx.adjustVotes": "Votes",
   "fx.adjustNamed": "{label}: {name}",
   "fx.adjustLess": "One less",
+  "fx.adjustHint": "Arrow keys move between the buttons; Esc: back to the slides",
   "fx.adjustMore": "One more",
   "fx.wheelReset": "New round",
   "fx.ls.share": "Share a window…",
@@ -15704,6 +15713,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "touch.spotHint": "Drag to aim, pinch to resize",
   "phone.words": "The words of this slide",
   "phone.moreComes": "Tap or swipe for more.",
+  "phone.myth": "Myth",
+  "phone.fact": "Fact",
+  "phone.clickOf": "click {n} of {total}",
   "phone.rotateToPlay": "Turn your screen sideways to play",
   "phone.more": "More",
   "phone.allSlides": "All slides",
@@ -19261,6 +19273,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.spotHint": "Sleep om te richten, knijp om het formaat te wijzigen",
 "phone.words": "De woorden van deze dia",
 "phone.moreComes": "Tik of veeg voor meer.",
+"phone.myth": "Mythe",
+"phone.fact": "Feit",
+"phone.clickOf": "klik {n} van {total}",
 "phone.rotateToPlay": "Draai je scherm zijwaarts om te spelen",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
@@ -19561,6 +19576,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.adjustVotes": "Stemmen",
 "fx.adjustNamed": "{label}: {name}",
 "fx.adjustLess": "Eén minder",
+"fx.adjustHint": "Pijltjestoetsen wisselen tussen de knoppen; Esc: terug naar de dia’s",
 "fx.adjustMore": "Eén meer",
 "fx.wheelReset": "Nieuwe ronde",
 "cue.fxStarts": "speelt de {name}",
@@ -21252,6 +21268,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "touch.spotHint": "Faites glisser pour viser, pincez pour redimensionner",
 "phone.words": "Les mots de cette diapositive",
 "phone.moreComes": "Touchez ou balayez pour la suite.",
+"phone.myth": "Mythe",
+"phone.fact": "Réalité",
+"phone.clickOf": "clic {n} sur {total}",
 "phone.rotateToPlay": "Tournez votre écran sur le côté pour jouer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
@@ -21552,6 +21571,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fx.adjustVotes": "Votes",
 "fx.adjustNamed": "{label} : {name}",
 "fx.adjustLess": "Un de moins",
+"fx.adjustHint": "Les touches fléchées passent d’un bouton à l’autre ; Échap : retour aux diapositives",
 "fx.adjustMore": "Un de plus",
 "fx.wheelReset": "Nouveau tour",
 "cue.fxStarts": "lance {name}",
@@ -28516,9 +28536,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       ['pointerdown', 'dblclick'].forEach(type => bar.addEventListener(type, event => event.stopPropagation()));
       input.addEventListener('keydown', event => {   // typing here never changes slides
         event.stopPropagation();
-        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); }
+        if (event.key === 'Enter' || event.key === 'Escape') { if (event.key === 'Enter') apply(input.value); input.blur(); if (event.key === 'Escape') toDeck(); }
       });
       input.addEventListener('change', () => apply(input.value));
+      const toDeck = () => { if (!deck.hasAttribute('tabindex')) deck.tabIndex = -1; deck.focus({ preventScroll: true }); };   // (the bar hands the keys back to the slides: the next arrow goes on)
+      bar.title = ui('fx.adjustHint');
       const stops = Array.from(bar.querySelectorAll('button, input'));   // one tab stop per bar: Tab lands on the value, the arrow keys move between −, value and +
       const rove = current => stops.forEach(stop => { stop.tabIndex = stop === current ? 0 : -1; });
       rove(input);
@@ -28526,12 +28548,14 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       bar.setAttribute('aria-label', spoken);
       bar.addEventListener('focusin', event => rove(event.target));
       bar.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && stops.includes(event.target)) { event.preventDefault(); event.stopPropagation(); toDeck(); return; }
         const at = stops.indexOf(event.target), move = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
         if (!move || at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const field = event.target;
         if (field === input && field.selectionStart != null && !(move < 0 ? field.selectionStart === 0 && field.selectionEnd === 0 : field.selectionStart === field.value.length && field.selectionEnd === field.value.length)) return;   // (the caret moves inside the value; at its start or end the arrow moves on)
         event.preventDefault(); event.stopPropagation();
-        stops[(at + move + stops.length) % stops.length].focus();
+        if (at + move < 0 || at + move >= stops.length) { toDeck(); return; }   // (past the last button, or before the first: the keys go back to the slides)
+        stops[at + move].focus();
       }, true);   // (the capture phase: the number field keeps its other keys, and the arrows reach this first)
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
@@ -55581,7 +55605,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         return memo.get(element);
       };
-      const cx = this.context({ headingTag: 'h3', hidden: live ? notShown : null, thisDevice: true, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
+      const cx = this.context({ headingTag: 'h3', hidden: live ? element => notShown(element) || !!element.closest(CUE_HELD_BACK) : null, thisDevice: true, linkAttrs: ' target="_blank" rel="noopener"', altCaption: true,
         backgroundUrl: name => { const url = String(assetUrl(name)); return /^(data:image\/|https?:|file:|blob:)/i.test(url) || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url) ? url : ''; } });
       // (the reading window hides its stage, which every part inherits: lift that for the moment this reads, nothing is painted in between)
       const lifted = live && deck.classList.contains('is-reading-view') && !deck.classList.contains('rv-measure');
@@ -55659,7 +55683,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (/^H[1-6]$/.test(tag)) return element === cx.title || !this.text(element) ? '' : '<' + cx.headingTag + '>' + this.inlineHtml(element) + '</' + cx.headingTag + '>\n';
       if (tag === 'UL' || tag === 'OL') {
         const mythList = !!element.querySelector(':scope > li[data-reveal-effect="strike"]') && Array.from(element.children).every(item => item.matches('li[data-reveal-effect="strike"], li[data-reveal-effect="pop"]'));   // (a list of crossed-out myths and their facts: said as such)
-        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
+        const verdict = item => { const effect = item.getAttribute('data-reveal-effect'); return mythList && (effect === 'strike' || effect === 'pop') ? '<span class="sr-only" data-verdict="' + effect + '">(' + escapeHtml(ui(effect === 'strike' ? 'reading.myth' : 'reading.fact')) + ') </span>' : ''; };
         const items = Array.from(element.children).filter(item => item.tagName === 'LI' && !this.skipped(item)).map(item => ({ html: verdict(item) + (this.hasBlocks(item) ? this.childrenHtml(item) : this.inlineHtml(item)), sub: item.getAttribute('data-level') === '2' })).filter(item => item.html);
         const kind = tag === 'OL' ? 'ol' : 'ul';
         const lines = [];   // (sub-points, data-level="2": a list inside the point before them)
@@ -56800,7 +56824,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
-      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + (state.step + 1) + '/' + (steps + 1) : '');
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');
     },
     /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
     turn(chip) {
@@ -56855,6 +56879,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       this.tidy(scene);
+      this.markVerdicts();
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
@@ -56865,6 +56890,23 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
+    markVerdicts() {
+      this.box.querySelectorAll('.sr-only[data-verdict]').forEach(said => {
+        const item = said.closest('li'), myth = said.getAttribute('data-verdict') === 'strike';
+        if (!item) return;
+        item.classList.add(myth ? 'phone-myth' : 'phone-fact');
+        const tag = document.createElement('span');
+        tag.className = 'phone-tag';
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = ui(myth ? 'phone.myth' : 'phone.fact');
+        said.after(tag);
+        const words = document.createElement('span');
+        words.className = 'phone-struck';
+        while (tag.nextSibling) words.appendChild(tag.nextSibling);
+        tag.after(words);
+      });
     },
     /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
     fadeEdges(wrap, atEnd) {

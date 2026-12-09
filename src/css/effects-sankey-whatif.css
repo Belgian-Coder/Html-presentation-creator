@@ -143,6 +143,11 @@
 .fx-what-if:not(.fx-live) :is(.wi-now-line, .wi-now-dot, .wi-now-lab) { display: none; }
 .fx-what-if.is-base :is(.wi-now-line, .wi-now-lab) { display: none; }   /* (at the baseline its own mark says it) */
 
+@media (pointer: coarse) and (max-height: 500px) {   /* (a phone lying down shows the slide about 0.4 times its size: the small mono lines, baselines and axis labels would be 6 px, so they give way and the numbers grow) */
+  .fx-what-if.fx-live .wi-delta, .fx-what-if .wi-chart figcaption, .fx-what-if .wi-lab:not(.is-strong) { display: none; }
+  .fx-what-if > ul > li span { font-size: 3rem; }
+  .fx-what-if .wi-chips span { font-size: 1.3rem; }
+}
 /* ---- fx-interval: dots with interval bars (estimate, low, high) on one scale, a reference line; one group of rows per click ---- */
 .fx-interval { width: 1280px; display: grid; gap: 6px; }
 .fx-interval > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(380px) minmax(340px, 1fr) max-content max-content max-content; }
