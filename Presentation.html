@@ -4853,7 +4853,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
   .deck.is-presenter .presenter-captions-row.show-mic .mic-picker { flex: 1 1 100%; order: 5; }
   .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
-  .deck.is-presenter .presenter-cue { font-size: var(--fs-base); }
+  .deck.is-presenter .presenter-cue { font-size: var(--fs-base); -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }   /* (a phone: the title may take two lines, never cut after a word) */
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: var(--fs-lg); padding: 0; }
   .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
   .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
@@ -4880,7 +4880,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   }
   /* a low window lying down (683 x 384): two columns, the slide over the notes on the left, the timer, the next cue and a row of tools (icons only) on the right */
   @media (max-height: 520px) and (orientation: landscape) {
-    .deck.is-presenter { --pm-h: min(calc((50vw - 13px) * 9 / 16), 30vh); --pv-slide-w: calc(50vw - 13px); }
+    .deck.is-presenter { --pm-h: min(calc((50vw - 13px) * 9 / 16), 40vh); --pv-slide-w: calc(50vw - 13px); }   /* (the slide keeps at least 40% of the width: the notes shrink first) */
+    .deck.is-presenter .presenter-notes { font-size: calc(1.05rem * var(--notes-scale, 1)); line-height: 1.4; }
     .deck.is-presenter .presenter-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: var(--pm-h) minmax(0, 1fr); grid-template-areas: "slide side" "notes side"; column-gap: 10px; }
     .deck.is-presenter .presenter-side { max-height: none; min-height: 0; overflow: auto; }
     .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: row; min-height: 44px; }
