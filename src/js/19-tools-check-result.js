@@ -128,7 +128,7 @@
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary === ui('editor.checkSummaryNoProblems') ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary === ui('editor.checkSummaryNoProblems') ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
         aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },

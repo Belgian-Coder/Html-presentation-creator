@@ -26,7 +26,7 @@
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
         'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
-        'command-palette': () => editorCommands.openPalette(),
+        'command-palette': () => editorCommands.openPalette(true),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
         'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first

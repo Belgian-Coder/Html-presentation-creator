@@ -47,6 +47,16 @@
 .trans-status { min-height: 1.3em; }
 .editor-check-item.is-translation { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* texts not translated yet (quiet) */
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
+/* a long window: the title row with Done stays in view; the Translations window keeps its tools and only the table scrolls */
+.editor-dialog-card > .editor-dialog-head { position: sticky; top: -18px; margin: -18px -18px 0; padding: 18px 18px 8px; background: var(--color-elevated); }
+.editor.is-phone .editor-dialog-card > .editor-dialog-head { top: -10px; margin: -10px -12px 0; padding: 10px 12px 8px; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .editor-template-grid { display: block; min-height: 0; overflow: hidden; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans { display: flex; flex-direction: column; height: 100%; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans > * { flex: none; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans > .trans-table { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; align-content: start; }
+.editor-dialog-card.is-flow .trans-slide { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans-progress { max-height: 6.5em; overflow: auto; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
 /* ==== Narration of a slide (js 17 editorNarration): the recording window ==== */
 .narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }

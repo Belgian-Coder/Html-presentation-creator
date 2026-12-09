@@ -135,6 +135,15 @@
       if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
       return height < own * 0.9 - 2;
     },
+    /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
+    offerRoom(block) {
+      if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
+      const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
+      if (!(high < slide * 0.2 || this.squeezed(block))) return;
+      const path = this.pathOf(block), name = this.scene.dataset.name;
+      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
+      showToast(ui('cmd.squeezedNow'), null, { label: ui('cmd.overflowNewSlide'), run: move });
+    },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
     liftFreePicture(frame, place) {

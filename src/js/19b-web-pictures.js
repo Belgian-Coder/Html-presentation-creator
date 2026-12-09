@@ -115,6 +115,8 @@
       });
       box.querySelector('[data-web-source]').addEventListener('change', event => { this.source = event.target.value; if (this.allowed && input.value.trim()) run(); });
       box.querySelector('[data-web-caption]').addEventListener('change', event => { this.withCaption = event.target.checked; });
+      results.innerHTML = '<div class="web-examples"><p class="editor-note">' + escapeHtml(ui('web.examplesTitle')) + '</p><div class="editor-buttons">' + ui('web.examples').split(',').map(word => '<button type="button" data-web-example>' + escapeHtml(word.trim()) + '</button>').join('') + '</div></div>';   // (before the first search: words to start from)
+      results.addEventListener('click', event => { const example = event.target.closest('[data-web-example]'); if (example) { input.value = example.textContent; input.focus(); run(); } });
       const show = event => { const cell = event.target.closest('[data-web-index]'); if (cell) info.textContent = webPictureCredit(this.results[Number(cell.dataset.webIndex)]); };
       results.addEventListener('mouseover', show);
       results.addEventListener('focusin', show);

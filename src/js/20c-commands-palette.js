@@ -186,7 +186,7 @@
       });
     },
     /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
-    openPalette() {
+    openPalette(textFirst) {   // (textFirst: the Find button: the words found in the slides come before the actions)
       if (this.palette) return;
       editorTools.closeMenu();
       editorLayers.closeHistory();
@@ -204,7 +204,7 @@
         '<p class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ' + escapeHtml(ui('cmd.footMove')) + '</span><span><kbd>Enter</kbd> ' + escapeHtml(ui('cmd.footRun')) + '</span><span><kbd>Esc</kbd> ' + escapeHtml(ui('cmd.footClose')) + '</span></p>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
-      this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries() };
+      this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries(), textFirst: !!textFirst };
       input.addEventListener('input', () => this.showRows());
       box.addEventListener('click', event => { const row = event.target.closest('.palette-row'); if (row) this.runRow(Number(row.dataset.index)); });
       box.addEventListener('pointermove', event => { const row = event.target.closest('.palette-row'); if (row) this.highlight(Number(row.dataset.index)); });
@@ -236,7 +236,7 @@
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
         rows.splice(59);   // (the cut to 60 below keeps this row)
-        rows.push({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        rows[state.textFirst && count ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));

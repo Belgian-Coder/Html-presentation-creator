@@ -6669,7 +6669,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); border-top-left-radius: 0; border-bottom-left-radius: 0; }   /* (the chapter line is a straight edge, never a curve that reads as a second frame) */
 .editor-slide-list > li.is-selected { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.editor .editor-slide-list > li.is-selected:focus-visible { outline: none; background: color-mix(in srgb, var(--color-text) 14%, transparent); }   /* (the keyboard on the open row, also after Esc puts it there: one frame, the thumbnail's, a little stronger; never a second one round the row) */
+.editor .editor-slide-list > li.is-selected:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text); background: color-mix(in srgb, var(--color-text) 14%, transparent); }   /* (the keyboard on the open row, also after Esc puts it there: one frame, the thumbnail's, a little stronger; never a second one round the row) */
 .editor .editor-slide-list > li.is-selected:focus-visible .editor-thumb { outline-width: 3px; }   /* (the open row: a soft tint; its picture carries the one accent ring, the row's own ring is the keyboard's) */
 .editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 0; border-color: transparent; }   /* (the open slide: accent is for what is chosen; its grey edge gives way, so one ring shows) */
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */
@@ -6818,7 +6818,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-panel-body .editor-section-head::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn arrow, as on the Presentation tab cards) */
 .editor-panel-body .editor-section-head[data-folded]::before { rotate: -45deg; }
 .editor-panel-body .editor-section-head > .editor-section-toggle { all: unset; flex: 1; min-width: 0; cursor: pointer; border-radius: var(--r-sm); }   /* (the heading's button: looks like the heading) */
-.editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); }
+@media (hover: hover) { .editor-panel-body .editor-section-head:hover { background: color-mix(in srgb, var(--color-teal) 12%, transparent); } }   /* (a finger leaves no hover pill behind) */
 .editor-panel-body .editor-section-toggle:focus-visible { background: color-mix(in srgb, var(--color-teal) 12%, transparent); outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* the keyboard's place (F6 goes round the slide, the slide list and the panel): a ring that shows where it is */
 .editor :is(button, .editor-slide-list > li, select, input, summary, [role="button"]):where(:not(.scene *)):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }   /* the one focus ring of the editor */
@@ -7133,7 +7133,10 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .grid-spark { display: block; width: 38px; height: 14px; margin: 0 auto 3px; overflow: visible; fill: none; stroke: var(--color-accent-text, var(--color-accent)); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 .grid-total th, .grid-total td { padding: 6px 8px; border-top: 2px solid var(--color-line); color: var(--color-text-muted); font-style: italic; font-variant-numeric: tabular-nums; }   /* (shown, never saved: greyed) */
 .grid-total th { font-size: var(--fs-sm); font-weight: 600; text-align: center; }
-.data-paste summary { cursor: pointer; font-weight: 600; }
+.data-paste summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.data-paste summary::-webkit-details-marker { display: none; }
+.data-paste summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 3px 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate var(--motion-quick) var(--ease-out); }   /* (a drawn chevron, as in the panels) */
+.data-paste[open] > summary::before { rotate: 45deg; }
 .data-paste textarea, .block-master textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-md); }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .block-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); min-width: 0; }
@@ -7391,6 +7394,16 @@ audio.capedit-player { background: none; max-height: none; }
 .trans-status { min-height: 1.3em; }
 .editor-check-item.is-translation { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* texts not translated yet (quiet) */
 .editor.is-touch .trans :is(button, input, select, textarea) { min-height: 44px; }
+/* a long window: the title row with Done stays in view; the Translations window keeps its tools and only the table scrolls */
+.editor-dialog-card > .editor-dialog-head { position: sticky; top: -18px; margin: -18px -18px 0; padding: 18px 18px 8px; background: var(--color-elevated); }
+.editor.is-phone .editor-dialog-card > .editor-dialog-head { top: -10px; margin: -10px -12px 0; padding: 10px 12px 8px; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .editor-template-grid { display: block; min-height: 0; overflow: hidden; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans { display: flex; flex-direction: column; height: 100%; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans > * { flex: none; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans > .trans-table { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; align-content: start; }
+.editor-dialog-card.is-flow .trans-slide { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.editor:not(.is-compact) .editor-dialog-card.is-flow .trans-progress { max-height: 6.5em; overflow: auto; }
 @media (max-width: 760px) { .trans-head { display: none; } .trans-row { grid-template-columns: minmax(0, 1fr); } .trans-kind { padding-top: 0; } .trans-table { max-height: none; overflow: visible; } .editor-lang-select { max-width: 7em; } }
 /* ==== Narration of a slide (js 17 editorNarration): the recording window ==== */
 .narr { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; }
@@ -8572,9 +8585,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* the tabs: one row of words, the open one underlined */
 .editor .editor-tabs { gap: 0; padding: 0 8px; }
 .editor .editor-tabs button { display: inline-flex; align-items: center; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 10px 7px; font-size: var(--fs-sm); white-space: nowrap; color: var(--color-text-muted); }
-/* the tabs are one row of icons: the open tab shows its name (the others have it as a tooltip and for a screen reader) */
+/* the tabs are one row of icons of one width, which never move: the open tab is the underlined one; the names are tooltips and for a screen reader */
 .tab-label { max-width: 0; overflow: hidden; opacity: 0; }
-.editor-tabs button.is-selected .tab-label { max-width: 9em; margin-left: 6px; opacity: 1; }
+.editor .editor-tabs { justify-content: space-between; }
+.editor .editor-tabs button { flex: 1 1 0; min-width: 0; justify-content: center; }
 .editor .editor-tabs button:hover:not(:disabled) { color: var(--color-text); border-bottom-color: color-mix(in srgb, var(--color-text) 35%, transparent); }
 .editor .editor-tabs button.is-selected { color: var(--color-text); border-bottom-color: var(--color-text); }
 /* Tips (the panel's head): the explanations show only when it is on */
@@ -8635,6 +8649,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .web-pictures { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
 .web-pictures .icon-picker-bar select { flex: none; width: auto; }
 .web-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 116px; align-content: start; gap: 8px; padding: 8px; height: min(44vh, 400px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--r-sm); }
+.web-results > .web-examples { grid-column: 1 / -1; grid-row: 1 / span 2; display: grid; gap: 8px; align-content: center; justify-items: center; text-align: center; }
 .web-results[aria-busy="true"] { opacity: .6; cursor: progress; }
 .web-results > .editor-empty { grid-column: 1 / -1; grid-row: 1 / span 3; align-content: center; }   /* (offline, no answer, nothing found: in the middle of the empty results) */
 .editor-template-grid .web-cell { position: relative; padding: 0; height: 116px; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
@@ -8887,6 +8902,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.editor-canvas, .editor-canvas-scroll) { touch-action: none; }   /* one finger selects, moves and draws a box; two fingers zoom and pan (js 20f) */
 .editor.is-touch :is(.editor-bar, .editor-slide-actions, .editor-dialog-head, .editor-template-tabs, .editor-tabs, .editor-quickbar, .editor-textbar, .editor-buttons, .editor-row, .editor-dock-head, .gallery-group, .icon-picker-tabs, .icon-picker-bar, .editor-import-bar, .anim-move, .editor-statusbar) button {
   display: inline-flex; align-items: center; justify-content: center; }
+.editor.is-touch :is(.trans-actions, .trans-slide-tools, .trans-bar, .trans-add, .trans-buttons, .editor-version, .editor-version-pin-form, .editor-versions-note) button { display: inline-flex; align-items: center; justify-content: center; }   /* (the label in the middle of its 44 px box) */
 .editor.is-touch .editor-menu > button { display: flex; align-items: center; }
 .editor.is-touch .gallery-group > .gallery-tile { display: grid; justify-content: stretch; }   /* (a tile is a picture over its name, not a row) */
 .editor.is-touch .editor-slide-actions .editor-icon-strip > button { min-width: 0; }   /* (seven icons share the list's width) */
@@ -8896,6 +8912,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button { position: relative; width: 32px; height: 32px; }
 .editor.is-touch :is(.editor-swatches, .editor-textbar-colours) button::after { content: ""; position: absolute; inset: -6px; }
 .editor.is-touch .editor-panel-body .editor-section-head { min-height: 44px; box-sizing: border-box; }
+.editor.is-touch .editor-panel-body .editor-section-head > .editor-section-toggle { align-self: stretch; display: flex; align-items: center; }   /* (the whole 44 px header is the button) */
+.editor.is-touch .editor-panel-body.is-cards .editor-card > .editor-section-head { padding: 0; }
+.editor.is-touch .editor-panel-body.is-cards .editor-card > .editor-section-head > .editor-section-toggle { padding: 10px 36px 10px 38px; }   /* (the card head's room is the button's own, so a tap anywhere on it works) */
 .editor.is-touch :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) { min-height: 44px; font-size: 16px; }   /* (16 px: iOS does not zoom the page into a field) */
 .editor.is-touch textarea { font-size: 16px; }
 .editor.is-touch .code-field :is(textarea, .code-gutter) { font-size: 16px; }   /* (iOS zooms in on focus below 16px) */
@@ -15041,6 +15060,26 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "menu.rowIcon": "Icon",
   "menu.rowTable": "Table",
   "menu.rowChart": "Chart",
+  "menu.rowLabel": "Label",
+  "menu.rowNote": "Sticky note",
+  "menu.rowDate": "Date",
+  "menu.rowSlideNumber": "Slide number",
+  "menu.rowFooter": "Footer",
+  "menu.rowLink": "Link",
+  "menu.rowCamera": "Camera",
+  "menu.rowIconLibrary": "Icon from the library",
+  "menu.rowWebPicture": "Picture from the web…",
+  "menu.rowQr": "QR code",
+  "menu.rowFormula": "Formula",
+  "menu.rowCards": "Cards",
+  "menu.rowNumbers": "Numbers that count up",
+  "menu.rowProgress": "Progress bar",
+  "menu.rowRing": "Progress ring",
+  "menu.rowSteps": "Process steps",
+  "menu.rowRoadmap": "Roadmap",
+  "menu.rowAgenda": "Agenda",
+  "menu.rowReusable": "Reusable block…",
+  "menu.rowBreak": "Break timer",
   "menu.rowAddSlide": "Add slide",
   "menu.rowDuplicate": "Duplicate",
   "menu.rowDelete": "Delete",
@@ -15125,6 +15164,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.needsUndo": "nothing to undo yet",
   "cmd.overflowNow": "The slide is too full now: something runs off its bottom edge (⚠ in the status bar selects it). Make something smaller, remove something, or Ctrl+Z.",
   "cmd.overflowNewSlide": "Put it on a new slide",
+  "cmd.squeezedNow": "This slide has little room left, so the new block is squeezed. Give it a slide of its own?",
   "cmd.needsClipboard": "copy or cut something first",
   "cmd.needsClipboardLong": "Nothing to paste yet: copy (Ctrl+C) or cut (Ctrl+X) an element first.",
   "cmd.alreadySo": "It is already like that.",
@@ -17293,6 +17333,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "web.title": "Insert a picture from the web",
   "web.intro": "Search free pictures on the internet. Only your search words go to the chosen service (Openverse or Wikimedia Commons), nothing else. Only free licences are shown: CC0, public domain, CC BY and CC BY-SA. The picture is stored in the file with its credit.",
   "web.search": "Search words, e.g. lighthouse",
+  "web.examplesTitle": "Not sure what to look for? Try one of these.",
+  "web.examples": "lighthouse, team meeting, mountains, city at night, coffee, notebook",
   "web.sourceLabel": "Search in",
   "web.source_openverse": "Openverse (safe search)",
   "web.source_commons": "Wikimedia Commons (no safe search)",
@@ -18958,6 +19000,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.captionBigger": "Ondertitels groter (terwijl ze te zien zijn)",
 "cmd.captionSmaller": "Ondertitels kleiner",
 "cmd.captionBigger": "Ondertitels groter",
+"cmd.squeezedNow": "Deze dia heeft weinig ruimte meer, dus het nieuwe blok wordt platgedrukt. Wil je het een eigen dia geven?",
+"web.examplesTitle": "Weet je niet wat je zoekt? Probeer een van deze.",
+"web.examples": "vuurtoren, teamoverleg, bergen, stad bij nacht, koffie, notitieboek",
+"menu.rowLabel": "Label",
+"menu.rowNote": "Plaknotitie",
+"menu.rowDate": "Datum",
+"menu.rowSlideNumber": "Dianummer",
+"menu.rowFooter": "Voettekst",
+"menu.rowLink": "Link",
+"menu.rowCamera": "Camera",
+"menu.rowIconLibrary": "Pictogram uit de bibliotheek",
+"menu.rowWebPicture": "Afbeelding van het web…",
+"menu.rowQr": "QR-code",
+"menu.rowFormula": "Formule",
+"menu.rowCards": "Kaarten",
+"menu.rowNumbers": "Cijfers die oplopen",
+"menu.rowProgress": "Voortgangsbalk",
+"menu.rowRing": "Voortgangsring",
+"menu.rowSteps": "Processtappen",
+"menu.rowRoadmap": "Roadmap",
+"menu.rowAgenda": "Agenda",
+"menu.rowReusable": "Herbruikbaar blok…",
+"menu.rowBreak": "Pauzetimer",
 "settings.captionsRows": "Regels per taal",
 "settings.captionsRows1": "1 regel",
 "settings.captionsRows2": "2 regels",
@@ -20965,6 +21030,29 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "keys.captionBigger": "Sous-titres plus grands (pendant leur affichage)",
 "cmd.captionSmaller": "Sous-titres plus petits",
 "cmd.captionBigger": "Sous-titres plus grands",
+"cmd.squeezedNow": "Cette diapositive n’a presque plus de place : le nouveau bloc est écrasé. Voulez-vous lui donner sa propre diapositive ?",
+"web.examplesTitle": "Vous ne savez pas quoi chercher ? Essayez l’un de ces mots.",
+"web.examples": "phare, réunion d’équipe, montagnes, ville la nuit, café, carnet",
+"menu.rowLabel": "Étiquette",
+"menu.rowNote": "Note adhésive",
+"menu.rowDate": "Date",
+"menu.rowSlideNumber": "Numéro de diapositive",
+"menu.rowFooter": "Pied de page",
+"menu.rowLink": "Lien",
+"menu.rowCamera": "Caméra",
+"menu.rowIconLibrary": "Icône de la bibliothèque",
+"menu.rowWebPicture": "Image du web…",
+"menu.rowQr": "Code QR",
+"menu.rowFormula": "Formule",
+"menu.rowCards": "Cartes",
+"menu.rowNumbers": "Chiffres qui montent",
+"menu.rowProgress": "Barre de progression",
+"menu.rowRing": "Anneau de progression",
+"menu.rowSteps": "Étapes du processus",
+"menu.rowRoadmap": "Feuille de route",
+"menu.rowAgenda": "Ordre du jour",
+"menu.rowReusable": "Bloc réutilisable…",
+"menu.rowBreak": "Minuterie de pause",
 "settings.captionsRows": "Lignes par langue",
 "settings.captionsRows1": "1 ligne",
 "settings.captionsRows2": "2 lignes",
@@ -23603,6 +23691,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     minus: '<path d="M5 12h14"/>',
     frame: '<path d="M22 6H2"/><path d="M22 18H2"/><path d="M6 2v20"/><path d="M18 2v20"/>',
     square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+    quote: '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
     text: '<path d="M17 6H3"/><path d="M21 12H3"/><path d="M15 18H3"/>',
     heading: '<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>',
     list: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
@@ -60789,7 +60878,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'delete-slide': () => this.deleteSlide(), 'slide-up': () => this.moveSelectedBy(-1), 'slide-down': () => this.moveSelectedBy(1),
         'close-dialog': () => this.closeDialog(),
         'data-tables': () => editorTables.open(), 'data-unlink': () => editorTables.unlink(), 'block-make': () => editorBlocks.make(), 'block-update': () => editorBlocks.updateAll(), 'block-detach': () => editorBlocks.detach(), 'block-window': () => editorBlocks.open(),
-        'command-palette': () => editorCommands.openPalette(),
+        'command-palette': () => editorCommands.openPalette(true),
         'export-clean': () => this.exportWithoutEditor(),
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
         'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
@@ -61528,7 +61617,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
-      dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)   // (+ New slide: the same size on every tab)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
       this.dialogOpenedAt = performance.now();
@@ -67138,7 +67228,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Opens the window (adding: with the new language's fields open). */
     openWindow(adding) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe' });
+      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe', flow: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
@@ -72431,6 +72521,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
       return height < own * 0.9 - 2;
     },
+    /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
+    offerRoom(block) {
+      if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
+      const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
+      if (!(high < slide * 0.2 || this.squeezed(block))) return;
+      const path = this.pathOf(block), name = this.scene.dataset.name;
+      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
+      showToast(ui('cmd.squeezedNow'), null, { label: ui('cmd.overflowNewSlide'), run: move });
+    },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
     liftFreePicture(frame, place) {
@@ -75610,6 +75709,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (kind !== 'image' && (hasOwn(SHAPES, kind) || (this.selected && this.isFree(this.selected))) && this.selected && this.scene && runSafely('covers', () => this.coversText(this.selected), false)) showToast(ui(editorForm.on ? 'editor.coversTextForm' : hasOwn(SHAPES, kind) ? 'editor.shapeCoversText' : 'editor.freeCoversText'));
       // a picture: the file chooser opens at once (cancelled: the placeholder stays, ✂ Replace… later)
       if (kind === 'image' && this.selected && this.selected.querySelector('img')) this.runAction('replace-image');
+      const made = this.selected;
+      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => this.offerRoom(made))));   // (a block squeezed to a strip: the message offers a slide of its own)
       this.lastInsert = this.selected;   // (made the slide too full: the message offers Put it on a new slide, js 20c checkOverflow)
       if (editorForm.on) { runSafely('form view', () => editorForm.focusInserted(this.selected)); return; }   // (the form shows, not the slide: its new field gets the keyboard)
       const text = FREE_TEXTS.includes(kind) && this.selected;
@@ -79546,6 +79647,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       box.querySelector('[data-web-source]').addEventListener('change', event => { this.source = event.target.value; if (this.allowed && input.value.trim()) run(); });
       box.querySelector('[data-web-caption]').addEventListener('change', event => { this.withCaption = event.target.checked; });
+      results.innerHTML = '<div class="web-examples"><p class="editor-note">' + escapeHtml(ui('web.examplesTitle')) + '</p><div class="editor-buttons">' + ui('web.examples').split(',').map(word => '<button type="button" data-web-example>' + escapeHtml(word.trim()) + '</button>').join('') + '</div></div>';   // (before the first search: words to start from)
+      results.addEventListener('click', event => { const example = event.target.closest('[data-web-example]'); if (example) { input.value = example.textContent; input.focus(); run(); } });
       const show = event => { const cell = event.target.closest('[data-web-index]'); if (cell) info.textContent = webPictureCredit(this.results[Number(cell.dataset.webIndex)]); };
       results.addEventListener('mouseover', show);
       results.addEventListener('focusin', show);
@@ -81836,7 +81939,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary === ui('editor.checkSummaryNoProblems') ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary === ui('editor.checkSummaryNoProblems') ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
         aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },
@@ -88196,7 +88299,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
   /** The Insert menu's rows say the thing, not "Insert a …" again (the menu is already called Insert); Find an action keeps the full sentence. */
   const MENU_SHORT_LABELS = { 'insert-heading': 'menu.rowHeading', 'insert-text': 'menu.rowText', 'insert-list': 'menu.rowList', 'insert-columns': 'menu.rowColumns', 'insert-quote': 'menu.rowQuote', 'insert-textbox': 'menu.rowTextbox',
-    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart',
+    'insert-image': 'menu.rowImage', 'insert-video': 'menu.rowVideo', 'insert-sound': 'menu.rowSound', 'insert-icon': 'menu.rowIcon', 'insert-table': 'menu.rowTable', 'insert-chart': 'menu.rowChart', 'insert-label': 'menu.rowLabel', 'insert-note': 'menu.rowNote', 'insert-date': 'menu.rowDate', 'insert-slide-number': 'menu.rowSlideNumber', 'insert-footer': 'menu.rowFooter', 'insert-link': 'menu.rowLink', 'insert-camera': 'menu.rowCamera', 'insert-icon-library': 'menu.rowIconLibrary', 'insert-web-picture': 'menu.rowWebPicture', 'insert-qr': 'menu.rowQr', 'insert-formula': 'menu.rowFormula', 'insert-cards': 'menu.rowCards', 'insert-numbers': 'menu.rowNumbers', 'insert-progress': 'menu.rowProgress', 'insert-ring': 'menu.rowRing', 'insert-steps': 'menu.rowSteps', 'insert-roadmap': 'menu.rowRoadmap', 'insert-agenda': 'menu.rowAgenda', 'insert-reusable': 'menu.rowReusable', 'insert-break': 'menu.rowBreak',
     'add-slide': 'menu.rowAddSlide', 'duplicate-slide': 'menu.rowDuplicate', 'delete-slide': 'menu.rowDelete', 'duplicate-glide': 'menu.rowGlide', 'import-slides': 'menu.rowImportSlides', 'outline-slides': 'menu.rowOutline', 'change-layout': 'menu.rowLayout', 'design-ideas': 'menu.rowDesignIdeas', 'reset-layout': 'menu.rowResetLayout', 'slide-background': 'menu.rowBackground', 'slide-notes': 'menu.rowNotes', 'slide-transition': 'menu.rowTransition', 'preview-transition': 'menu.rowPreviewTransition', 'slide-up': 'menu.rowUp', 'slide-down': 'menu.rowDown', 'slide-move-to': 'menu.rowMoveTo', 'overview': 'menu.rowOverview', 'slide-time': 'menu.rowTime', 'narration': 'menu.rowNarration', 'slide-advance': 'menu.rowAdvance', 'slide-skip': 'menu.rowSkip', 'slide-backup': 'menu.rowBackup', 'slide-speaker': 'menu.rowSpeaker', 'slide-cues': 'menu.rowCues', 'talk-versions': 'menu.rowTalkVersions', 'remove-kept-ink-slide': 'menu.rowInkSlide', 'remove-kept-ink': 'menu.rowInkAll', 'translations': 'menu.rowTranslations', 'language-add': 'menu.rowLanguageAdd', 'data-tables': 'menu.rowDataTables',
     'group': 'menu.rowGroup', 'ungroup': 'menu.rowUngroup', 'make-reusable': 'menu.rowMakeReusable', 'update-reusable': 'menu.rowUpdateReusable', 'detach-reusable': 'menu.rowDetachReusable', 'to-front': 'menu.rowToFront', 'layer-forward': 'menu.rowLayerForward', 'layer-back': 'menu.rowLayerBack', 'to-back': 'menu.rowToBack', 'line-up-left': 'menu.rowAlignLeft', 'line-up-centre': 'menu.rowAlignCentre', 'line-up-right': 'menu.rowAlignRight', 'line-up-top': 'menu.rowAlignTop', 'line-up-middle': 'menu.rowAlignMiddle', 'line-up-bottom': 'menu.rowAlignBottom', 'spread-across': 'menu.rowSpreadAcross', 'spread-down': 'menu.rowSpreadDown', 'same-width': 'menu.rowSameWidth', 'same-height': 'menu.rowSameHeight', 'arrange-grid': 'menu.rowGrid', 'flip-x': 'menu.rowFlipX', 'flip-y': 'menu.rowFlipY' };
   const MENU_HINT_LINES = ['review-copy', 'export-clean', 'export-no-presenter', 'export-slides-only', 'show-pack', 'narrated-copy', 'save-one-language'];
@@ -88280,7 +88383,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     settings: 'settings', 'tech-check': 'check', connect: 'panel', 'operator-window': 'panel', 'overlay-window': 'panel', close: 'close',
     undo: 'undo', redo: 'redo', history: 'history', cut: 'cut', copy: 'copy', paste: 'clipboard', duplicate: 'copy', delete: 'trash', 'select-all': 'square', 'select-like': 'pointer', parent: 'parent',
     find: 'search', 'find-replace': 'search', 'check-spelling': 'type', 'check-deck': 'check', comment: 'comment', 'shrink-to-fit': 'fullscreen', 'split-slide': 'layoutTemplate',
-    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'text', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-camera': 'camera', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond', 'insert-web-picture': 'image',
+    'insert-heading': 'heading', 'insert-text': 'text', 'insert-list': 'list', 'insert-columns': 'panel', 'insert-quote': 'quote', 'insert-textbox': 'type', 'insert-link': 'link', 'insert-image': 'image', 'insert-video': 'video', 'insert-sound': 'music', 'insert-camera': 'camera', 'insert-icon': 'diamond', 'insert-icon-library': 'diamond', 'insert-web-picture': 'image',
     'insert-chart': 'chart', 'insert-table': 'table', 'insert-cards': 'deck', 'insert-numbers': 'lineChart', 'insert-steps': 'list', 'insert-roadmap': 'timeline', 'insert-agenda': 'list', 'insert-break': 'timer', 'insert-progress': 'sliders', 'insert-footer': 'footer',
     'style-title': 'heading', 'style-heading': 'heading', 'style-body': 'text', bold: 'bold', accent: 'highlighter', 'align-left': 'alignLeft', 'align-centre': 'alignCenter', 'align-right': 'alignRight', 'list-bullets': 'list', 'list-numbers': 'list',
     'theme-colours': 'palette', 'brand-kit': 'palette', 'make-it-mine': 'star', 'box-border': 'square', 'copy-style': 'palette', 'paste-style': 'clipboard',
@@ -89427,7 +89530,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
     },
     /** Opens Find an action (Ctrl+K): a search field and the actions that match. */
-    openPalette() {
+    openPalette(textFirst) {   // (textFirst: the Find button: the words found in the slides come before the actions)
       if (this.palette) return;
       editorTools.closeMenu();
       editorLayers.closeHistory();
@@ -89445,7 +89548,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<p class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ' + escapeHtml(ui('cmd.footMove')) + '</span><span><kbd>Enter</kbd> ' + escapeHtml(ui('cmd.footRun')) + '</span><span><kbd>Esc</kbd> ' + escapeHtml(ui('cmd.footClose')) + '</span></p>';
       editor.element.appendChild(box);
       const input = box.querySelector('.palette-input');
-      this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries() };
+      this.palette = { box, input, list: box.querySelector('.palette-list'), rows: [], index: 0, all: this.entries(), textFirst: !!textFirst };
       input.addEventListener('input', () => this.showRows());
       box.addEventListener('click', event => { const row = event.target.closest('.palette-row'); if (row) this.runRow(Number(row.dataset.index)); });
       box.addEventListener('pointermove', event => { const row = event.target.closest('.palette-row'); if (row) this.highlight(Number(row.dataset.index)); });
@@ -89477,7 +89580,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const count = editorFind.matches.length;
         Object.assign(editorFind, { text, matches, current });
         rows.splice(59);   // (the cut to 60 below keeps this row)
-        rows.push({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
+        rows[state.textFirst && count ? 'unshift' : 'push']({ id: 'find-words', group: 'find', label: ui('cmd.findWords', { text: query, count }), keys: '', words: '', run: () => { editorFind.text = query; editorFind.open(); }, reason: '' });
       }
       const groups = new Map();
       rows.slice(0, 60).forEach(row => groups.set(row.group, (groups.get(row.group) || []).concat(row)));

@@ -182,7 +182,7 @@
 .editor-slide-list > li:hover .editor-thumb { border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-line)); }
 .editor-slide-list > li.is-in-chapter { border-left-color: color-mix(in srgb, var(--color-accent) 35%, transparent); border-top-left-radius: 0; border-bottom-left-radius: 0; }   /* (the chapter line is a straight edge, never a curve that reads as a second frame) */
 .editor-slide-list > li.is-selected { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.editor .editor-slide-list > li.is-selected:focus-visible { outline: none; background: color-mix(in srgb, var(--color-text) 14%, transparent); }   /* (the keyboard on the open row, also after Esc puts it there: one frame, the thumbnail's, a little stronger; never a second one round the row) */
+.editor .editor-slide-list > li.is-selected:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text); background: color-mix(in srgb, var(--color-text) 14%, transparent); }   /* (the keyboard on the open row, also after Esc puts it there: one frame, the thumbnail's, a little stronger; never a second one round the row) */
 .editor .editor-slide-list > li.is-selected:focus-visible .editor-thumb { outline-width: 3px; }   /* (the open row: a soft tint; its picture carries the one accent ring, the row's own ring is the keyboard's) */
 .editor-slide-list > :where(li).is-selected .editor-thumb { outline: 2px solid var(--color-accent); outline-offset: 0; border-color: transparent; }   /* (the open slide: accent is for what is chosen; its grey edge gives way, so one ring shows) */
 /* dragging: the line left behind fades, the lines open a gap at the drop place, with a glowing line in it; the picture that follows the pointer is .editor-drag-ghost */

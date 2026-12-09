@@ -132,7 +132,7 @@
     /** Opens the window (adding: with the new language's fields open). */
     openWindow(adding) {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe' });
+      const dialog = editor.openDialog(ui('editor.transTitle'), { done: true, icon: 'globe', flow: true });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="trans"><p class="editor-note trans-intro"></p>' +
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
