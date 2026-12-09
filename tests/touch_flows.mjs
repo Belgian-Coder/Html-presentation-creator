@@ -745,6 +745,30 @@ try {
     check(/caption/i.test(first.title), 'settings search "caption": the first card is not named for it: ' + first.title);
     check(!/arrow|Enter/i.test(first.status), 'settings search: a touch screen is told about arrows and Enter: ' + first.status);
   }
+  if (await device(390, 844)) {   // round 215 final: the title slide says nothing twice; a poll tap shows its vote at once; a short toast goes soon; a toast stands above "Up next"
+    const first = await evaluate(`[...document.querySelectorAll('.phone-text p:not(.phone-next)')].map(p => p.className + '|' + p.textContent.trim())`);
+    check(first.length === 1 && /^phone-start\|\S/.test(first[0]), 'phone title slide: the words repeat the slide or lack "Tap to start": ' + JSON.stringify(first));
+    await evaluate(`location.hash = 'poll'; 1`); await sleep(1300);
+    for (let i = 0; i < 4 && !await evaluate(`!!document.querySelector('.phone-vote')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(500); }
+    if (await tapOn('.phone-vote')) {
+      const vote = await evaluate(`(b => ({ chip: b.querySelector('b')?.textContent || '', label: b.getAttribute('aria-label') }))(document.querySelector('.phone-vote'))`);
+      check(vote.chip === '+1' && /1/.test(vote.label), 'phone poll: a tap did not show "+1" and the votes in the label at once: ' + JSON.stringify(vote));
+      await tapOn('.phone-vote');
+      check(await evaluate(`document.querySelector('.phone-vote b')?.textContent`) === '+2', 'phone poll: a second tap did not show +2');
+    } else problems.push('phone poll: no answer button on the poll slide');
+    await evaluate(`location.hash = 'what-if'; 1`); await sleep(1300);
+    if (await tapOn('.phone-rotate')) {   // the headless browser cannot turn the screen: a plain toast with the long words of phone.turnByHand
+      await sleep(700);
+      const toast = await evaluate(`(t => { const n = document.querySelector('.phone-text .phone-next'), r = t && t.getBoundingClientRect(), q = n && n.getBoundingClientRect(); return { on: !!t, over: !!(r && q && q.height && r.bottom > q.top + 1 && r.top < q.bottom) }; })(document.querySelector('#deck > .toast'))`);
+      check(!toast.on || !toast.over, 'phone toast: it stands over the Up next line');
+      await sleep(2400);
+      check(await evaluate(`!!document.querySelector('#deck > .toast')`), 'phone toast: a long message left after 3 s (60 ms a character wanted)');
+    }
+  }
+  if (await device(844, 390)) {   // the orb of the title slide is cut by the slide's edge: it fades out (no vertical edge)
+    const orb = await evaluate(`(s => s ? getComputedStyle(s).maskImage || getComputedStyle(s).webkitMaskImage : 'none')(document.querySelector('#stage > .scene.hero-art.is-active'))`);
+    check(/gradient/.test(orb || ''), 'phone lying down: the title slide\'s orb stops at a hard edge: ' + orb);
+  }
   if (await device(1366, 768)) {   // forced colours: no glow or grid behind the words, so no black plates under them
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] }); await sleep(500);
