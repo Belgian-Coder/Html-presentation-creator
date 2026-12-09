@@ -254,11 +254,19 @@
       this.view = box.querySelector('.pt-view');
       this.body = box.querySelector('.pt-body');
       box.addEventListener('click', () => this.toggle());   // (a click or a tap in the window pauses too)
+      box.addEventListener('pointerdown', () => this.showHelp());
+      this.showHelp();
       window.addEventListener('resize', () => { this.shown.layout = null; this.refresh(); });
       setInterval(() => this.refresh(), 250);
       requestAnimationFrame(now => this.frame(now));
       this.applySettings();
       this.refresh();
+    },
+    /** The key help shows for 5 seconds (at the start, and after a key or a press), then fades. */
+    showHelp() {
+      this.box.classList.remove('is-help-gone');
+      clearTimeout(this.helpTimer);
+      this.helpTimer = setTimeout(() => this.box.classList.add('is-help-gone'), 5000);
     },
     /** The presenter's message (every second): the prompter only needs to know the presenter is there. */
     receive(payload) {
@@ -298,6 +306,7 @@
     /** The keys of this window; true when the key was used. No key moves a slide: this window follows the presenter. */
     onKey(event) {
       if (!this.box || event.ctrlKey || event.metaKey || event.altKey) return false;
+      this.showHelp();
       const key = event.key, settings = this.settings;
       let used = true;
       if (key === ' ' || key === 'Enter' || key === 'PageDown') this.toggle();

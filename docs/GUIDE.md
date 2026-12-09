@@ -88,7 +88,7 @@ Press **F** for full screen, then move with the arrow keys or a clicker. A click
 
 **Change a number while presenting.** Point at a counter, timer, gauge or poll. A small **− value +** bar appears. Click − or +, or click the value and type. The effect starts again from its first click and the audience window follows. The file keeps its own number.
 
-**Find a slide for a question.** Press **Ctrl+F** or **/** (or *More › Find* in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it.
+**Find a slide for a question.** Press **Ctrl+F** or **/** (or *More › Find* in the presenter view) and type a few words. Every slide with them in its title, text or notes is listed with a small picture. Pick one to look at it privately: only you see it. Before you type, every slide is listed as a small picture.
 - **Show to audience** puts it on the projector.
 - **Show it finished** shows it with all clicks done.
 - **↩ Back to where I was** returns both windows to the slide and click you left.
@@ -806,7 +806,7 @@ Tips for single layouts:
 
 **Compare versions.** In the Talk versions window press **Compare…** and pick two versions (the *Full talk* too). You see each version's slides and time, and how much longer or shorter B is than A. The groups are: in both with the same order, in both with a different order, only in A, only in B. Comparing changes nothing.
 
-**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop, or press Next on the last slide: the rehearsal is kept and a message offers its report. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser.
+**Rehearsals.** Press **Rehearse** (presenter view › More) to record a run: the time per slide and per click. Press it again to stop, or press Next on the last slide: the rehearsal is kept and a small sheet shows its time against the plan and the three slowest slides, with **Use these times as the plan** and the report. The first time you open the presenter view it asks whether to record every run. The last 5 runs are kept in this browser.
 - **Report.** *Settings › Talk › Rehearsals* (or *Slide › Talk and timing › Rehearsals…* in the editor) shows each slide's plan next to the runs as small bars. It shows the time measured, the plan it proposes, and how often *you moved on before a click finished*. Each run shows as a timeline against the plan (ahead, on time or behind), with a bar per slide and a comparison with an earlier run.
 - **Use my average times as the plan** lists the proposed plan (old → new per slide). In the editor it then writes it into the file (Undo takes it back).
 - A copy without the presenter view has no Rehearsals section.

@@ -172,7 +172,7 @@
       box.innerHTML =
         '<header class="op-top"><div class="op-where"><small data-ui="operator.slideLabel"></small><b class="op-slide">–</b></div>' +
           '<span class="op-flag op-flag-lost" role="status" hidden data-ui="operator.lost"></span>' + audienceFlag.html('op-flag') +
-          '<label class="op-beep"><input type="checkbox" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
+          '<label class="op-beep"><input type="checkbox" role="switch" class="op-beep-box"> <span data-ui="operator.beep"></span></label>' +
           '<div class="op-clock">--:--:--</div></header>' +
         '<main class="op-main"><section class="op-now"><h2 data-ui="operator.now"></h2><ul class="op-cards"></ul><p class="op-quiet"></p></section>' +
           '<section class="op-next"><h2 data-ui="operator.next"></h2><ol class="op-upcoming"></ol><p class="op-quiet-next" data-ui="operator.nothingNext" hidden></p></section></main>' +
@@ -315,7 +315,7 @@
         delete frame.dataset.empty;
         const holder = document.createElement('div');
         holder.className = 'op-pic-stage';
-        holder.appendChild(makeStillCopy(index, step));
+        holder.appendChild(step > 0 ? makeStillCopy(index, step) : makeStillCopy(index));   // (a slide at its first click: its end state, as the presenter's Next picture)
         frame.replaceChildren(holder);
       };
       draw(box.querySelector('.op-pic-now'), data.slide.index, data.slide.step, data.slide.title);

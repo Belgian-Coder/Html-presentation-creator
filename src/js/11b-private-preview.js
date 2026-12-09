@@ -1,5 +1,5 @@
 //@ Section 11b: private Q&A preview (find a slide and show it to the presenter only).
-//@ uses: presenter, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
+//@ uses: presenter, ui, applyInterfaceTexts, scenes, titleOf, CONFIG, escapeHtml, addNode, slideHeadingOf, stage, slideNumberText, state (from 10-timer, 04-texts, 02-state, 03-helpers, 01-config, 10-stills-print)
 //@ where: presenter-only
   /* ===========================================================================
      11b. PRIVATE Q&A PREVIEW (Ctrl+F or / in the presenter view, or its Find button)
@@ -134,8 +134,10 @@
       const list = this.element('.qa-results');
       if (!list) return;
       list.replaceChildren();
-      if (!searched || !this.results.length) {
-        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui(searched ? 'qa.noMatches' : 'qa.typeToSearch')) + '</p>';
+      list.classList.toggle('is-all', !searched);
+      if (!searched) { this.renderAll(list); return; }
+      if (!this.results.length) {
+        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui('qa.noMatches')) + '</p>';
         return;
       }
       this.results.forEach((match, position) => {
@@ -162,6 +164,33 @@
         list.appendChild(button);
       });
       this.highlight(0);
+    },
+    /** No words typed yet: every slide as a small picture with its number and title (each picture is drawn when it scrolls into sight); a press or Enter shows it privately. */
+    renderAll(list) {
+      this.results = scenes.map((scene, index) => ({ index }));
+      addNode(list, 'p', 'qa-empty', ui('qa.typeToSearch'));
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      this.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting || entry.target.firstChild) return;
+        const stage = addNode(entry.target, 'div', 'qa-result-stage');
+        stage.dataset.slide = scenes[Number(entry.target.dataset.index)].dataset.name;
+        stage.appendChild(this.stillOf(Number(entry.target.dataset.index)));
+        this.pictureWatch.unobserve(entry.target);
+      }), { root: list, rootMargin: '200px' });
+      this.results.forEach((match, position) => {
+        const button = addNode(list, 'button', 'qa-result');
+        button.setAttribute('role', 'option');
+        button.dataset.index = match.index;
+        const picture = addNode(button, 'div', 'qa-result-picture still-slide');
+        picture.dataset.index = match.index;
+        this.pictureWatch.observe(picture);
+        const words = addNode(button, 'span', 'qa-result-words');
+        addNode(words, 'b', '', slideNumberText(match.index) + '. ' + slideHeadingOf(scenes[match.index]));   // (the slide's own heading: slides of one chapter differ)
+        if (match.index === state.currentIndex) addNode(words, 'em', '', ui('qa.nowShowing'));
+        button.addEventListener('click', () => this.openPreview(match.index));
+        button.addEventListener('pointermove', () => { if (this.active !== position) this.highlight(position); });
+      });
+      this.highlight(Math.max(0, state.currentIndex));
     },
     /** About a line of text around the first word, the word marked. */
     snippetHtml(match) {
