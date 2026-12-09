@@ -154,7 +154,7 @@
       box.appendChild(card);
       deck.appendChild(box);
       const spot = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null;
-      if (spot && spot.width) {
+      if (spot && spot.width && spot.height && (!anchor.checkVisibility || anchor.checkVisibility())) {
         const room = box.getBoundingClientRect();
         box.classList.add('is-anchored');
         card.style.top = Math.round(spot.bottom - room.top + 8) + 'px';

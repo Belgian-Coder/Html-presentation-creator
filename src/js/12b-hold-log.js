@@ -58,6 +58,7 @@
       const input = presenter.panel.querySelector('.presenter-hold-message');
       input.closest('.presenter-hold-row').hidden = false;
       this.renderHint(presenter.panel);
+      this.opener = document.activeElement instanceof HTMLElement && document.activeElement !== input ? document.activeElement : null;   // (Esc gives the keyboard back to the button that opened the field)
       input.focus();
     },
     /** Presenter window: the line under the message field says what comes next (press Hold, or Enter on a screen that is up). */
@@ -96,7 +97,7 @@
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) {
         event.preventDefault();
         active.blur();
-        if (active.matches('.presenter-hold-message')) { const more = presenter.panel.querySelector('.presenter-more'); if (more) more.focus(); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
+        if (active.matches('.presenter-hold-message')) { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
       }
       return true;
     },

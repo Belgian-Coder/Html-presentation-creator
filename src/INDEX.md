@@ -179,7 +179,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/11-presenter-drawers.js [presenter], 243 lines: Section 11: the four drawers of the presenter view (drawerAccess: their keyboard access)
 - js/11b-private-preview.js [presenter], 315 lines: Section 11b: private Q&A preview (find a slide and show it to the presenter only)
 - js/12-checks.js [presenter], 545 lines: Section 12: the row of checks at the bottom of the presenter view, tech check
-- js/12b-hold-log.js [presenter], 268 lines: Section 12b: hold screen and event log
+- js/12b-hold-log.js [presenter], 269 lines: Section 12b: hold screen and event log
 - js/12c-extra-windows.js [presenter], 427 lines: Section 12c: extraWindows (open, follow and answer the extra windows) and splitHost
 - js/12c-confidence-prompter.js [presenter], 426 lines: Section 12c: confidence monitor and teleprompter windows
 - js/12c-operator-desk.js [presenter], 358 lines: Section 12c: operatorDesk, the production cues at the desk and the operator window
