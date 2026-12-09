@@ -152,12 +152,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-effect-settings.js [editor], 416 lines: Section 7: effectSettings(), the fields of an effect in the editor Element tab
 - js/07-effect-settings-2.js [editor], 429 lines: Section 7: effectSettings() fields continued: balance, waterfall and small multiples, sankey, decision, what-if and uncertainty
 - js/07-effect-settings-charts-3.js [editor], 101 lines: Section 7: the editor fields of radar, slope, dumbbell and bubble (their rows as lines of text, with notes about lines that cannot be drawn)
-- js/07-cover-title.js, 267 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
+- js/07-cover-title.js, 268 lines: Section 7: the cover title (.hero h1) and the giant gradient word (.fx-fill-word) shrink to fit their room; a box's heading shrinks until its longest word fits
 - js/08-navigation.js, 324 lines: Section 8: screen reader words, transitions and morph pairs, goToSlide, quieting hidden slides, warm-up, enterScene
 - js/08-navigation-2.js, 262 lines: Section 8 (continued): the cinematic title opening, click steps, leaving a slide, goNext / goBack, self-running slides, the URL hash
 - js/08-picture-popout.js, 173 lines: Section 8: picturePopout, a picture of the slide opened full screen while presenting (a click, or Enter when it has the keyboard; Esc, a click, Next or Back closes it), followed by the other windows (message popout)
 - js/08-talk-end.js, 328 lines: Section 8: talkEnd, the calm closing moment: Next on the last slide of the talk zooms out to a grid of every slide, the last one lit
-- js/09-controls-bar.js, 707 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
+- js/09-controls-bar.js, 709 lines: Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen
 - js/09-controls-modal.js, 266 lines: Section 9: where focus returns to, modalWindow (the one lifecycle of windows that take the keyboard), buttons that drop focus, the slide list
 - js/09-controls-input.js, 466 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
 - js/09-controls-touch.js, 177 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
@@ -193,7 +193,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/12e-connect-hub.js [presenter], 140 lines: Section 12e: connectHub, the Connect window: screens, the window for screen sharing, the audience and extra windows, phone as remote, devices, the microphone, and the Tech check as the last step
 - js/12e-hid-devices.js [presenter], 294 lines: Section 12e: hidDevices (connect, remember and forget WebHID devices, Settings › Screens and devices › Stream Deck and Logitech Spotlight, the device actions, the Tech check step) and deviceLog (Device diagnostics). Closes the PRESENTER-ONLY block
 - js/13-themes.js, 376 lines: Section 13: themes, colour maths, themeLibrary, duotone, colorSettings, printOnWhite, isDarkColor
-- js/13-files-import.js, 207 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
+- js/13-files-import.js, 208 lines: Section 13: downloadFile, the export formats (time plan, run report, theme) and the importers
 - js/13-copy-policy.js, 223 lines: Section 13: buildPresentationCopy, COPY_POLICY (what stays private), narrowToSlides, serializeDocument
 - js/13-settings-panel.js, 368 lines: Section 13: the settings panel (SETTINGS_GROUPS, SETTINGS_ICONS, foldSearchText, settingsMatch, settingsPanel: opening, wiring the cards, the section list, search, reset; the object continues in 13-settings-panel-2)
 - js/13-settings-panel-nav.js, 437 lines: Section 13: the settings panel, middle part: the card heads, the section list, the state chips, search, reset buttons and Undo (the object continues in 13-settings-panel-2)
@@ -228,13 +228,13 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-routes-2.js [editor], 275 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
 - js/17-editor-core.js [editor], 482 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
 - js/17-editor-undo.js [editor], 239 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
-- js/17-editor-save.js [editor], 457 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
+- js/17-editor-save.js [editor], 459 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 271 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 225 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet
 - js/17-editor-slides.js [editor], 376 lines: Section 17: editor methods for slides (select, insert, change layout, move)
 - js/17-editor-screen.js [editor], 197 lines: Section 17: editor.build, the editor's screen: top bar, slide list, canvas, panel, animation panel, status bar, and the page-wide listeners
 - js/17-editor-slides-2.js [editor], 450 lines: Section 17: editor methods for slide actions (runAction), the slide list and moving slides, second half of 17-editor-slides
-- js/17-editor-panel.js [editor], 492 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
+- js/17-editor-panel.js [editor], 493 lines: Section 17: editor methods to add a slide, the right panel's tabs and sections, and editor keys
 - js/17-editor-panel-2.js [editor], 364 lines: Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel
 - js/17-editor-keys.js [editor], 181 lines: Section 17: editor.onKeyDown, the keys while the editor is open (section 9 sends every key here), and which Ctrl+Z belongs to a field
 - js/17-editor-layouts.js [editor], 240 lines: Section 17: thumbnail scaling, slide banners, layoutPreview (the + New slide window's moving preview; its search is layoutFinder in 17-editor-layout-finder)
@@ -242,7 +242,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/17-editor-design-ideas.js [editor], 305 lines: Section 17: designIdeas, the Design ideas panel (finished versions of the open slide's own words in other layouts: rankDesignIdeas picks them, still copies show them, one click applies one) and its pure rules (designNumberOf, designShapeOf, rankDesignIdeas)
 - js/17-editor-picture-name.js [editor], 6 lines: Section 17: numberedPictureName, the file name of a numbered slide picture (slides as pictures, carousel)
 - js/17-editor-outline-pictures.js [editor], 438 lines: Section 17: outlineSlides (slides from an outline) and slidePictures (save slides as pictures)
-- js/17-editor-outline-pictures-2.js [editor], 286 lines: Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip)
+- js/17-editor-outline-pictures-2.js [editor], 287 lines: Section 17: slidePictures (File › Share and export… › Pictures: PNG files, zip)
 - js/17-editor-outline-view.js [editor], 337 lines: Section 17: editorOutline, the Outline view (every slide's title and points as one editable text that writes back into the slides) and outlinePlan (the outline's rows as slides, pure)
 - js/17-editor-outline-view-2.js [editor], 386 lines: Section 17: editorOutline continued: writing the rows back into the slides (commit, titles, points, lists, order) and the keys, paste, grips and chips of the Outline view
 - js/17-editor-pptx.js [editor], 148 lines: Section 17: pptxExport (File › Share and export… › PowerPoint (.pptx)…: one picture per slide, its title and its speaker notes) and pptxParts (the package's XML)
@@ -340,7 +340,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/20e-editor-code-2.js [editor], 313 lines: Section 20e: editorCode continued: HTML fields (parse, check, preview), change handlers, rules kept on elements and slides, deck CSS, open and close
 - js/20e-editor-help.js [editor], 160 lines: Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel
 - js/20e-editor-welcome.js [editor], 178 lines: Section 20e: editorWelcome, the first minute: a start screen (an animated hero and three tiles), then up to three coach marks
-- js/20e-editor-share.js [editor], 167 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
+- js/20e-editor-share.js [editor], 174 lines: Section 20e: editorShare, File › Share and export…: one window of cards, one card per outcome, each running an existing save, print or export command
 - js/20e-editor-video-export.js [editor], 473 lines: Section 20e: videoExport, File › Share and export… as video…: the deck plays by itself in a new tab that records its own slide (screen share of this tab, cut to the stage) into a WebM or MP4 file
 - js/20e-editor-take.js [editor], 495 lines: Section 20e: takeExport and takeRecorder, Record a take: you present the talk yourself in a new tab (keys, clicker, voice, a round camera bubble) and it becomes a video; Retake from a slide records on from there and the runs are joined. Pure helpers takeJoinPlan, takeRetakeCut, takeIsWhole
 - js/20e-editor-transcript.js [editor], 70 lines: Section 20e: editorTranscripts, the editor's part of Keep a transcript: Keep in the file (data-transcripts on #deck, one undo step) and Captions for the narration (each narrated slide's captions from its lines, one undo step); commands transcripts and export-transcript

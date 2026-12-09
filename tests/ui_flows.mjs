@@ -282,6 +282,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(JSON.stringify(first) === JSON.stringify(later), 'top bar: the bar moved after the on-device AI answered: ' + JSON.stringify([first, later]));
       await click(`document.querySelector('.editor-canvas section.scene h1')`); await click(`document.querySelector('.editor-canvas section.scene h1')`); await press('End'); await call('Input.insertText', { text: 'x' }); await sleep(600); await press('Escape');
       check(JSON.stringify(first) === JSON.stringify(await places()), 'top bar: the bar moved after an edit: ' + JSON.stringify([first, await places()]));
+      // (round 213) typing at the end of the cover title: the size shrinks as it grows, and the pause's full fit keeps the same number of lines (no jump from 96 px on 4 lines to 124 px on 5)
+      {
+        const h1 = `document.querySelector('.editor-canvas section.scene h1')`;
+        await click(h1); await click(h1); await press('End');
+        for (const ch of ' and a much longer title that keeps on going and going on') { await call('Input.insertText', { text: ch }); await sleep(30); }
+        const lines = () => evaluate(`(h => Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight)))(${h1})`);
+        const typed = await lines(); await sleep(900); const paused = await lines();
+        check(typed === paused, 'typing: the cover title had ' + typed + ' lines while typing and ' + paused + ' after the pause (it jumps)');
+        await press('Escape'); await sleep(300);
+      }
       // (round 209) typing in a text: a drag that starts 3 px inside its border selects words, it does not move the box
       await click(`document.querySelector('.editor-canvas section.scene h1')`); await click(`document.querySelector('.editor-canvas section.scene h1')`); await sleep(300);
       const box = await evaluate(`(r => [r.left, r.top, r.right, r.bottom])(document.querySelector('.editor-canvas section.scene h1').getBoundingClientRect())`);
@@ -343,6 +353,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const refusedWhy = await shareAt(1366, 768, '', false);
     if (refusedWhy) problems.push('share refused save: ' + refusedWhy);
     else {
+      await evaluate(`window.showSaveFilePicker = async () => { throw new DOMException('The user aborted a request.', 'AbortError'); }; document.querySelector('.share-card[data-card=colleague] [data-go]').click(); 1`); await sleep(1200);   // (Esc in the save window: nothing was made)
+      await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(300);
+      await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(700);
+      check(await evaluate(`!document.querySelector('.share-card[data-card=colleague] .share-last')`), 'share: "Last made" shows after Esc in the save window');
       await evaluate(`window.showSaveFilePicker = async () => { throw new DOMException("Failed to execute 'showSaveFilePicker' on 'Window': Must be handling a user gesture", 'SecurityError'); }; document.querySelector('.share-card[data-card=colleague] [data-go]').click(); 1`); await sleep(1200);
       const said = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ')`);
       check(/Downloads folder/.test(said) && !/showSaveFilePicker|user gesture/.test(said), 'share: a refused save window says "' + said.slice(0, 120) + '"');

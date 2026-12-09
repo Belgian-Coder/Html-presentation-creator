@@ -73,7 +73,9 @@
     /** Asks where to save a file; null when cancelled; PICKER_FAILED when the browser would not open the window (no click behind it, a blocked frame): the caller saves a download instead. */
     async pickFile(suggestedName) {
       try {
-        return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
+        const handle = await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
+        document.dispatchEvent(new Event('deck-file-made'));   // (a file was chosen: Share and export notes what was made)
+        return handle;
       } catch (error) {
         return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
       }

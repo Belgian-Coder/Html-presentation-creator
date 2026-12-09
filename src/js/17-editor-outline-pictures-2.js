@@ -120,6 +120,7 @@
       if (window.top !== window || typeof window.showSaveFilePicker !== 'function') return null;
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: base + '-slides.zip', types: [{ description: ui('pictures.zipType'), accept: { 'application/zip': ['.zip'] } }] });
+        document.dispatchEvent(new Event('deck-file-made'));
         return await handle.createWritable();
       } catch (error) { return error && error.name === 'AbortError' ? false : null; }
     },

@@ -18,7 +18,7 @@
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
-  @media (min-height: 700px) { .deck.is-presenter .presenter-states { min-height: 52px; } .deck.is-presenter .presenter-states[hidden] { display: flex; visibility: hidden; } }   /* (a tall phone: the line is a fixed slot, so the rows below never jump when Hold or captions start) */
+  @media (min-height: 900px) { .deck.is-presenter .presenter-states { min-height: 52px; } .deck.is-presenter .presenter-states[hidden] { display: flex; visibility: hidden; } }   /* (a tall phone: the line is a fixed slot, so the rows below never jump when Hold or captions start) */
   .deck.is-presenter .presenter-states .presenter-state { min-width: 0; flex: 0 1 auto; }
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
@@ -69,7 +69,7 @@
   .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { grid-column: 1 / -1; justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
   .deck.is-presenter .presenter-cue { font-size: var(--fs-base); -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }   /* (a phone: the title may take two lines, never cut after a word) */
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: var(--fs-lg); padding: 0; }
-  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }
+  .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; min-height: 0; }   /* (the box shrinks with its row: never under the Back / Next bar) */
   .deck.is-presenter .presenter-phone-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 8px; align-items: center; position: absolute; left: 8px; right: 8px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 12; }
   .presenter-phone-nav button { all: unset; box-sizing: border-box; height: 64px; display: grid; place-items: center; cursor: pointer; border-radius: var(--r-lg); border: 1px solid var(--color-line);
