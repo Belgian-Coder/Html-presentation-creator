@@ -182,7 +182,7 @@
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
       const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
       if (lines.some(line => !line) || (lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
-      return '<p><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
+      return '<p class="rv-pair"><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {

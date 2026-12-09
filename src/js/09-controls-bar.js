@@ -33,17 +33,59 @@
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
+    chapterBar.addEventListener('pointerdown', event => { if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event); });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
+      if (phoneScrub.active) { phoneScrub.move(event); return; }
       const segment = segmentAt(event.clientX);
       if (chapterBar.classList.contains('is-dense')) pointSegment(segment);
       if (event.pointerType === 'touch' && segment && !segment.classList.contains('is-current')) segment.click();
     });
+    chapterBar.addEventListener('pointerup', event => { if (phoneScrub.active) phoneScrub.end(event, false); });
+    chapterBar.addEventListener('pointercancel', event => { if (phoneScrub.active) phoneScrub.end(event, true); });
     chapterBar.addEventListener('pointerleave', () => pointSegment(null));
-    chapterBar.addEventListener('click', event => { if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target)
+    chapterBar.addEventListener('click', event => { if (phoneScrub.justEnded()) return; if (event.target === chapterBar && segmentAt(event.clientX)) segmentAt(event.clientX).click(); });   // (a dense bar: the bar itself is the target; a phone's finger was handled by phoneScrub at its lift)
     new ResizeObserver(markDenseChapterBar).observe(chapterBar);
     ['pointerover', 'focusin'].forEach(type => chapterBar.addEventListener(type, drawChapterThumb));
     updateChapterBarTitles();
   }
+
+  /** The phone's progress bar under a finger (round 213): a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
+      A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
+  const phoneScrub = {
+    active: false, moved: false, startX: 0, endedAt: 0, target: null, bubble: null,
+    justEnded() { return performance.now() - this.endedAt < 700; },
+    begin(event) { this.active = true; this.moved = false; this.startX = event.clientX; this.target = segmentAt(event.clientX); },
+    move(event) {
+      if (!this.moved && Math.abs(event.clientX - this.startX) < 6) return;
+      this.moved = true;
+      this.target = segmentAt(event.clientX);
+      this.showBubble(event.clientX);
+    },
+    showBubble(x) {
+      const index = chapterBarButtons().indexOf(this.target);
+      if (index < 0) return;
+      if (!this.bubble) {
+        this.bubble = document.createElement('div');
+        this.bubble.className = 'chapter-scrub';
+        this.bubble.setAttribute('aria-hidden', 'true');
+        this.bubble.append(document.createElement('b'), document.createElement('span'));
+        chapterBar.appendChild(this.bubble);
+      }
+      this.bubble.firstChild.textContent = index + 1;
+      this.bubble.lastChild.textContent = titleOf(scenes[index]);
+      const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
+      this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
+    },
+    end(event, cancelled) {
+      this.active = false;
+      this.endedAt = performance.now();
+      if (this.bubble) { this.bubble.remove(); this.bubble = null; }
+      const buttons = chapterBarButtons(), target = cancelled ? null : (this.moved ? this.target : segmentAt(event.clientX)), index = buttons.indexOf(target), before = state.currentIndex;
+      if (index < 0 || index === before) return;
+      goToSlide(index);
+      if (Math.abs(index - before) > 1) showToast(ui('phone.scrubJumped', { n: index + 1 }), null, { label: ui('phone.scrubBack', { n: before + 1 }), run: () => goToSlide(before) });
+    },
+  };
 
   /** The segment under x (the nearest shown one; a talk version may show them in another order). */
   function segmentAt(x) {

@@ -94,11 +94,11 @@
       const ask = document.fullscreenElement ? Promise.resolve() : document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen().catch(() => {}) : Promise.resolve();
       Promise.resolve(ask).then(lock).catch(() => { nudge(); showToast(ui('phone.turnByHand'), 'phone'); });   // (the lock failed: the arrow turns and a line says to turn the phone by hand)
     },
-    /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come. */
+    /** A tap on the words (not on a link, a control or a selection) is Next while the slide has a click to come, and on the first slide ("Swipe left to start") it starts the talk. */
     tap(event) {
       if (event.target.closest('a, button, input, select, textarea, summary, label') || String(getSelection()).length) return;
       const scene = currentScene();
-      if (scene && state.step < stepsOf(scene)) goNext();
+      if (scene && (state.step < stepsOf(scene) || state.currentIndex === 0)) goNext();
     },
     /** Words made for a phone: the slide's "Swipe left" line stays on the slide, and a QR code's address is one link instead of the address twice. */
     tidy(scene) {

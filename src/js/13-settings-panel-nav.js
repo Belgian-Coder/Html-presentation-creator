@@ -239,7 +239,7 @@
       this.element.querySelectorAll('.settings-more').forEach(more => { more.open = searching; });
       if (searching && this.rehearsalsStale) this.renderRehearsals();
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
-      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
+      byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui(isTouchScreen() ? 'settings.searchCountTouch' : 'settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);
       this.markWords(query, searching);
       list.scrollTop = 0;
@@ -260,6 +260,12 @@
         const foot = page.querySelector(':scope > .settings-page-foot');
         sorted.forEach(card => page.insertBefore(card, foot));
       });
+      // (round 213: the pages follow too, the one holding the best fit first, so a card that only holds the word in its hint never stands above a card named for it on another page)
+      const list = byId('settingsSections'), pages = Array.from(list.querySelectorAll(':scope > .settings-page'));
+      pages.forEach((page, i) => { if (!page.dataset.pageOrder) page.dataset.pageOrder = String(i); });
+      const best = page => Math.max(0, ...Array.from(page.children).filter(child => child.matches('section')).map(card => score.get(card) || 0));
+      const ordered = pages.slice().sort((a, b) => (best(b) - best(a)) || (a.dataset.pageOrder - b.dataset.pageOrder));
+      if (!ordered.every((page, i) => page === pages[i])) ordered.forEach(page => list.appendChild(page));
     },
     /** The words typed light up where they are found in the cards shown (the CSS Custom Highlight API, no change to the texts); nothing where the browser lacks it. */
     markWords(query, searching) {
