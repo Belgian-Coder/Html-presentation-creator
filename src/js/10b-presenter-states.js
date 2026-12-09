@@ -57,6 +57,7 @@
   /* ---- The set-up box: the talk version, the camera and the record question ----
      They matter before the talk, not in it: the box shows until the first Next (while the timer waits for it), then hides.
      More › Set up shows it again (Done or the same item hides it). */
+  const PHONE_PRESENTER_QUERY = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view: the same query as css/presenter-phone-qa.css)
   const presenterSetup = {
     open: false,
 
@@ -67,7 +68,7 @@
     },
     /** Shows the box while the talk has not started or while it is asked for. */
     render(panel) {
-      const box = panel.querySelector('.presenter-setup'), shown = this.open || presenterTimer.waitingForFirstAdvance;
+      const box = panel.querySelector('.presenter-setup'), shown = this.open || (presenterTimer.waitingForFirstAdvance && !(liveCaptions.on && matchMedia(PHONE_PRESENTER_QUERY).matches));   // (a phone with live captions running: the box makes room for the captions row; More › Set up opens it)
       if (box.hidden !== !shown) box.hidden = !shown;
       box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
       panel.querySelector('.presenter-setup-done').hidden = !this.open;

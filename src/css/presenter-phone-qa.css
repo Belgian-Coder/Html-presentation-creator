@@ -17,6 +17,11 @@
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
+  .deck.is-presenter .presenter-states { flex-wrap: nowrap; align-items: center; }   /* (Hold and Live captions sit side by side in one line) */
+  @media (min-height: 700px) { .deck.is-presenter .presenter-states { min-height: 52px; } .deck.is-presenter .presenter-states[hidden] { display: flex; visibility: hidden; } }   /* (a tall phone: the line is a fixed slot, so the rows below never jump when Hold or captions start) */
+  .deck.is-presenter .presenter-states .presenter-state { min-width: 0; flex: 0 1 auto; }
+  .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */

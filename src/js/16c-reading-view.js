@@ -225,6 +225,13 @@
       slideFiles.put(scene);   // (a slide not shown yet: its pictures first)
       if (!live) { source = scene.cloneNode(true); applyCueState(source, undefined, { live: false, effects: false }); }   // (another slide: its end state, all its clicks shown, no cue marks; applyCueState makes it)
       const reading = readingText.read(source, live);
+      const hints = new Set([...scene.querySelectorAll('.on-touch, .on-keys')].map(line => readingText.text(line)).filter(Boolean));   // (the slide's "Swipe left to start" and key lines: a reader of this page starts nothing, so they are not read)
+      if (hints.size) {
+        const holder = document.createElement('template');
+        holder.innerHTML = reading.html;
+        holder.content.querySelectorAll('p').forEach(line => { if (hints.has(line.textContent.replace(/\s+/g, ' ').trim())) line.remove(); });
+        reading.html = holder.innerHTML;
+      }
       const page = this.box.querySelector('.rv-page');
       const changed = page.getAttribute('data-slide') !== scene.dataset.name;
       const title = reading.title || ui('reading.slide', { number: index + 1 });

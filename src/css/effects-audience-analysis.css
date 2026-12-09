@@ -81,7 +81,7 @@
 .fx-wheel.fx-live:hover .wheel-result.is-won .wheel-reset, .fx-wheel.fx-live .wheel-result.is-won .wheel-reset:focus-visible { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .fx-wheel.fx-live .wheel-result.is-won .wheel-reset { opacity: 1; pointer-events: auto; } }   /* (a finger cannot hover: the button shows after a win) */
 .fx-wheel .wheel-reset:hover { border-color: var(--color-accent); }
-@media (pointer: coarse) { .fx-wheel .wheel-reset { position: relative; } .fx-wheel .wheel-reset::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); } }   /* (a finger hit area of 44 screen px) */
+@media (pointer: coarse) { .fx-wheel .wheel-reset { position: relative; } .fx-wheel .wheel-reset::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); } }   /* (a finger hit area of 44 screen px) */
 .still-slide .fx-wheel .wheel-reset, .editor-stage .fx-wheel .wheel-reset { display: none; }
 @media print { .fx-wheel .wheel-reset { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
