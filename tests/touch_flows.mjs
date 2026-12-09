@@ -34,8 +34,10 @@ async function device(width, height, query = '') {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true, screenWidth: width, screenHeight: height });
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await call('Emulation.setEmitTouchEventsForMouse', { enabled: false });
-  if (!await openDeck({ call, waitFor }, page + query)) return false;
+  const hash = query.startsWith('#') ? query : '';   // (a path with a # is no file: the hash is set once the deck is open)
+  if (!await openDeck({ call, waitFor }, hash ? page : page + query)) return false;
   await sleep(1500);
+  if (hash) { await evaluate(`location.hash = ${JSON.stringify(hash.slice(1))}; 1`); await sleep(1200); }
   return true;
 }
 const touch = (type, points) => call('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
@@ -90,6 +92,15 @@ try {
     const c = await counter();
     check(new RegExp('(^|\\D)' + (slideNow + 1) + '(\\D|$)').test(c), `phone: the counter "${c}" does not follow the slide (slide ${slideNow + 1})`);
     await measure('phone view', '.controls > button, .controls .chapter-bar');
+    // (round 211: the Tab order of the slim bar is its picture, left to right; the dot strip says the arrow keys move along it)
+    const order = await evaluate(`(() => { const items = [...document.querySelectorAll('.controls > *')].filter(e => e.getClientRects().length).map(e => ({ id: e.id || e.className, x: e.getBoundingClientRect().x })); return { dom: items.map(i => i.id), seen: [...items].sort((a, b) => a.x - b.x).map(i => i.id), label: document.getElementById('chapterBar').getAttribute('aria-label') }; })()`);
+    check(JSON.stringify(order.dom) === JSON.stringify(order.seen), 'phone: the Tab order of the bar (' + order.dom.join(', ') + ') is not its picture from left to right (' + order.seen.join(', ') + ')');
+    check(/arrow/i.test(order.label), 'phone: the dot strip name does not say the arrow keys move along it (' + order.label + ')');
+    // (round 211: the dot strip is one scrub area for a finger: a swipe along it picks the slide under the finger)
+    const strip = await evaluate(`(r => [r.x, r.y + r.height / 2, r.width])(document.getElementById('chapterBar').getBoundingClientRect())`);
+    const beforeScrub = await index();
+    await swipe(strip[0] + strip[2] * 0.1, strip[1], strip[0] + strip[2] * 0.9, strip[1], 10); await sleep(400);
+    check(await index() - beforeScrub >= 5, 'phone: a finger dragged along the dot strip did not pick slides under it (' + beforeScrub + ' to ' + await index() + ')');
 
     // ---- 6. Settings on a phone
     await tapOn('#btnPhoneMore');
@@ -319,6 +330,9 @@ try {
         return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(s => s.w < 44 || s.h < 44); })()`);
     for (const s of small) check(false, `landscape phone: ${s.name} has a ${s.w}x${s.h} hit area on a slide played by touch (44x44 wanted)`);
     check(await evaluate(`document.querySelector('.fx-what-if button') !== null`), 'landscape phone: the what-if slide has no buttons to measure');
+    // (round 211: the pad must really catch a finger: elementFromPoint 20 px from the centre, up, down, left and right; at least three of the five points, a - or + grows to one side only)
+    const reach = await evaluate(`(() => [...document.querySelectorAll('section.scene.is-active :is(.wi-step, .wi-reset, .wi-chips button)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2; let ok = 0; for (const [dx, dy] of [[0, 0], [-20, 0], [20, 0], [0, -20], [0, 20]]) { const t = document.elementFromPoint(cx + dx, cy + dy); if (t && (t === e || e.contains(t))) ok++; } return { name: (e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 12), ok }; }).filter(s => s.ok < 4))()`);
+    for (const s of reach) check(false, `landscape phone: ${s.name} catches a finger at ${s.ok} of 5 points 20 px around its centre (what-if pads are covered or too small)`);
     // the poll: after the first click its steppers sit in the middle of their rows, and a tap on a row adds one vote (it never changes the slide)
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1800);
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(2800);
@@ -445,6 +459,30 @@ try {
     check(/click\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');
   }
 
+  // ---- 14. Round 211: a step slide on a phone lists the steps to come under its words (headings only, greyed); a slide with a Turn-your-screen chip gets no turn tip as well
+  if (await device(390, 844, '#process')) {
+    await sleep(1500);
+    const up = await evaluate(`[...document.querySelectorAll('.phone-text .phone-upcoming li')].map(li => li.textContent)`);
+    check(up.length === 4, 'phone steps: the words do not list the four steps to come (' + JSON.stringify(up) + ' on ' + await evaluate(`JSON.stringify([document.querySelector('.scene.is-active')?.dataset.name, document.querySelector('.phone-text')?.innerText.slice(0, 80), document.getElementById('deck').className, innerWidth + 'x' + innerHeight])`) + ')');
+    await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(700);
+    check((await evaluate(`document.querySelectorAll('.phone-text .phone-upcoming li').length`)) === 3, 'phone steps: a click does not take the shown step off the list');
+  }
+  // (the turn tip comes after three swipes, never in the first 10 s: the clock is moved on; it waits on a slide that has the chip)
+  const turnTip = async (start, swipes) => {
+    if (!await device(390, 844, '#' + start)) return null;
+    await evaluate(`localStorage.clear(); Object.defineProperty(performance, 'now', { value: () => 60000, configurable: true }); document.querySelectorAll('.toast').forEach(t => t.remove()); 1`); await sleep(300);
+    for (const dx of swipes) { await swipe(dx > 0 ? 80 : 300, 150, dx > 0 ? 300 : 80, 150); await sleep(500); }
+    return await evaluate(`[...document.querySelectorAll('.toast')].some(t => /sideways/i.test(t.textContent) && t.getClientRects().length > 0 && getComputedStyle(t).opacity > 0.1)`);
+  };
+  const tipOnPlain = await turnTip('title', [-1, -1, -1]);
+  if (tipOnPlain === null) problems.push('phone turn tip: the presentation did not start');
+  else {
+    check(tipOnPlain, 'phone turn tip: the tip to turn the phone did not show after three swipes (the check cannot tell a hidden tip from none)');
+    const tipOnPlay = await turnTip('every-word', [-1, -1, 1]);
+    check(await evaluate(`!!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the Turn your screen sideways chip is missing');
+    check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
+  }
+
   // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
   //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
   const openPresenter = async (w, h) => {
@@ -467,6 +505,19 @@ try {
       check(geo.chips === 'none', 'phone presenter captions: the A- / A+ chips cover the small preview');
       check(geo.textHeight <= geo.font * 1.5, 'phone presenter captions: more than one caption line in the preview (' + Math.round(geo.textHeight) + ' px for ' + Math.round(geo.font) + ' px type)');
     }
+    // (round 211: Hold with live captions running moves nothing; the chips sit side by side inside the screen; no clipped Set up sliver)
+    const slot = () => evaluate(`(() => { const y = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }, chips = [...document.querySelectorAll('.presenter-states .presenter-state')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()), set = y('.presenter-setup'), bar = y('.presenter-captions-row');
+      return { speaker: y('.presenter-speaker') ? Math.round(y('.presenter-speaker').top) : null, notes: Math.round(y('.presenter-notes').top), chips: chips.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]), setupVisible: !!set, setupHeight: set ? Math.round(set.height) : 0, barTop: bar ? bar.top : 0 }; })()`);
+    const before = await slot();
+    const holdAt = await evaluate(`(e => { const r = e && e.getBoundingClientRect(); return r && r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; })(document.querySelector('.presenter-hold'))`);   // (no scrollIntoView: it would scroll the column and move the rows itself)
+    check(!!holdAt, 'phone presenter hold: no Hold button'); if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(700);
+    await evaluate(`window.__say('Another line of words while the audience is on hold'); 1`); await sleep(700);
+    const during = await slot();
+    check(before.speaker === null || Math.abs(before.speaker - during.speaker) <= 2, 'phone presenter hold: the speaker row jumps on Hold (' + before.speaker + ' to ' + during.speaker + ')');
+    check(Math.abs(before.notes - during.notes) <= 2, 'phone presenter hold: the notes jump on Hold (' + before.notes + ' to ' + during.notes + ')');
+    check(during.chips.length === 2 && during.chips.every(c => c[0] >= 0 && c[1] <= 390) && during.chips[0][3] <= during.chips[1][2] + 60 && Math.abs(during.chips[0][2] - during.chips[1][2]) < 30, 'phone presenter hold: the Hold and Live captions chips are not side by side inside the screen (' + JSON.stringify(during.chips) + ')');
+    check(!during.setupVisible || during.setupHeight >= 40, 'phone presenter hold: the Set up card shows as a clipped sliver (' + during.setupHeight + ' px)');
+    if (holdAt) await tap(holdAt[0], holdAt[1]); await sleep(500);
     await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(700);
     const more = await lastMoreRow();
     check(more && more.navTop && more.bottom <= more.navTop + 1, 'phone presenter 390x844: the last More row (' + (more && Math.round(more.bottom)) + ') is under the Back / Next bar (' + (more && more.navTop) + ')');
@@ -489,11 +540,22 @@ try {
     check(more && more.kbd === 0, 'landscape presenter: key hints show in the More list on a touch screen');
   }
 
+  // ---- 13. Round 211: the reading view on a phone reads no "Swipe left to start" line and keeps its status line small
+  await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await call('Page.navigate', { url: pathToFileURL(page).href + '?view=reading' });
+  if (!await waitFor(`!!document.querySelector('.rv-page') && document.querySelector('.rv-page').innerText.length > 10`, 15000)) problems.push('phone reading view: the page did not open');
+  else {
+    const rv = await evaluate(`JSON.stringify({ text: document.querySelector('.rv-page').innerText, state: parseFloat(getComputedStyle(document.querySelector('.rv-state')).fontSize), body: parseFloat(getComputedStyle(document.querySelector('.rv-page')).fontSize), bar: document.querySelector('.rv-bar').getBoundingClientRect().height })`).then(JSON.parse);
+    check(!/swipe|press\s*[→e]|druk op|veeg|balayez/i.test(rv.text), 'phone reading view: a hint line for the touch or the keys is read (' + rv.text.slice(0, 120).replace(/\s+/g, ' ') + ')');
+    check(rv.state < rv.body * 0.8, 'phone reading view: the "Not linked to a talk" line is as large as the page text (' + rv.state + ' px)');
+    check(rv.bar < 844 * 0.2, 'phone reading view: the header takes ' + Math.round(rv.bar) + ' px of 844');
+  }
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();
 }
-console.log(`touch_flows: 11 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: 13 flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

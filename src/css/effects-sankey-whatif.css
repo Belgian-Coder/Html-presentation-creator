@@ -117,8 +117,8 @@
 .fx-what-if .wi-controls .wi-reset:disabled { opacity: .45; cursor: default; }
 .fx-what-if .wi-controls button:not(:disabled):hover, .fx-what-if .wi-chips button:hover { border-color: var(--color-accent); }
 @media (pointer: coarse) {   /* (a finger: 44 screen px around the steps, Reset and the preset chips, whatever the slide is scaled to; the phone view's own pads, which are bigger, win) */
-  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; }
-  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, calc(44px / var(--stage-scale, 1))); height: max(100%, calc(44px / var(--stage-scale, 1))); transform: translate(-50%, -50%); }
+  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button) { position: relative; z-index: 1; }   /* (above the chart and the slider next to them, so their pads are the touch target) */
+  .fx-what-if :is(.wi-controls .wi-step, .wi-controls .wi-reset, .wi-chips button)::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); height: max(100%, calc(44px / (var(--stage-scale, 1) * var(--bar-shrink, 1)))); transform: translate(-50%, -50%); }
 }
 .fx-what-if :is(.wi-controls button, .wi-chips button, .wi-controls input):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .fx-what-if > ol, .fx-what-if .wi-chips { grid-area: pre; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; gap: 12px; }

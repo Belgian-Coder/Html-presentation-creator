@@ -127,7 +127,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/10b-presenter-view.js: approximateDuration, updatePace, clearPace, nextClickCue, stepClickCue, effectStartCue, nextClickWaits, stepCueKey, cueSheet, talkPlanKey, talkTimeText, nextPreviewCache, renderNextSlidePreview, crossFadePreview, +15 more
 - js/10b-presenter-view-2.js: buildPresenterPanel, presenterPanelHtml, presenterHeadHtml, presenterNextHtml, presenterTopHtml, presenterStatesHtml, presenterSetupHtml, presenterRowsHtml, presenterInfoHtml, presenterToolHtml, presenterControlsHtml, presenterMoreHtml, presenterNotesHtml, presenterPhoneNavHtml, +9 more
 - js/10b-presenter-more.js: phoneNav, presenterMore, speakerPanel, chaptersToCut, timeRecovery, presenterView
-- js/10b-presenter-states.js: presenterStates, presenterSetup, presenterLook
+- js/10b-presenter-states.js: presenterStates, PHONE_PRESENTER_QUERY, presenterSetup, presenterLook
 - js/10b-presenter-live.js: breakControl, audienceView
 - js/10b-presenter-glance.js: chapterRuns, chapterSegment, chapterOffWords, chapterTimeWords, chapterShown, shownPlanOf, plannedChapters, chapterTimeBar, upNextStrip, talkSummary
 - js/11-presenter-drawers.js: makeDrawer, closeOpenDrawer, drawerAccess, chapterDrawer, keysDrawer, KEY_HELP, PRESENTER_KEYLESS, showLastKey, keyListHtml, textsDrawer, slidesDrawer
