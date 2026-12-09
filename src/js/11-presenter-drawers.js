@@ -79,11 +79,13 @@
     /** The buttons that open `drawer`: its edge tab while it shows, else its button in the top bar. */
     opener(drawer) {
       const tab = drawer.querySelector('.presenter-drawer-tab');
+      if (!presenter.panel) return null;
       if (tab && tab.getClientRects().length) return tab;
       return Array.from(presenter.panel.querySelectorAll('.presenter-head [data-drawer]')).find(button => drawer.classList.contains(button.dataset.drawer) && button.getClientRects().length) || null;
     },
     /** Inert contents while the drawer is closed, aria-expanded on its tab and top-bar button; a drawer the keyboard closes (Esc, its key) gives the keyboard back to its opener. */
     sync(drawer) {
+      if (!presenter.panel) return;   // (the presenter view closed while a late focusout was waiting)
       const tab = drawer.querySelector('.presenter-drawer-tab'), open = drawer.classList.contains('is-open');
       const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
       if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const opener = this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); }

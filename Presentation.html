@@ -13365,7 +13365,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.pack.working": "Making the show pack…",
   "editor.pack.done": "Show pack saved: {count} files, {name}.",
   "editor.pack.printTitle": "Print copy",
-  "editor.pack.printNote": "This opens the talk and its print window. Choose Save as PDF as the printer to get one slide a page. Keep this file in the same folder as the audience copy.",
+  "editor.pack.printNote": "This opens the talk and its print window. Choose Save as PDF as the printer to get one slide a page. Keep this file in the same folder as the talk (the file ending in talk-with-notes.html).",
   "editor.pack.printLink": "Open the print copy",
   "editor.pack.cueTitle": "Cue sheet",
   "editor.pack.clickN": "Click {step}",
@@ -18547,7 +18547,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printWhiteHint": "Lichte kleuren op een wit blad, zodat een donker thema veel minder inkt gebruikt. Standaard aan; zet uit om het thema te printen zoals het is. Bewaard in deze browser.",
 "ui.quote": "“{text}”",
 "editor.pack.printTitle": "Afdrukversie",
-"editor.pack.printNote": "Dit opent de publieksversie met haar afdrukvenster. Kies Opslaan als pdf als printer voor één dia per pagina. Bewaar dit bestand in dezelfde map als de publieksversie.",
+"editor.pack.printNote": "Dit opent de presentatie met haar afdrukvenster. Kies Opslaan als pdf als printer voor één dia per pagina. Bewaar dit bestand in dezelfde map als de presentatie (het bestand dat eindigt op talk-with-notes.html).",
 "editor.pack.printLink": "De afdrukversie openen",
 "editor.pack.cueTitle": "Draaiboek",
 "editor.pack.clickN": "Klik {step}",
@@ -20552,7 +20552,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "settings.printWhiteHint": "Des couleurs claires sur une page blanche : un thème sombre consomme alors beaucoup moins d’encre. Activé par défaut ; désactivez-le pour imprimer le thème tel quel. Gardé dans ce navigateur.",
 "ui.quote": "« {text} »",
 "editor.pack.printTitle": "Copie à imprimer",
-"editor.pack.printNote": "Ceci ouvre la copie pour le public et sa fenêtre d’impression. Choisissez Enregistrer au format PDF comme imprimante pour une diapositive par page. Gardez ce fichier dans le même dossier que la copie pour le public.",
+"editor.pack.printNote": "Ceci ouvre la présentation et sa fenêtre d’impression. Choisissez Enregistrer au format PDF comme imprimante pour une diapositive par page. Gardez ce fichier dans le même dossier que la présentation (le fichier qui se termine par talk-with-notes.html).",
 "editor.pack.printLink": "Ouvrir la copie à imprimer",
 "editor.pack.cueTitle": "Conduite",
 "editor.pack.clickN": "Clic {step}",
@@ -38807,7 +38807,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     // (the keyboard is on a button of the bar or the presenter view, by Tab or back after Settings: Space or Enter presses it)
     if ((event.key === ' ' || event.key === 'Enter') && active && active.matches('.controls button:focus-visible, .presenter-side button:focus-visible, .presenter-notes-pane button:focus-visible')) return true;
     if (textEditor.isTyping()) {
-      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); return true; }
+      if (event.key === 'Escape') { event.preventDefault(); textEditor.leaveField(); closePresenterMore(); return true; }   // (one Esc leaves the field and closes its drawer)
       if (!['PageDown', 'PageUp'].includes(event.key)) return true;
       textEditor.leaveField();
     }
@@ -43208,11 +43208,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** The buttons that open `drawer`: its edge tab while it shows, else its button in the top bar. */
     opener(drawer) {
       const tab = drawer.querySelector('.presenter-drawer-tab');
+      if (!presenter.panel) return null;
       if (tab && tab.getClientRects().length) return tab;
       return Array.from(presenter.panel.querySelectorAll('.presenter-head [data-drawer]')).find(button => drawer.classList.contains(button.dataset.drawer) && button.getClientRects().length) || null;
     },
     /** Inert contents while the drawer is closed, aria-expanded on its tab and top-bar button; a drawer the keyboard closes (Esc, its key) gives the keyboard back to its opener. */
     sync(drawer) {
+      if (!presenter.panel) return;   // (the presenter view closed while a late focusout was waiting)
       const tab = drawer.querySelector('.presenter-drawer-tab'), open = drawer.classList.contains('is-open');
       const inside = () => !!document.activeElement && drawer.contains(document.activeElement) && document.activeElement !== tab;
       if (this.wasOpen.get(drawer) && !open && inside() && !drawer.matches(':hover')) { const opener = this.opener(drawer); if (opener) opener.focus({ preventScroll: true }); }
@@ -72000,10 +72002,20 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('focusin', () => { this.recordedInput = null; });   // a new field: a new undo step
-      window.addEventListener('resize', () => {
+      let fitAt = 0, fitTimer = 0, fitSize = '';   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
+      const refit = () => {
+        fitTimer = 0;
         if (!editor.isOpen()) return;
+        const area = this.stageElement.closest('.editor-canvas-scroll'), size = area ? area.offsetWidth + 'x' + area.offsetHeight : '';
+        if (size && size === fitSize) return;
+        fitSize = size;
+        fitAt = performance.now();
         this.fit();
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
+      };
+      window.addEventListener('resize', () => {
+        if (!editor.isOpen() || fitTimer) return;
+        fitTimer = setTimeout(refit, Math.max(0, 100 - (performance.now() - fitAt)));   // (the last size always gets its turn)
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('input', event => {
         // keyframe values change while you type; "at %" only when you leave the field (it re-sorts the rows)

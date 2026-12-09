@@ -336,6 +336,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(Math.min(...big) > Math.min(...small), 'presenter 2560x1440: the top bar and notes buttons are no larger than at 1366 (' + Math.min(...big) + ' against ' + Math.min(...small) + ' px high)');
       }
       await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      // round 211: a text box of the Texts drawer has the keyboard. One Esc leaves the box and closes the drawer; leaving the presenter view by its X then raises no error
+      if (await presenterAt(1366, 768, '')) {
+        const before = errors.length;
+        await press('t'); await sleep(600);
+        await click(`document.querySelector('.texts-drawer textarea, .texts-drawer input[type="text"]')`); await sleep(300);
+        await press('Escape'); await sleep(400);
+        check(await evaluate(`!document.querySelector('.presenter-drawer.is-open') && !document.activeElement.closest('.presenter-drawer')`), 'presenter texts: one Esc did not leave the box and close the drawer');
+        await press('t'); await sleep(600);
+        await click(`document.querySelector('.texts-drawer textarea, .texts-drawer input[type="text"]')`); await sleep(300);
+        await click(`document.querySelector('.presenter-exit')`); await sleep(1000);
+        check(errors.length === before, 'presenter texts: closing the presenter view with a box focused raised ' + errors.slice(before, before + 2).join(' | '));
+      }
     }
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
