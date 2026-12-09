@@ -70,13 +70,12 @@
     },
     /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
-    /** Asks where to save a file; null when cancelled. */
+    /** Asks where to save a file; null when cancelled; PICKER_FAILED when the browser would not open the window (no click behind it, a blocked frame): the caller saves a download instead. */
     async pickFile(suggestedName) {
       try {
         return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
       } catch (error) {
-        if (error && error.name !== 'AbortError') showToast(ui('editor.saveFailed', { error: error.message }));   // AbortError: the window was closed
-        return null;
+        return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
       }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
@@ -207,15 +206,7 @@
     async saveNow() {
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
-      if (!this.canWriteFiles()) {
-        const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
-        const html = this.serialize({ savedAt });
-        downloadFile(currentFileName(), html, 'text/html');
-        this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
-        showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
-        editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
-        return;
-      }
+      if (!this.canWriteFiles()) { this.downloadWork(false); return; }
       await saveTransaction(async save => {   // (the check and the write are one step: no other tab saves this file in between)
         let handle = this.fileHandle || await editorFiles.get('file');
         const check = handle ? await this.fileCheck(handle) : 'none';
@@ -230,6 +221,15 @@
         }
         await this.saveInto(handle, save);
       }, true);
+    },
+    /** Saves the work as a download (a browser that cannot write files, or one that would not open the save window: instead). */
+    downloadWork(instead) {
+      const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
+      const html = this.serialize({ savedAt });
+      downloadFile(currentFileName(), html, 'text/html');
+      this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
+      showToast(instead ? ui('editor.savedToDownloads', { file: currentFileName() }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
+      editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {
@@ -261,6 +261,7 @@
     async pickAndSave(save) {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
+      if (handle === PICKER_FAILED) { this.downloadWork(true); return; }
       if (handle.name !== currentFileName()) {
         const file = await this.readHandle(handle);
         if (!file || file.size) { this.askToReplace(handle, ui('editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
@@ -440,6 +441,11 @@
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
+      if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
+        downloadFile(suggestedName, html, 'text/html');
+        showToast(ui('editor.savedToDownloads', { file: suggestedName }), null, preview);
+        return true;
+      }
       try {
         await saveTransaction(save => save.write(handle, html), false);
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)

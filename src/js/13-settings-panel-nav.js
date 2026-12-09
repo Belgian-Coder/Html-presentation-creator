@@ -36,6 +36,7 @@
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
       addEventListener('resize', () => { if (!this.element.hidden) this.fitNavStrip(); });
+      ['keydown', 'blur'].forEach(type => byId('settingsSearch').addEventListener(type, event => event.target.classList.remove('is-fresh')));   // (the thin ring of the first moment goes with the first key)
       byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
         if (!event.target.value.trim() || !this.results.length) return;
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];

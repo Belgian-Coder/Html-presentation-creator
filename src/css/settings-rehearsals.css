@@ -14,6 +14,9 @@
 .rehearsal-empty > p { margin: 0; max-width: 40ch; font-size: var(--fs-md); line-height: 1.4; color: var(--color-text-muted); }
 .rehearsal-empty > button { margin-top: 6px; }
 .rehearsal-empty > button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.settings-card .settings-print-row > button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }   /* (the one thing this card does: the main button) */
+.settings-card .settings-print-row > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
+@media (max-width: 700px) { .settings-print-row > button.is-primary { flex: 1 1 100%; } }   /* (a phone: the choice over its label, then the button the full width) */
 .settings-card .rehearsal-empty > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
@@ -109,6 +112,7 @@
 .settings-card select, .settings-card .text-field { font: inherit; font-size: var(--fs-base); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
 .settings-card :is(select, .text-field, textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"])):focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }   /* (a field: the editor's accent border and soft halo) */
+.settings-card .settings-search.is-fresh:focus-visible { box-shadow: none; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); }   /* (Settings just opened: a thin ring, not a halo that looks chosen; the first key brings the full one) */
 .deck.is-audience #btnSettings { display: none; }
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }

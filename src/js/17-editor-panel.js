@@ -320,6 +320,7 @@
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
@@ -330,6 +331,7 @@
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
+        if (options && options.quietFocus) { const card = dialog.querySelector('.editor-dialog-card'); card.tabIndex = -1; card.focus({ preventScroll: true }); return; }   // (a window of cards: the keyboard is in the window, on no button: no ring that looks like a chosen card; Tab goes to the first choice)
         if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
         let first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         if (first.type === 'radio' && !first.checked && first.name) first = dialog.querySelector('input[type="radio"][name="' + CSS.escape(first.name) + '"]:checked') || first;   // (a radio group: the chosen one, as Tab would)

@@ -5882,9 +5882,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 64px, #000 calc(100% - 64px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 92px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -5965,7 +5965,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-state.is-attention { color: var(--color-text); background: color-mix(in srgb, var(--color-rose, #e5484d) 18%, transparent); }
 /* the models card (Voice and captions): shown once the on-device models list is drawn into #settingsModels */
 .settings-models { display: grid; gap: 8px; }
-.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
+.settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 42px; --sw-h: 24px; }
+@media (pointer: coarse) { .settings-card :is(.check-field, .rehearsal-always) > input[type="checkbox"] { --sw-w: 48px; --sw-h: 28px; } }   /* (a finger: the switch a little bigger) */   /* (a switch: a 24 px target at least, WCAG 2.5.8) */
 /* a setting: its name with a one-line hint under it */
 .settings-card :is(.check-field, .range-field) b { display: block; font-weight: 600; font-size: var(--fs-base); }
 .settings-card :is(.check-field, .range-field) small { display: block; color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.35; }
@@ -6056,6 +6057,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .rehearsal-empty > p { margin: 0; max-width: 40ch; font-size: var(--fs-md); line-height: 1.4; color: var(--color-text-muted); }
 .rehearsal-empty > button { margin-top: 6px; }
 .rehearsal-empty > button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }
+.settings-card .settings-print-row > button.is-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--on-accent); font-weight: 600; }   /* (the one thing this card does: the main button) */
+.settings-card .settings-print-row > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
+@media (max-width: 700px) { .settings-print-row > button.is-primary { flex: 1 1 100%; } }   /* (a phone: the choice over its label, then the button the full width) */
 .settings-card .rehearsal-empty > button.is-primary:hover { background: color-mix(in srgb, var(--color-accent) 86%, var(--color-text)); }
 .rehearsal-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 16px; }
 .rehearsal-slide { display: grid; gap: 3px; align-content: start; min-width: 0; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--r-sm); background: var(--color-background); }
@@ -6151,6 +6155,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card select, .settings-card .text-field { font: inherit; font-size: var(--fs-base); background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 4px 8px; }
 .settings-card .text-field { width: 220px; }
 .settings-card :is(select, .text-field, textarea, input:is(:not([type]), [type="text"], [type="search"], [type="number"])):focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }   /* (a field: the editor's accent border and soft halo) */
+.settings-card .settings-search.is-fresh:focus-visible { box-shadow: none; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); }   /* (Settings just opened: a thin ring, not a halo that looks chosen; the first key brings the full one) */
 .deck.is-audience #btnSettings { display: none; }
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
@@ -6984,6 +6989,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-dialog { position: absolute; inset: 0; z-index: 44; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
+.editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
+.editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + New slide tabs' cover shadow: Cancel is never cut) */
 .editor-template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -7298,6 +7305,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .scope-list { margin: 0; padding-left: 1.6em; max-height: 220px; overflow: auto; font-size: var(--fs-md); display: grid; gap: 2px; }
 .scope-list.has-pictures { padding: 2px; list-style: none; max-height: min(300px, 40vh); grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px 8px; }   /* (Save a copy with the slides only: a small picture of each slide) */
 .scope-list.has-pictures li { display: grid; gap: 4px; min-width: 0; }
+.scope-list .editor-thumb-stage:empty { background: linear-gradient(100deg, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 30%, color-mix(in srgb, var(--color-text) 20%, var(--color-background)) 50%, color-mix(in srgb, var(--color-text) 6%, var(--color-background)) 70%) 100% 0 / 200% 100%; animation: shimmer 1.2s linear infinite; }   /* (a slide picture not drawn yet: a clear skeleton, never a blank tile) */
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scope-list .editor-thumb-stage:empty { animation: none; } }
 .scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, .8rem); }
 .scope-name b { color: var(--color-text-muted); font-weight: 600; }
 .scope-slides-box > .editor-buttons { justify-content: flex-end; }   /* (the main button bottom right, where a window's Save is) */
@@ -7623,7 +7632,7 @@ audio.capedit-player { background: none; max-height: none; }
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
-.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
@@ -7635,15 +7644,16 @@ audio.capedit-player { background: none; max-height: none; }
 .share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
 .share-later .share-why { margin: 0; }
 .editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
-.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }   /* (the file picture on a line of its own above the title: a title never shares its line with it) */
+.share-head .share-pic { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .share-ic .ic { width: 20px; height: 20px; }
 .share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
-.share-pic { position: relative; display: block; width: 72px; height: 44px; margin-right: 4px; }
+.share-pic { position: relative; display: block; width: 72px; height: 44px; }   /* (the badge sits inside the box: nothing sticks out of it, in any language) */
 .share-pic i { position: absolute; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
-.share-pic b { position: absolute; right: -4px; bottom: -4px; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
+.share-pic b { position: absolute; right: 0; bottom: 0; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
 .share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
 .share-pic.is-slide i:nth-child(2) { left: 6px; top: 8px; width: 26px; height: 5px; border: 0; background: var(--color-accent); }
 .share-pic.is-slide i:nth-child(3) { left: 6px; top: 18px; width: 38px; height: 4px; border: 0; }
@@ -7661,11 +7671,11 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
-.editor-template-grid .share-box .share-more-private { position: relative; display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; cursor: pointer; }
-.editor.is-touch .editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; }   /* (not the 44 px of the other buttons: it is a link inside a line of text; its ::after is the hit area) */
-.share-more-private::after { content: ""; position: absolute; inset: -8px -4px; }   /* (a link of one text line: its hit area is 32 px high, without a taller line) */
-.editor.is-touch .share-more-private::after { inset: -14px -6px; }   /* (a finger: 44 px) */
+.editor-template-grid .share-box .share-more-private { display: inline-flex; align-items: center; width: auto; min-height: 32px; margin-block: -7px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; white-space: nowrap; cursor: pointer; }   /* (a link inside a line of text with a real box: its text fits, 32 px high; the negative margin keeps the line from growing) */
+.editor.is-touch .editor-template-grid .share-box .share-more-private { min-height: 44px; margin-block: -13px; padding: 4px 10px; }   /* (a finger: 44 px) */
 .share-facts .is-out span:focus { outline: none; }
+.share-last { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (a card made before in this session: when, and one click to make it again) */
+.editor-template-grid .share-box .share-last button { display: inline-flex; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; white-space: nowrap; }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 16px; height: 16px; margin-top: 1px; }
@@ -12121,7 +12131,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       <section data-keywords="settings.kw.print">
         <h3 data-ui="settings.printHeading"></h3>
         <p class="settings-note" data-ui="settings.printNote"></p>
-        <div class="settings-actions">
+        <div class="settings-actions settings-print-row">
           <label class="theme-choice"><span data-ui="settings.printWhat"></span> <select id="printKind" data-no-undo>
             <option value="slides" data-ui="settings.printKindSlides"></option>
             <option value="lines" data-ui="settings.printKindLines"></option>
@@ -12129,7 +12139,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
             <option value="notes" id="printKindNotes" data-ui="settings.printKindNotes"></option>
             <!-- PRESENTER-ONLY-END -->
           </select></label>
-          <button id="btnPrint" data-ui="settings.print"></button>
+          <button id="btnPrint" class="is-primary" data-ui="settings.print"></button>
           <button id="btnPrintInk" data-ui="presenter.inkPdf" hidden></button>
           <button id="btnClearInk" data-ui="presenter.inkClear" hidden></button>
         </div>
@@ -14874,6 +14884,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.savedPulse": "Saved",
   "editor.savedElsewhere": "Saved as {file}. You are still working in this file: open {file} to work in the new one.",
   "editor.savedViewCopy": "Saved {file}, a copy for viewing. You keep working in this file.",
+  "editor.savedToDownloads": "Saved to your Downloads folder: {file}.",
   "editor.downloaded": "This browser cannot save into files: {file} was downloaded instead. Use Chrome or Edge to save in place.",
   "editor.fileType": "Presentation (HTML)",
   "editor.embeddedNote": "Inside a web page the editor cannot save. Open the downloaded HTML file in Chrome or Edge.",
@@ -14986,6 +14997,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "share.intro": "Pick what you want to do. Each card says what the file holds and what stays private. Your own file does not change, except as the Get feedback card says.",
   "share.notReady": "Not ready yet",
   "share.save": "Save…",
+  "share.lastMade": "Last made at {time}",
+  "share.again": "Make it again",
   "share.print": "Print…",
   "share.includes": "Holds: {list}",
   "share.private": "Stays private: {list}",
@@ -18617,6 +18630,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "nl": {
 "ui.language": "nl",
 "ui.labelSep": ": ",
+"editor.savedToDownloads": "Bewaard in je map Downloads: {file}.",
+"share.lastMade": "Laatst gemaakt om {time}",
+"share.again": "Opnieuw maken",
 "editor.otherTabEditing": "Dit bestand is ook in een ander tabblad open in de editor: wie het laatst bewaart, wint.",
 "editor.otherTabClose": "Sluit de editor hier",
 "menu.noteSelectText": "Selecteer eerst een tekst",
@@ -20664,6 +20680,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "fr": {
 "ui.language": "fr",
 "ui.labelSep": " : ",
+"editor.savedToDownloads": "Enregistré dans votre dossier Téléchargements : {file}.",
+"share.lastMade": "Dernière fois à {time}",
+"share.again": "Refaire",
 "editor.otherTabEditing": "Ce fichier est aussi ouvert dans l’éditeur d’un autre onglet : le dernier enregistrement l’emporte.",
 "editor.otherTabClose": "Fermer l’éditeur ici",
 "menu.noteSelectText": "Sélectionnez d’abord un texte",
@@ -41091,10 +41110,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       return { slides: route ? picked.length : talk.length, seconds: picked.reduce((sum, scene) => sum + plannedSeconds(scene), 0) };
     },
     /** "10-minute version · 9 slides · 9:30 of 10:00" for the pickers (`summary`: the editor's, else this page's). */
-    label(route, summary = this.summary(route)) {
+    label(route, summary = this.summary(route), short = false) {   // short: no time (a phone's picker is one line wide: the name and the slides always show)
       const { slides, seconds } = summary;
       const time = formatMinutesSeconds(seconds) + (route && route.minutes ? ' ' + ui('route.ofPlanned', { time: formatMinutesSeconds(route.minutes * 60) }) : '');
-      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + ' · ' + time;
+      return (route ? route.name : ui('route.fullTalk')) + ' · ' + ui(slides === 1 ? 'route.oneSlide' : 'route.slides', { count: slides }) + (short ? '' : ' · ' + time);
     },
     /** Fills a route picker (Settings, presenter view): hidden while the file has no routes. */
     fillPicker(select, holder) {
@@ -41107,7 +41126,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       holder.hidden = !list.length;
       if (!list.length) return;
       if (select === document.activeElement) return;   // (never while it is being used)
-      select.replaceChildren(new Option(this.label(null, summary(null)), ''), ...list.map(route => new Option(this.label(route, summary(route)), route.id)));
+      const short = matchMedia('(max-width: 700px)').matches;
+      const option = (route, id) => { const item = new Option(this.label(route, summary(route), short), id); item.title = this.label(route, summary(route)); return item; };   // (the title keeps the time)
+      select.replaceChildren(option(null, ''), ...list.map(route => option(route, route.id)));
       select.value = list.some(route => route.id === this.activeId()) ? this.activeId() : '';
     },
   };
@@ -49472,7 +49493,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       this.showPage(this.page);   // (the page last shown, from its top; set while still hidden: the panel is laid out once, for its first frame)
       this.element.hidden = false;
       requestAnimationFrame(() => this.fitNavStrip());
-      if (!isTouchScreen()) { byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting; a touch screen opens no keyboard by itself)
+      if (!isTouchScreen()) { byId('settingsSearch').classList.add('is-fresh'); byId('settingsSearch').focus(); return; }   // (the keyboard starts in Find a setting, with a thin ring until a key is pressed; a touch screen opens no keyboard by itself)
       this.element.querySelector('.settings-card').focus({ preventScroll: true });   // (a touch screen: the dialog itself, without a ring that looks like a pressed button)
     },
     /** Closes the panel; the keyboard goes back to the control that opened it (`toSlides`: to the slides, as a clicker
@@ -49763,6 +49784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       });
       nav.addEventListener('scroll', () => this.markNavEdge(), { passive: true });
       addEventListener('resize', () => { if (!this.element.hidden) this.fitNavStrip(); });
+      ['keydown', 'blur'].forEach(type => byId('settingsSearch').addEventListener(type, event => event.target.classList.remove('is-fresh')));   // (the thin ring of the first moment goes with the first key)
       byId('settingsSearch').addEventListener('keydown', event => {   // (a search is a command list: the arrows move through the results, Enter uses the one marked; the results stay)
         if (!event.target.value.trim() || !this.results.length) return;
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -56082,7 +56104,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && !!element.closest('.on-touch, .on-keys')) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
     /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
@@ -59113,6 +59135,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     return { start, endBefore, endAfter };
   }
 
+  /** What editor.pickFile answers when the browser would not open its save window (the caller saves a download instead). */
+  const PICKER_FAILED = { pickerFailed: true };
+
   const editor = {
     element: null,
     model: null,              // the document being edited
@@ -59684,13 +59709,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     },
     /** True when this browser can write into a file on disk (and the page is not in a frame). */
     canWriteFiles() { return window.top === window && typeof window.showSaveFilePicker === 'function'; },
-    /** Asks where to save a file; null when cancelled. */
+    /** Asks where to save a file; null when cancelled; PICKER_FAILED when the browser would not open the window (no click behind it, a blocked frame): the caller saves a download instead. */
     async pickFile(suggestedName) {
       try {
         return await window.showSaveFilePicker({ suggestedName, types: [{ description: ui('editor.fileType'), accept: { 'text/html': ['.html'] } }] });
       } catch (error) {
-        if (error && error.name !== 'AbortError') showToast(ui('editor.saveFailed', { error: error.message }));   // AbortError: the window was closed
-        return null;
+        return error && error.name === 'AbortError' ? null : PICKER_FAILED;   // AbortError: the window was closed
       }
     },
     /** Whether a remembered file is this page's file, by what is in it now: 'same' (the version this page shows),
@@ -59821,15 +59845,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async saveNow() {
       editorCanvas.finishTyping();
       this.takeBrowserSettings();   // also what changed in Settings while the editor was open
-      if (!this.canWriteFiles()) {
-        const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
-        const html = this.serialize({ savedAt });
-        downloadFile(currentFileName(), html, 'text/html');
-        this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
-        showToast(ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
-        editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
-        return;
-      }
+      if (!this.canWriteFiles()) { this.downloadWork(false); return; }
       await saveTransaction(async save => {   // (the check and the write are one step: no other tab saves this file in between)
         let handle = this.fileHandle || await editorFiles.get('file');
         const check = handle ? await this.fileCheck(handle) : 'none';
@@ -59844,6 +59860,15 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         }
         await this.saveInto(handle, save);
       }, true);
+    },
+    /** Saves the work as a download (a browser that cannot write files, or one that would not open the save window: instead). */
+    downloadWork(instead) {
+      const savedAt = new Date().toISOString();   // (the stamp: Earlier versions knows the downloaded file's line)
+      const html = this.serialize({ savedAt });
+      downloadFile(currentFileName(), html, 'text/html');
+      this.downloadedRevision = this.revision || 0;   // (the status bar says the work was downloaded, until the next change)
+      showToast(instead ? ui('editor.savedToDownloads', { file: currentFileName() }) : ui(editorTouch.isMobile() ? 'editor.downloadedMobile' : 'editor.downloaded', { file: currentFileName() }));
+      editorVersions.keepSaved(html, savedAt);   // Earlier versions: after the download has started
     },
     /** Another tab is saving this file right now: nothing was written; Save a copy keeps your work, Try again waits for the other tab's save. */
     askSaveConflict() {
@@ -59875,6 +59900,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     async pickAndSave(save) {
       const handle = await this.pickFile(currentFileName());
       if (!handle) return;
+      if (handle === PICKER_FAILED) { this.downloadWork(true); return; }
       if (handle.name !== currentFileName()) {
         const file = await this.readHandle(handle);
         if (!file || file.size) { this.askToReplace(handle, ui('editor.otherFileName', { file: handle.name, current: currentFileName() })); return; }   // (its content would be lost, or cannot be read)
@@ -60054,6 +60080,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       const handle = await this.pickFile(suggestedName);
       if (!handle) return false;
+      if (handle === PICKER_FAILED) {   // (the browser would not open its save window: the copy goes to the Downloads folder)
+        downloadFile(suggestedName, html, 'text/html');
+        showToast(ui('editor.savedToDownloads', { file: suggestedName }), null, preview);
+        return true;
+      }
       try {
         await saveTransaction(save => save.write(handle, html), false);
         showToast(ui(noEditor ? 'editor.savedViewCopy' : 'editor.savedElsewhere', { file: handle.name }), null, preview);   // (a copy without the editor is for viewing: the work goes on here)
@@ -61880,6 +61911,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
+      dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
       editorTouch.closeDrawers();   // (on a phone the window fills the screen)
       this.element.classList.add('has-dialog');
@@ -61890,6 +61922,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the keyboard in the window: its first choice (once the caller has filled it), else its button
       setTimeout(() => {
         if (dialog.hidden || dialog.contains(document.activeElement)) return;
+        if (options && options.quietFocus) { const card = dialog.querySelector('.editor-dialog-card'); card.tabIndex = -1; card.focus({ preventScroll: true }); return; }   // (a window of cards: the keyboard is in the window, on no button: no ring that looks like a chosen card; Tab goes to the first choice)
         if (editorTouch.on) { button.focus({ preventScroll: true }); return; }   // (a tablet: no keyboard coming up by itself; the window's button takes the focus, so a screen reader goes in)
         let first = dialog.querySelector('.editor-template-grid :is(button, input, select, textarea, [tabindex="0"]):not([disabled])') || button;
         if (first.type === 'radio' && !first.checked && first.name) first = dialog.querySelector('input[type="radio"][name="' + CSS.escape(first.name) + '"]:checked') || first;   // (a radio group: the chosen one, as Tab would)
@@ -66004,7 +66037,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const step = deadline => {
         if (!list.isConnected) return;   // (the window closed, or the list was drawn again)
         const filled = [];
-        for (; at < rows.length && (filled.length < 2 || deadline.timeRemaining() > 4); at++) {
+        for (; at < rows.length && (filled.length < 4 || deadline.timeRemaining() > 4); at++) {
           const scene = scenes[at], stage = rows[at] && rows[at].querySelector('.editor-thumb-stage');
           if (!stage || !rows[at].isConnected) return;
           if (!made.has(scene)) made.set(scene, editorCanvas.stillCopyOf(scene, assets));
@@ -66295,7 +66328,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       // the reading version is in the language shown; a part without a translation keeps the original's language mark
       const shownLang = editorLanguages.code(), originalLang = (model.documentElement.getAttribute('lang') || 'en').toLowerCase();
       const context = readingText.context({ assets, pictures, anchors, notes: !!(options && options.notes), fallbackLang: shownLang && shownLang !== originalLang ? originalLang : '',
-        effect: element => this.effectHtml(element),
+        effect: element => this.effectHtml(element), noHints: true,
         imageUrl: image => pictures.get(this.pictureUrl(image, assets)),
         backgroundUrl: name => pictures.get(String(assetUrl(name, assets))) });
       // chapters: slides in a row with the same chapter title (the backup slides: one chapter of their own)
@@ -66344,7 +66377,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'nav h2 { margin: 1.5rem 0 .5rem; padding: 0; border: 0; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); } nav ol { margin: 0; padding-left: 2rem; } nav li { margin: .25rem 0; }',
         'section.slide { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--soft) 45%, var(--back)); } section.slide > h3:first-child { margin-top: 0; }',
         'html { scroll-behavior: smooth; scroll-padding-top: 1rem; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }',
-        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left: 3px solid var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } main { grid-row: 2; } }',
+        '@media (min-width: 1100px) { body { max-width: 72rem; display: grid; grid-template-columns: 15rem minmax(0, 46rem); column-gap: 3rem; justify-content: center; } header { grid-column: 1 / -1; } nav { grid-row: 2; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; scrollbar-width: thin; scroll-target-group: auto; } nav ol { list-style: none; padding: 0; } nav a { display: block; padding: .15rem 0 .15rem .75rem; border-left: 3px solid var(--line); color: var(--muted); text-decoration: none; } nav a:hover { color: var(--text); } nav a:target-current { border-left-color: var(--link); color: var(--text); font-weight: 600; } nav li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; } nav li a { flex: 1 1 auto; } nav .count { padding-left: .75rem; font-size: .85rem; white-space: nowrap; } main { grid-row: 2; } }',
         '@supports (animation-timeline: scroll()) { @keyframes reading-progress { to { transform: scaleX(1); } } body::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto 0; height: 3px; background: var(--link); transform: scaleX(0); transform-origin: 0 50%; animation: reading-progress linear both; animation-timeline: scroll(root); } }',
         'h4 { font-size: 1.05rem; margin: 1.25rem 0 .35rem; }',
         'a { color: var(--link); } a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }',
@@ -66380,7 +66413,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (this.QUIET.has(effect.name)) return null;
       const words = readingText.blockHtml(element);
       if (!words) { readingText.cx.gaps.add('effect'); return ''; }   // (an effect with no words in it: nothing to read)
-      return '<p class="effect">' + escapeHtml(ui('reading.effectLabel', { name: effectTitle(effect) })) + '</p>\n' + words;
+      return words;   // (the words as they are: a label with nothing after its colon says nothing)
     },
 
     /** One slide: its heading (h3), its texts in reading order, its speaker notes when asked. */
@@ -92397,11 +92430,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
+    made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
 
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true });
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
@@ -92417,6 +92451,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
         else if (button.dataset.allPrivate) { element.classList.add('is-all-private'); this.refresh(element, card); element.querySelector('.share-facts .is-out span').focus(); }   // (+N more: the whole list)
+        else if (button.dataset.again) { Object.assign(this.selection(card), { variant: this.made[card.id].variant, language: this.made[card.id].language, languagePicked: true }); this.run(card); }   // (Make it again: the same choice, in one click)
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
@@ -92448,10 +92483,17 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       element.style.setProperty('--n', n);
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
-        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
+        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
         '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
+    },
+    /** The "Last made at 14:32 · Make it again" line of a card made before in this session ('' when it was not). */
+    lastHtml(card) {
+      const made = this.made[card.id];
+      if (!made) return '';
+      const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time })) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -92485,6 +92527,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
+      this.made[card.id] = { variant: sel.variant, language: sel.language, at: Date.now() };
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);

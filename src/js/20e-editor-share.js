@@ -44,11 +44,12 @@
 
   const editorShare = {
     chosen: {},   // card id -> { variant, language }: what was chosen last, while the editor is open
+    made: {},   // card id -> { variant, language, at }: what was made last from the card, while the editor is open (the "Last made" line)
 
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
     open() {
       editorCanvas.finishTyping();
-      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true });
+      const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
       grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
@@ -64,6 +65,7 @@
         else if (button.dataset.choice) { this.selection(card).variant = button.dataset.choice; this.refresh(element, card); }
         else if (button.dataset.more) { editor.closeDialog(); editorCommands.runCommand(card.more[0]); }
         else if (button.dataset.allPrivate) { element.classList.add('is-all-private'); this.refresh(element, card); element.querySelector('.share-facts .is-out span').focus(); }   // (+N more: the whole list)
+        else if (button.dataset.again) { Object.assign(this.selection(card), { variant: this.made[card.id].variant, language: this.made[card.id].language, languagePicked: true }); this.run(card); }   // (Make it again: the same choice, in one click)
         else if (button.dataset.go) this.run(card);
       });
       box.addEventListener('change', event => {
@@ -95,10 +97,17 @@
       element.style.setProperty('--n', n);
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
-        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' +
+        '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
         '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
+    },
+    /** The "Last made at 14:32 · Make it again" line of a card made before in this session ('' when it was not). */
+    lastHtml(card) {
+      const made = this.made[card.id];
+      if (!made) return '';
+      const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time })) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -132,6 +141,7 @@
     /** Save: the window closes and the card's command runs (the same one as in the File menu). */
     run(card) {
       const run = card.variants.find(entry => entry[0] === this.selection(card).variant)[2], sel = this.selection(card);
+      this.made[card.id] = { variant: sel.variant, language: sel.language, at: Date.now() };
       editor.closeDialog();
       if (typeof run === 'function') runSafely('share and export: ' + card.id, () => run(sel));
       else editorCommands.runCommand(run);

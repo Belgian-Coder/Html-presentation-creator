@@ -71,7 +71,7 @@
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
-.share-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+.share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
@@ -83,15 +83,16 @@
 .share-later h3 { margin: 0; font: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: normal; }
 .share-later .share-why { margin: 0; }
 .editor-template-grid .share-box .share-later button { display: inline-flex; padding: 5px 12px; font-size: var(--fs-sm); }
-.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.share-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }   /* (the file picture on a line of its own above the title: a title never shares its line with it) */
+.share-head .share-pic { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
 .share-head h3 { margin: 0; font: inherit; font-weight: 700; font-size: var(--fs-base); letter-spacing: normal; }
 .share-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .share-ic .ic { width: 20px; height: 20px; }
 .share-text { margin: 0; font-size: var(--fs-md); color: var(--color-text-muted); }
 /* the small picture of what you get: a slide, a page, a strip of pictures or a stack of files, with the file type */
-.share-pic { position: relative; display: block; width: 72px; height: 44px; margin-right: 4px; }
+.share-pic { position: relative; display: block; width: 72px; height: 44px; }   /* (the badge sits inside the box: nothing sticks out of it, in any language) */
 .share-pic i { position: absolute; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 14%, var(--color-surface)); }
-.share-pic b { position: absolute; right: -4px; bottom: -4px; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
+.share-pic b { position: absolute; right: 0; bottom: 0; padding: 3px 5px; border-radius: var(--r-sm); background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: .04em; }
 .share-pic.is-slide i:nth-child(1) { left: 0; top: 0; width: 56px; height: 36px; }
 .share-pic.is-slide i:nth-child(2) { left: 6px; top: 8px; width: 26px; height: 5px; border: 0; background: var(--color-accent); }
 .share-pic.is-slide i:nth-child(3) { left: 6px; top: 18px; width: 38px; height: 4px; border: 0; }
@@ -109,11 +110,11 @@
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
-.editor-template-grid .share-box .share-more-private { position: relative; display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; cursor: pointer; }
-.editor.is-touch .editor-template-grid .share-box .share-more-private { display: inline; min-height: 0; padding: 0 2px; }   /* (not the 44 px of the other buttons: it is a link inside a line of text; its ::after is the hit area) */
-.share-more-private::after { content: ""; position: absolute; inset: -8px -4px; }   /* (a link of one text line: its hit area is 32 px high, without a taller line) */
-.editor.is-touch .share-more-private::after { inset: -14px -6px; }   /* (a finger: 44 px) */
+.editor-template-grid .share-box .share-more-private { display: inline-flex; align-items: center; width: auto; min-height: 32px; margin-block: -7px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; line-height: inherit; text-decoration: underline; white-space: nowrap; cursor: pointer; }   /* (a link inside a line of text with a real box: its text fits, 32 px high; the negative margin keeps the line from growing) */
+.editor.is-touch .editor-template-grid .share-box .share-more-private { min-height: 44px; margin-block: -13px; padding: 4px 10px; }   /* (a finger: 44 px) */
 .share-facts .is-out span:focus { outline: none; }
+.share-last { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* (a card made before in this session: when, and one click to make it again) */
+.editor-template-grid .share-box .share-last button { display: inline-flex; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: var(--color-accent-text, var(--color-accent)); font: inherit; text-decoration: underline; white-space: nowrap; }
 .share-facts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .share-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; }
 .share-facts .ic { width: 16px; height: 16px; margin-top: 1px; }
