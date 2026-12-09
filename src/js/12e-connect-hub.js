@@ -4,7 +4,7 @@
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
      as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
-     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the extra windows are left out, and on
+     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the Second window and the broadcast overlay are left out (the other windows stay in the folded More windows), and on
      a touch screen the rows for a computer (Screens, screen sharing, Devices) too. Closing gives the keyboard back to where it opened from. */
   const connectHub = {
     dialog: null,
@@ -122,7 +122,7 @@
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
       const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
-      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && !!item.extra) || (touch && !!item.desk)]);
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && (item.id === 'second' || item.id === 'overlay')) || (touch && !!item.desk)]);
       const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;

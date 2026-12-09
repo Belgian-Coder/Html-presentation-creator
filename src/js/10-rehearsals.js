@@ -155,7 +155,7 @@
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
         this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
-        if (!presenterTimer.paused) presenterTimer.togglePause();   // (the talk clock stops with the rehearsal)
+        if (!presenterTimer.paused) { presenterTimer.togglePause(); presenterTimer.resumeOnAdvance = true; }   // (the talk clock stops with the rehearsal, and runs again at the first Next after it)
         if (this.recordAlways() === 'yes') this.start('run');
       } else {
         this.stop();   // (a run recorded on its own so far is kept as it is)

@@ -23,6 +23,7 @@
     paused: false,
     initialized: false,
     waitingForFirstAdvance: false,
+    resumeOnAdvance: false,   // (a rehearsal stopped the clock: the first Next after it starts it again)
 
     /** Starts the timer once (reopening the view keeps the running time). */
     init() {
@@ -51,6 +52,7 @@
     /** Starts or pauses the timer by hand. */
     togglePause() {
       this.waitingForFirstAdvance = false;   // a manual start or pause wins over the wait for slide 2
+      this.resumeOnAdvance = false;   // (and over the wait for the first Next after a rehearsal)
       if (this.paused) {
         this.startedAt = Date.now();
         this.paused = false;
@@ -73,6 +75,7 @@
     },
     /** The first move past the first slide starts a timer that waits for it. */
     onSlideChange(index) {
+      if (this.resumeOnAdvance) { this.resumeOnAdvance = false; if (this.paused) this.togglePause(); return; }   // (a clock the rehearsal stopped runs again at the first Next after it)
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
       this.waitingForFirstAdvance = false;
       this.paused = false;
