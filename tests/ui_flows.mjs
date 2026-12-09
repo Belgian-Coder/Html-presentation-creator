@@ -398,6 +398,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const rows = await evaluate(`(n => [n.querySelector('.presenter-nav').getBoundingClientRect().top, n.querySelector('.presenter-tools').getBoundingClientRect().top, n.querySelector('.presenter-tools').getBoundingClientRect().bottom - n.querySelector('.presenter-nav').getBoundingClientRect().bottom])(document.querySelector('.presenter-controls'))`);
       check(Math.abs(rows[0] - rows[1]) < 12 && rows[2] < 12, 'presenter nl 1366: the tools wrap below Back / Next (' + JSON.stringify(rows) + ')');
     }
+    if (await presenterAt(1366, 768, '?lang=fr')) {   // round 214: in French Coming up shows its titles when it has no room for pictures, never an empty band
+      const band = await evaluate(`(u => u.classList.contains('has-room') || u.classList.contains('is-compact') || u.getBoundingClientRect().height < 30)(document.querySelector('.presenter-upnext'))`);
+      check(band, 'presenter fr 1366: Coming up is an empty band');
+    }
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
       const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];
@@ -405,7 +409,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
       const after = await Promise.all(names.map(geometry));
       names.forEach((name, i) => check(before[i] && after[i] && before[i][1] === after[i][1] && before[i][3] === after[i][3], 'presenter hold: ' + name + ' moved or changed height (' + JSON.stringify([before[i], after[i]]) + ')'));
-      check(await evaluate(`!!document.querySelector('.presenter-states:not([hidden])') && getComputedStyle(document.querySelector('.presenter-states')).position === 'absolute'`), 'presenter hold: the hold chip is not floating over the picture');
+      check(await evaluate(`(s => !!s && s.getBoundingClientRect().bottom <= document.querySelector('.presenter-preview-box').getBoundingClientRect().top + 1)(document.querySelector('.presenter-states:not([hidden])'))`), 'presenter hold: the hold chip lies over the next-slide picture (round 214: it sits in the Next slide line)');
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
       const nextColor = await evaluate(`getComputedStyle(document.querySelector('.presenter-nav-next')).backgroundColor`);
       check(/^rgb\(/.test(nextColor) && !/\//.test(nextColor), 'presenter: Next is see-through at rest (' + nextColor + ')');
@@ -417,6 +421,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (await presenterAt(2560, 1440, '')) {
         const big = await evaluate(`[...document.querySelectorAll('.presenter-head > button, .presenter-notes-label button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
         check(Math.min(...big) > Math.min(...small), 'presenter 2560x1440: the top bar and notes buttons are no larger than at 1366 (' + Math.min(...big) + ' against ' + Math.min(...small) + ' px high)');
+        // round 214: the empty band between the Speaker row and Coming up stays small at 2560x1440
+        const gap = await evaluate(`(r => r.up.top - r.speaker.bottom)({ up: document.querySelector('.presenter-upnext-row').getBoundingClientRect(), speaker: document.querySelector('.presenter-speaker, .presenter-speakers, .presenter-speaker-row').getBoundingClientRect() })`);
+        check(gap < 80, 'presenter 2560x1440: ' + Math.round(gap) + ' px of empty room between the Speaker row and Coming up (80 at most)');
       }
       await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
       // round 211: a text box of the Texts drawer has the keyboard. One Esc leaves the box and closes the drawer; leaving the presenter view by its X then raises no error

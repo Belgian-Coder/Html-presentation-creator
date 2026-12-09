@@ -141,7 +141,12 @@
       if (!toast.isConnected) { done(); return; }
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
     };
-    const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); };
+    let nextAction = null;
+    const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); if (nextAction) { document.removeEventListener('keydown', nextAction, true); document.removeEventListener('pointerdown', nextAction, true); nextAction = null; } };
+    if (deck.classList.contains('is-presenter')) {   // (round 214: in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
+      nextAction = event => { if (toast.contains(event.target) || (event.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))) return; done(); fadeOut(toast); };
+      setTimeout(() => { if (toast.isConnected && nextAction) { document.addEventListener('keydown', nextAction, true); document.addEventListener('pointerdown', nextAction, true); } }, 500);
+    }
     if (action) {
       toast.addEventListener('pointerenter', pause);
       toast.addEventListener('focusin', pause);

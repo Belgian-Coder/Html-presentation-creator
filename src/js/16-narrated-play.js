@@ -298,6 +298,7 @@
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
+      dropToasts();   // (round 214: "Playing with narration. Space pauses" never stays up after the state changed)
       this.showStatus(this.paused ? ui(this.keyForDevice('narrated.paused')) : '');
     },
 

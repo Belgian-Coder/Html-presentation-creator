@@ -244,3 +244,5 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 }
 /* a phone held upright: the narrated slide sits at the top, under the progress pill, and the quiz sheet and controls get the room below it */
 @media (max-width: 600px) and (orientation: portrait) { .deck[data-narrated] .stage { top: calc(28.125vw + 64px); } .deck[data-narrated] > .toast.is-low { top: calc(56.25vw + 74px); } }   /* (the slide is 56.25vw high; messages go under it, not over it) */
+/* a narrated copy plays by itself: no key hints ("Press → to start", "Swipe left to start") on the slides */
+#deck[data-narrated] #stage :is(.on-keys, .on-touch) { display: none; }

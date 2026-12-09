@@ -4400,6 +4400,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 }
 /* a phone held upright: the narrated slide sits at the top, under the progress pill, and the quiz sheet and controls get the room below it */
 @media (max-width: 600px) and (orientation: portrait) { .deck[data-narrated] .stage { top: calc(28.125vw + 64px); } .deck[data-narrated] > .toast.is-low { top: calc(56.25vw + 74px); } }   /* (the slide is 56.25vw high; messages go under it, not over it) */
+/* a narrated copy plays by itself: no key hints ("Press → to start", "Swipe left to start") on the slides */
+#deck[data-narrated] #stage :is(.on-keys, .on-touch) { display: none; }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)
@@ -4434,7 +4436,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck.is-presenter.is-blank.is-white .presenter-main::before { background: rgb(255 255 255 / .72); }
 .deck.is-presenter.is-blank.is-white .presenter-main::after { content: attr(data-white-label);   /* text: interface text presenter.whiteScreen */ background: #fff; color: #333; border-color: rgb(0 0 0 / .3); }
 /* the chip over the slide's top corner while Pen, Highlighter, Spotlight or Zoom is on: its name and how it ends (js presenterView) */
-.presenter-tool-chip { position: absolute; left: 10px; top: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
+.presenter-tool-chip { position: absolute; right: 10px; bottom: 10px; z-index: 30; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); background: #f4b63f; color: #0b1a20; font-family: var(--font-body); font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: var(--shadow-pop); }
 .presenter-tool-chip[hidden] { display: none; }
 /* the ghost word does not keep flickering in the presenter view */
 .deck.is-presenter .scene.is-visible .missed .missed-word { animation: ghost-appear 1.6s ease-out both 1.45s; }
@@ -4482,9 +4484,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-states[hidden], .presenter-state[hidden] { display: none; }
 /* the states float over the bottom of the next slide's picture, nothing is pushed: Hold, a recording or the captions coming and going never move the time card, the picture or the tools */
 .presenter-next-row { position: relative; }
-.presenter-next-row > .presenter-states { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; margin: 0; align-items: flex-end; pointer-events: none; }
+.presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
-.presenter-next-row > .presenter-states .presenter-state { background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
+.presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .presenter-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-rose); animation: rehearse-dot 1.6s ease-out infinite; }
@@ -4501,7 +4503,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-state-stop:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-state-stop:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 @keyframes rehearse-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-rose) 60%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-rose) 0%, transparent); } }
-.deck.is-presenter .toast { top: auto; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); bottom: calc(100% - var(--pv-pad-y) - var(--pv-slide-h) + 18px); }   /* (a message sits over the bottom of the slide frame: never over the notes or the timer) */
+.deck.is-presenter .toast { top: auto; left: auto; right: var(--pv-pad-x); transform: none; bottom: calc(var(--pv-pad-y) + 8.2vh + 64px); max-width: calc(var(--presenter-side-width) + 40px); }   /* (round 214: a message sits in the side column just above Back / Next, clear of Find results and the notes; the phone rules below put it over the nav bar) */
 .deck.is-presenter.is-talk-end .toast { bottom: auto; top: calc(var(--pv-pad-y) + 18px); }   /* (the closing grid: a message goes to the top of the frame, never over the lit last slide) */
 
 /* speaker notes of the current slide, under the slide; lines with data-note-step light up at that click */
@@ -4592,7 +4594,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-chapters b { color: var(--color-accent-text, var(--color-accent)); font-family: var(--font-mono); margin-right: 10px; }
 /* the next click: "Next slide" (or "2 clicks left") and where it goes, on one line; the picture of it under them, as wide as the column */
 .presenter-next-row { display: grid; grid-template-rows: auto minmax(96px, 1fr); gap: 8px; flex: 0 100 calc(100cqi * 9 / 16 + 3.2em); min-height: 0; }   /* (it gives way first in a full column, down to 96 px high) */
-.presenter-next-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.presenter-next-head { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .presenter-next-head .presenter-label { flex: none; display: flex; align-items: center; gap: 8px; }
 .presenter-next-row.has-chip .presenter-label > span[data-ui] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* (the chip says it; screen readers still hear "Next") */
 .presenter-cue { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.3; color: var(--color-text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }   /* (two lines at most: a long slide title ends in …, its whole text is the tooltip, js updatePresenterView) */
@@ -4747,7 +4749,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck.is-presenter .pace-marker.is-shown { display: block; position: absolute; top: 9px; bottom: 9px; left: calc(var(--pace-position, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-text); pointer-events: none; }
 
 /* next-slide preview: a still copy of the next slide, shown in its end state */
-.presenter-preview-box { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }   /* (the room the column leaves: the picture fits both sides of it) */
+.presenter-preview-box { grid-area: 2 / 1; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }   /* (the room the column leaves: the picture fits both sides of it) */
 .presenter-preview { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: var(--color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent), var(--shadow-pop); }   /* (scaleNextSlidePreview follows its width) */
 .presenter-preview-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
 .presenter-preview-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--color-text-muted); font-size: 1.2rem; }
@@ -4756,7 +4758,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* what the audience sees (js 10b audienceView): a small card in the side column (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
-.presenter-side .presenter-next-row > .presenter-audience-inset { position: absolute; top: 44px; right: 8px; bottom: auto; left: auto; width: clamp(110px, 26%, 160px); z-index: 3; gap: 3px; padding: 4px 5px; }   /* (over the picture's top corner, not in the column: it moves nothing; the label above the small picture) */
+.presenter-side .presenter-next-row > .presenter-audience-inset:not([hidden]) { grid-area: 1 / 1; position: relative; contain: size; justify-self: end; align-self: stretch; z-index: 4; inset: auto; width: min(170px, 60%); display: flex; align-items: center; gap: 6px; padding: 0 0 0 6px; border-radius: 0; background: var(--color-presenter-background); box-shadow: none; white-space: nowrap; overflow: hidden; }   /* (round 214: in the Next slide line, beside the Hold chip, never over the picture; a held screen is the chip itself, so it shows only for black, white and the Q&A preview) */
+.presenter-side .presenter-next-row > .presenter-audience-inset[data-shows="held"] { display: none; }
+.presenter-side .presenter-next-row > .presenter-audience-inset:not([hidden]) .presenter-audience { flex: none; height: 22px; width: auto; }
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
@@ -4789,10 +4793,11 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-timer { font-size: clamp(1.1rem, 2.4vh, 2.8rem); }   /* (round 214: the elapsed time grows with the height) */
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
   .presenter-nav-count { font-size: clamp(.875rem, 1.3vh, 1.4rem); }
-  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.1vh, 1.2rem); }
+  .presenter-tools > button { min-width: clamp(56px, 4.2vh, 76px); min-height: clamp(56px, 4.2vh, 76px); font-size: clamp(.875rem, 1.5vh, 1.7rem); }
   .presenter-tools > button .ic { width: clamp(24px, 1.9vh, 32px); height: clamp(24px, 1.9vh, 32px); }
 }
 /* less motion: the heard sentence changes at once, the live dots stand still (the time bar: css/presenter-glance) */
@@ -4803,7 +4808,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
-  .deck.is-presenter .toast { bottom: 96px; left: 50%; }   /* (above the big Back and Next buttons) */
+  .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
   .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
   .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); touch-action: none; }   /* (a finger on the slide places the spotlight: the page never scrolls under it) */
@@ -4817,6 +4822,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row { position: relative; }
   .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) { position: absolute; inset: 0; z-index: 2; margin: 0; background: var(--color-presenter-background); }   /* (Hold or Live captions cover the cue line while on: no empty line kept for them, nothing below moves, the notes keep the room) */
   .deck.is-presenter .presenter-states .presenter-state { min-width: 0; flex: 0 1 auto; }
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) .presenter-state { box-sizing: border-box; max-height: 100%; min-height: 0; padding-block: 0; line-height: 1.15; font-size: var(--fs-base); }   /* (round 214: the chip fits the cue line it covers; it used to be 52 px high and spilled over the time card) */
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) .presenter-state-stop { position: relative; min-height: 0; padding: 1px 10px; font-size: var(--fs-sm); }
+  .deck.is-presenter .presenter-next-row > .presenter-states:not([hidden]) .presenter-state-stop::before { content: ""; position: absolute; inset: -9px -4px; }   /* (the finger's hit area stays 44 px high) */
   .deck.is-presenter .presenter-states .presenter-state-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-hold-said, .deck.is-presenter .presenter-states .presenter-state[data-state="hold"] .presenter-state-stop[data-stop="hold"] { display: none; }   /* (the Release button below is the same press: the chip keeps its word and Message) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
@@ -4931,7 +4939,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-next-row > .presenter-audience-inset { display: none; }   /* (no Next picture: the Audience sees card would cover the hold chip; Black and Hold show the state) */
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
-  .deck.is-presenter .toast { bottom: 12px; }
+  .deck.is-presenter .toast { bottom: 12px; left: calc(var(--pv-pad-x) + var(--pv-slide-w) / 2); right: auto; transform: translateX(-50%); max-width: calc(100% - 32px); }
   .deck.is-presenter .presenter-more-panel { position: fixed; top: auto; right: 48px; bottom: 8px; z-index: 45; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }   /* (taller than the window: the sheet scrolls, every row reachable) */
 }
 
@@ -5023,7 +5031,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
    amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
-.presenter-upnext:not(.has-room) > *, .presenter-upnext.is-empty > * { display: none; }
+.presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
+.presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
+.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - 2 * 10px) / 3); }
+@media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
 .presenter-upnext-row { display: flex; gap: 10px; }
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
@@ -5061,6 +5072,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-summary-save:active, .presenter-summary-copy:active { scale: var(--press-scale); }
 .presenter-summary-save:focus-visible, .presenter-summary-copy:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-copy { margin-left: auto; }
+.presenter-summary-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: var(--fs-base); color: var(--color-text); }   /* (the "Next time" line under the bars: the slide most over its plan, and a button to it) */
+.presenter-summary-jump { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-sm); font-weight: 500; color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-jump:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.presenter-summary-jump:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .presenter-summary-legend span::before { content: ""; display: inline-block; width: 12px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: middle; }
 .presenter-summary-legend .is-planned::before, .presenter-summary-bars .is-planned { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
@@ -9496,7 +9511,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 <script type="text/plain" id="deckCustomJs">
 </script>
 
-<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5 min","slides":["title","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
+<div class="deck" id="deck" data-sample-deck data-deck-id="presentation" data-backdrop="#0b1a20" data-talk-minutes="15" data-optional-chapters='["local-ai"]' data-languages='[{"code":"nl","name":"Nederlands"},{"code":"fr","name":"Français"}]' data-routes='[{"id":"v-5min","name":"5 min","slides":["title","what-if","cockpit","captions","share","next","thanks"],"minutes":5}]' data-optional-chapters='["race","local-ai"]'><!-- data-deck-id: give every new presentation its own id; browser settings are kept per id -->
 <script>/* first paint: the background of this browser's theme (kept by js/13 colorSettings.apply under the key "<deck id>-deck.backdrop"), else the file's own (data-backdrop, written at save): no flash of the dark default while a big file opens */
 (function () { try { var d = document.getElementById('deck'), c = JSON.parse(localStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.backdrop')) || d.dataset.backdrop; if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--color-background', c); } catch (e) {}
   try { var h = document.documentElement; if (sessionStorage.getItem(((d.dataset.deckId || 'deck').replace(/[^\w-]/g, '') || 'deck') + '-deck.reopenEditor')) { h.classList.add('is-reopening'); setTimeout(function () { h.classList.remove('is-reopening'); }, 8000); } } catch (e) {} })();   /* after Save the page hides until the editor is open again (js/23); 8 s at most */
@@ -9704,7 +9719,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Hier neemt een tweede spreker over: de presentatorweergave toont wie spreekt en hoeveel tijd die heeft. Nu: wat jij ziet terwijl het publiek de dia’s ziet.</p><p>Druk op P om de presentatorweergave te openen en kijk naar het sprekersvak.</p>" data-tr-fr="<p>Ici, un deuxième orateur prend le relais : le mode présentateur indique qui parle et combien de temps il lui reste. Maintenant : ce que vous voyez pendant que le public voit les diapositives.</p><p>Appuyez sur P pour ouvrir le mode présentateur et regardez la case de l’orateur.</p>"><p>A second speaker takes over here: the presenter view shows who speaks and how much time they have. Now: what you see while the audience sees the slides.</p><p>Press P to open the presenter view and look at the speaker box.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 14 · cockpit ==================== -->
-  <section class="scene" data-name="cockpit" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="45">
+  <section class="scene" data-name="cockpit" data-cues="Sound: soft intro music | at start | stand by 1 slide before" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="45">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-needs="presenter" data-tr-nl="Presentatorweergave · druk op P" data-tr-fr="Mode présentateur · appuyez sur P">Presenter view · press P</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Alles wat jij ziet, <span class='highlight'>en zij niet</span>" data-tr-fr="Tout ce que vous voyez, <span class='highlight'>et pas eux</span>">All you see, <span class="highlight">and they don’t</span></h2>
@@ -9761,7 +9776,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Deze demo zit in het Engels, Nederlands en Frans in hetzelfde bestand. Elke vertaling hangt aan haar eigen tekst, dus een gekopieerde dia neemt haar vertalingen mee.</p><p>Druk op S, dan Presentatie › Taal van de dia’s, en kies een andere taal: de pagina laadt opnieuw en het publieksvenster volgt.</p>" data-tr-fr="<p>Cette démo est en anglais, en néerlandais et en français dans le même fichier. Chaque traduction est attachée à son texte : une diapositive copiée emporte ses traductions.</p><p>Appuyez sur S, puis Présentation › Langue des diapositives, et choisissez une autre langue : la page se recharge et la fenêtre du public suit.</p>"><p>This demo is in English, Dutch and French in the same file. Each translation sits on its own text, so a copied slide takes its translations along.</p><p>Press S, then Talk › Language of the slides, and pick another language: the page reloads and the audience window follows.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 18 · poll ==================== -->
-  <section class="scene" data-name="poll" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="40">
+  <section class="scene" data-name="poll" data-cues="Light: dim the room a little | at click 1 | stand by 1 click before" data-title="Tools in the room" data-tr-nl="Gereedschap in de zaal" data-tr-fr="Outils dans la salle" data-estimate="40">
     <div class="content">
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="Peiling · handen omhoog" data-tr-fr="Sondage · levez la main">Poll · hands up</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Waarmee presenteer je <span class='highlight'>vandaag</span>?" data-tr-fr="Avec quoi présentez-vous <span class='highlight'>aujourd’hui</span> ?">What do you present with <span class="highlight">today</span>?</h2>
@@ -9870,7 +9885,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     <aside class="speaker-notes" data-tr-nl="<p>Nu is het jouw beurt. Pas deze demo aan, of begin met een starter: een kant-en-klare talk met een tip op elke dia.</p><p>Druk op E en kies File › New presentation… Maak een kopie van het bestand voor elke talk.</p>" data-tr-fr="<p>C’est votre tour. Modifiez cette démo, ou partez d’un modèle : une présentation toute prête avec un conseil sur chaque diapositive.</p><p>Appuyez sur E et choisissez File › New presentation… Faites une copie du fichier pour chaque présentation.</p>"><p>Now it is your turn. Change this demo, or start from a starter: a ready talk with a tip on every slide.</p><p>Press E and choose File › New presentation… Make a copy of the file for each talk.</p></aside>
   </section>
   <!-- ==================== TEMPLATE SLIDE 26 · thanks ==================== -->
-  <section class="scene" data-name="thanks" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="30">
+  <section class="scene" data-name="thanks" data-cues="Sound: closing music | at start | no stand by" data-title="Share it" data-tr-nl="Deel het" data-tr-fr="Partagez-le" data-estimate="30">
     <div class="content wide closing thanks-contact">
       <div>
         <div class="eyebrow reveal" style="--order:0" data-tr-nl="HTML presentation creator · demo" data-tr-fr="HTML presentation creator · démo">HTML presentation creator · demo</div>
@@ -12522,6 +12537,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "summary.difference": "Difference",
   "summary.notShown": "skipped",
   "summary.onTime": "On time",
+  "summary.overPlan": "{time} over plan",
+  "summary.underPlan": "{time} under plan",
+  "summary.tooFast": "Too short to measure",
+  "summary.nextTime": "Next time: “{slide}” ran {time} over plan",
+  "summary.nextTimeGo": "Go to slide {number}",
   "summary.shownCount": "{shown} of {total} chapters visited",
   "keys.title": "Keys",
   "keys.hint": "K, ? or the keyboard button keeps it open",
@@ -15764,7 +15784,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "hold.needsPresenter": "Hold needs the presenter view. Press P to open it.",
   "hold.escHint": "The audience is on hold, so Esc does not close the view. Shift+H shows them the current slide; then Esc closes it.",
   "blank.escHint": "The audience sees a black screen, so Esc does not close the view. Press B to show the slide; then Esc closes it.",
-  "hold.noAudience": "Hold is on: shown when an audience window opens",
+  "hold.noAudience": "Hold on",
   "keys.hold": "Hold screen for the audience; again: back to the slide",
   "log.button": "Event log",
   "log.tooltip": "What happened while presenting",
@@ -15967,8 +15987,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "qa.findButton": "Find",
   "qa.findTooltip": "Find a slide by its words and look at it privately before you show it (Ctrl+F or /)",
   "qa.searchTitle": "Find a slide",
-  "qa.searchPlaceholder": "Words from a title, a text or the notes",
-  "qa.searchNote": "Only you see this. Pick a slide to look at it privately; the audience keeps the current slide.",
+  "qa.searchPlaceholder": "Search slides",
+  "qa.searchNote": "Only you see this; the audience keeps the current slide.",
   "qa.typeToSearch": "Type a few words from a slide's title, text or notes.",
   "qa.noMatches": "No slide has these words.",
   "qa.foundIn_title": "Title",
@@ -18788,6 +18808,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.difference": "Verschil",
 "summary.notShown": "overgeslagen",
 "summary.onTime": "Op tijd",
+"summary.overPlan": "{time} langer dan gepland",
+"summary.underPlan": "{time} korter dan gepland",
+"summary.tooFast": "Te kort om te meten",
+"summary.nextTime": "Volgende keer: ‘{slide}’ duurde {time} langer dan gepland",
+"summary.nextTimeGo": "Ga naar dia {number}",
 "summary.shownCount": "{shown} van {total} hoofdstukken bezocht",
 "keys.title": "Toetsen",
 "keys.hint": "K, ? of de toetsenbordknop houdt het open",
@@ -19891,7 +19916,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.needsPresenter": "Het pauzescherm heeft de presentatorweergave nodig. Druk op P om die te openen.",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "blank.escHint": "Het publiek ziet een zwart scherm, dus Esc sluit de weergave niet. Druk op B om de dia te tonen; daarna sluit Esc de weergave.",
-"hold.noAudience": "Wacht staat aan: verschijnt zodra er een publieksvenster opengaat",
+"hold.noAudience": "Wacht aan",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
 "hold.messageShort": "Bericht",
@@ -20097,8 +20122,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "qa.previewNoteHold": "{slide} · alleen jij ziet dit (alle klikken gedaan); het publiek ziet het wachtscherm",
 "qa.previewNoteBlank": "{slide} · alleen jij ziet dit (alle klikken gedaan); het publiek ziet een zwart scherm",
 "qa.previewTitle": "Privévoorvertoning",
-"qa.searchNote": "Alleen jij ziet dit. Kies een dia om hem privé te bekijken; het publiek houdt de huidige dia.",
-"qa.searchPlaceholder": "Woorden uit een titel, een tekst of de notities",
+"qa.searchNote": "Alleen jij ziet dit; het publiek houdt de huidige dia.",
+"qa.searchPlaceholder": "Zoek dia’s",
 "qa.searchTitle": "Een dia zoeken",
 "qa.show": "Tonen aan het publiek",
 "qa.showEnd": "Afgewerkt tonen",
@@ -20841,6 +20866,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "summary.difference": "Écart",
 "summary.notShown": "sauté",
 "summary.onTime": "Dans les temps",
+"summary.overPlan": "{time} de plus que prévu",
+"summary.underPlan": "{time} de moins que prévu",
+"summary.tooFast": "Trop court pour être mesuré",
+"summary.nextTime": "La prochaine fois : « {slide} » a pris {time} de plus que prévu",
+"summary.nextTimeGo": "Aller à la diapositive {number}",
 "summary.shownCount": "{shown} chapitres visités sur {total}",
 "keys.title": "Touches",
 "keys.hint": "K, ? ou le bouton clavier le garde ouvert",
@@ -21944,7 +21974,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "hold.needsPresenter": "L’attente demande la vue présentateur. Appuyez sur P pour l’ouvrir.",
 "hold.escHint": "Le public est en attente, donc Échap ne ferme pas la vue. Maj+H lui montre la diapositive actuelle ; ensuite, Échap ferme la vue.",
 "blank.escHint": "Le public voit un écran noir, donc Échap ne ferme pas la vue. Appuyez sur B pour afficher la diapositive ; ensuite, Échap ferme la vue.",
-"hold.noAudience": "Attente activée : affichée dès l’ouverture d’une fenêtre du public",
+"hold.noAudience": "Attente activée",
 "hold.note": "Le public voit l’écran d’attente. Maj+H lui montre la diapositive actuelle.",
 "hold.placeholder": "Message pour l’écran d’attente (facultatif)",
 "hold.messageShort": "Message",
@@ -22150,8 +22180,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 "qa.previewNoteHold": "{slide} · vous seul voyez ceci (tous les clics faits) ; le public voit l’écran d’attente",
 "qa.previewNoteBlank": "{slide} · vous seul voyez ceci (tous les clics faits) ; le public voit un écran noir",
 "qa.previewTitle": "Aperçu privé",
-"qa.searchNote": "Vous seul voyez ceci. Choisissez une diapositive pour la regarder en privé ; le public garde la diapositive actuelle.",
-"qa.searchPlaceholder": "Des mots d’un titre, d’un texte ou des notes",
+"qa.searchNote": "Vous seul voyez ceci ; le public garde la diapositive actuelle.",
+"qa.searchPlaceholder": "Chercher une diapositive",
 "qa.searchTitle": "Trouver une diapositive",
 "qa.show": "Montrer au public",
 "qa.showEnd": "Montrer terminée",
@@ -24060,7 +24090,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!toast.isConnected) { done(); return; }
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 't') { event.preventDefault(); event.stopPropagation(); button.focus({ preventScroll: true }); }
     };
-    const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); };
+    let nextAction = null;
+    const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); if (nextAction) { document.removeEventListener('keydown', nextAction, true); document.removeEventListener('pointerdown', nextAction, true); nextAction = null; } };
+    if (deck.classList.contains('is-presenter')) {   // (round 214: in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
+      nextAction = event => { if (toast.contains(event.target) || (event.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))) return; done(); fadeOut(toast); };
+      setTimeout(() => { if (toast.isConnected && nextAction) { document.addEventListener('keydown', nextAction, true); document.addEventListener('pointerdown', nextAction, true); } }, 500);
+    }
     if (action) {
       toast.addEventListener('pointerenter', pause);
       toast.addEventListener('focusin', pause);
@@ -40148,7 +40183,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         chip.title = ui('rehearse.runLine', { when: this.whenText(one.at), kind: ui(one.kind === 'rehearsal' ? 'rehearse.kindRehearsal' : 'rehearse.kindRun'), slides: Object.keys(one.slides).length, time: formatMinutesSeconds((Number(one.totalMs) || 0) / 1000) });
         addNode(chip, 'b', '', this.whenText(one.at));
         addNode(chip, 'small', '', formatMinutesSeconds(result.ms / 1000) + (result.status ? ' · ' + this.deltaText(result.diff) : ''));
-        chip.addEventListener('click', () => { this.pickedAt = one.at; this.comparedAt = undefined; redraw(); holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place)
+        chip.addEventListener('click', event => { const byKey = event.detail === 0; this.pickedAt = one.at; this.comparedAt = undefined; redraw(); if (byKey) holder.querySelector('.rehearsal-run[aria-pressed="true"]').focus(); });   // (keep the keyboard's place; a mouse press leaves no ring next to the fill: one state)
       });
     },
     /** The picked run's total time, against the plan when there is one; gives back its runStatus. */
@@ -41900,7 +41935,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     const time = formatMinutesSeconds(Math.floor(ms / 1000));   // (whole seconds gone, as the stopped clock shows them)
     if (!plan) return [ui('presenter.talkTime', { time })];
     const off = ms - plan, status = paceTracker.status(off);
-    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
+    if (ms < 30000) return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), ui('summary.tooFast')];
+    return [ui(talkPlanKey(plan), { time, plan: formatMinutesSeconds(plan / 1000) }), status === 'on-time' ? ui('summary.onTime') : ui(off > 0 ? 'summary.overPlan' : 'summary.underPlan', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) })];
   }
 
   /** The still pictures the Next preview drew on this slide, by "index:step" (cleared when the slide or a text changes). */
@@ -43158,6 +43194,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (key === this.key || index < 0) return;
       this.key = key;
       box.dataset.shows = shows;
+      inset.dataset.shows = shows || 'slide';
       if (shows === 'held') { box.innerHTML = '<div class="hold-screen">' + audienceHold.screenHtml(audienceHold.message) + '</div>'; return; }   // (the hold screen as the audience sees it, small)
       if (shows) { box.textContent = ui(audienceFlag.TEXTS[shows]); return; }
       const holder = document.createElement('div');
@@ -43382,6 +43419,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
+      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (round 214: too little for pictures but room for a line: the titles only, in French too)
       if (!this.room) return;
       strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
       strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
@@ -43419,8 +43457,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     verdict() {
       const plan = this.shownPlanMs(), off = talkEnd.talkMs - plan, status = paceTracker.status(off);
       if (!plan) return ['', ''];
+      if (talkEnd.talkMs < 30000) return [ui('summary.tooFast'), ''];   // (a run of a few seconds says nothing about the pace)
       if (status === 'on-time') return [ui('summary.onTime'), status];
-      return [ui(off > 0 ? 'timebar.over' : 'timebar.under', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+      return [ui(off > 0 ? 'summary.overPlan' : 'summary.underPlan', { time: formatMinutesSeconds(Math.round(Math.abs(off) / 1000)) }), status];
+    },
+    /** The slide of the talk that ran furthest over its plan (at least 10 s over), or null: { index, over } with `over` in ms. */
+    mostOver() {
+      let best = null;
+      plannedChapters().flatMap(chapter => chapter.indexes).forEach(index => {
+        const over = paceTracker.spentOn(index) - timePlan.durationMs(index);
+        if (over >= 10000 && (!best || over > best.over)) best = { index, over };
+      });
+      return best;
+    },
+    /** The "Next time" line of the summary: the slide most over its plan and a button to go to it ('' when none ran over). */
+    nextTimeHtml() {
+      const worst = this.mostOver();
+      if (!worst) return '';
+      const words = ui('summary.nextTime', { slide: slideHeadingOf(scenes[worst.index]), time: formatMinutesSeconds(Math.round(worst.over / 1000)) });
+      return '<p class="presenter-summary-next"><span>' + escapeHtml(words) + '</span><button type="button" class="presenter-summary-jump" data-index="' + worst.index + '">' + escapeHtml(ui('summary.nextTimeGo', { number: slideNumberText(worst.index) })) + '</button></p>';
     },
     /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
@@ -43442,7 +43497,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
+        summary.addEventListener('click', event => { const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
@@ -43451,7 +43506,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
-        this.chartHtml(chapters);
+        this.chartHtml(chapters) + this.nextTimeHtml();
       box.classList.add('has-summary');
       if (!motion.reduced && summary.animate) summary.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
       return true;
@@ -52221,6 +52276,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
+      dropToasts();   // (round 214: "Playing with narration. Space pauses" never stays up after the state changed)
       this.showStatus(this.paused ? ui(this.keyForDevice('narrated.paused')) : '');
     },
 
