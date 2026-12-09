@@ -8,7 +8,7 @@
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button id="btnCloseSettings" class="close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>
+      <div class="settings-header"><h2 id="settingsTitle" data-ui="settings.title"></h2><button type="button" id="btnSettingsFind" class="settings-find-jump" data-ui-title="settings.searchPlaceholder" data-ui-aria-label="settings.searchPlaceholder"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button><button id="btnCloseSettings" class="close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>
       <div class="settings-now" id="settingsNow" role="group" data-ui-aria-label="settings.nowLabel"></div>
       <div class="settings-body">
         <div class="settings-side">
@@ -152,7 +152,7 @@
         <p class="settings-note" data-ui="settings.captionsNote"></p>
         <label class="check-field captions-switch"><input type="checkbox" id="captionsOn"><span><b data-ui="settings.captionsOn"></b><small data-ui="settings.captionsHint"></small></span></label>
         <div class="settings-actions"><label class="theme-choice"><span data-ui="settings.captionsLanguage"></span> <select id="captionsLanguage"></select></label></div>
-        <div class="settings-actions"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
+        <div class="settings-actions captions-choices"><label class="theme-choice captions-place"><span data-ui="settings.captionsPlace"></span> <select id="captionsPlace"><option value="bottom" data-ui="settings.captionsPlaceBottom"></option><option value="top" data-ui="settings.captionsPlaceTop"></option></select></label>
           <label class="theme-choice"><span data-ui="settings.captionsSize"></span> <select id="captionsSize"><option value="s" data-ui="settings.captionsSizeS"></option><option value="m" data-ui="settings.captionsSizeM"></option><option value="l" data-ui="settings.captionsSizeL"></option><option value="xl" data-ui="settings.captionsSizeXL"></option></select></label>
           <label class="theme-choice"><span data-ui="settings.captionsRows"></span> <select id="captionsRows"><option value="1" data-ui="settings.captionsRows1"></option><option value="2" data-ui="settings.captionsRows2"></option></select></label></div>
         <p class="settings-note" data-ui="settings.captionsPlaceHint"></p>

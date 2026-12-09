@@ -43,6 +43,12 @@
         else if (event.key === 'Enter') { event.preventDefault(); this.useResult(this.results[this.activeResult]); }
       });
       byId('settingsSections').addEventListener('change', () => this.renderStates());
+      byId('settingsSections').addEventListener('scroll', () => this.compactHeader(), { passive: true });
+      byId('btnSettingsFind').addEventListener('click', () => {   // (a phone, the search folded away: back to the top with the keyboard in the search)
+        this.compactHeader(true);
+        byId('settingsSections').scrollTo({ top: 0, behavior: 'instant' });
+        byId('settingsSearch').focus();
+      });
       byId('settingsSearchSuggest').addEventListener('click', event => {
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
@@ -58,6 +64,7 @@
     showPage(page) {
       this.page = page;
       this.element.querySelectorAll('.settings-page').forEach(part => { part.hidden = part.dataset.page !== page; });
+      this.compactHeader(true);
       if (!this.element.hidden) byId('settingsSections').scrollTop = 0;   // (a panel that opens starts at the top by itself: no layout forced before its first frame)
       if (page === 'talk' && this.rehearsalsStale) this.renderRehearsals();
       if (page === 'look' && this.lookStale) this.renderLook();
@@ -106,10 +113,19 @@
       buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });   // (one Tab stop: the page shown)
       if (!this.element.hidden) this.fitNavStrip();   // (an opening panel measures it after its first layout: show)
     },
+    /** A phone: once the page has scrolled, the title and the search fold away (is-compact, css 10; only the tabs stay), and come back at the top; `reset` unfolds at once. */
+    compactHeader(reset) {
+      const top = byId('settingsSections').scrollTop, card = this.element.firstElementChild, now = card.classList.contains('is-compact');
+      const want = reset ? false : now ? top > 8 : top > 72;   // (two limits: the header that folds never shakes the list back and forth)
+      if (want !== now) card.classList.toggle('is-compact', want);
+    },
     /** A phone's tab strip shows the page you are on, and fades at the edge while more pages are out of sight. */
     fitNavStrip() {
       const nav = byId('settingsNav'), current = nav.querySelector('.is-current');
-      if (current && nav.scrollWidth > nav.clientWidth) current.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      if (current && nav.scrollWidth > nav.clientWidth) {   // (the tab centred in the strip, clear of the fade at both edges)
+        const tab = current.getBoundingClientRect(), strip = nav.getBoundingClientRect();
+        nav.scrollLeft += tab.left + tab.width / 2 - (strip.left + strip.width / 2);
+      }
       this.markNavEdge();
     },
     /** A narrow window's tab strip fades at an edge while more pages are out of sight there. */
@@ -223,8 +239,40 @@
       if (searching) this.element.querySelectorAll('#settingsSections .settings-fold').forEach(fold => { if (fold.querySelector('.is-hit')) fold.open = true; });   // (a fold inside a card opens for a row found in it)
       byId('settingsSearchStatus').textContent = !searching ? '' : found ? ui('settings.searchCount', { count: found }) : ui('settings.searchEmpty');
       this.renderSuggestions(query);
+      this.rankCards(cards, query, searching);
+      this.markWords(query, searching);
       list.scrollTop = 0;
       this.renderNav();
+    },
+    /** While searching, a card whose own name holds the words comes before one that holds them only in a hint (CSS order inside its page); no search: the page order again. */
+    rankCards(cards, query, searching) {
+      cards.forEach(card => {
+        const head = card.querySelector('h3');
+        card.style.order = searching && !card.classList.contains('is-filtered-out') ? String(-settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) })) : '';
+      });
+    },
+    /** The words typed light up where they are found in the cards shown (the CSS Custom Highlight API, no change to the texts); nothing where the browser lacks it. */
+    markWords(query, searching) {
+      if (typeof Highlight === 'undefined' || !window.CSS || !CSS.highlights) return;
+      CSS.highlights.delete('settings-hit');
+      const words = foldSearchText(query).split(' ').filter(Boolean);
+      if (!searching || !words.length) return;
+      const ranges = [];
+      this.element.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)').forEach(card => {
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, { acceptNode: node => node.parentElement.closest('.estimate-wrap, .models-list, .settings-state, .is-search-hidden, [hidden], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          for (const found of node.nodeValue.matchAll(/[\p{L}\p{N}]+/gu)) {
+            const folded = foldSearchText(found[0]);
+            if (!words.some(word => folded.startsWith(word))) continue;
+            const range = new Range();
+            range.setStart(node, found.index);
+            range.setEnd(node, found.index + found[0].length);
+            ranges.push(range);
+          }
+        }
+      });
+      if (ranges.length) CSS.highlights.set('settings-hit', new Highlight(...ranges));
     },
     /** The results of the search shown now, in page order: the rows found, or a card's heading row when the card is found as a whole. */
     results: [],

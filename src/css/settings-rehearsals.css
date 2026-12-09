@@ -112,6 +112,16 @@
 
 .settings-card .number-field { width: 80px; font-family: var(--font-mono); text-align: right; }
 .captions-switch { margin-top: 0; }
+.captions-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }   /* (Place, Size, Rows: three even columns, each label over its select) */
+.captions-choices > .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; }
+.captions-choices > .theme-choice > select { width: 100%; }
+@media (max-width: 600px) {
+  .captions-choices { grid-template-columns: minmax(0, 1fr); }
+  .captions-switch > span { display: flex; flex-direction: column; align-items: flex-start; }   /* (a phone: the Internet mark goes after the hint, so it never pushes the switch down) */
+  .captions-switch > span > b { display: contents; }
+  .captions-switch > span > small { order: 1; }
+  .captions-switch > span > b > .net-badge { order: 2; margin: 6px 0 0; }
+}
 .captions-offline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
@@ -133,6 +143,8 @@
 .models-buttons { margin-top: 8px; }
 .models-table .models-group > * { padding-top: 12px; border-top: 1px solid var(--color-line); }
 .models-table .models-group th { font-size: var(--fs-md); }
+.models-table td:first-of-type { white-space: nowrap; min-width: 5em; }   /* (a language code such as en-US never breaks at its hyphen) */
+.models-table .models-group button { white-space: nowrap; }
 .models-table .models-act { width: 9.5em; white-space: nowrap; text-align: end; }   /* (a fixed button column: the rows do not jump when a button changes) */
 .models-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
 .models-bar > i { display: block; height: 100%; background: var(--color-accent); transition: width .3s; }
@@ -153,7 +165,8 @@
   .models-table td:nth-of-type(2) { grid-area: state; }
   .models-table td:nth-of-type(3) { grid-area: button; align-self: center; }
   .models-table .models-act { width: auto; }
-  .models-table tr.models-group { grid-template-areas: "name button"; border-top: 1px solid var(--color-line); padding-top: 12px; }
+  .models-table tr.models-group { grid-template-areas: "name" "button"; row-gap: 12px; border-top: 1px solid var(--color-line); padding-top: 12px; padding-bottom: 8px; }   /* (the group name over its button, 12 px apart) */
+  .models-table tr.models-group td { justify-self: start; }
   .models-table tr.models-group > * { border-top: 0; padding-top: 0; }
   .models-table tr.models-group td { grid-area: button; }
   .models-table tr.models-group td:empty { display: none; }

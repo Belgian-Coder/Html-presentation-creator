@@ -49,6 +49,7 @@
 :where(.settings-panel:not([hidden])) .settings-card { --ui-shift: 10px; --ui-scale: .98; animation: ui-in var(--motion-base) var(--ease-out) backwards; }
 .settings-header { display: flex; justify-content: space-between; align-items: center; touch-action: none; }   /* (the title pulls the sheet down, js pullSheet) */
 .settings-header h2 { font-size: 1.4rem; }
+.settings-card .settings-find-jump { display: none; }   /* (only the phone sheet folds its header: below) */
 /* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
 .settings-now:empty { display: none; }
@@ -79,6 +80,7 @@
 .settings-sections.is-searching .settings-page.is-empty { display: none; }   /* (js search: a page without a match) */
 .settings-sections.is-searching .settings-page::before { content: attr(data-label); margin: 10px 0 -4px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
 .settings-sections.is-searching .settings-page-foot { display: none; }
+::highlight(settings-hit) { background-color: rgb(255 196 0 / .4); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; }   /* (js markWords: the words typed, where they are found) */
 .settings-search-status { margin: 0 2px 8px; }
 .settings-search-status:empty { display: none; }
 /* no match: up to three near ones as buttons (js renderSuggestions) */
@@ -144,6 +146,10 @@
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
   .settings-now { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
+  .settings-header > h2 { flex: 1; min-width: 0; }
+  .settings-card.is-compact .settings-find-jump { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
+  .settings-card.is-compact .settings-header > h2, .settings-card.is-compact .settings-search { display: none; }   /* (the list has scrolled: title and search fold away, the tabs stay; the magnifier brings the search back) */
+  .settings-card.is-compact .settings-header { justify-content: flex-end; }
   .settings-sections { padding-right: 2px; }
   .settings-sections section { padding: 14px; }
   .settings-card .theme-choice { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }   /* (each choice under its label, the full width: a long French label never cuts the select off) */
@@ -164,6 +170,7 @@
   .settings-body { grid-template-rows: auto auto auto; }
   .settings-card .settings-nav { position: sticky; top: -8px; z-index: 2; margin-top: -8px; padding-top: 8px; background: color-mix(in srgb, var(--color-surface) 97%, var(--color-background)); backdrop-filter: blur(12px); }   /* (up to the card's top edge: nothing scrolls by above it) */
 }
+@media (max-height: 500px) { .settings-card .settings-nav button { min-height: 44px; } :root .settings-card button.close-x { width: 44px; height: 44px; } }   /* (a low window, e.g. zoomed to 200%: Close and the tabs are 44 px) */
 @media (max-height: 500px) and (min-width: 701px) { .settings-side { position: sticky; top: 0; align-self: start; } }
 /* a big screen: the dialog and its words grow with the window */
 @media (min-width: 1900px) { .settings-card { zoom: 1.25; width: min(1080px, calc((100% - 32px) / 1.25)); height: min(820px, calc((100% - 48px) / 1.25)); } }
