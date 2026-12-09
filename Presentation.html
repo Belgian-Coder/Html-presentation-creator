@@ -56140,6 +56140,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     renderedKey: '',
     pageHtml: '',          // what the page shows now (the same words: the nodes stay)
     drawTimer: 0,
+    settleTimer: 0,
     captionTimer: 0,
     captionOnly: '',       // the language of the live captions this viewer reads ('' = all lines)
     captionLangs: [],      // the languages seen in the captions
@@ -56334,16 +56335,18 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!this.box || state.currentIndex < 0) return;
       stage.querySelectorAll('video, audio').forEach(media => { media.muted = true; });   // (this window reads: the slide's own sound stays in the talk's window)
       if (this.pinned < 0) this.pinned = state.currentIndex;
-      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code].join(':');
+      const key = [this.shownIndex(), this.onLive(this.shownIndex()) ? state.step : 'p', deckLanguages.code, sync.snapshotApplied ? 's' : 'w'].join(':');
       this.updateStatus();
       if (key === this.renderedKey) return;
       this.renderedKey = key;
       clearTimeout(this.drawTimer);
+      clearTimeout(this.settleTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
+      if (this.onLive(this.shownIndex())) this.settleTimer = setTimeout(() => this.draw(true), 1100);   // (the slide that just came in: its parts fade in, so draw it once more when they are all there)
     },
     /** The page: the slide's title and its text (following: what the clicks so far show; paused: all of it).
         The nodes stay when the words are the same. */
-    draw() {
+    draw(settled) {
       const index = this.shownIndex(), scene = scenes[index];
       if (!this.box || !scene) return;
       const live = this.onLive(index);
@@ -56370,6 +56373,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       page.classList.toggle('is-new-slide', changed);
       if (changed || html !== this.pageHtml) readAloud.stop();   // (another slide or other words: reading stops)
       if (html !== this.pageHtml) { this.pageHtml = html; page.innerHTML = html; this.drawPicture(page.querySelector('.rv-slide'), index); }
+      else if (settled) { const figure = page.querySelector('.rv-slide'); if (figure) { figure.replaceChildren(); this.drawPicture(figure, index); } }   // (same words: only the picture is made again)
       this.box.querySelector('.rv-progress i').style.width = (index + 1) / scenes.length * 100 + '%';   // (where the slide is in the talk)
       if (changed) page.scrollTop = this.box.scrollTop = 0;   // (on a phone the whole view scrolls)
       this.refreshMarks();
