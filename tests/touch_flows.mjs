@@ -16,7 +16,7 @@ import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 6 });
+const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 10 });   // (14 flows: about 6 minutes alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
