@@ -119,6 +119,14 @@
         }
       }
     },
+    /** A title slide (a hero with nothing else on it): the lines already in the picture above are not said again; on the first slide a short "Tap to start" stands in their place. */
+    titleSlide(scene, more) {
+      const hero = scene.querySelector(':scope > .hero');
+      if (!hero || more || scene.querySelector('.fx-poll, .fx-quiz, table, ul, ol, figure, img, video')) return;
+      const seen = new Set([...hero.querySelectorAll('.eyebrow, .tagline, .subtitle, p, h1')].map(line => readingText.text(line).replace(/\s+/g, ' ')).filter(Boolean));
+      this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
+      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + escapeHtml(ui('phone.tapStart')) + '</p>');
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
@@ -142,6 +150,7 @@
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       this.tidy(scene);
+      this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
       this.pollButtons(scene);
@@ -200,8 +209,13 @@
       const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
       if (!plus) return;
       const key = scene.dataset.name + ':' + label;
-      this.votes.set(key, (this.votes.get(key) || 0) + 1);
+      const added = (this.votes.get(key) || 0) + 1;
+      this.votes.set(key, added);
       plus.click();
+      let chip = button.querySelector('b');
+      if (!chip) { chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); button.appendChild(chip); }
+      chip.textContent = '+' + added;
+      button.setAttribute('aria-label', button.dataset.label + ', ' + ui('phone.votes', { n: added }));
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
@@ -215,10 +229,12 @@
         if (!count) return;
         p.classList.add('phone-stat');
         if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
-        const to = Number(count[2]), start = performance.now();
+        const to = Number(count[2]);
+        let start = 0;
         lead.setAttribute('aria-label', written);
         lead.setAttribute('role', 'text');
-        const step = now => { const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
       });
     },

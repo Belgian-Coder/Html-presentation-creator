@@ -4813,9 +4813,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
    one column: the slide on top, the time card, the next cue and the tools, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
 .presenter-phone-nav, .deck .presenter-drawer .presenter-sheet-close, .deck.is-presenter .presenter-more-group .presenter-zoom-more { display: none; }
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
+/* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
+.deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
-  .deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }   /* (the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped) */
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
   .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
@@ -5810,6 +5811,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
     .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }   /* (round 213: the slide is narrower than the screen here, and a picture that runs off its edge (the orb of the title) fades out instead of stopping at a hard line) */
+    .deck:not(.is-phone-view, .is-editing, .is-presenter) > .stage > .scene.hero-art { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent); mask-image: linear-gradient(to right, #000 76%, transparent); }   /* (round 215: the orb of a title slide is cut by the slide's own edge: it fades out well before it, so no vertical edge shows; the words end 360 px from that edge) */
   }
 }
 /* ===========================================================================
@@ -7075,6 +7077,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor.show-tips :is(.help-dot, .help-about) { display: none; }
 .editor.is-touch .help-dot { width: 28px; height: 28px; font-size: var(--fs-md); }
 .editor.is-touch .help-about { min-height: 44px; }
+@media (pointer: coarse) { .editor .help-dot { width: 28px; height: 28px; } .editor .help-dot::after { inset: -9px; } }   /* (round 215: a finger's screen in the editor's desktop layout too: the 28 px dot has a 46 px hit area) */
 .help-new { grid-row: 2 / 3; grid-column: 2 / 3; position: absolute; right: 18px; bottom: 44px; z-index: 6; width: min(360px, calc(100% - 36px)); box-sizing: border-box; padding: 18px 18px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent); border-radius: var(--r-lg); background: color-mix(in srgb, var(--color-surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: var(--shadow-pop); --ui-shift: 14px; animation: ui-in var(--motion-slow) var(--ease-out); }
 .help-new::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--color-accent), var(--color-teal), var(--color-violet)); }
 .help-new h3 { margin: 0 0 2px; font-size: var(--fs-lg); color: var(--color-accent-text, var(--color-accent)); }
@@ -9284,6 +9287,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
    (round 208); with no room at the slide's left side it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder.is-near-left:not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
+.editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (round 215: the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Export as video: the tab that records itself (the card is the narrated Start card's look) ==== */
 .deck.is-video-export .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-video-recording { cursor: none; }
@@ -15965,6 +15969,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.fact": "Fact",
   "phone.clickOf": "click {n} of {total}",
   "phone.rotateToPlay": "Turn your screen sideways to play",
+  "phone.tapStart": "Tap to start",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
@@ -17612,8 +17617,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.linkMap": "Links between slides…",
   "controls.captions": "Captions of the video or sound (C)",
   "controls.narrated": "Play or pause the narration (Space)",
-  "keys.mediaPlay": "Pause or play the slide’s video (there K does not open this list: use ?)",
-  "keys.mediaCaptions": "Captions of a video or sound (there C does not open the chapters: use Shift+C)",
+  "keys.mediaPlay": "Pause or play the slide’s video (on such a slide, K does not open this list: use ?)",
+  "keys.mediaCaptions": "Captions of a video or sound (on such a slide, C does not open the chapters: use Shift+C)",
   "keys.chaptersShift": "Chapters, also on a slide where C is captions",
   "media.blocks": "In a reusable block",
   "data.badNumber": "Not a number: charts and numbers that follow this table leave this row out.",
@@ -19593,6 +19598,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Feit",
 "phone.clickOf": "klik {n} van {total}",
 "phone.rotateToPlay": "Draai je scherm zijwaarts om te spelen",
+"phone.tapStart": "Tik om te starten",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
@@ -19634,8 +19640,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.soundBlocked": "De browser hield het geluid tegen: klik één keer in dit venster en toon de dia opnieuw.",
 "controls.captions": "Ondertitels van de video of het geluid (C)",
 "controls.narrated": "De ingesproken uitleg afspelen of pauzeren (Spatie)",
-"keys.mediaPlay": "Video van de dia pauzeren of afspelen (daar opent K deze lijst niet: gebruik ?)",
-"keys.mediaCaptions": "Ondertitels van een video of geluid (daar opent C de hoofdstukken niet: gebruik Shift+C)",
+"keys.mediaPlay": "Video van de dia pauzeren of afspelen (op zo’n dia opent K deze lijst niet: gebruik ?)",
+"keys.mediaCaptions": "Ondertitels van een video of geluid (op zo’n dia opent C de hoofdstukken niet: gebruik Shift+C)",
 "keys.chaptersShift": "Hoofdstukken, ook op een dia waar C de ondertitels is",
 "reading.transcript": "Transcript",
 "settings.cueSheetHeading": "Draaiboek",
@@ -21286,7 +21292,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "voice.nextTip": "Vous avez dit la dernière ligne des notes pour ce clic. Appuyez sur Suivant quand vous êtes prêt.",
 "captions.state.ready": "Fonctionne hors ligne : {language} est sur cet ordinateur (déjà téléchargé).",
 "captions.state.downloadable": "Internet nécessaire pour l’instant. Téléchargez le modèle {language} une fois pour les sous-titres hors ligne.",
-"captions.state.downloading": "Téléchargement de {language} pour l’usage hors ligne…",
+"captions.state.downloading": "Téléchargement du modèle {language} pour l’usage hors ligne…",
 "captions.state.needsInternet": "Internet nécessaire : ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
 "captions.state.blocked": "Ce navigateur n’autorise pas les sous-titres sur cet ordinateur dans un fichier local. Les sous-titres ont besoin d’internet.",
 "captions.state.onDevice": "Fonctionne hors ligne – sur cet ordinateur.",
@@ -21295,7 +21301,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.state.waiting": "En pause : pas d’internet, et {language} n’est pas sur cet ordinateur.",
 "captions.state.serverRetry": "En pause : le service vocal du navigateur est injoignable, bien que cet ordinateur semble en ligne. Les sous-titres réessaient d’eux-mêmes.",
 "captions.download": "Télécharger le modèle {language} (hors ligne)",
-"captions.downloading": "Téléchargement de {language}…",
+"captions.downloading": "Téléchargement du modèle {language}…",
 "captions.rowLabel": "Sous-titres en direct",
 "captions.stop": "Arrêter",
 "captions.translatedTo": "traduits : {list}",
@@ -21305,7 +21311,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.trStuck": "téléchargement de {code} bloqué",
 "captions.trFailed": "{code} non téléchargé",
 "captions.notice.switched": "Pas d’internet : les sous-titres continuent, sur cet ordinateur.",
-"captions.notice.notInstalled": "Pas d’internet, et {language} n’est pas téléchargé pour l’usage hors ligne. Les sous-titres sont en pause jusqu’au retour de la connexion.",
+"captions.notice.notInstalled": "Pas d’internet, et le modèle {language} n’est pas téléchargé pour l’usage hors ligne. Les sous-titres sont en pause jusqu’au retour de la connexion.",
 "captions.notice.noOffline": "Pas d’internet : les sous-titres sont en pause. Ce navigateur ne reconnaît pas {language} sur cet ordinateur.",
 "captions.notice.canDownload": "Les sous-titres utilisent internet. Téléchargez le modèle {language} avant la présentation pour qu’ils fonctionnent hors ligne.",
 "captions.notice.localFailed": "Les sous-titres sur cet ordinateur ont échoué : ils continuent par internet.",
@@ -21656,6 +21662,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Réalité",
 "phone.clickOf": "clic {n} sur {total}",
 "phone.rotateToPlay": "Tournez votre écran sur le côté pour jouer",
+"phone.tapStart": "Touchez pour commencer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
@@ -21697,8 +21704,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.soundBlocked": "Le navigateur a retenu le son : cliquez une fois dans cette fenêtre, puis affichez à nouveau la diapositive.",
 "controls.captions": "Sous-titres de la vidéo ou du son (C)",
 "controls.narrated": "Lire ou mettre en pause la narration (Espace)",
-"keys.mediaPlay": "Pause ou lecture de la vidéo (là, K n’ouvre pas cette liste : utilisez ?)",
-"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (là, C n’ouvre pas les chapitres : utilisez Maj+C)",
+"keys.mediaPlay": "Pause ou lecture de la vidéo (sur une telle diapositive, K n’ouvre pas cette liste : utilisez ?)",
+"keys.mediaCaptions": "Sous-titres d’une vidéo ou d’un son (sur une telle diapositive, C n’ouvre pas les chapitres : utilisez Maj+C)",
 "keys.chaptersShift": "Chapitres, aussi sur une diapositive où C donne les sous-titres",
 "reading.transcript": "Transcription",
 "settings.cueSheetHeading": "Conduite",
@@ -24125,10 +24132,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
+    const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
+    if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
-    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? CONFIG.toastPhoneMs : CONFIG.toastMs, started = Date.now(), timer = 0;
+    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? Math.min(CONFIG.toastMs, Math.max(CONFIG.toastPhoneMs, 60 * message.length)) : CONFIG.toastMs, started = Date.now(), timer = 0;
     toast.style.setProperty('--toast-ms', left + 'ms');
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
@@ -49740,26 +49749,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else focusReturn.restore(target);
     },
 
-    /** Tab order: the keyboard starts in Find a setting, and Tab from there reaches Close next (top right, before the
-        settings; not after every one of them), then the page list. Shift+Tab keeps the order of the page. */
-    closeAfterSearch() {
-      const search = byId('settingsSearch'), close = byId('btnCloseSettings');
-      let fromSearch = false;
-      search.addEventListener('keydown', event => {
-        if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || search.value) return;   // (a search typed: Tab goes on to what it found)
-        event.preventDefault();
-        fromSearch = true;
-        close.focus();
-      });
-      close.addEventListener('keydown', event => {
-        if (event.key !== 'Tab' || event.shiftKey || !fromSearch) return;
-        const page = byId('settingsNav').querySelector('.is-current') || byId('settingsNav').querySelector('button');
-        if (!page || !page.getClientRects().length) return;
-        event.preventDefault();
-        page.focus();
-      });
-      close.addEventListener('blur', () => { fromSearch = false; });
-    },
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
     openBesides(run, id) {
       const back = this.returnFocus, after = this.afterClose;
@@ -49794,7 +49783,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (hasPresenterView()) byId('btnTechCheck').addEventListener('click', () => this.openBesides(openTechCheck, 'btnTechCheck'));   // the Tech check
       if (hasPresenterView()) byId('btnConnect').addEventListener('click', () => { this.close(); openConnect('settings'); });   // (closing it comes back here)   // the Connect window (section 12e)
       byId('btnCloseSettings').addEventListener('click', () => this.close());
-      this.closeAfterSearch();
       byId('settingsSearch').addEventListener('input', event => this.search(event.target.value));
       this.onClick('btnResetBrowser', () => this.resetBrowser());
       this.onClick('btnResetVoice', () => this.resetVoice());
@@ -57692,6 +57680,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         }
       }
     },
+    /** A title slide (a hero with nothing else on it): the lines already in the picture above are not said again; on the first slide a short "Tap to start" stands in their place. */
+    titleSlide(scene, more) {
+      const hero = scene.querySelector(':scope > .hero');
+      if (!hero || more || scene.querySelector('.fx-poll, .fx-quiz, table, ul, ol, figure, img, video')) return;
+      const seen = new Set([...hero.querySelectorAll('.eyebrow, .tagline, .subtitle, p, h1')].map(line => readingText.text(line).replace(/\s+/g, ' ')).filter(Boolean));
+      this.box.querySelectorAll('p:not(.phone-next):not(.phone-more)').forEach(p => { if (seen.has(p.textContent.replace(/\s+/g, ' ').trim())) p.remove(); });
+      if (state.currentIndex === 0 && !this.box.querySelector('p:not(.phone-next)')) this.box.insertAdjacentHTML('afterbegin', '<p class="phone-start">' + escapeHtml(ui('phone.tapStart')) + '</p>');
+    },
     /** The words of the live slide: its title, then its text (charts and polls as tables); a note when a click brings more. */
     draw() {
       const scene = currentScene();
@@ -57715,6 +57711,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { if (onSlide) line.remove(); else { line.className = 'phone-eyebrow'; this.box.prepend(line); } }
       this.tidy(scene);
+      this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
       this.pollButtons(scene);
@@ -57773,8 +57770,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
       if (!plus) return;
       const key = scene.dataset.name + ':' + label;
-      this.votes.set(key, (this.votes.get(key) || 0) + 1);
+      const added = (this.votes.get(key) || 0) + 1;
+      this.votes.set(key, added);
       plus.click();
+      let chip = button.querySelector('b');
+      if (!chip) { chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); button.appendChild(chip); }
+      chip.textContent = '+' + added;
+      button.setAttribute('aria-label', button.dataset.label + ', ' + ui('phone.votes', { n: added }));
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
@@ -57788,10 +57790,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (!count) return;
         p.classList.add('phone-stat');
         if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
-        const to = Number(count[2]), start = performance.now();
+        const to = Number(count[2]);
+        let start = 0;
         lead.setAttribute('aria-label', written);
         lead.setAttribute('role', 'text');
-        const step = now => { const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
       });
     },

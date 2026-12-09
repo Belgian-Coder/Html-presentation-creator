@@ -119,10 +119,12 @@
     } else toast.setAttribute('aria-hidden', 'true');   // (a screen reader hears it once, from the live region below)
     markInterface(toast);
     deck.appendChild(toast);
+    const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
+    if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
-    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? CONFIG.toastPhoneMs : CONFIG.toastMs, started = Date.now(), timer = 0;
+    let left = action ? CONFIG.toastActionMs : deck.classList.contains('is-phone-view') ? Math.min(CONFIG.toastMs, Math.max(CONFIG.toastPhoneMs, 60 * message.length)) : CONFIG.toastMs, started = Date.now(), timer = 0;
     toast.style.setProperty('--toast-ms', left + 'ms');
     const run = () => { if (timer || !toast.isConnected) return; started = Date.now(); timer = setTimeout(() => { done(); fadeOut(toast); }, left); };
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(left - (Date.now() - started), action ? 2000 : 1000); };
