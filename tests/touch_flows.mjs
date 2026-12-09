@@ -180,6 +180,9 @@ try {
       await tap(422, 195); await sleep(300);   // (the middle shows the controls)
       const bar = await evaluate(`(c => !document.getElementById('deck').classList.contains('is-idle') && c.getBoundingClientRect().width > 0 && getComputedStyle(c).opacity > 0.5)(document.querySelector('.controls'))`);
       check(bar, 'landscape: a tap in the middle of the slide did not reveal the controls bar');
+      // (round 212: the slide counter stays on one line in the bar, with room for three digits: "87 / 121" never folds into "87 /" over "121")
+      const counterBox = await evaluate(`(c => { c.textContent = '87 / 121'; const range = document.createRange(); range.selectNodeContents(c); const tops = new Set([...range.getClientRects()].map(r => Math.round(r.top))); return { lines: tops.size, width: c.getBoundingClientRect().width, white: getComputedStyle(c).whiteSpace }; })(document.getElementById('slideCounter'))`);
+      check(counterBox.lines === 1 && counterBox.white === 'nowrap' && counterBox.width >= 80, 'landscape: the slide counter folds "87 / 121" over two lines or is too narrow for three digits ' + JSON.stringify(counterBox));
       const small = await tooSmall('.controls > button');
       small.forEach(b => problems.push(`landscape: control ${b.id} is ${b.w}x${b.h} px, under 44x44`));
       await measure('landscape', '.controls .chapter-bar, .controls .slide-counter');
@@ -357,6 +360,43 @@ try {
     await evaluate(`document.dispatchEvent(new Event('visibilitychange')); 1`);
     await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
     check(await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), 'landscape phone: the bar came up by itself on a slide played by touch and covers its bottom rows');
+  }
+  // ---- 8b. Round 212: lying down, the number steppers of the counted effects have 44 px areas (the box in the middle too), and a tap on the wheel or the before-after slider leaves the bar away
+  if (await device(844, 390, '?templates=1')) {
+    for (const name of ['template-gauge', 'template-odometer', 'template-waffle', 'template-timer']) {
+      await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1500);
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(2800);
+      const small = await evaluate(`(() => { const sc = (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--stage-scale')) || 1) * (Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--bar-shrink')) || 1);
+        return [...document.querySelectorAll('section.scene.is-active .fx-adjust :is(button, input)')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), pad = a.content !== 'none' && a.position === 'absolute';
+          return { name: e.tagName + ' ' + (e.getAttribute('aria-label') || ''), w: Math.round(Math.max(r.width, pad ? parseFloat(a.width) * sc : 0)), h: Math.round(Math.max(r.height, pad ? parseFloat(a.height) * sc : 0)) }; }).filter(x => x.w < 43 || x.h < 43); })()`);
+      for (const x of small) check(false, `landscape phone: ${name} ${x.name} has a ${x.w}x${x.h} hit area (44x44 wanted)`);
+    }
+    for (const [name, part] of [['template-wheel', '.fx-wheel'], ['template-before-after', '.fx-before-after']]) {
+      await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1800);
+      await evaluate(`document.getElementById('deck').classList.add('is-idle'); 1`);
+      const at = await middle(`document.querySelector('section.scene.is-active ${part}')`);
+      if (at) { await tap(at[0], at[1]); await sleep(500); }
+      check(!!at && await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), `landscape phone: a tap on ${part} shows the controls bar over the effect`);
+    }
+  }
+  // ---- 8c. Round 212: the phone words of the effects (what readingText says): the counted number, the cards under their lanes, the labels of the values, no stray glyphs
+  if (await device(390, 844, '?templates=1')) {
+    const WORDS = {
+      'template-gauge': ['72%', 'of customers are happy'], 'template-waffle': ['37 of 100'], 'template-timer': ['5 minutes to try it'], 'template-odometer': ['1,284+'],
+      'template-kanban': ['Doing\nReview with the team', 'Done\nWrite the outline'], 'template-balance': ['Pros: Easy to learn, Saves hours, Quick to set up'],
+      'template-line-draw': ['Jan: 12', 'Mar: 31 (Launch)'], 'template-matrix': ['Quick wins\nIdea one'], 'template-uncertainty': ['Onboarding: 3.2 (1.8 to 4.6)'],
+      'template-bubble': ['Nordics: Spend per customer (€) 140, Retention (%) 91, size 18'], 'template-heatmap': ['Busiest: week 8, day 3'], 'template-device': ['A phone and a laptop'], 'template-browser': ['example.com/launch'],
+      'template-performance-breakdown': ['Network (ms)\t'], 'template-notifications': ['Mail 9 min ago\nYour report is ready to read.'],
+    };
+    for (const [name, wanted] of Object.entries(WORDS)) {
+      await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(1500);
+      const steps = await evaluate(`(window.__deckCue && window.__deckCue.live() || {}).steps || 0`);
+      for (let k = 0; k < steps; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(450); }
+      await sleep(900);
+      const words = await evaluate(`(document.querySelector('.phone-text') || { innerText: '' }).innerText`);
+      for (const text of wanted) check(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
+      check(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
+    }
   }
   await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });

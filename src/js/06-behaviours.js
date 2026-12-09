@@ -238,6 +238,7 @@
     if (!host.contains(scene)) return;
     clearTimeout(host.stepZoomTimer);
     const item = step > 0 ? Array.from(scene.querySelectorAll('[data-zoom-in][data-reveal-step]')).find(element => revealStepOf(element) === step) : null;
+    scene.classList.toggle('is-step-zoomed', !!item && item.getClientRects().length > 0);   // (the eyebrow and heading the camera would cut at the top fade out meanwhile, css)
     if (!item || !item.getClientRects().length) {
       if (host.hasAttribute('data-step-zoomed')) {
         host.style.setProperty('--step-zoom', 1);
