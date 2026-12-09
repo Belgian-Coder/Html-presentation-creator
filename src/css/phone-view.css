@@ -16,6 +16,10 @@
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
   .phone-text p, .phone-text li { margin: .45em 0; overflow-wrap: anywhere; }
   .phone-text ul, .phone-text ol { padding-left: 1.3em; }
+  .phone-text :is(.phone-myth, .phone-fact) { list-style: none; margin-left: -1.3em; }   /* (a myth and its fact: a tag leads each line instead of a bullet) */
+  .phone-text .phone-tag { display: inline-block; margin-right: .5em; padding: .05em .55em; border-radius: 999px; font-size: .72em; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; vertical-align: .12em; text-decoration: none; background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--color-text-muted); }
+  .phone-text .phone-fact .phone-tag { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-myth .phone-struck { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--color-text-muted); }
   .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */

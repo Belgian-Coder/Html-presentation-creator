@@ -79,7 +79,7 @@
     /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
-      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + (state.step + 1) + '/' + (steps + 1) : '');
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');
     },
     /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
     turn(chip) {
@@ -134,6 +134,7 @@
       const eyebrow = scene.querySelector('.eyebrow, .section-number'), line = this.box.querySelector('h2 + p');   // (the small line over the slide's heading stays over it)
       if (eyebrow && line && line.textContent.trim() === readingText.text(eyebrow)) { line.className = 'phone-eyebrow'; this.box.prepend(line); }
       this.tidy(scene);
+      this.markVerdicts();
       if (scene.querySelector(PHONE_PLAY)) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
@@ -144,6 +145,23 @@
       });
       if (this.box.dataset.slide !== scene.dataset.name) this.box.scrollTop = 0;
       this.box.dataset.slide = scene.dataset.name;
+    },
+    /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
+    markVerdicts() {
+      this.box.querySelectorAll('.sr-only[data-verdict]').forEach(said => {
+        const item = said.closest('li'), myth = said.getAttribute('data-verdict') === 'strike';
+        if (!item) return;
+        item.classList.add(myth ? 'phone-myth' : 'phone-fact');
+        const tag = document.createElement('span');
+        tag.className = 'phone-tag';
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = ui(myth ? 'phone.myth' : 'phone.fact');
+        said.after(tag);
+        const words = document.createElement('span');
+        words.className = 'phone-struck';
+        while (tag.nextSibling) words.appendChild(tag.nextSibling);
+        tag.after(words);
+      });
     },
     /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll), and at the last click the newest column (the right end) in sight. */
     fadeEdges(wrap, atEnd) {
