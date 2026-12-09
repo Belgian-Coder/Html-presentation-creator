@@ -88,6 +88,7 @@
     emptyDeck.show();              // (a file without slides: a calm line instead of a blank page)
     sayUnknownSlide();             // (#name of no slide: a toast, the talk starts at its first slide)
     if (keptPlace) resumeKeptPlace(keptPlace);
+    reopenSettingsAfterLanguage();
     boothMode.setUp();             // ?booth=20 starts it at once
     narratedLesson.setUp();        // a narrated copy: progress, quiz answers and the transcript
     narratedPlay.setUp();          // a narrated copy asks for its Start click
@@ -150,6 +151,17 @@
     if (deck.hasAttribute('data-preview-copy') && /^#print-cues/.test(address) && hasPresenterView()) {   // (the editor's cue sheet)
       document.fonts.ready.then(() => setTimeout(() => runSafely('print', () => presenterView.printCuesFromAddress(address)), CONFIG.printWaitMs));
     }
+  }
+
+  /** A change of the slides' language reloads the page: Settings opens again on the same page and a toast names the language. */
+  function reopenSettingsAfterLanguage() {
+    let page = null;
+    try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
+    if (!page || sync.isAudience) return;
+    settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
+    settingsPanel.open();
+    const option = byId('slideLanguage').selectedOptions[0];
+    if (option) showToast(option.textContent.replace(/\s*\(.*\)\s*$/, ''));
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

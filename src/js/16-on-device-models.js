@@ -162,7 +162,7 @@
           head = '<tr class="models-group"><th scope="rowgroup" colspan="3">' + escapeHtml(ui(groupName[group])) + '</th><td>' + (todo ? '<button type="button" data-models-group="' + group + '">' + escapeHtml(label) + '</button>' : '') + '</td></tr>';
         }
         return head + '<tr data-model="' + escapeHtml(row.id) + '"' + (first ? ' class="is-first"' : '') + '><th scope="row">' + (group === 'gemini' && first ? escapeHtml(ui(entry.name)) + (row.apiName ? '<small>' + escapeHtml(row.apiName) + '</small>' : '') + '<small class="models-shared">' + escapeHtml(ui('models.geminiShared')) + '</small>' : '') + '</th>' +
-          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '">' + escapeHtml(words) + '</span>' + bar +
+          '<td>' + escapeHtml(row.subject) + '</td><td><span class="models-state is-' + view.tone + '"' + (said ? ' title="' + escapeHtml(said) + '"' : '') + '>' + escapeHtml(words) + '</span>' + bar +
           (said ? '<small class="models-raw">' + escapeHtml(said) + '</small>' : '') + (note ? '<small class="models-note">' + escapeHtml(note) + '</small>' : '') +
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');

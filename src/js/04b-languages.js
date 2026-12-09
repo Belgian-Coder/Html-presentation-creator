@@ -164,6 +164,7 @@
         if (code) url.searchParams.set('lang', code); else url.searchParams.delete('lang');
         history.replaceState(null, '', url.href);
       } catch (e) { /* the address cannot be changed here */ }
+      if (!fromPeer && typeof settingsPanel !== 'undefined' && settingsPanel.isOpen()) { try { sessionStorage.setItem(SESSION_KEYS.settingsAfterLanguage, settingsPanel.page); } catch (e) { /* no session storage */ } }   // (Settings comes back after the reload)
       location.reload();
       return true;
     },

@@ -236,7 +236,7 @@
 @media (pointer: fine) and (min-width: 1000px) { .fullscreen-hint.is-keys { left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: none; } }   /* (a desktop window: docked in the bottom corner, never between the slide's cards and the bar) */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fullscreen-hint.is-keys { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); font-size: var(--fs-sm); padding-block: 6px; opacity: .9; } }   /* (a phone lying down: a small pill low on the slide, gone at the first touch) */
 .fullscreen-hint.is-keys i { width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: currentColor; opacity: .5; }
-.viewer-keys { outline: 0; padding: 14px 16px 8px; }
+.viewer-keys { outline: 0; padding: 14px 16px 8px; width: min(560px, calc(100vw - 32px)); }   /* (wider than the slide list: the long French labels keep to two lines) */
 .viewer-keys h2 { margin: 0; font: 700 var(--fs-xs) var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); }
 .viewer-keys > .sheet-head { margin-bottom: 4px; }
 .viewer-keys .keys-drawer-list > div, .shortcuts-sheet .keys-drawer-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
