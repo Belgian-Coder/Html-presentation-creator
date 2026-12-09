@@ -4976,6 +4976,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .qa-result-words mark { background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); border-radius: 3px; padding: 0 2px; }
 .qa-result-words em { font-style: normal; font-size: var(--fs-sm); color: var(--color-teal); }
 .qa-empty { margin: 8px 2px; color: var(--color-text-muted); }
+.qa-results.is-all { grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); }   /* (no words yet: every slide as a small picture) */
+.qa-results.is-all > .qa-empty { grid-column: 1 / -1; }
+.qa-layer .qa-results.is-all .qa-result { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; justify-items: start; }
 .qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: var(--fs-base); color: var(--color-text-muted); }
 .qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: var(--fs-md); margin-right: 6px; }
 .qa-layer .qa-show { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
@@ -43568,8 +43571,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const list = this.element('.qa-results');
       if (!list) return;
       list.replaceChildren();
-      if (!searched || !this.results.length) {
-        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui(searched ? 'qa.noMatches' : 'qa.typeToSearch')) + '</p>';
+      list.classList.toggle('is-all', !searched);
+      if (!searched) { this.renderAll(list); return; }
+      if (!this.results.length) {
+        list.innerHTML = '<p class="qa-empty">' + escapeHtml(ui('qa.noMatches')) + '</p>';
         return;
       }
       this.results.forEach((match, position) => {
@@ -43596,6 +43601,33 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         list.appendChild(button);
       });
       this.highlight(0);
+    },
+    /** No words typed yet: every slide as a small picture with its number and title (each picture is drawn when it scrolls into sight); a press or Enter shows it privately. */
+    renderAll(list) {
+      this.results = scenes.map((scene, index) => ({ index }));
+      addNode(list, 'p', 'qa-empty', ui('qa.typeToSearch'));
+      if (this.pictureWatch) this.pictureWatch.disconnect();
+      this.pictureWatch = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting || entry.target.firstChild) return;
+        const stage = addNode(entry.target, 'div', 'qa-result-stage');
+        stage.dataset.slide = scenes[Number(entry.target.dataset.index)].dataset.name;
+        stage.appendChild(this.stillOf(Number(entry.target.dataset.index)));
+        this.pictureWatch.unobserve(entry.target);
+      }), { root: list, rootMargin: '200px' });
+      this.results.forEach((match, position) => {
+        const button = addNode(list, 'button', 'qa-result');
+        button.setAttribute('role', 'option');
+        button.dataset.index = match.index;
+        const picture = addNode(button, 'div', 'qa-result-picture still-slide');
+        picture.dataset.index = match.index;
+        this.pictureWatch.observe(picture);
+        const words = addNode(button, 'span', 'qa-result-words');
+        addNode(words, 'b', '', slideNumberText(match.index) + '. ' + slideHeadingOf(scenes[match.index]));   // (the slide's own heading: slides of one chapter differ)
+        if (match.index === state.currentIndex) addNode(words, 'em', '', ui('qa.nowShowing'));
+        button.addEventListener('click', () => this.openPreview(match.index));
+        button.addEventListener('pointermove', () => { if (this.active !== position) this.highlight(position); });
+      });
+      this.highlight(Math.max(0, state.currentIndex));
     },
     /** About a line of text around the first word, the word marked. */
     snippetHtml(match) {

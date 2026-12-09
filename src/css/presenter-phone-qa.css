@@ -187,6 +187,9 @@
 .qa-result-words mark { background: color-mix(in srgb, var(--color-accent) 35%, transparent); color: var(--color-text); border-radius: 3px; padding: 0 2px; }
 .qa-result-words em { font-style: normal; font-size: var(--fs-sm); color: var(--color-teal); }
 .qa-empty { margin: 8px 2px; color: var(--color-text-muted); }
+.qa-results.is-all { grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); }   /* (no words yet: every slide as a small picture) */
+.qa-results.is-all > .qa-empty { grid-column: 1 / -1; }
+.qa-layer .qa-results.is-all .qa-result { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; justify-items: start; }
 .qa-preview-label { flex: 1 1 260px; min-width: 0; font-size: var(--fs-base); color: var(--color-text-muted); }
 .qa-preview-label b { color: var(--color-teal); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: var(--fs-md); margin-right: 6px; }
 .qa-layer .qa-show { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); font-weight: 700; }
