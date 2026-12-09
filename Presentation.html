@@ -4560,6 +4560,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
+.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }   /* (the camera row and Done share one row; every other row spans both columns) */
+.presenter-setup.is-open > * { grid-column: 1 / -1; }
+.presenter-setup.is-open > .presenter-cam-row { grid-column: 1; }
+.presenter-setup.is-open > .presenter-setup-done { grid-column: 2; }
 .presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
 .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
 .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 12px; cursor: pointer; border-radius: var(--r-md); border: 1px dashed var(--color-line); font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -4573,7 +4577,6 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--color-text); }
 .rehearse-ask > span { flex: 1 1 100%; }
 .rehearse-ask button { all: unset; cursor: pointer; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); color: var(--color-text); }
-.rehearse-ask .rehearse-ask-yes { border-color: var(--color-accent); font-weight: 600; }
 .rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .presenter-rows { display: grid; gap: 8px; }
 .presenter-rows:empty { display: none; }
@@ -4852,7 +4855,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-captions-row .presenter-captions-stop { white-space: nowrap; padding-inline: 10px; }
   .deck.is-presenter .presenter-captions-row:not(.show-mic) .mic-picker { display: none; }
   .deck.is-presenter .presenter-captions-row.show-mic .mic-picker { flex: 1 1 100%; order: 5; }
-  .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
+  .deck.is-presenter .presenter-setup.is-open .presenter-setup-done { grid-column: 1 / -1; justify-self: stretch; text-align: center; justify-content: center; min-height: 44px; border-color: var(--color-accent); font-weight: 600; }
   .deck.is-presenter .presenter-cue { font-size: var(--fs-base); -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }   /* (a phone: the title may take two lines, never cut after a word) */
   .deck.is-presenter .presenter-notes-label button { min-width: 44px; min-height: 44px; display: grid; place-items: center; box-sizing: border-box; font-size: var(--fs-lg); padding: 0; }
   .deck.is-presenter .presenter-notes { font-size: calc(1.4rem * var(--notes-scale, 1)); line-height: 1.5; padding: 10px 14px; overscroll-behavior: contain; }

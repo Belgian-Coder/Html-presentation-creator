@@ -167,6 +167,10 @@
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
+.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }   /* (the camera row and Done share one row; every other row spans both columns) */
+.presenter-setup.is-open > * { grid-column: 1 / -1; }
+.presenter-setup.is-open > .presenter-cam-row { grid-column: 1; }
+.presenter-setup.is-open > .presenter-setup-done { grid-column: 2; }
 .presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
 .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
 .presenter-setup .presenter-setup-open { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 12px; cursor: pointer; border-radius: var(--r-md); border: 1px dashed var(--color-line); font-size: var(--fs-md); color: var(--color-text-muted); }
@@ -180,7 +184,6 @@
 .rehearse-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--color-text); }
 .rehearse-ask > span { flex: 1 1 100%; }
 .rehearse-ask button { all: unset; cursor: pointer; padding: 3px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); font-size: var(--fs-md); color: var(--color-text); }
-.rehearse-ask .rehearse-ask-yes { border-color: var(--color-accent); font-weight: 600; }
 .rehearse-ask button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .presenter-rows { display: grid; gap: 8px; }
 .presenter-rows:empty { display: none; }
