@@ -307,7 +307,7 @@
     if (panel.querySelector('.presenter-narrated')) onToolClick('.presenter-narrated', () => narratedPlay.toggle());   // Play narrated
     onToolClick('.presenter-log-toggle', () => presenterLog.togglePanel());   // the event log
     onToolClick('.presenter-connect', () => connectHub.open(panel.querySelector('.presenter-more')));   // the Connect window (closing it gives the keyboard back to More)
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview()).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scaleNextSlidePreview(true)).observe(panel.querySelector('.presenter-preview'));   // (a full side column shrinks the preview, css/presenter-2)
     speakerPanel.setUp();   // the speaker box is drawn again in a new presenter view
     timeRecovery.setUp(panel);   // the suggestion's buttons
     chapterTimeBar.setUp(panel);   // the chapters in the time card's bar: hover, focus and arrows

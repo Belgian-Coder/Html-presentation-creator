@@ -41,13 +41,15 @@
       const isPast = index !== state.currentIndex && spentMs > 0;   // a slide already shown (also after going Back)
       const isOverTime = !isBackupSlide(index) && spentMs > estimateMs + CONFIG.pace.slideMarginMs;   // backup slides have no plan
       const row = chapterRows[index];
-      row.tabIndex = index === state.currentIndex ? 0 : -1;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
-      const time = row.querySelector('.chapter-time');
-      time.textContent = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
+      const tabIndex = index === state.currentIndex ? 0 : -1;
+      if (row.tabIndex !== tabIndex) row.tabIndex = tabIndex;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
+      const time = row.querySelector('.chapter-time'), timeText = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
+      if (time.textContent !== timeText) time.textContent = timeText;   // (written only when it changes: a rewrite lays the whole list out again, 150 rows at every click)
       time.classList.toggle('is-on-time', isPast && !isOverTime);
       time.classList.toggle('is-over-time', (isPast || index === state.currentIndex) && isOverTime);
-      row.title = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
+      const rowTitle = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
         (spentMs > 0 ? ' · ' + ui('chapters.took', { time: formatMinutesSeconds(spentMs / 1000) }) : '');
+      if (row.title !== rowTitle) row.title = rowTitle;
       if (index === state.currentIndex) row.style.setProperty('--slide-progress', estimateMs ? clamp(spentMs / estimateMs, 0, 1) : 1);
       const segment = barButtons[index];
       if (!segment) return;   // backup slides have no segment in the bottom bar
@@ -345,17 +347,28 @@
   }
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
-  function scaleNextSlidePreview() {
+  let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  function scaleNextSlidePreview(measure) {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
-    box.querySelectorAll('.presenter-preview-stage').forEach(previewStage => { previewStage.style.transform = 'scale(' + box.clientWidth / CONFIG.stage.width + ')'; });   // (the new picture and, while it fades in, the old one)
+    if (measure === true || !previewBoxWidth) previewBoxWidth = box.clientWidth;   // (the observer asks for a fresh reading; an empty one is read again)
+    box.querySelectorAll('.presenter-preview-stage').forEach(previewStage => { previewStage.style.transform = 'scale(' + previewBoxWidth / CONFIG.stage.width + ')'; });   // (the new picture and, while it fades in, the old one)
     qaPreview.scale();   // the private preview (section 11b)
   }
 
-  /** Refreshes the side panel; safe to call often (does nothing without presenter view).
+  const presenterDraw = { endedAt: -1e9, timer: 0 };
+  /** Refreshes the side panel; safe to call often (does nothing without presenter view). A burst of calls draws it once, about every 100 ms.
       An error here is reported once and never stops the slides (see runSafely). */
   function renderPresenterView() {
+    if (!presenter.panel || presenterDraw.timer) return;   // (a later draw is waiting: it shows the newest state)
+    const wait = presenterDraw.endedAt + CONFIG.presenterDrawGapMs - performance.now();
+    if (wait > 0) { presenterDraw.timer = setTimeout(() => { presenterDraw.timer = 0; drawPresenterPanel(); }, wait); return; }   // (a burst of keys: the slides passed on the way draw nothing)
+    drawPresenterPanel();
+  }
+  /** Draws the side panel now and notes when it ended. */
+  function drawPresenterPanel() {
     if (presenter.panel) runSafely('presenter view', refreshPresenterPanel);
+    presenterDraw.endedAt = performance.now();
   }
 
   /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
