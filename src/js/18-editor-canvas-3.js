@@ -153,7 +153,7 @@
       }
       editorTools.unmarkSample(target);   // (typed in: no longer the layout's example)
       this.typingHero = target && target.closest ? target.closest('.hero h1') : null;
-      if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
+      if (this.typingHero && !heroTitleFits(this.typingHero)) fitHeroTitle(this.typingHero, true);   // (a cover title gets smaller as you type when it must; the full fit comes with the pause)
       this.typingIn = (target && target.closest('[data-fit-text]')) || this.typingIn;   // Keep fitting: the text typed in (a click on another element selects that one first)
       clearTimeout(this.writeTimer);
       this.writeTimer = setTimeout(() => { this.writeBack(); editor.renderSlideList(); this.drawSelection(); }, CONFIG.editor.writeBackAfterMs);

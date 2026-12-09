@@ -16,6 +16,7 @@
     focusFadeMs: 600,                                 // Dim the rest on this click: how long the rest takes to brighten again (CSS: .5 s)
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
     fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
+    presenterDrawGapMs: 100,                          // the presenter's side panel draws at most this often (keys pressed in a burst draw it once)
     warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
@@ -78,6 +79,7 @@
       rotateSnapDegrees: 4,                           // turning: this close to 0°, 45°, 90° … it snaps there (Alt: not)
       detachPx: 24,                                   // dragging a block this far out of its box places it freely
       keyRunMs: 1200,                                 // arrow presses this close together are one undo step
+      historyRunMs: 200,                              // an undo or redo this soon after the one before is part of a run (a held Ctrl+Z): the panel and list are drawn once when the run ends
       keyRedrawMs: 300,                               // the panel and slide list are drawn again this long after the last arrow press
       previewLoopRestMs: 600,                         // the pointer over a quick animation: it repeats, resting this long at its end each time
       previewMaxMs: 4000,                             // a preview (▶ Preview, the pointer over a quick animation) plays at most this long

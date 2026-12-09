@@ -22,29 +22,34 @@
     return title.offsetHeight <= room && (!line || title.offsetHeight <= line * 2.3) && title.scrollWidth <= title.clientWidth + 1;
   }
   /** Fits a cover title to its room (a box's heading: fitWordHead); a slide that waits off screen is laid out just for the measuring. */
-  function fitHeroTitle(title) {
+  function fitHeroTitle(title, shrinkOnly) {
     if (!title || !title.isConnected) return;
     const waiting = title.closest('.scene:not(.is-active):not(.is-leaving)');   // (a waiting slide is not laid out: it is shown while the title is measured)
     const fit = title.matches(WORD_HEADS) ? fitWordHead : fitHeroTitleNow;
-    if (!waiting || waiting.style.contentVisibility) return fit(title);
+    if (!waiting || waiting.style.contentVisibility) return fit(title, shrinkOnly);
     waiting.style.contentVisibility = 'visible';
-    try { fit(title); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
+    try { fit(title, shrinkOnly); } finally { waiting.style.removeProperty('content-visibility'); if (!waiting.getAttribute('style')) waiting.removeAttribute('style'); }
   }
   /** Whether a giant gradient word (.fx-fill-word) fits: no word wider than its column, and at most two lines. */
   function fillWordFits(word) {
     return word.scrollWidth <= word.parentElement.clientWidth + 1 && word.offsetHeight <= parseFloat(getComputedStyle(word).fontSize) * 2.1;
   }
   /** Fits a cover title (or a giant gradient word) now: the largest size that fits (halving the gap), down to the floor; a word too long even then may break. */
-  function fitHeroTitleNow(title) {
-    title.style.removeProperty('--title-fit');
+  function fitHeroTitleNow(title, shrinkOnly) {
+    const sofar = shrinkOnly ? parseFloat(title.style.getPropertyValue('--title-fit')) : NaN;   // (typing, the text no longer fits at this size: the answer is below it, and near it)
+    if (!sofar) title.style.removeProperty('--title-fit');
     title.style.removeProperty('--title-wrap');
     const room = title.matches('.fx-fill-word') ? 0 : heroTitleRoom(title);
     const fits = room ? () => heroTitleFits(title, room) : () => fillWordFits(title);
-    if (!title.clientWidth || fits()) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
-    const top = parseFloat(getComputedStyle(title).fontSize) || 272;
+    if (!title.clientWidth || (!sofar && fits())) { if (title.getAttribute('style') === '') title.removeAttribute('style'); return; }
+    const top = sofar || parseFloat(getComputedStyle(title).fontSize) || 272;
     /** The largest size from `floor` up that passes `test` (halving the gap), set on the title. */
     const largest = (floor, test) => {
       let low = floor, high = top;
+      if (sofar && floor < sofar * .85) {   // (one more letter takes a little off the size: one look just below it often shortens the search by half)
+        title.style.setProperty('--title-fit', sofar * .85 + 'px');
+        if (test()) low = sofar * .85;
+      }
       for (let round = 0; round < 9 && high - low > 1; round++) {
         const middle = (low + high) / 2;
         title.style.setProperty('--title-fit', middle + 'px');
@@ -52,7 +57,7 @@
       }
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
-    largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);
+    if (!(room && sofar && sofar <= HERO_TITLE_FLOOR + 1)) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, already at the floor on more lines: two lines will not do now either)
     if (room && !fits()) largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true));   // (too long for two lines even small: the usual floor, on more lines)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }

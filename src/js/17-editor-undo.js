@@ -75,7 +75,9 @@
       else if (snapshot.selectedPath === null) editorCanvas.selectedPath = null;   // (nothing was selected then: after undoing an insert, nothing is)
       if (['animations', 'layers', 'code', 'deck', 'comments'].includes(tabBefore)) this.panelTab = tabBefore;
       this.changed();
-      this.renderAll(undefined, true);   // (the slide at once; the list and the panel just after it shows)
+      const inRun = Date.now() - (this.historyAt || 0) < CONFIG.editor.historyRunMs;   // (Ctrl+Z or Ctrl+Y held: the steps follow each other)
+      this.historyAt = Date.now();
+      this.renderAll(undefined, inRun ? CONFIG.editor.keyRedrawMs : true);   // (the slide at once; the list and the panel just after it shows, or once when a run of steps ends)
     },
     /** Remembers the state before a change (for undo). */
     record() {

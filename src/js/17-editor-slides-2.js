@@ -47,7 +47,7 @@
       else if (!aiWriting.runAction(action, button) && !editorTools.runAction(action, button) && !editorComments.runAction(action, button) && !editorLayers.runAction(action, button) && !editorMotion.runAction(action, button) && !editorCommands.runAction(action, button) && !editorCode.runAction(action)) editorCanvas.runAction(action, button);
     },
     /** `opened`: the slide that was open until now, when only another slide was opened (the slide list then moves two marks, nothing more). */
-    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon); 'open': they are only marked to draw (editor.open draws them, one task each). */
+    /** `soon`: the slide list and the panel are drawn after the slide shows (redrawSoon; a number: not before that many ms after the last request); 'open': they are only marked to draw (editor.open draws them, one task each). */
     renderAll(opened, soon) {
       if (!this.element || !this.model) return;
       // (the slides on the canvas show the fonts chosen for all slides: the live deck gets the model's two marks)
@@ -55,7 +55,7 @@
       this.renderStatus();
       runSafely('languages', () => editorLanguages.renderBar());   // the language switcher, and the Translations window
       if (soon === 'open') ['list', 'panel'].forEach(part => this.redrawParts.add(part));
-      else if (soon) this.redrawSoon(['list', 'panel']);
+      else if (soon) this.redrawSoon(['list', 'panel'], typeof soon === 'number' ? soon : 0);
       else if (!opened || !this.markOpenLine(opened)) this.renderSlideList();
       editorCanvas.render(this.selected);
       if (!soon) this.renderPanel();
