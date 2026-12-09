@@ -74,6 +74,7 @@
           '<div class="presenter-cue"></div>' +
         '</div>' +
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
+        presenterStatesHtml() + audienceView.html() +   // (the live states and the audience picture float over the picture's corners: a state coming or going moves nothing)
       '</div>');
   }
 
@@ -86,12 +87,11 @@
           '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button></div>' +   // the timer's Start / Pause
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
           '<span class="presenter-pace"></span></div>' +
-        presenterStatesHtml() +
         '<div class="presenter-time-bar" role="group" data-ui-aria-label="timebar.label"></div><div class="presenter-time-tip" role="tooltip" hidden></div>' +   // one segment per chapter, filling in its pace colour (chapterTimeBar)
       '</div>');
   }
 
-  /** The strip of live states in the time card (presenterStates): a dot, a word and Stop for each one that is on. */
+  /** The strip of live states over the next slide's picture (presenterStates): a dot, a word and Stop for each one that is on. */
   function presenterStatesHtml() {
     const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
@@ -135,7 +135,6 @@
   /** The speaker and recovery boxes, the event log and the checks (only what needs a look). */
   function presenterInfoHtml() {
     return (
-      audienceView.html() +   // (what the audience sees: a small card in the side column while it differs from the slide here, never over the slide)
       '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (speakerPanel)
       '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (timeRecovery)
       '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +

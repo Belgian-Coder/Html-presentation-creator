@@ -135,7 +135,7 @@
 /* what the audience sees (js 10b audienceView): a small card in the side column (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
-.presenter-side .presenter-audience-inset { position: static; width: auto; flex: none; grid-template-columns: minmax(0, 1fr) clamp(84px, 20%, 104px); align-items: center; gap: 4px 10px; padding: 4px 6px; }   /* (in the side column: a label and the small picture side by side) */
+.presenter-side .presenter-next-row > .presenter-audience-inset { position: absolute; top: 44px; right: 8px; bottom: auto; left: auto; width: clamp(110px, 26%, 160px); z-index: 3; gap: 3px; padding: 4px 5px; }   /* (over the picture's top corner, not in the column: it moves nothing; the label above the small picture) */
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }

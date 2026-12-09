@@ -4462,8 +4462,14 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; }
 .presenter-pace span { opacity: .7; }
 /* the live states (js 10b presenterStates): a dot, a word and Stop for each one that is on */
-.presenter-states { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.presenter-states { display: flex; flex-wrap: wrap; gap: 6px; }
 .presenter-states[hidden], .presenter-state[hidden] { display: none; }
+/* the states float over the bottom of the next slide's picture, nothing is pushed: Hold, a recording or the captions coming and going never move the time card, the picture or the tools */
+.presenter-next-row { position: relative; }
+.presenter-next-row > .presenter-states { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; margin: 0; align-items: flex-end; pointer-events: none; }
+.presenter-next-row > .presenter-states > * { pointer-events: auto; }
+.presenter-next-row > .presenter-states .presenter-state { background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
+.presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .presenter-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-rose); animation: rehearse-dot 1.6s ease-out infinite; }
 .presenter-state:is([data-state="coach"], [data-state="offline"]) { padding-right: 10px; }   /* (no Stop button) */
@@ -4508,12 +4514,14 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-nav { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
 .presenter-nav button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; border-radius: var(--r-md); color: var(--color-text); transition: var(--state-transition); }
 .presenter-nav button .ic { width: 22px; height: 22px; }
-.presenter-nav .presenter-nav-next { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.presenter-nav .presenter-nav-next { background: var(--color-accent); color: var(--on-accent); }   /* (the same bright amber as the phone's Next: never muted like a disabled button) */
 .presenter-nav button:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.presenter-nav .presenter-nav-next:hover { background: var(--color-accent); filter: brightness(1.12); }
 .presenter-nav-count { min-width: 5ch; padding: 0 8px; white-space: nowrap; flex: none; text-align: center; font-family: var(--font-mono); font-size: var(--fs-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.presenter-tools { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
-.presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 5px; border-radius: var(--r-md);
+.presenter-tools { display: flex; flex: 1 1 0; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; gap: 3px; margin-left: auto; }   /* (one row, never wrapped: in a narrow column the words go, the icons stay) */
+.presenter-tools > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: var(--r-md);
   color: var(--color-text); font-size: .72rem; line-height: 1.1; white-space: nowrap; transition: var(--state-transition); }
+.presenter-tools > button .presenter-tool-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* (a long word in Dutch or French shrinks with an ellipsis; the tool row stays on one line beside Back and Next) */
 .presenter-tools > button .ic { width: 20px; height: 20px; }
 .presenter-tools > button:hover { background: var(--color-surface); }
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
@@ -4726,7 +4734,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* what the audience sees (js 10b audienceView): a small card in the side column (the Q&A search and preview have their bar at the top) while it differs from the slide here */
 .presenter-audience-inset { position: absolute; bottom: 12px; right: 12px; z-index: 35; width: clamp(150px, 22%, 260px); display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-presenter-background) 88%, transparent); box-shadow: var(--shadow-pop); pointer-events: none; }
 .presenter-audience-inset[hidden] { display: none; }
-.presenter-side .presenter-audience-inset { position: static; width: auto; flex: none; grid-template-columns: minmax(0, 1fr) clamp(84px, 20%, 104px); align-items: center; gap: 4px 10px; padding: 4px 6px; }   /* (in the side column: a label and the small picture side by side) */
+.presenter-side .presenter-next-row > .presenter-audience-inset { position: absolute; top: 44px; right: 8px; bottom: auto; left: auto; width: clamp(110px, 26%, 160px); z-index: 3; gap: 3px; padding: 4px 5px; }   /* (over the picture's top corner, not in the column: it moves nothing; the label above the small picture) */
 .presenter-audience { position: relative; aspect-ratio: 16 / 9; overflow: hidden; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent); background: var(--color-background);
   display: grid; place-items: center; padding: 0 6px; text-align: center; font-size: .72rem; line-height: 1.2; letter-spacing: 0; text-transform: none; }
 .presenter-audience[data-shows="blank"] { background: #000; color: #c4c4c4; }
@@ -4767,7 +4775,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-head { order: -2; }
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
-  .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }   /* (no next-slide picture here: no room kept for it) */
+  .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */   /* (no next-slide picture here: no room kept for it) */
   .deck.is-presenter .presenter-controls { order: 99; margin-top: 0; position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }   /* (the tools stay in view while the rest of the column scrolls; last in the column, so the speaker row and the next slide scroll above them, never behind) */
   .deck.is-presenter .presenter-tools { margin-left: 0; flex: 1; gap: 8px; }
   .deck.is-presenter .presenter-tools > .presenter-zoom, .deck.is-presenter .presenter-preview-box, .deck.is-presenter .presenter-checks, .deck.is-presenter .presenter-nav { display: none; }   /* (the big Back / Next bar replaces the compact row) */
@@ -4871,6 +4880,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (max-height: 500px) and (min-width: 700px) {
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
+  .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
   .deck.is-presenter .presenter-preview-box { display: none; }
   .deck.is-presenter .presenter-setup.is-open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 85vh; overflow: auto; padding: 12px 16px; border: 1px solid var(--color-line); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--color-presenter-background); box-shadow: 0 -10px 30px rgba(0, 0, 0, .45), 0 0 0 100vmax rgb(0 0 0 / .5); }   /* (opened, the box is a sheet: it never hides behind the pinned tools) */
   .deck.is-presenter .toast { bottom: 12px; }
@@ -41787,6 +41797,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<div class="presenter-cue"></div>' +
         '</div>' +
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
+        presenterStatesHtml() + audienceView.html() +   // (the live states and the audience picture float over the picture's corners: a state coming or going moves nothing)
       '</div>');
   }
 
@@ -41799,12 +41810,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           '<button type="button" class="presenter-pause" data-ui="presenter.pause"></button></div>' +   // the timer's Start / Pause
         '<div class="presenter-time-sub"><span class="presenter-elapsed">' + uiIcon('timer') + '<span class="presenter-timer" data-ui-title="presenter.timerTooltip">00:00</span></span>' +
           '<span class="presenter-pace"></span></div>' +
-        presenterStatesHtml() +
         '<div class="presenter-time-bar" role="group" data-ui-aria-label="timebar.label"></div><div class="presenter-time-tip" role="tooltip" hidden></div>' +   // one segment per chapter, filling in its pace colour (chapterTimeBar)
       '</div>');
   }
 
-  /** The strip of live states in the time card (presenterStates): a dot, a word and Stop for each one that is on. */
+  /** The strip of live states over the next slide's picture (presenterStates): a dot, a word and Stop for each one that is on. */
   function presenterStatesHtml() {
     const item = (name, extra, stop) => '<span class="presenter-state" data-state="' + name + '" hidden><i aria-hidden="true"></i><span class="presenter-state-word" data-ui="states.' + name + '"></span>' +
       (extra || '') + (stop ? '<button type="button" class="presenter-state-stop" data-stop="' + name + '"></button>' : '') + '</span>';
@@ -41848,7 +41858,6 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   /** The speaker and recovery boxes, the event log and the checks (only what needs a look). */
   function presenterInfoHtml() {
     return (
-      audienceView.html() +   // (what the audience sees: a small card in the side column while it differs from the slide here, never over the slide)
       '<div class="presenter-speaker" hidden></div>' +   // who speaks, who is next (speakerPanel)
       '<div class="presenter-recover" hidden></div>' +   // the time-recovery suggestion (timeRecovery)
       '<section class="presenter-log" hidden data-ui-aria-label="log.title"><div class="presenter-label" data-ui="log.title"></div><ol class="presenter-log-list"></ol>' +
