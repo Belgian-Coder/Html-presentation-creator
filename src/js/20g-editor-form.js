@@ -137,8 +137,8 @@
     drawSwitch() {
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
-      const label = ui(this.on ? 'editor.formToSlide' : 'editor.formToForm');
-      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "Form")
+      const label = ui(this.on ? 'editor.formEditOnSlide' : 'editor.formEditAsForm');
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "Slide" or "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 
@@ -423,6 +423,7 @@
         const firstText = row.find(part => part.kind === 't');
         html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
           row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
+          '<button class="editor-form-row-more" data-form="row-more" aria-expanded="false" data-ui-title="editor.formRowMore" data-ui-aria-label="editor.formRowMore">⋯</button>' +   // (a narrow card: one button; its tools open under the text)
           '<div class="editor-form-row-tools">' +
           '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
           '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +

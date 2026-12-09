@@ -45,8 +45,12 @@
       const selection = window.getSelection(), anchor = selection.rangeCount ? selection.anchorNode : null;
       if (!anchor || !this.scene || !this.scene.contains(anchor) || (element && element.contains(anchor))) return;
       const active = document.activeElement;
-      if (active && active.isContentEditable && active.contains(anchor)) return;   // (still typing there: the press itself moves the cursor)
+      if (active && active.isContentEditable && active.contains(anchor)) {
+        if (!element || element.isContentEditable || element.contains(active)) return;   // (still typing there: the press itself moves the cursor)
+        active.blur();   // (a picture, chart or shape chosen: the title edit ends and its B/I/U bar goes)
+      }
       selection.removeAllRanges();
+      editorCommands.hideTextBar();
     },
     /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {

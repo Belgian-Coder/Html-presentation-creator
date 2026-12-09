@@ -377,7 +377,8 @@
       if (!drafts.length) return;
       const { key, draft } = drafts[0];
       const at = new Date(draft.at), today = at.toDateString() === new Date().toDateString();
-      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1);   // (not from today: the day too)
+      const what = await draftSummary(draft).catch(() => '');   // (which work it is: its first title and its number of slides)
+      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, what);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');

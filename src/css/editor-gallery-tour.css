@@ -95,6 +95,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .insert-pane[hidden] { display: none; }
+button.insert-new-slide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 8px; border: 1px dashed var(--color-line); border-radius: var(--r-md, 8px); background: transparent; color: var(--color-accent-text, var(--color-text)); cursor: pointer; }
+button.insert-new-slide svg { width: 18px; height: 18px; }
 .insert-tip { margin: 6px 4px 2px; font-size: var(--fs-xs); }
 .insert-preview { display: block; }
 .insert-preview .video-frame { width: 100%; }   /* (an empty frame has no width of its own) */

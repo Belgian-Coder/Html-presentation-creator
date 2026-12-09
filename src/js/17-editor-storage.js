@@ -121,9 +121,16 @@
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
+  /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
+  async function draftSummary(draft) {
+    const text = await draftText(draft), slides = (text.match(/<section\b[^>]*\bclass="[^"]*\bscene\b[^>]*>/g) || []).filter(tag => !/\bdata-name="template-/.test(tag));   // (the layouts are no slides)
+    const first = /\bdata-title="([^"]*)"/.exec(slides[0] || '');
+    const title = first ? first[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim().slice(0, 60) : '';
+    return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
+  }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
-  function askAboutDraft(time, older) {
-    const text = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+  function askAboutDraft(time, older, what) {
+    const text = ui('editor.draftAsk', { time }) + (what ? ' ' + what : '') + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }
   /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).

@@ -7554,6 +7554,7 @@ audio.capedit-player { background: none; max-height: none; }
 .editor-compare-cols { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 4.5em; gap: 8px; padding: 0 8px; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor-compare-cols span:nth-child(n+2) { text-align: center; }
 /* + New slide and Change layout: the window keeps its size and place on every tab; the layouts scroll inside it (17 openTemplateDialog) */
+.editor-dialog-card.is-layouts-card { width: min(1400px, max(1100px, 70vw), calc(100% - 40px)); }
 .editor-dialog-card.is-fixed-size { height: calc(100% - 60px); overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
 .editor-dialog-card.is-fixed-size .editor-template-grid { overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
 /* + New slide: the live preview of a layout (17 layoutPreview): nothing to adjust or click on it */
@@ -8153,6 +8154,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-insert-menu .gallery-group { align-items: stretch; }
 .editor-insert-menu .gallery-tile { align-content: start; }   /* (long block names wrap instead of "Numbers that coun…") */
 .insert-pane[hidden] { display: none; }
+button.insert-new-slide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 8px; border: 1px dashed var(--color-line); border-radius: var(--r-md, 8px); background: transparent; color: var(--color-accent-text, var(--color-text)); cursor: pointer; }
+button.insert-new-slide svg { width: 18px; height: 18px; }
 .insert-tip { margin: 6px 4px 2px; font-size: var(--fs-xs); }
 .insert-preview { display: block; }
 .insert-preview .video-frame { width: 100%; }   /* (an empty frame has no width of its own) */
@@ -9415,6 +9418,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor-form-row-number { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .editor-form-row-fields { display: grid; gap: 6px; min-width: 0; }
 .editor-form-row-tools { display: flex; gap: 4px; }
+.editor-form-row-more { display: none; }
+.editor.is-phone .editor-form-to-slide { display: none; }   /* (a phone: the switch in the status bar is the one control; the picture still opens the slide) */
 .editor .editor-form-add { justify-self: start; color: var(--color-accent-text, var(--color-accent)); font-weight: 600; }
 /* + New slide after the last card; a chart's rows field */
 .editor .editor-form-new-slide { gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px dashed var(--color-line); border-radius: var(--r-lg); background: none; font-weight: 600; color: var(--color-accent-text, var(--color-accent)); cursor: pointer; }
@@ -9441,8 +9446,10 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 .editor .editor-form-input small { margin-inline-start: .35em; }
 /* a phone upright: the buttons of a point under its text, so the text keeps the width */
 @container (max-width: 480px) {
-  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr); }
-  .editor-form-row-tools { grid-column: 2; justify-content: flex-end; }
+  .editor-form-row { grid-template-columns: 22px minmax(0, 1fr) 44px; }
+  .editor-form-row-more { display: block; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.3em; line-height: 1; }
+  .editor-form-row-tools { grid-column: 2 / 4; justify-content: flex-end; display: none; }
+  .editor-form-row.is-tools-open .editor-form-row-tools { display: flex; }
   .editor-form-doc { padding-inline: 10px; }
   .editor-form-head { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); padding-inline: 10px; }
   .editor-form-body { padding-inline: 10px; }
@@ -14226,7 +14233,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "rehearse.writePlan": "Use this plan for {count} slides",
   "rehearse.writePlan1": "Use this plan for 1 slide",
   "editor.formView": "Form view of the slide",
-  "editor.formToForm": "Form view",
+  "editor.formEditOnSlide": "Edit on slide",
+  "editor.formEditAsForm": "Edit as form",
   "editor.formToSlide": "Slide view",
   "editor.formSwitchTooltip": "Edit the slide's texts in simple fields, or see the slide itself",
   "editor.formThumbTooltip": "Show the slide itself (Slide view)",
@@ -14249,6 +14257,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.formPoint": "Point {number}",
   "editor.formCell": "Row {row}, column {column}",
   "editor.formAddPoint": "+ Add point",
+  "editor.formRowMore": "Move or remove this point",
   "editor.formMoveUp": "Move this point up",
   "editor.formMoveDown": "Move this point down",
   "editor.formRemovePoint": "Remove this point",
@@ -14879,6 +14888,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.badNumberComma": "That is not a number (use a comma for decimals, e.g. 52,5).",
   "editor.newTitle": "New presentation",
   "editor.draftAsk": "There are editor changes from {time} that were not saved.",
+  "editor.draftWhat": "It starts with “{title}” and has {count} slides.",
+  "editor.draftWhatNoTitle": "It has {count} slides.",
   "editor.draftAskOlder": "{count} older unsaved versions are kept as well.",
   "editor.draftAskOlder1": "1 older unsaved version is kept as well.",
   "editor.draftRestore": "Continue with them",
@@ -14915,6 +14926,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "editor.delete": "Delete",
   "editor.sectionImage": "Image",
   "editor.replaceImage": "Replace the image…",
+  "editor.choosePicture": "Choose picture…",
   "editor.altText": "Alt text (what the picture shows, for screen readers)",
   "editor.altTextNote": "Says what the image shows, in a few words.",
   "editor.sectionVideo": "Video",
@@ -16078,6 +16090,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
   "cmd.barBigger": "A+",
   "cmd.barAnimate": "Animate",
   "cmd.barNumbers": "Edit numbers…",
+  "cmd.barTable": "Edit table…",
   "cmd.smaller": "Text smaller (Ctrl+Shift+,)",
   "cmd.bigger": "Text bigger (Ctrl+Shift+.)",
   "cmd.animate": "Animate: In, Emphasis, Out (the pointer over one plays it)",
@@ -57758,9 +57771,16 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     }
     return found.sort((a, b) => (b.draft.at || 0) - (a.draft.at || 0));
   }
+  /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
+  async function draftSummary(draft) {
+    const text = await draftText(draft), slides = (text.match(/<section\b[^>]*\bclass="[^"]*\bscene\b[^>]*>/g) || []).filter(tag => !/\bdata-name="template-/.test(tag));   // (the layouts are no slides)
+    const first = /\bdata-title="([^"]*)"/.exec(slides[0] || '');
+    const title = first ? first[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim().slice(0, 60) : '';
+    return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
+  }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
-  function askAboutDraft(time, older) {
-    const text = ui('editor.draftAsk', { time }) + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
+  function askAboutDraft(time, older, what) {
+    const text = ui('editor.draftAsk', { time }) + (what ? ' ' + what : '') + (older > 0 ? ' ' + ui(older === 1 ? 'editor.draftAskOlder1' : 'editor.draftAskOlder', { count: older }) : '');
     return askChoice(text, [['restore', 'editor.draftRestore'], ['later', 'editor.draftLater'], ['discard', older > 0 ? 'editor.draftDiscardAll' : 'editor.draftDiscard']], 'later');
   }
   /** A small question over the page: `text`, then one button per [choice, text key] (the first is the main one and has the keyboard).
@@ -59424,7 +59444,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!drafts.length) return;
       const { key, draft } = drafts[0];
       const at = new Date(draft.at), today = at.toDateString() === new Date().toDateString();
-      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1);   // (not from today: the day too)
+      const what = await draftSummary(draft).catch(() => '');   // (which work it is: its first title and its number of slides)
+      const choice = await askAboutDraft(today ? formatClockTime(at) : at.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), drafts.length - 1, what);   // (not from today: the day too)
       if (choice === 'discard') { for (const old of drafts) await editorDrafts.remove(old.key); return; }
       if (choice !== 'restore') return;   // "Not now": every draft stays for the next time (only age removes them: pruneDrafts)
       const model = new DOMParser().parseFromString(await draftText(draft), 'text/html');
@@ -60784,10 +60805,9 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
-    /** The chapter title a new slide after `after` falls inside: `after`'s title when the slide after it has the same one, else ''. */
+    /** The chapter title a new slide after `after` joins: `after`'s own title (a backup slide has none to give), else ''. */
     chapterAround(after) {
-      const scenes = this.modelScenes(), next = scenes[scenes.indexOf(after) + 1], title = (after.getAttribute('data-title') || '').trim();
-      return title && next && (next.getAttribute('data-title') || '').trim() === title ? title : '';
+      return after.hasAttribute('data-backup') ? '' : (after.getAttribute('data-title') || '').trim();
     },
     /** A slide from a layout knows the talk: its example kicker ("Your event · Date") becomes the first slide's own kicker once that
         was typed, its example address (hello@yourteam.com) an address written in the talk. Words put in are no examples. */
@@ -61881,6 +61901,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const grid = dialog.querySelector('.editor-template-grid');
       const assets = this.modelAssets();
       grid.classList.add('is-layouts');
+      dialog.querySelector('.editor-dialog-card').classList.add('is-layouts-card');   // (a big screen: a wider window, more tiles a row)
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
       const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.templateScenes().map(layout => {
@@ -62033,6 +62054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
+      dialog.querySelector('.editor-dialog-card').classList.remove('is-layouts-card');
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-fixed-size', !!(options && options.fixed));   // (+ New slide: the same size on every tab)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-wide', !!(options && options.wide));   // (Share and export: room for four or five cards a row)
       dialog.querySelector('.editor-dialog-card').classList.toggle('is-flow', !!(options && options.flow));   // (a long table: the title, the tools and Done stay, only the table scrolls)
@@ -63202,8 +63224,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (covered.size) points += extra ? -Math.min(0.5, 0.25 * extra) : 1;   // (never below a task word: a name match stays at 2.5 or more)
       return { matched, points };
     },
-    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → an agenda (or plain title and bullets once
-        the deck has one), an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
+    /** The layout most likely to come after the chosen slide (+ New slide adds after it): a title → title and bullet points, an agenda → a section, a section or a big number → text, the last slide of a talk → Thank you; else text. Null in
         Change layout. */
     suggestion() {
       const scene = editor.selected, scenes = editor.modelScenes();
@@ -63214,7 +63235,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       if (scene.querySelector('.closing, .thanks-contact')) return pick('template-backup', 'template-title-bullets');
       if (scene.querySelector('.agenda')) return pick('template-section', 'template-title-bullets');
       if (scene.querySelector('h1.template-title') || (index === 0 && scene.querySelector('h1')))
-        return scenes.some(other => other.querySelector('.agenda')) ? pick('template-title-bullets') : pick('template-agenda', 'template-title-bullets');   // (a deck that has its agenda: plain content next, not a divider)
+        return pick('template-title-bullets');   // (after a title: the content, not an agenda; an agenda is one search away)
       if (number && !number.querySelector('.count-up')) return pick('template-title-bullets');
       if (index === scenes.length - 1 && scenes.length >= 4) return pick('template-thanks', 'template-title-bullets');
       return pick('template-title-bullets');
@@ -72704,6 +72725,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       event.target.blur();
       if (!point || point.closest('table') || !point.isConnected || point.querySelector('li') || (text !== point && text.parentElement !== point)) return;   // (a chart of nested points: Enter just ends the typing)
       if (!point.textContent.trim()) { this.removePoint(point); return; }
+      const next = point.nextElementSibling, sample = next && next.matches('li') ? [next, ...next.querySelectorAll('[contenteditable="true"]')].find(part => part.isContentEditable && part.matches('[data-sample], .is-sample-text')) : null;
+      if (sample) { sample.focus(); return; }   // (an example line still waits below: Enter goes into it, and typing replaces it, instead of adding a point)
       this.newPointAfter(point, text.tagName);
     },
 
@@ -73326,8 +73349,12 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const selection = window.getSelection(), anchor = selection.rangeCount ? selection.anchorNode : null;
       if (!anchor || !this.scene || !this.scene.contains(anchor) || (element && element.contains(anchor))) return;
       const active = document.activeElement;
-      if (active && active.isContentEditable && active.contains(anchor)) return;   // (still typing there: the press itself moves the cursor)
+      if (active && active.isContentEditable && active.contains(anchor)) {
+        if (!element || element.isContentEditable || element.contains(active)) return;   // (still typing there: the press itself moves the cursor)
+        active.blur();   // (a picture, chart or shape chosen: the title edit ends and its B/I/U bar goes)
+      }
       selection.removeAllRanges();
+      editorCommands.hideTextBar();
     },
     /** A press on the canvas: selects, starts a drag, a resize, a marquee or a body drag, or leaves the press to typing. */
     onPointerDown(event) {
@@ -74577,7 +74604,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const kind = this.kindOf(element);
       if (kind === 'image') {
         const image = element.matches('img') ? element : element.querySelector('img');
-        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="editor.replaceImage"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
+        html += '<h4 data-ui="editor.sectionImage"></h4><div class="editor-buttons"><button data-action="replace-image" data-ui="' + (image.getAttribute('data-asset') === 'img/placeholder.svg' ? 'editor.choosePicture' : 'editor.replaceImage') + '"></button><button data-action="crop-image" data-ui="editor.cropButton" data-ui-title="editor.cropTooltip"></button></div>' +
           field('editor.altText', '<input data-element-field="alt" placeholder="' + escapeHtml(ui('editor.newImageAlt')) + '" value="' + escapeHtml(image.getAttribute('alt') || '') + '">', ui('editor.altTextNote')) +
           '<label class="editor-check"><input type="checkbox" data-element-field="popout"' + (picturePopout.opens(image) ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.popout')) + '</span></label><p class="editor-note">' + escapeHtml(ui('editor.popoutNote')) + '</p>' +   // a click while presenting shows it full screen (js 08)
           pictureTools.sectionHtml(element, image) +   // Shape, Make a colour transparent (js 19d)
@@ -75773,7 +75800,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         writeAssetsOf(editor.model, assets);
         media.setAttribute('data-asset', name);
         media.setAttribute('src', dataUrl);
-        if (isPicture && !ownAlt) media.setAttribute('alt', this.altOfFile(file));
+        if (isPicture && !ownAlt) media.setAttribute('alt', fresh ? '' : this.altOfFile(file));   // (a new picture: no alt yet, so Check my slides asks for a description)
         if (isPicture) {   // the old picture's crop, zoom and shape do not fit the new one
           ['object-view-box', '--view-box', 'aspect-ratio'].forEach(property => media.style.removeProperty(property));
           media.removeAttribute('data-crop');
@@ -75854,7 +75881,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         roadmap: '<ol class="roadmap">' + [['Q1', 1], ['Q2', 2], ['Q3', 3], ['Q4', 4]].map(([when, n]) => '<li class="reveal" style="--order:' + (order + n - 1) + '"><time>' + when + '</time><b>' + escapeHtml(ui('editor.newMilestone', { number: n })) + '</b><span>' + escapeHtml(ui('editor.newStepText')) + '</span></li>').join('') + '</ol>',
         ring: '<div class="progress-ring reveal" style="--order:' + order + '; --value: 70"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52" pathLength="100"/>' +
           '<circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="70 100"/></svg><span class="progress-value" data-no-edit>70 %</span><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span></div>',
-        table: '<table class="data-table reveal" style="--order:' + order + '"><thead><tr>' + [1, 2, 3].map(n => '<th>' + escapeHtml(ui('editor.newColumn', { number: n })) + '</th>').join('') + '</tr></thead><tbody>' +
+        table: '<table class="data-table reveal" data-table-header style="--order:' + order + '"><thead><tr>' + [1, 2, 3].map(n => '<th>' + escapeHtml(ui('editor.newColumn', { number: n })) + '</th>').join('') + '</tr></thead><tbody>' +
           [1, 2].map(row => '<tr>' + [1, 2, 3].map(n => '<td>' + escapeHtml(ui(n === 1 ? 'editor.newRow' : 'editor.newCell', { number: row })) + '</td>').join('') + '</tr>').join('') + '</tbody></table>',
         progress: '<div class="progress reveal" style="--order:' + order + '; --value: 70%"><span class="progress-label">' + escapeHtml(ui('editor.newProgressLabel')) + '</span>' +
           '<span class="progress-track"><span class="progress-fill"></span></span><span class="progress-value" data-no-edit>70 %</span></div>',   // (the number follows Filled (%), Element tab)
@@ -85027,6 +85054,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         'insert-menu': () => editorInsert.open(button),
         'select-first': () => { const first = this.listedLayers()[0]; if (first) editorCanvas.selectElement(first); else editorInsert.open(button); },   // (the Element tab with nothing selected)
         'insert-tab': () => editorInsert.showTab(button.dataset.tab),
+        'insert-new-slide': () => { this.closeHistory(); editor.openTemplateDialog(); },
         'insert-icon': () => { this.closeHistory(); editorIcons.insertNamed(button.dataset.icon); },
         'insert-block': () => { this.closeHistory(); editorBlocks.insert(button.dataset.name); },
         'insert-kind': () => { this.closeHistory(); editorCanvas.insertBlock(button.dataset.kind); },
@@ -86482,6 +86510,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
       editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
+        (editorTouch.compact ? '<button type="button" class="insert-new-slide" data-action="insert-new-slide">' + uiIcon('plus') + '<span>' + escapeHtml(ui('cmd.addSlide')) + '</span></button>' : '') +   // (a phone: + here is blocks, so the real New slide is one tap away)
         '<div class="editor-segments insert-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.insertTabsLabel')) + '">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
@@ -89198,7 +89227,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
       const node = range && (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
       const host = node && node.closest('[contenteditable="true"]');
-      if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0) { this.hideTextBar(); return; }
+      if (!range || selection.isCollapsed || !host || !editorCanvas.scene || !editorCanvas.scene.contains(host) || editorTools.playStep >= 0 || !host.contains(document.activeElement)) { this.hideTextBar(); return; }   // (words selected in a text that lost the keyboard, a chart tapped meanwhile: no bar)
       this.showTextBar(range);
     },
     /** Hides or shows the text bar; the editor's has-textbar class (it hides the selection bar) changes with it, at once: a :has() would cost a style pass over the editor on every key. */
@@ -90143,7 +90172,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
           (members.some(textOf) ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + gap : '') +
           button('bar-align', 'cmd.barAlign', 'cmd.align') + button('bar-appear', 'cmd.barAppear', 'cmd.appearTogether') + gap +
           button('group-make', 'cmd.barGroup', 'cmd.group') + button('duplicate', 'cmd.barDuplicate', 'cmd.duplicate', 'copy') + button('group-delete', 'cmd.barDelete', 'cmd.delete', 'trash')
-        : (numbers ? button('touch-numbers', editorTouch.on ? 'editor.touchNumbers' : 'cmd.barNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
+        : (numbers ? button('touch-numbers', editorTouch.on ? 'editor.touchNumbers' : element.matches('table') ? 'cmd.barTable' : 'cmd.barNumbers', 'editor.touchNumbersTooltip') : '') + (isText && editorTouch.on ? button('touch-edit-text', 'editor.touchEditText', 'editor.touchEditTextTooltip') : '') + (isText ? button('bar-styles', 'cmd.barStyles', 'cmd.styles') + button('bold', 'cmd.barBold', 'cmd.bold') + button('accent', 'cmd.barAccent', 'cmd.accent', 'highlighter') + button('plain', 'cmd.barPlain', 'cmd.plain', 'plainText') +
           button('bar-smaller', 'cmd.barSmaller', 'cmd.smaller') + button('bar-bigger', 'cmd.barBigger', 'cmd.bigger') + gap : '') +
         (isImage ? button('replace-image', 'cmd.barReplace', 'cmd.replaceImage', 'image') + gap : '') +
         (editorCanvas.isFree(element) ? button('bar-align', 'cmd.barAlign', 'cmd.alignOnSlide') + button('to-front', 'cmd.barFront', 'cmd.toFront', 'toFront') + button('to-back', 'cmd.barBack', 'cmd.toBack', 'toBack') + gap : '') +
@@ -94413,6 +94442,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       const active = document.activeElement;
       const typing = this.on && editor.isOpen() && !!(active && active.isContentEditable && editorCanvas.scene && editorCanvas.scene.contains(active));
       element.classList.toggle('is-typing', typing);
+      requestAnimationFrame(() => this.placeToasts());   // (the strip came back or went: the toasts stand above it)
     },
     /** Typing ended (the text lost the keyboard): the whole slide again, when it was zoomed in for typing. */
     afterTyping() {
@@ -95361,8 +95391,8 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
     drawSwitch() {
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
-      const label = ui(this.on ? 'editor.formToSlide' : 'editor.formToForm');
-      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.replace(/\s+\S+$/, '')) + '</span>';   // (a phone: "Form")
+      const label = ui(this.on ? 'editor.formEditOnSlide' : 'editor.formEditAsForm');
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "Slide" or "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 
@@ -95647,6 +95677,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
         const firstText = row.find(part => part.kind === 't');
         html += '<div class="editor-form-row" data-form-row="' + escapeHtml(plan.at(item)) + '"><span class="editor-form-row-number" aria-hidden="true">' + (rowIndex + 1) + '</span><div class="editor-form-row-fields">' +
           row.map(part => this.fieldHtml(part, single ? name : this.labelOf(part, true, part === firstText), single ? { hideLabel: true, enter: 'enter' } : null)).join('') + '</div>' +
+          '<button class="editor-form-row-more" data-form="row-more" aria-expanded="false" data-ui-title="editor.formRowMore" data-ui-aria-label="editor.formRowMore">⋯</button>' +   // (a narrow card: one button; its tools open under the text)
           '<div class="editor-form-row-tools">' +
           '<button data-form="up" data-ui-title="editor.formMoveUp" data-ui-aria-label="editor.formMoveUp"' + (rowIndex === 0 ? ' disabled' : '') + '>↑</button>' +
           '<button data-form="down" data-ui-title="editor.formMoveDown" data-ui-aria-label="editor.formMoveDown"' + (rowIndex === rows.length - 1 ? ' disabled' : '') + '>↓</button>' +
@@ -95904,6 +95935,7 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
       }
       else if (what === 'grid') editorGrid.open(button);
       else if (what === 'fill-picture') editorCanvas.fillPlaceholder(this.atPath(button.dataset.formHost));
+      else if (what === 'row-more') { const row = button.closest('.editor-form-row'); button.setAttribute('aria-expanded', String(row.classList.toggle('is-tools-open'))); }
       else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
       else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
     },

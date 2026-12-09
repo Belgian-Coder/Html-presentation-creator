@@ -233,6 +233,7 @@
       }
       else if (what === 'grid') editorGrid.open(button);
       else if (what === 'fill-picture') editorCanvas.fillPlaceholder(this.atPath(button.dataset.formHost));
+      else if (what === 'row-more') { const row = button.closest('.editor-form-row'); button.setAttribute('aria-expanded', String(row.classList.toggle('is-tools-open'))); }
       else if (what === 'add') this.addPoint(button.closest('[data-form-list]').dataset.formList, null);
       else if (what === 'up' || what === 'down' || what === 'remove') this.changePoint(what, button.closest('[data-form-list]').dataset.formList, button.closest('.editor-form-row').dataset.formRow);
     },

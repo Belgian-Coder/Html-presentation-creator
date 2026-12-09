@@ -81,10 +81,9 @@
       if (!detached) placeSlide(after ? after.parentNode : this.modelStage(), scene, after ? after.nextSibling : this.endOfSlidesMarker());
       return scene;
     },
-    /** The chapter title a new slide after `after` falls inside: `after`'s title when the slide after it has the same one, else ''. */
+    /** The chapter title a new slide after `after` joins: `after`'s own title (a backup slide has none to give), else ''. */
     chapterAround(after) {
-      const scenes = this.modelScenes(), next = scenes[scenes.indexOf(after) + 1], title = (after.getAttribute('data-title') || '').trim();
-      return title && next && (next.getAttribute('data-title') || '').trim() === title ? title : '';
+      return after.hasAttribute('data-backup') ? '' : (after.getAttribute('data-title') || '').trim();
     },
     /** A slide from a layout knows the talk: its example kicker ("Your event · Date") becomes the first slide's own kicker once that
         was typed, its example address (hello@yourteam.com) an address written in the talk. Words put in are no examples. */
