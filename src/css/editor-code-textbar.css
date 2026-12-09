@@ -92,6 +92,7 @@
 .editor-check-item.is-eye { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* text over a picture: check by eye (quiet) */
 .editor-check-item.is-captions { border-left-color: var(--color-line); background: color-mix(in srgb, var(--color-text) 3%, transparent); }   /* a video or sound without captions (quiet) */
 .editor-check-item p { margin: 0 0 5px; font-size: var(--fs-sm); line-height: 1.35; }
+.editor-check-item p > b { display: block; }   /* (the slide's name on a line of its own, the message under it) */
 .editor-check-lines { margin: 0 0 6px; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.35; }
 .editor .editor-check-item button { font-size: var(--fs-xs); padding: 3px 9px; }
 /* Text does not fit (Element tab): the warning above Shrink to fit / Split slide */

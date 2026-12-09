@@ -419,5 +419,6 @@
       if (note.parentElement !== host) host.prepend(note);
       note.hidden = !this.code();
       note.textContent = this.code() ? ui('editor.langNote', { name: this.nameOf(this.code()) }) : '';
+      note.title = note.textContent;   // (one line on the slide's edge; the whole text on hover)
       if (this.isOpen()) this.refresh();
     },

@@ -30,7 +30,6 @@
       const problems = count(['time', 'route', 'negative', 'total', 'fit', 'contrast', 'alt', 'big', 'words', 'link', 'qr', 'video']), notes = count(['note']), untitled = count(['title']);
       const samples = groups.filter(group => group.kind === 'sample').length, empty = count(['empty']), eye = count(['eye']), captionless = count(['captions']), unspoken = groups.filter(group => group.kind === 'narration').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);
       const part = (number, one, many) => countText(number, one, many);
-      const untranslated = groups.filter(group => group.kind === 'translation').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (texts not translated yet)
       const tips = groups.filter(group => group.kind === 'tip').reduce((sum, group) => sum + (group.items[0][5] || 0), 0);   // (starter tips still in the notes)
       return [problems ? part(problems, 'editor.checkSummaryProblem', 'editor.checkSummaryProblems') : ui('editor.checkSummaryNoProblems'),
         notes ? part(notes, 'editor.checkSummaryComment', 'editor.checkSummaryComments') : '',
@@ -39,7 +38,6 @@
         eye ? part(eye, 'editor.checkSummaryEye', 'editor.checkSummaryEyes') : '',
         captionless ? part(captionless, 'editor.checkSummaryCaption', 'editor.checkSummaryCaptions') : '',
         unspoken ? part(unspoken, 'editor.checkSummaryNarration', 'editor.checkSummaryNarrations') : '',
-        untranslated ? part(untranslated, 'editor.checkSummaryTranslation', 'editor.checkSummaryTranslations') : '',
         tips ? part(tips, 'editor.checkSummaryTip', 'editor.checkSummaryTips') : '',
         samples ? part(samples, 'editor.checkSummarySample', 'editor.checkSummarySamples') : ''].filter(Boolean).join(', ');
     },
@@ -124,11 +122,12 @@
           (atHalf ? '<p class="editor-note">' + escapeHtml(ui('editor.checkAtHalf')) + '</p>' : '') +
           (group.kind === 'empty' && group.items.every(item => (item[3] || []).includes('stay')) ? '<p class="editor-note">' + escapeHtml(countText(group.items.length, 'editor.checkEmptyStayOne', 'editor.checkEmptyStay')) + '</p>' : '') +
           (deckButtons[group.kind] ? '<div class="editor-buttons"><button data-action="' + deckButtons[group.kind][0] + '">' + escapeHtml(ui(deckButtons[group.kind][1], { minutes: deckElement.getAttribute('data-talk-minutes'), count: this.starterTips().length })) + '</button></div>' : '') +
+           (group.kind === 'translation' ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo"></button></div>' : '') +
           (group.scene ? '<div class="editor-buttons"><button data-action="check-go" data-index="' + index + '" data-ui="editor.checkGo" aria-label="' + escapeHtml(ui('editor.checkGoLabel', { title: this.checkSlideName(group.scene) })) + '"></button>' + fixes.map(entry => fixButton(entry, index)).join('') + '</div>' : '') + '</div>';
       };
       return '<h4 data-ui="cmd.checkDeck"></h4>' +
         editor.field('editor.checkTalkMinutes', '<input type="number" min="0" max="600" step="1" data-tool-field="talkMinutes" value="' + escapeHtml((deckElement && deckElement.getAttribute('data-talk-minutes')) || '') + '">', ui('editor.checkTalkMinutesNote')) +
-        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary === ui('editor.checkSummaryNoProblems') ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary === ui('editor.checkSummaryNoProblems') ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
+        (groups.length ? (summary => '<p class="editor-check-summary ' + (summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'is-good' : 'is-warn') + '" tabindex="-1">' + uiIcon(summary.startsWith(ui('editor.checkSummaryNoProblems')) ? 'check' : 'alert') + '<span>' + escapeHtml(summary) + '</span></p>')(this.checkSummary(groups)) + '<div class="editor-check-list">' + groups.map(row).join('') + '</div>' : '<p class="editor-check-summary is-good" tabindex="-1">' + uiIcon('check') + '<span>' + escapeHtml(ui('editor.checkAllGood')) + '</span></p>') +
         aiWriting.checkHtml() +   // proofreading with the on-device AI (nothing when the browser cannot)
         '<div class="editor-buttons"><button data-action="check-deck" data-ui="editor.checkAgain"></button></div>';
     },
@@ -148,7 +147,8 @@
     /** Go: that slide, the row's first element selected. */
     checkGo(index) {
       const group = this.checkTargets && this.checkTargets[index];
-      if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
+      if (group && group.kind === 'translation') editorLanguages.openWindow(false);   // (texts not translated: the Translations window)
+      else if (group) this.goToFinding(group.items[0][0], group.items[0][1]);
     },
     /** A finding's slide shown and its element (a model element, or null) selected on the canvas. */
     goToFinding(scene, element) {

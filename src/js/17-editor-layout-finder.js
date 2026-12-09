@@ -171,6 +171,13 @@
       this.query = query;
       if (query) this.reshow(grid, 'all');
       else { const back = this.tabBeforeSearch || 'all'; this.tabBeforeSearch = null; this.reshow(grid, back); }
+      this.markEnterPick(grid);
+    },
+    /** A ring round the layout that Enter adds (the first of a search); none without a search. */
+    markEnterPick(grid) {
+      grid.querySelectorAll('.layout-tile.is-enter-pick').forEach(tile => tile.classList.remove('is-enter-pick'));
+      const first = this.searching ? this.shownTiles(grid)[0] : null;
+      if (first && first.parentElement.classList.contains('layout-tile')) first.parentElement.classList.add('is-enter-pick');
     },
     /** The words of a text, simplified: small letters, no plural s ("charts" finds "chart"). */
     wordsOf(text) {
@@ -277,7 +284,7 @@
         button.hidden = !best || scores[index].matched < best;   // (only the layouts that fit the most words)
         if (!button.hidden) { shown++; button.rank = 100 - scores[index].points; }
       });
-      if (count) count.textContent = ui('editor.layoutFound', { count: shown });
+      if (count) count.textContent = ui(shown ? 'editor.layoutFoundEnter' : 'editor.layoutFound', { count: shown });
       if (none) none.hidden = shown > 0;
       this.labelTabs(grid, buttons);
       scaleThumbnails(grid);

@@ -207,6 +207,10 @@
 .editor.is-touch.is-narrow .layout-add-pill { display: none; }
 .editor.is-touch.is-narrow .editor-template-grid .layout-tile > button { font-size: var(--fs-sm); }
 .editor.is-touch.is-narrow .layout-suggested-tag { top: 10px; right: 10px; padding: 2px 8px; }
+/* a finger has no tooltip: the open Properties tab shows its name beside its icon; with 600 px or more every tab does */
+.editor.is-touch .editor-tabs button.is-selected { flex: 0 0 auto; }
+.editor.is-touch .editor-tabs button.is-selected .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
+@media (min-width: 600px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
