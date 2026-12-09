@@ -11,6 +11,7 @@ __pycache__/
 
 # agent worktrees
 .claude/worktrees/
+.wt/
 
 # local tools, tests and screenshots (not part of the product)
 .work/
