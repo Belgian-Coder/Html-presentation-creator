@@ -312,18 +312,18 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!touch });
       await call('Emulation.setTouchEmulationEnabled', { enabled: !!touch, maxTouchPoints: 5 });
       await call('Page.navigate', { url: pathToFileURL(page).href + (query || '') });
-      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return 'the page did not load';
       await sleep(1500); await evaluate(`document.body.focus(); 1`); await press('e');
-      if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) {  return false; }
+      if (await waitFor(`!!document.querySelector('.draft-ask') || !!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`);   // (a draft the flows before left behind: Discard)
+      if (!await waitFor(`!!document.querySelector('.editor-menubar [data-menu-id]')`, 30000)) return 'the editor did not open (' + await evaluate(`[document.activeElement?.className, document.querySelector('.deck')?.className, [...document.querySelectorAll('[role=dialog]:not([hidden]),[role=alertdialog]')].filter(e => e.getClientRects().length).map(e => e.className).join('|')].join(' / ')`) + ')';
       await sleep(4500); await press('Escape'); await sleep(400);
       await evaluate(`document.getElementById('editorMenu-file').click(); 1`); await sleep(400);
       await evaluate(`[...document.querySelectorAll('[role^=menuitem]')].find(e => /Share and export/.test(e.textContent)).click(); 1`); await sleep(900);
-      const opened = !!await evaluate(`!!document.querySelector('.share-cards')`);
-      return opened;
+      return await evaluate(`!!document.querySelector('.share-cards')`) ? '' : 'Share and export did not open';
     };
     for (const [width, height, query, touch] of [[1366, 768, '', false], [1920, 1080, '', false], [2560, 1440, '', false], [768, 1024, '?lang=nl', true], [768, 1024, '?lang=fr', false], [390, 844, '?lang=fr', true]]) {
       const where = `share ${width}x${height}${query}${touch ? ' touch' : ''}`;
-      if (!await shareAt(width, height, query, touch)) { problems.push(where + ': the window did not open'); continue; }
+      { const why = await shareAt(width, height, query, touch); if (why) { problems.push(where + ': ' + why); continue; } }
       const m = await evaluate(`(() => {
         const card = document.querySelector('.editor-dialog-card'), bad = [];
         for (const e of document.querySelectorAll('.share-card *')) { if (!e.getClientRects().length || e.closest('.share-pic i') || ['svg', 'path'].includes(e.localName)) continue; if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) bad.push(e.localName + '.' + e.className + ' ' + e.scrollWidth + '>' + e.clientWidth); }
@@ -340,7 +340,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (width >= 1366 && !touch) check(Math.max(...m.lines) <= 2 && m.cols >= 4, where + ': ' + m.cols + ' columns, a title on ' + Math.max(...m.lines) + ' lines');
     }
     // a save window the browser refuses: the copy is downloaded, with the plain words (no browser error)
-    if (await shareAt(1366, 768, '', false)) {
+    const refusedWhy = await shareAt(1366, 768, '', false);
+    if (refusedWhy) problems.push('share refused save: ' + refusedWhy);
+    else {
       await evaluate(`window.showSaveFilePicker = async () => { throw new DOMException("Failed to execute 'showSaveFilePicker' on 'Window': Must be handling a user gesture", 'SecurityError'); }; document.querySelector('.share-card[data-card=colleague] [data-go]').click(); 1`); await sleep(1200);
       const said = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ')`);
       check(/Downloads folder/.test(said) && !/showSaveFilePicker|user gesture/.test(said), 'share: a refused save window says "' + said.slice(0, 120) + '"');
