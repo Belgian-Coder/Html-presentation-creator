@@ -4,7 +4,7 @@
   python test.py            unit tests (node and python), build --check, src/INDEX.md and part headers current, unused check, deck.py validate,
                             render_check --fast (every slide, split over SHARDS browsers), calm_loops (Calm motion stops the endless loops)
   python test.py --quick    all but the browser steps
-  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows
+  python test.py --full     the default steps plus cue_parity --fast (every slide, live against still copies), ui_flows and touch_flows (each split over FLOW_SHARDS browsers)
                             (subtitles zip download, grid window Esc, animation row reorder)
 
 The quick steps run at the same time; then the browser steps run at the same time, each split into SHARDS parts
@@ -20,6 +20,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.join(ROOT, '.claude', 'skills', 'animated-presentation', 'scripts')
 PAGE = os.path.join(ROOT, 'Presentation.html')
 SHARDS = int(os.environ.get('TEST_SHARDS', '4'))
+FLOW_SHARDS = 4   # ui_flows and touch_flows have four groups of parts (see `part` in each)
 STAGGER = float(os.environ.get('TEST_STAGGER', '1.5'))   # seconds between the starts of a check's browsers
 
 
@@ -43,9 +44,11 @@ def run_all(steps):
     return all(code == 0 for _, code, _, _ in results)
 
 
-def browser(script, label):
-    """The steps of one browser check: `script` on Presentation.html --fast, split over SHARDS browsers started a moment apart."""
-    return [('%s --fast %d/%d' % (label, i + 1, SHARDS), ['node', os.path.join(SKILL, script), PAGE, '--fast', '--shard', '%d/%d' % (i, SHARDS)], i * STAGGER) for i in range(SHARDS)]
+def browser(script, label, fast=True, shards=None):
+    """The steps of one browser check: `script` on Presentation.html (with --fast unless `fast` is False), split over `shards` (SHARDS) browsers started a moment apart."""
+    count = shards or SHARDS
+    flag = ['--fast'] if fast else []
+    return [('%s%s %d/%d' % (label, ' --fast' if fast else '', i + 1, count), ['node', os.path.join(SKILL if fast else os.path.join(ROOT, 'tests'), script), PAGE] + flag + ['--shard', '%d/%d' % (i, count)], i * STAGGER) for i in range(count)]
 
 
 def main():
@@ -68,8 +71,8 @@ def main():
         slow.append(('calm_loops (tests/calm_loops.mjs)', ['node', os.path.join(ROOT, 'tests', 'calm_loops.mjs'), PAGE]))
     if '--full' in sys.argv:
         slow += browser('cue_parity.mjs', 'cue_parity')
-        slow.append(('ui_flows (tests/ui_flows.mjs)', ['node', os.path.join(ROOT, 'tests', 'ui_flows.mjs'), PAGE]))
-        slow.append(('touch_flows (tests/touch_flows.mjs)', ['node', os.path.join(ROOT, 'tests', 'touch_flows.mjs'), PAGE]))
+        slow += browser('ui_flows.mjs', 'ui_flows', fast=False, shards=FLOW_SHARDS)
+        slow += browser('touch_flows.mjs', 'touch_flows', fast=False, shards=FLOW_SHARDS)
     if slow:
         steps += len(slow)
         if not run_all(slow):

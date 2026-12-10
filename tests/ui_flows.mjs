@@ -14,7 +14,7 @@
 //  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
-//   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
+//   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -70,6 +70,14 @@ async function drag(x1, y1, x2, y2, steps = 20) {
   await mouse('mouseReleased', x2, y2); await sleep(500);
 }
 const check = (ok, text) => { if (!ok) problems.push(text); };
+const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
+/** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Each part ends with its own page state: parts do not lean on each other. */
+async function part(name, group, body) {
+  if (shard && group % shard.count !== shard.index) return;
+  const began = Date.now();
+  await body();
+  if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
+}
 const slideIndex = name => evaluate(`[...document.querySelectorAll('#stage > section.scene')].findIndex(s => s.dataset.name === '${name}')`);
 
 try {
@@ -78,6 +86,7 @@ try {
   await call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
   if (!await openDeck({ call, waitFor }, page)) { console.log('ui_flows: the presentation did not start'); process.exitCode = 2; }
   else {
+    await part('captions', 0, async () => {
     // ---- 0. Round 209: in a poll's number field the arrow keys move on to the + and − buttons (a number field has no caret to keep)
     await evaluate(`location.hash = 'poll'; 1`); await sleep(1800); await press('ArrowRight'); await sleep(2800);
     await evaluate(`document.querySelector('section.scene.is-active .fx-poll .fx-adjust input')?.focus(); 1`);
@@ -149,7 +158,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     check(!lost.length, `captions: after a slide change the words or a translation stopped coming (${lost.length} of 50): ` + lost.slice(0, 3).join(' | '));
     await press('s'); await sleep(500); await tick('captionsOn', false); await press('Escape'); await sleep(300);
+    });
 
+    await part('editor', 1, async () => {
     // ---- 2. The grid window and Esc
     await press('e');
     await waitFor(`!!document.querySelector('.editor-canvas')`, 10000); await sleep(900);
@@ -316,7 +327,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     const toastHeight = await evaluate(`Math.max(0, ...[...document.querySelectorAll('.toast')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().height))`);
     check(toastHeight < 120, `toast: with a dialog open a message is ${Math.round(toastHeight)} px high (a tall empty card)`);
     await evaluate(`document.querySelectorAll('.editor-dialog:not([hidden]) [data-action="close"], .editor-dialog:not([hidden]) .editor-dialog-close').forEach(b => b.click()); 1`); await press('Escape'); await sleep(400);
+    });
 
+    await part('share', 2, async () => {
     // ---- 10. Round 213: Share and export and Settings, at every size
     const shareAt = async (width, height, query, touch) => {
       await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);   // (the flows before leave the presenter view open in storage)
@@ -405,7 +418,9 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    });
 
+    await part('presenter', 3, async () => {
     // ---- 9. The presenter view (round 210)
     const presenterAt = async (width, height, query) => {
       await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -493,6 +508,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         check(last.listeners <= first.listeners + 60, 'presenter leak: ' + (last.listeners - first.listeners) + ' more listeners after 10 more openings');
       }
     }
+    });
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }

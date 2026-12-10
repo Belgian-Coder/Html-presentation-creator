@@ -10,7 +10,7 @@
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
-//   node tests/touch_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
+//   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation/scripts/browser.mjs';
@@ -24,6 +24,14 @@ const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; th
   window.SpeechRecognition = window.webkitSpeechRecognition = R;
   window.__say = text => { const r = window.__recognition; if (!r || !r.started || !r.onresult) return false; const result = [{ transcript: text }]; result.isFinal = true; r.results.push(result); r.onresult({ resultIndex: r.results.length - 1, results: r.results }); return true; }; })();`;
 const check = (ok, text) => { if (!ok) problems.push(text); };
+const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
+/** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Parts are independent: each opens its own page. */
+async function part(name, group, body) {
+  if (shard && group % shard.count !== shard.index) return;
+  const began = Date.now();
+  await body();
+  if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
+}
 /** The editor's buttons and cards that look like the keyboard's focus ring (an outline, or an accent border all round on an unfilled control) and are not a selected item: none may stay after a finger used them (round 208). */
 const RINGS = `(() => { const probe = document.createElement('i'); probe.style.color = 'var(--color-accent)'; document.querySelector('.editor').appendChild(probe); const accent = getComputedStyle(probe).color; probe.remove();
   return [...document.querySelectorAll('.editor :is(button, article, [role="button"], [tabindex]):not(.is-selected, [aria-selected="true"])')].filter(e => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e);
@@ -74,6 +82,7 @@ const DECK = `document.getElementById('deck')`;
 
 try {
   await call('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SPEECH });
+  await part('phone', 0, async () => {
   // ---- 1. Phone portrait
   if (!await device(390, 844)) { console.log('touch_flows: the presentation did not start'); process.exitCode = 2; }
   else {
@@ -169,7 +178,9 @@ try {
       await measure('presenter', '.presenter-controls button, .presenter-phone-next, .presenter-phone-back, .presenter-exit');
     }
   }
+  });
 
+    await part('landscape', 0, async () => {
     // ---- 2. Phone landscape
     if (!await device(844, 390)) problems.push('landscape: the presentation did not start');
     else {
@@ -209,7 +220,9 @@ try {
         check(await evaluate(`!document.getElementById('deck').classList.contains('is-talk-end')`), 'landscape: Back to the last slide did not leave the end of the talk');
       } else problems.push('landscape: Next on the last slide did not open the end of the talk');
     }
+    });
 
+    await part('editor-bar', 0, async () => {
     // ---- 4b. Editor top bar on a 1366x768 touch screen stays one row (round 209: 44 px buttons with labels wrapped it to two rows)
     if (!await device(1366, 768)) problems.push('editor bar: the presentation did not start at 1366x768 with touch');
     else {
@@ -218,6 +231,8 @@ try {
       const barHeight = await evaluate(`document.querySelector('.editor-bar')?.getBoundingClientRect().height || 0`);
       check(barHeight > 0 && barHeight < 80, `editor bar: at 1366x768 with touch the top bar is ${Math.round(barHeight)} px high (two rows)`);
     }
+    });
+    await part('editor-tablet', 0, async () => {
     // ---- 5. Editor on a tablet 768x1024
     if (!await device(768, 1024)) problems.push('editor: the presentation did not start on the tablet');
     else {
@@ -298,7 +313,9 @@ try {
         await measure('editor', '.editor-bar button, .editor-panel [data-tab]');
       }
     }
+    });
 
+    await part('editor-menus', 0, async () => {
     // ---- 7. Editor on a tablet lying down 1024x768, and a phone 390x844: menus as sheets (round 206)
     for (const [w, h] of [[1024, 768], [390, 844]]) {
       if (!await device(w, h)) { problems.push(`menus ${w}: the presentation did not start`); continue; }
@@ -330,7 +347,9 @@ try {
         check(!rings.length, `menus ${w}: after the menu sheet closed a ring like the keyboard focus shows on ` + rings.join(', '));
       }
     }
+    });
 
+  await part('lying-bar', 0, async () => {
   // ---- 8. Phone lying down, 844x390: a slide played by touch keeps its bar away and every control has a 44 px hit area; Settings in a low window keeps only its tab row
   if (await device(844, 390, '#what-if')) {
     await evaluate(`location.hash = 'what-if'; 1`); await sleep(1800);
@@ -365,6 +384,8 @@ try {
     await swipe(600, 150, 300, 150); await swipe(300, 150, 600, 150); await sleep(500);
     check(await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), 'landscape phone: the bar came up by itself on a slide played by touch and covers its bottom rows');
   }
+  });
+  await part('steppers', 1, async () => {
   // ---- 8b. Round 212: lying down, the number steppers of the counted effects have 44 px areas (the box in the middle too), and a tap on the wheel or the before-after slider leaves the bar away
   if (await device(844, 390, '?templates=1')) {
     for (const name of ['template-gauge', 'template-odometer', 'template-waffle', 'template-timer']) {
@@ -383,6 +404,8 @@ try {
       check(!!at && await evaluate(`document.getElementById('deck').classList.contains('is-idle')`), `landscape phone: a tap on ${part} shows the controls bar over the effect`);
     }
   }
+  });
+  await part('effect-words', 1, async () => {
   // ---- 8c. Round 212: the phone words of the effects (what readingText says): the counted number, the cards under their lanes, the labels of the values, no stray glyphs
   if (await device(390, 844, '?templates=1')) {
     const WORDS = {
@@ -410,6 +433,8 @@ try {
     const flat = await evaluate(`(() => { const ul = document.querySelector('.phone-text ul'); return ul ? [ul.querySelectorAll('li').length, ul.querySelectorAll('li li').length] : null; })()`);
     check(flat && flat[0] > 1 && flat[1] === 0, 'phone words uncertainty without groups: rows are nested under the first (' + JSON.stringify(flat) + ')');
   }
+  });
+  await part('settings-683', 2, async () => {
   await call('Emulation.setDeviceMetricsOverride', { width: 683, height: 384, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   if (await openDeck({ call, waitFor }, page)) {
@@ -421,7 +446,9 @@ try {
     check(at.navTop < 14 && at.navTop >= 0, 'settings 683x384: the tab row does not stay at the top while the page scrolls (' + at.navTop + ' px from the top)');
     check(at.headerBottom < 10 && at.searchBottom < 10, 'settings 683x384: the title and the search stay on screen while the page scrolls');
   }
+  });
 
+  await part('lying-presenter', 2, async () => {
   // ---- 9. Phone lying down 844x390: the presenter's More sheet scrolls to every row, and the caption size buttons stay on screen at the largest size (round 208)
   if (!await device(844, 390)) problems.push('landscape presenter: the presentation did not start');
   else {
@@ -450,7 +477,9 @@ try {
     const clear = await evaluate(`(p => p ? p.getBoundingClientRect().right <= innerWidth - 40 : null)(document.getElementById('presenterMorePanel'))`);
     check(clear !== false, 'landscape presenter: the More sheet sits under the right edge tab');
   }
+  });
 
+  await part('hash', 2, async () => {
   // ---- 10. Phone 390x844 opened at #name: Back goes to the slide before (round 209); a tap at the left edge counts
   let hashed = await device(390, 844);
   if (hashed) {   // (a load with the hash: a fresh page at the address #numbers)
@@ -468,7 +497,9 @@ try {
     await tap(10, 100);
     check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back');
   }
+  });
 
+  await part('first-load', 2, async () => {
   // ---- 10. Round 209: first load without a layout shift (en, nl, fr), poll fields named by their answer, Settings tab row fade at 683x384, an opaque toast on the phone
   await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -495,7 +526,9 @@ try {
     const alpha = await evaluate(`(() => { const t = document.createElement('div'); t.className = 'toast'; document.getElementById('deck').appendChild(t); const c = getComputedStyle(t).backgroundColor; t.remove(); return c; })()`);
     check(!/rgba\(.*,\s*0?\.\d+\)$/.test(alpha) && !/ \/ /.test(alpha), 'phone: a message over the tiles is see-through (' + alpha + ')');
   }
+  });
 
+  await part('myth', 2, async () => {
   // ---- 11. Round 210: a phone's myth-fact words show the struck myths and the fact tags (4th time asked), the quiz's right-answer mark waits for its click, the counter names the click
   if (await device(390, 844)) {
     const right = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true })); 1`);
@@ -512,7 +545,9 @@ try {
     check(myth.m === 2 && myth.f === 2 && myth.tags && myth.struck && myth.factsPlain, 'phone myth-fact: the words do not show the myths struck through with a Myth tag and the facts with a Fact tag (' + JSON.stringify(myth) + ')');
     check(/click\s+5\s+of\s+5/.test(myth.counter), 'phone: the counter does not name the click (' + myth.counter + ')');
   }
+  });
 
+  await part('steps', 2, async () => {
   // ---- 14. Round 211: a step slide on a phone lists the steps to come under its words (headings only, greyed); a slide with a Turn-your-screen chip gets no turn tip as well
   if (await device(390, 844, '#process')) {
     await sleep(1500);
@@ -537,7 +572,9 @@ try {
     check(await evaluate(`!!document.querySelector('.phone-text .phone-rotate')`), 'phone play slide: the Turn your screen sideways chip is missing');
     check(!tipOnPlay, 'phone play slide: the turn tip shows over a slide that has the Turn your screen chip');
   }
+  });
 
+  await part('presenter-phone', 3, async () => {
   // ---- 12. Round 210: the presenter view on a phone: the captions row sits above the tools, the preview shows one caption line and no size chips; the More sheet's last row ends above the Back / Next bar
   //          (390x844 and 683x384); lying down (844x390) Back / Next and the tools share one row, every tool has its frame, and the More list holds Find, White screen and Zoom without key hints
   const openPresenter = async (w, h) => {
@@ -595,7 +632,9 @@ try {
     check(more && ['Find', 'White screen', 'Zoom'].every(n => more.names.some(x => x.startsWith(n))), 'landscape presenter: the More list lacks Find, White screen or Zoom (' + (more && more.names.join(', ')) + ')');
     check(more && more.kbd === 0, 'landscape presenter: key hints show in the More list on a touch screen');
   }
+  });
 
+  await part('reading', 3, async () => {
   // ---- 13. Round 211: the reading view on a phone reads no "Swipe left to start" line and keeps its status line small
   await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
   await call('Page.navigate', { url: pathToFileURL(page).href + '?view=reading' });
@@ -606,7 +645,9 @@ try {
     check(rv.state < rv.body * 0.8, 'phone reading view: the "Not linked to a talk" line is as large as the page text (' + rv.state + ' px)');
     check(rv.bar < 844 * 0.2, 'phone reading view: the header takes ' + Math.round(rv.bar) + ' px of 844');
   }
+  });
 
+  await part('lying-rows', 3, async () => {
   // ---- 15. Round 211 final: a lying phone keeps the rows still on Hold with captions (683x384, 844x390), a tap on the empty part of a poll turns the slide, Settings: search order, header and keyboard, toast and Close, tab centring by a real tap
   for (const [w, h] of [[683, 384], [844, 390]]) {
     if (!await device(w, h)) { problems.push(`lying presenter ${w}x${h}: the presentation did not start`); continue; }
@@ -663,7 +704,9 @@ try {
       check(fit.ok, 'settings tabs: after a tap the ' + page + ' tab lies in the fade of the strip ' + JSON.stringify(fit));
     }
   }
+  });
 
+  await part('round-213', 3, async () => {
   // ---- 16. Round 213: phone and tablet presenter, phone view, forced colours, Settings
   for (const [w, h] of [[1024, 768], [1180, 820]]) {   // the tablet lying down: a tap on Next is Next, not the Black tool that used to lie under it
     if (!await device(w, h)) { problems.push(`tablet presenter ${w}x${h}: the presentation did not start`); continue; }
@@ -780,6 +823,7 @@ try {
     check(glow, 'forced colours: the soft glow stays behind the slide (the words get black plates)');
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'none' }] });
   }
+  });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
