@@ -406,6 +406,24 @@
 
     /* ======== STATUS BAR ======== */
 
+    /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit to a time slot. */
+    updateTalkTime(element, slide) {
+      const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      let chip = element.querySelector('.status-time');
+      if (!limit) { if (chip) chip.hidden = true; return; }
+      const used = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      if (!chip) {
+        chip = document.createElement('button');
+        chip.className = 'status-time';
+        chip.dataset.action = 'status-time';
+        chip.title = ui('editor.statusTimeTooltip');
+        if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
+      }
+      chip.hidden = false;
+      chip.classList.toggle('is-over', used > limit * 60);
+      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
+      if (chip.textContent !== text) chip.textContent = text;
+    },
     /** The status bar: slide number, words and what is selected (its place and size). */
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
@@ -422,6 +440,7 @@
           slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });
         }
       }
+      this.updateTalkTime(element, slide);
       const status = element.querySelector('.status-selection');
       const selected = editorCanvas.selected;
       if (!status) return;

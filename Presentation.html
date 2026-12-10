@@ -6842,6 +6842,9 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor .editor-slide-actions .editor-icon-strip > button { grid-column: span 3; }   /* (seven buttons, always 4 + 3: each row fills the list's width evenly, at any list width) */
 .editor .editor-slide-actions .editor-icon-strip > button:nth-child(n+5) { grid-column: span 4; }
 .editor .editor-slide-actions .editor-icon-strip > button { border: 1px solid var(--color-line) !important; border-radius: var(--r-sm) !important; min-width: 34px; }
+.editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
+.editor-statusbar .status-time { border: 0; background: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.editor-statusbar .status-time.is-over { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 /* canvas */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }   /* (glide, js/03: a change of layout or theme) */
 .editor-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: light-dark(#e6e8ec, color-mix(in srgb, #000 25%, var(--color-presenter-background))); }   /* (darker than the chrome in a dark editor, a light cool grey in a light one: the slide stands out) */
@@ -7087,6 +7090,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 44; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
+.editor:not(.is-compact) .editor-dialog { place-items: start center; padding-top: clamp(12px, 6vh, 56px); box-sizing: border-box; }   /* (one top for every window, whatever its height) */
+.editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
@@ -7880,6 +7885,8 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-dialog-back:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .editor-dialog-back:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .editor-dialog.is-from-share :is(label, .editor-field) { font-size: var(--fs-md); }   /* (the choices of a window opened from Share and export: 14 px like the cards) */
+.editor .editor-dialog-head button.editor-dialog-x[hidden] { display: none; }
+.editor .editor-dialog-head button.editor-dialog-x { margin-left: 6px; }
 /* ==== Translations window: review (machine-translated, changed, glossary) ==== */
 .trans-row .trans-actions { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .trans-row .trans-actions button { min-height: 0; padding: 3px 8px; font-size: var(--fs-xs); }
@@ -7911,6 +7918,15 @@ html.is-reopening { background: var(--color-presenter-background); }
 .trans-chips { box-sizing: border-box; min-height: 2.6em; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: .92rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .trans-chips:focus { outline: none; border-color: var(--color-text-muted); box-shadow: 0 0 0 1px var(--color-text-muted); }   /* (the look of the editor's other fields) */
 .trans-tag { display: inline-block; margin: 0 2px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-text); font: 600 .78em/1.5 var(--font-mono); vertical-align: 1px; user-select: none; cursor: default; }
+.trans-io { position: relative; display: inline-flex; margin-left: auto; }
+.trans-io[hidden] { display: none; }
+.trans-io-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; min-width: 14em; padding: 6px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-elevated); box-shadow: var(--shadow-pop); }
+.trans-io-menu[hidden] { display: none; }
+.trans-io-menu button { text-align: left; border: 0; background: none; }
+.trans-machine { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.trans-machine .trans-model { max-width: 15em; }
+.trans-bar { align-items: center; }
+.trans-only select { max-width: 12em; }
 /* ==== On-device AI ==== */
 .ai-box { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; max-width: 860px; }
 .ai-box p { margin: 0; }
@@ -8151,6 +8167,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
 .quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }
+.editor-menu.is-more-below { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }   /* (a scrolling menu fades out at the bottom while there is more below) */
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
 .editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
@@ -9598,6 +9615,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
 .editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
+.editor.is-narrow .editor-form-switch { border: 1px solid var(--color-line); }   /* (a phone: the switch back to the slide is a visible button) */
 /* EDITOR-ONLY-END */
 </style>
 <!-- ==================== CUSTOM CSS (yours) ====================
@@ -13360,6 +13378,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "ai.downloadEnglish": "Download (English)",
   "ai.onlyEnglish": "The model is not available for {language} yet, but it can be downloaded for English.",
   "ai.allModels": "Every on-device model, by language",
+  "editor.transIoMenu": "Export / Import",
+  "editor.transModelDownload": "Needs a one-time download",
   "editor.transModel": "Translator {pair}: {state}",
   "readview.captionLanguage": "Captions",
   "readview.captionAll": "All languages",
@@ -14350,6 +14370,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.formEditOnSlide": "Edit on slide",
   "editor.formEditAsForm": "Edit as form",
   "editor.formToSlide": "Slide view",
+  "editor.formSeeSlide": "See slide",
   "editor.formSwitchTooltip": "Edit the slide's texts in simple fields, or see the slide itself",
   "editor.formThumbTooltip": "Show the slide itself (Slide view)",
   "editor.formWhere": "Slide {number} of {count}",
@@ -15131,10 +15152,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.dockSlidesTooltip": "The slides: rest the pointer here (📌 in it keeps it open)",
   "editor.dockPanelTooltip": "Element, layers, animations, slide and presentation: rest the pointer here (📌 in it keeps it open)",
   "editor.pinTooltip": "Keep it open (pin) / let it hide at the edge",
+  "editor.statusTime": "≈ {used} of {limit}",
+  "editor.statusTimeTooltip": "The planned talk time against your limit. Press to fit the talk to a time slot.",
   "editor.statusSlide": "Slide {number} / {count}",
   "editor.historyNewPoint": "New point",
   "editor.historyIndentPoint": "Indent point",
   "editor.historyOutdentPoint": "Outdent point",
+  "editor.touchLayoutHint": "This part sits in the layout, so it stays. To drag it anywhere, turn on Place freely (Properties › Element).",
   "editor.arrowsLayoutHint": "This part sits in the layout: Ctrl+↑/↓ changes its order. Place freely (Element tab) lets the arrows move it.",
   "menu.file": "File",
   "cmd.shareExport": "Share and export…",
@@ -15347,6 +15371,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.nothingTitle": "Nothing found",
   "cmd.nothing": "Try other words, or fewer of them.",
   "cmd.groupRecent": "Recent",
+  "cmd.groupSelection": "For this selection",
   "cmd.groupGo": "Go to slide",
   "cmd.groupSettings": "Settings",
   "cmd.footMove": "move",
@@ -15356,7 +15381,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.needsUndo": "nothing to undo yet",
   "cmd.overflowNow": "The slide is too full now: something runs off its bottom edge (⚠ in the status bar selects it). Make something smaller, remove something, or Ctrl+Z.",
   "cmd.overflowNewSlide": "Put it on a new slide",
-  "cmd.squeezedNow": "This slide has little room left, so the new block is squeezed. Give it a slide of its own?",
+  "cmd.squeezedMoved": "This slide had little room left, so the new block is on a slide of its own.",
+  "cmd.squeezedKeep": "Keep on this slide",
   "cmd.needsClipboard": "copy or cut something first",
   "cmd.needsClipboardLong": "Nothing to paste yet: copy (Ctrl+C) or cut (Ctrl+X) an element first.",
   "cmd.alreadySo": "It is already like that.",
@@ -16291,6 +16317,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.historyPath": "Motion path",
   "editor.insertMenu": "Insert",
   "editor.insertMenuTooltip": "Add a text box, shape, image, list … to this slide",
+  "editor.insertAddToSlide": "Add to the slide",
+  "editor.insertNewSlideAfter": "Add a slide after this one",
   "editor.insertAfter": "After the selected element",
   "editor.insertAtEnd": "At the end of the slide",
   "editor.insert": "Insert",
@@ -16462,6 +16490,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.morphPair": "Glide to the next slide (morph)…",
   "editor.textStyles": "Text styles",
   "editor.styleTitle": "Title",
+  "editor.styleTitleDesigned": "Title (as designed)",
+  "editor.styleHeadingDesigned": "Heading (as designed)",
   "editor.styleHeading": "Heading",
   "editor.styleBody": "Body",
   "editor.styleCaption": "Caption",
@@ -19226,7 +19256,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "keys.captionBigger": "Ondertitels groter (terwijl ze te zien zijn)",
 "cmd.captionSmaller": "Ondertitels kleiner",
 "cmd.captionBigger": "Ondertitels groter",
-"cmd.squeezedNow": "Deze dia heeft weinig ruimte meer, dus het nieuwe blok wordt platgedrukt. Wil je het een eigen dia geven?",
+"cmd.squeezedMoved": "Deze dia had weinig ruimte meer, dus het nieuwe blok staat op een eigen dia.",
+"cmd.squeezedKeep": "Op deze dia houden",
 "web.examplesTitle": "Weet je niet wat je zoekt? Probeer een van deze.",
 "web.examples": "vuurtoren, teamoverleg, bergen, stad bij nacht, koffie, notitieboek",
 "menu.rowLabel": "Label",
@@ -21295,7 +21326,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "keys.captionBigger": "Sous-titres plus grands (pendant leur affichage)",
 "cmd.captionSmaller": "Sous-titres plus petits",
 "cmd.captionBigger": "Sous-titres plus grands",
-"cmd.squeezedNow": "Cette diapositive n’a presque plus de place : le nouveau bloc est écrasé. Voulez-vous lui donner sa propre diapositive ?",
+"cmd.squeezedMoved": "Cette diapositive n’avait presque plus de place : le nouveau bloc est sur sa propre diapositive.",
+"cmd.squeezedKeep": "Garder sur cette diapositive",
 "web.examplesTitle": "Vous ne savez pas quoi chercher ? Essayez l’un de ces mots.",
 "web.examples": "phare, réunion d’équipe, montagnes, ville la nuit, café, carnet",
 "menu.rowLabel": "Étiquette",
@@ -23982,6 +24014,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
     animations: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     slide: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+    presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
     deck: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     // (icons of the Slide, All slides and Layers tabs)
     layoutTemplate: '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
@@ -59650,9 +59683,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       shorter, so it never covers the bar it belongs to. */
   function fitMenuOnScreen(menu, anchored) {
     if (!menu || menu.hidden) return;
+    fitMenuHeight(menu, anchored);
+    const cue = () => { menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (a fade at the bottom says the menu scrolls on)
+    if (!menu.dataset.scrollCue) { menu.dataset.scrollCue = '1'; menu.addEventListener('scroll', cue, { passive: true }); }
+    cue();
+  }
+  /** The height part of fitMenuOnScreen: where the menu goes and how tall it may be. */
+  function fitMenuHeight(menu, anchored) {
     menu.style.maxHeight = '';
     if (anchored) {
-      const below = window.innerHeight - Math.max(0, menu.getBoundingClientRect().top) - 8;
+      const below = window.innerHeight - Math.max(0, menu.getBoundingClientRect().top) - 16;
       if (menu.getBoundingClientRect().height > below) { menu.style.boxSizing = 'border-box'; menu.style.maxHeight = Math.max(120, below) + 'px'; }
       return;
     }
@@ -61550,7 +61590,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.className = 'editor';
       element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
-          '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button></div><div class="editor-template-grid"></div></div></div>';
+          '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button>' +
+          '<button data-action="close-dialog" class="is-close editor-dialog-x" data-ui-aria-label="editor.closeButton" data-ui-title="editor.closeButton" hidden>' + uiIcon('close') + '</button></div><div class="editor-template-grid"></div></div></div>';
       deck.insertBefore(element, deck.querySelector(':scope > .toast'));   // before the toast, so the toast rules for the compact editor (~ .toast) match
       // state classes instead of :has() on big containers (that cost a style pass over the whole editor on every typed letter): has-dialog (openDialog), has-textbar (the text bar), has-menu here
       new MutationObserver(records => { if (records.some(record => record.type === 'attributes' ? record.target.matches('.editor-menu') : [...record.addedNodes, ...record.removedNodes].some(node => node.matches && node.matches('.editor-menu')))) deck.classList.toggle('has-menu', !!deck.querySelector('.editor-menu:not([hidden])')); }).observe(deck, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -61690,7 +61731,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
             '<button role="tab" data-tab="layers" data-ui-title="editor.tabLayers">' + uiIcon('layers') + '<span class="tab-label" data-ui="editor.tabLayers"></span></button>' +
             '<button role="tab" data-tab="animations" data-ui-title="editor.tabAnimations">' + uiIcon('animations') + '<span class="tab-label" data-ui="editor.tabAnimations"></span></button>' +
             '<button role="tab" data-tab="slide" data-ui-title="editor.tabSlide">' + uiIcon('slide') + '<span class="tab-label" data-ui="editor.tabSlide"></span></button>' +
-            '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('deck') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
+            '<button role="tab" data-tab="deck" data-ui-title="editor.tabDeckTooltip">' + uiIcon('presentation') + '<span class="tab-label" data-ui="editor.tabDeck"></span></button>' +
             '<button role="tab" data-tab="comments" data-ui-title="editor.tabComments">' + uiIcon('comment') + '<span class="tab-label" data-ui="editor.tabComments"></span></button>' +
             '<button role="tab" data-tab="code" data-ui-title="editor.tabCodeTooltip">' + uiIcon('code') + '<span class="tab-label" data-ui="editor.tabCode"></span></button>' +
           '</div>' +
@@ -61774,6 +61815,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
         'replace-logo': () => editorCanvas.pickFile('image/*', file => editorCanvas.replaceLogo(file)),
         'talk-versions': () => editorRoutes.open(),   // All slides › Talk versions…
+        'status-time': () => { editorRoutes.open(); editorRoutes.fit.shown = true; editorRoutes.render(); },   // the status bar's talk time: Talk versions with Fit to a time slot proposed
         'brand-kit': () => brandKit.open(false),   // Theme from a brand… (a logo or a PowerPoint theme)
         'make-it-mine': () => brandKit.open(true),   // Make it mine… (your logo, its theme, your name on the title slide)
       };
@@ -62499,6 +62541,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (done) { button.setAttribute('data-ui', key); button.textContent = ui(key); }   // (Done is the window's one text button: the main action)
       else { button.setAttribute('data-ui-aria-label', key); button.setAttribute('data-ui-title', key); button.setAttribute('aria-label', ui(key)); button.title = ui(key); button.innerHTML = uiIcon('close'); }   // (every other window closes with the same × in the same corner)
       button.classList.toggle('is-close', !done);
+      dialog.querySelector('.editor-dialog-x').hidden = !done;   // (one pattern: × in every window; a window that edits also has Done, the main action)
       button.classList.toggle('is-primary', done);
       grid.classList.toggle('is-overview', !!(options && options.overview));
       grid.classList.remove('is-layouts', 'is-starters');   // (+ New slide adds it again: its tiles are what one column a line is for)
@@ -62563,6 +62606,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
       });
+      const head = this.element.querySelector('.editor-panel .editor-dock-head > b'), selectedTab = this.element.querySelector('.editor-tabs .is-selected .tab-label');
+      if (head && selectedTab) head.dataset.tabName = selectedTab.textContent;   // (the header says which tab is open: "Properties · Slide")
       this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
       else if (this.panelTab === 'animations') body.innerHTML = editorTools.animationsPanelHtml();
@@ -68133,7 +68178,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<div class="trans-bar"><ul class="trans-progress"></ul>' +
           '<button type="button" data-trans="add"></button><button type="button" data-trans="remove"></button>' +
           '<label class="trans-pick trans-only"><span data-t="only"></span><select class="trans-filter" data-trans="filter"></select></label>' +
-          '<button type="button" class="trans-tool" data-trans="machine"></button><button type="button" class="trans-tool" data-trans="glossary"></button></div>' +
+          '<span class="trans-machine"><button type="button" class="trans-tool" data-trans="machine"></button></span><button type="button" class="trans-tool" data-trans="glossary"></button>' +
+          '<span class="trans-io trans-buttons"><button type="button" data-trans="io-menu" aria-expanded="false" aria-haspopup="true"></button><span class="trans-io-menu" hidden><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
+          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></span></span></div>' +
         '<div class="trans-glossary" hidden></div><progress class="trans-run-bar" max="1" hidden></progress><button type="button" class="trans-retry" data-trans="retry-download" hidden></button>' +
         '<div class="trans-add" hidden><label class="trans-pick"><span data-t="pick"></span><select class="trans-choice"></select></label>' +
           '<label class="trans-pick trans-other" hidden><span data-t="code"></span><input type="text" class="trans-code" list="transLanguageCodes" maxlength="12" autocomplete="off" spellcheck="false"></label>' +
@@ -68142,8 +68189,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           '<datalist id="transLanguageCodes"></datalist></div>' +
         '<div class="trans-head" aria-hidden="true"><span></span><b data-t="original"></b><b data-t="translation"></b><span></span></div>' +
         '<div class="trans-table"></div>' +
-        '<div class="editor-buttons trans-buttons"><button type="button" data-trans="copy-empty"></button><button type="button" data-trans="csv"></button>' +
-          '<button type="button" data-trans="xliff"></button><button type="button" data-trans="import"></button></div>' +
         '<p class="editor-note trans-status" role="status" aria-live="polite"></p></div>';
       const box = this.box = grid.querySelector('.trans');
       const say = (name, key) => box.querySelectorAll('[data-t="' + name + '"]').forEach(element => { element.textContent = ui(key); });
@@ -68152,7 +68197,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       say('only', 'editor.transShow'); say('code', 'editor.transAddCode'); say('pick', 'editor.transAddPick'); say('name', 'editor.transAddName');
       say('original', 'editor.transOriginal'); say('translation', 'editor.transTranslation');
       [['add', 'editor.transAddBtn'], ['remove', 'editor.transRemove'], ['add-ok', 'editor.transAddOk'], ['add-cancel', 'editor.cancel'], ['copy-empty', 'editor.transCopyEmpty'], ['csv', 'editor.transExportCsv'],
-        ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
+        ['xliff', 'editor.transExportXliff'], ['import', 'editor.transImport'], ['io-menu', 'editor.transIoMenu']].forEach(([name, key]) => { box.querySelector('[data-trans="' + name + '"]').textContent = ui(key); });
       const codes = box.querySelector('#transLanguageCodes');
       Object.keys(LANGUAGE_NAMES).forEach(code => codes.appendChild(new Option(LANGUAGE_NAMES[code], code)));
       box.querySelector('.trans-code').addEventListener('input', event => {   // (a known code fills in its name)
@@ -68162,6 +68207,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       box.querySelector('.trans-name').addEventListener('input', event => { event.target.dataset.auto = '0'; });
       box.querySelector('.trans-choice').addEventListener('change', () => this.pickLanguage());
       box.addEventListener('click', event => this.onClick(event));
+      box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
@@ -68384,11 +68430,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The status line of the Translations window. */
     say(words) { const line = this.box && this.box.querySelector('.trans-status'); if (line) line.textContent = words; },
+    /** Closes the Export / Import list. */
+    closeIoMenu() {
+      const menu = this.box && this.box.querySelector('.trans-io-menu'), button = this.box && this.box.querySelector('[data-trans="io-menu"]');
+      if (menu) menu.hidden = true;
+      if (button) button.setAttribute('aria-expanded', 'false');
+    },
     /** A button in the Translations window. */
     onClick(event) {
       const button = event.target.closest && event.target.closest('[data-trans]');
       if (!button || button.type === 'checkbox') return;
       const box = this.box, name = button.dataset.trans;
+      if (name === 'io-menu') { const menu = box.querySelector('.trans-io-menu'); menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); return; }
+      if (['copy-empty', 'csv', 'xliff', 'import'].includes(name)) this.closeIoMenu();
       if (name === 'add') this.showAdd();
       else if (name === 'add-cancel') box.querySelector('.trans-add').hidden = true;
       else if (name === 'add-ok') {
@@ -72683,7 +72737,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target };
       const state = onDeviceAI.known('translator', source, want);
       if (!state) { onDeviceAI.check('translator', source, want).then(() => { if (this.box) this.renderModel(this.box.querySelector('[data-trans="machine"]')); }); }
-      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(modelStateView({ state }).key);
+      const stateKey = state && state !== 'unavailable' ? modelStateView({ state }).key : '';
+      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(/^models\.download$/.test(stateKey) ? 'editor.transModelDownload' : stateKey);   // ("Needs a one-time download", not "Can be downloaded")
       chip.hidden = false;
       chip.textContent = ui('editor.transModel', { pair: source + ' \u2192 ' + target, state: words });
       chip.title = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';
@@ -73430,12 +73485,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
     offerRoom(block) {
       if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
+      if (block.matches('.image-frame, .image-placeholder') || block.querySelector('.image-placeholder')) return;   // (an empty picture is small until its file is chosen: no room question, and it is never moved away by itself)
       const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
       const needsHeight = block.matches('figure, table, .chart, [class*="fx-"], .image-frame') || !!block.querySelector('figure, table, .chart, .image-frame');
       if (!((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
-      showToast(ui('cmd.squeezedNow'), null, { label: ui('cmd.overflowNewSlide'), run: move });
+      move();   // (a slide with little room left: the block goes to a slide of its own at once)
+      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => editor.undo() });   // (Keep on this slide: one undo step back)
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
@@ -74524,7 +74581,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       event.preventDefault();
       const together = mode === 'move' && this.movesAsGroup() && !editorMotion.records(mode) ? this.groupLayoutMembers() : [];   // several selected: the layout ones are placed freely first
       const freeFirst = mode === 'resize' && dir && dir.length === 2 && this.canFreeResize(this.selected);   // a picture in the layout, by a corner
-      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) return false;
+      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) {
+        if (mode === 'move' && event.pointerType === 'touch' && !editorLayers.refuses([this.selected]) && this.layoutHintFor !== this.selected) { this.layoutHintFor = this.selected; showToast(ui('editor.touchLayoutHint')); }   // (a finger on a part of the layout: say why it stays, once per part)
+        return false;
+      }
       if (editorMotion.records(mode) && editorTools.group.length > 1) { showToast(ui('editor.recordOneElement')); return false; }   // Record: one element at a time
       editor.element.classList.add('is-dragging-handle');   // the selection bar hides meanwhile (section 20c)
       const connected = this.selected.getAttribute('data-connect');   // a connected arrow moved by hand: an ordinary arrow from now on (not on a click without a move)
@@ -85975,7 +86035,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const entry = styles.find(([id]) => id === current);
         return '<div class="editor-text-styles" role="group" aria-label="' + escapeHtml(ui('editor.textStyles')) + '">' + (this.namingStyle
           ? '<span class="text-style-naming"><input data-tool-field="newTextStyle" maxlength="40" placeholder="' + escapeHtml(ui('editor.styleNamePlaceholder')) + '"><button data-action="text-style-cancel" data-ui="editor.cancel"></button></span>'
-          : editorGallery.summary(escapeHtml(entry ? entry[1] : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
+          : editorGallery.summary(escapeHtml(entry ? (current === 'plain' && element.matches('h1, h2') ? ui(element.matches('h1') ? 'editor.styleTitleDesigned' : 'editor.styleHeadingDesigned') : entry[1]) : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
       }
       const tiles = styles.map(([id, label, values, size]) => {
         const look = ['font-family', 'font-weight', 'font-style', 'text-transform', 'color'].filter(name => values[name]).map(name => name + ': ' + values[name]).join('; ');
@@ -86979,8 +87039,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (editorTouch.compact) editorTouch.closeDock('left');   // (a phone: the slide drawer makes way for the gallery)
       const tabs = this.TABS.map(name => '<button type="button" role="tab" data-action="insert-tab" data-tab="' + name + '" aria-selected="' + (name === this.tab) + '">' + escapeHtml(ui('editor.insertTab' + name.replace(/^./, c => c.toUpperCase()))) + '</button>').join('');
       const panes = this.TABS.map(name => '<div class="insert-pane" data-insert-pane="' + name + '"' + (name === this.tab ? '' : ' hidden') + '>' + this.paneHtml(name) + '</div>').join('');
-      editorGallery.open(button, 'editor-insert-menu', '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : 'editor.insertAtEnd')) + '</p>' +
-        (editorTouch.compact ? '<button type="button" class="insert-new-slide" data-action="insert-new-slide">' + uiIcon('plus') + '<span>' + escapeHtml(ui('cmd.addSlide')) + '</span></button>' : '') +   // (a phone: + here is blocks, so the real New slide is one tap away)
+      const heading = '<p class="editor-menu-heading">' + escapeHtml(ui(editorCanvas.insertAnchor() ? 'editor.insertAfter' : editorTouch.compact ? 'editor.insertAddToSlide' : 'editor.insertAtEnd')) + '</p>';
+      const newSlide = editorTouch.compact ? '<button type="button" class="insert-new-slide" data-action="insert-new-slide">' + uiIcon('plus') + '<span>' + escapeHtml(ui('editor.insertNewSlideAfter')) + '</span></button>' : '';   // (a phone: + here is blocks, so the real New slide is one tap away, above what is added to the slide)
+      editorGallery.open(button, 'editor-insert-menu', newSlide + heading +
         '<div class="editor-segments insert-tabs" role="tablist" aria-label="' + escapeHtml(ui('editor.insertTabsLabel')) + '">' + tabs + '</div>' + panes + '<p class="editor-note insert-tip">' + escapeHtml(ui(editorTouch.on ? 'editor.insertTapTip' : 'editor.insertDragTip')) + '</p>',
         tile => this.showGhost(tile.dataset.preview.slice(2), undefined, undefined, tile.dataset.name));
       const list = editorLayers.historyList;
@@ -89324,7 +89385,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   };
   /** The groups of "find an action" in the order of the empty box: [icon of UI_ICONS, interface text of the heading]. */
   const PALETTE_GROUPS = {
-    recent: ['clock', 'cmd.groupRecent'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
+    recent: ['clock', 'cmd.groupRecent'], selection: ['settings', 'cmd.groupSelection'], file: ['file', 'menu.file'], edit: ['edit', 'menu.edit'], insert: ['plus', 'menu.insert'], format: ['palette', 'menu.format'],
     slide: ['slide', 'menu.slide'], animate: ['animations', 'menu.animate'], arrange: ['layers', 'menu.arrange'], view: ['eye', 'menu.view'], ai: ['star', 'menu.ai'], help: ['info', 'menu.help'],
     go: ['chevron', 'cmd.groupGo'], find: ['search', 'editor.find'], settings: ['settings', 'cmd.groupSettings'],
   };
@@ -90248,6 +90309,24 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /* ======== STATUS BAR ======== */
 
+    /** The talk-time chip after the slide's words ("≈ 14:20 of 15:00", amber past the limit): only when the talk's minutes are set; a press opens Talk versions › Fit to a time slot. */
+    updateTalkTime(element, slide) {
+      const limit = parseInt(editor.model.getElementById('deck').getAttribute('data-talk-minutes'), 10) || 0;
+      let chip = element.querySelector('.status-time');
+      if (!limit) { if (chip) chip.hidden = true; return; }
+      const used = editor.modelScenes().filter(scene => !scene.hasAttribute('data-backup') && !scene.hasAttribute('data-skip')).reduce((sum, scene) => sum + plannedSeconds(scene), 0);
+      if (!chip) {
+        chip = document.createElement('button');
+        chip.className = 'status-time';
+        chip.dataset.action = 'status-time';
+        chip.title = ui('editor.statusTimeTooltip');
+        if (slide) slide.after(chip); else element.querySelector('.editor-statusbar').prepend(chip);
+      }
+      chip.hidden = false;
+      chip.classList.toggle('is-over', used > limit * 60);
+      const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
+      if (chip.textContent !== text) chip.textContent = text;
+    },
     /** The status bar: slide number, words and what is selected (its place and size). */
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
@@ -90264,6 +90343,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           slide.addEventListener('pointerenter', () => { slide.title = ui('editor.statusWordsAll', { count: editor.modelScenes().reduce((sum, scene) => sum + wordCount(scene), 0) }); });
         }
       }
+      this.updateTalkTime(element, slide);
       const status = element.querySelector('.status-selection');
       const selected = editorCanvas.selected;
       if (!status) return;
@@ -90497,7 +90577,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!query) {
         const recent = this.recent().map(id => state.all.find(row => row.id === id)).filter(Boolean).map(row => ({ ...row, group: 'recent' }));
         const order = Object.keys(PALETTE_GROUPS);
-        rows = recent.concat(state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
+        const forSelection = editorCanvas.selected ? state.all.filter(row => row.setting && !row.reason && !recent.some(item => item.id === row.id)).slice(0, 4).map(row => ({ ...row, group: 'selection' })) : [];   // (what can be set on the selected element, a few)
+        rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
         // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
         rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)
@@ -90926,6 +91007,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.tippedElement = element;
       const tip = TIPS.find(([selector]) => element.matches(selector));
       if (!tip || document.querySelector('.editor-dialog:not([hidden]) .data-grid')) return;   // (not over the grid window: the toast would cover its buttons)
+      if (['left', 'right'].some(side => editorTouch.isFolded(side) && editorCommands.dockOf(side).classList.contains('is-open'))) return;   // (not over an open panel: the toast would hide its rows)
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(TIPS_KEY) || '[]'); } catch (e) { return; }   // (no storage: no tips, never the same one again and again)
       if (!Array.isArray(seen) || seen.includes(tip[1])) return;
@@ -94567,8 +94649,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
       if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
       if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
+      this.keepSelectionClear(open('right') && !beside && !sheetOpen);
       this.placeToasts();
       this.sheetsChanged();
+    },
+    /** The Properties drawer lies over the right of the slide: the selected element moves left (the stage shifts) until it is clear of the drawer; back when the drawer closes. */
+    keepSelectionClear(overlay) {
+      const stage = editor.element.querySelector('.editor-stage-box'), selected = editorCanvas.selected;
+      if (!stage) return;
+      stage.style.removeProperty('translate');
+      if (overlay && editorCommands.tipToast && editorCommands.tipToast.isConnected) { fadeOut(editorCommands.tipToast); editorCommands.tipToast = null; }   // (a tip given before the drawer opened would lie over it)
+      if (!overlay || !selected || !editor.element.contains(selected) || !selected.getClientRects().length) return;
+      const dock = editorCommands.dockOf('right'), drawerLeft = editor.element.getBoundingClientRect().right - dock.offsetWidth - 12;
+      const box = selected.getBoundingClientRect(), canvasLeft = editor.element.querySelector('.editor-canvas').getBoundingClientRect().left;
+      const shift = Math.min(box.right - drawerLeft, box.left - canvasLeft - 8);
+      if (shift > 0) stage.style.setProperty('translate', -Math.round(shift) + 'px 0');
     },
     /** The toasts stand above what lies along the bottom (the selection's bar, the slide strip, the status bar, an open sheet), never over it (--toast-room on #deck, css/13). */
     placeToasts() {
@@ -95895,7 +95990,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
       const label = ui(this.on ? 'editor.formEditOnSlide' : 'editor.formEditAsForm');
-      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "Slide" or "Form")
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(this.on ? ui('editor.formSeeSlide') : label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "See slide" or "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 

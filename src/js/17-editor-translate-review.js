@@ -56,7 +56,8 @@
       const source = aiBaseLanguage(editorLanguages.originalCode()), target = aiBaseLanguage(this.target()), want = { source, target };
       const state = onDeviceAI.known('translator', source, want);
       if (!state) { onDeviceAI.check('translator', source, want).then(() => { if (this.box) this.renderModel(this.box.querySelector('[data-trans="machine"]')); }); }
-      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(modelStateView({ state }).key);
+      const stateKey = state && state !== 'unavailable' ? modelStateView({ state }).key : '';
+      const words = !state ? ui('ai.stateAsking') : state === 'unavailable' ? ui('models.unavailable') : ui(/^models\.download$/.test(stateKey) ? 'editor.transModelDownload' : stateKey);   // ("Needs a one-time download", not "Can be downloaded")
       chip.hidden = false;
       chip.textContent = ui('editor.transModel', { pair: source + ' \u2192 ' + target, state: words });
       chip.title = state ? modelSaysText(onDeviceAI.browser().name || ui('models.theBrowser'), [{ subject: '', raw: onDeviceAI.raws[onDeviceAI.keyOf('translator', source, want)] }]) : '';

@@ -324,8 +324,21 @@
       if (panel) panel.setAttribute('aria-pressed', String(open('right') || !this.isFolded('right')));
       if ((changed || besideChanged) && editorCanvas.stageElement) requestAnimationFrame(() => editorCanvas.fit());   // the slide gets the room above the sheet (or beside the drawer)
       if (this.compact) this.updateCues();   // (the rows of a drawer that scroll sideways: their fades)
+      this.keepSelectionClear(open('right') && !beside && !sheetOpen);
       this.placeToasts();
       this.sheetsChanged();
+    },
+    /** The Properties drawer lies over the right of the slide: the selected element moves left (the stage shifts) until it is clear of the drawer; back when the drawer closes. */
+    keepSelectionClear(overlay) {
+      const stage = editor.element.querySelector('.editor-stage-box'), selected = editorCanvas.selected;
+      if (!stage) return;
+      stage.style.removeProperty('translate');
+      if (overlay && editorCommands.tipToast && editorCommands.tipToast.isConnected) { fadeOut(editorCommands.tipToast); editorCommands.tipToast = null; }   // (a tip given before the drawer opened would lie over it)
+      if (!overlay || !selected || !editor.element.contains(selected) || !selected.getClientRects().length) return;
+      const dock = editorCommands.dockOf('right'), drawerLeft = editor.element.getBoundingClientRect().right - dock.offsetWidth - 12;
+      const box = selected.getBoundingClientRect(), canvasLeft = editor.element.querySelector('.editor-canvas').getBoundingClientRect().left;
+      const shift = Math.min(box.right - drawerLeft, box.left - canvasLeft - 8);
+      if (shift > 0) stage.style.setProperty('translate', -Math.round(shift) + 'px 0');
     },
     /** The toasts stand above what lies along the bottom (the selection's bar, the slide strip, the status bar, an open sheet), never over it (--toast-room on #deck, css/13). */
     placeToasts() {

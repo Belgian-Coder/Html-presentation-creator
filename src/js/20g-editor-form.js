@@ -138,7 +138,7 @@
       const button = editor.element && editor.element.querySelector('.editor-form-switch');
       if (!button) return;
       const label = ui(this.on ? 'editor.formEditOnSlide' : 'editor.formEditAsForm');
-      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "Slide" or "Form")
+      button.innerHTML = uiIcon(this.on ? 'square' : 'text') + '<span class="is-long">' + escapeHtml(label) + '</span><span class="is-short">' + escapeHtml(this.on ? ui('editor.formSeeSlide') : label.split(' ').pop().replace(/^./, letter => letter.toUpperCase())) + '</span>';   // (a phone: "See slide" or "Form")
       button.setAttribute('aria-pressed', String(this.on));
     },
 

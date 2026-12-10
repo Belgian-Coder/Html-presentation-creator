@@ -139,7 +139,7 @@
         const entry = styles.find(([id]) => id === current);
         return '<div class="editor-text-styles" role="group" aria-label="' + escapeHtml(ui('editor.textStyles')) + '">' + (this.namingStyle
           ? '<span class="text-style-naming"><input data-tool-field="newTextStyle" maxlength="40" placeholder="' + escapeHtml(ui('editor.styleNamePlaceholder')) + '"><button data-action="text-style-cancel" data-ui="editor.cancel"></button></span>'
-          : editorGallery.summary(escapeHtml(entry ? entry[1] : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
+          : editorGallery.summary(escapeHtml(entry ? (current === 'plain' && element.matches('h1, h2') ? ui(element.matches('h1') ? 'editor.styleTitleDesigned' : 'editor.styleHeadingDesigned') : entry[1]) : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
       }
       const tiles = styles.map(([id, label, values, size]) => {
         const look = ['font-family', 'font-weight', 'font-style', 'text-transform', 'color'].filter(name => values[name]).map(name => name + ': ' + values[name]).join('; ');

@@ -141,9 +141,16 @@
       shorter, so it never covers the bar it belongs to. */
   function fitMenuOnScreen(menu, anchored) {
     if (!menu || menu.hidden) return;
+    fitMenuHeight(menu, anchored);
+    const cue = () => { menu.classList.toggle('is-more-below', menu.scrollHeight - menu.scrollTop - menu.clientHeight > 4); };   // (a fade at the bottom says the menu scrolls on)
+    if (!menu.dataset.scrollCue) { menu.dataset.scrollCue = '1'; menu.addEventListener('scroll', cue, { passive: true }); }
+    cue();
+  }
+  /** The height part of fitMenuOnScreen: where the menu goes and how tall it may be. */
+  function fitMenuHeight(menu, anchored) {
     menu.style.maxHeight = '';
     if (anchored) {
-      const below = window.innerHeight - Math.max(0, menu.getBoundingClientRect().top) - 8;
+      const below = window.innerHeight - Math.max(0, menu.getBoundingClientRect().top) - 16;
       if (menu.getBoundingClientRect().height > below) { menu.style.boxSizing = 'border-box'; menu.style.maxHeight = Math.max(120, below) + 'px'; }
       return;
     }

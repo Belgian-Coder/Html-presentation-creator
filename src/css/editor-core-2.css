@@ -143,6 +143,8 @@
 /* the template picker */
 .editor-dialog { position: absolute; inset: 0; z-index: 44; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .editor-dialog[hidden] { display: none; }
+.editor:not(.is-compact) .editor-dialog { place-items: start center; padding-top: clamp(12px, 6vh, 56px); box-sizing: border-box; }   /* (one top for every window, whatever its height) */
+.editor:not(.is-compact) .editor-dialog > .editor-dialog-card { max-height: calc(100% - 16px); }
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */

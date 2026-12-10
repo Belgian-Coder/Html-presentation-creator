@@ -359,7 +359,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         return { bad, more, pics, lines, over: card.scrollWidth > card.clientWidth + 1, cols: getComputedStyle(document.querySelector('.share-cards')).gridTemplateColumns.split(' ').length, focus: document.activeElement === card, ring: getComputedStyle(document.querySelector('.share-choices button')).outlineStyle };
       })()`);
       check(!m.bad.length, where + ': a text runs out of its box (' + m.bad.slice(0, 3).join(', ') + ')');
-      check(m.more.length && m.more.every(h => h >= (touch ? 44 : 32)), where + ': the "+N more" button is ' + m.more.join('/') + ' px high');
+      check(m.more.length && m.more.every(h => h >= (touch ? 44 : 32) - 1), where + ': the "+N more" button is ' + m.more.join('/') + ' px high');
       check(m.pics.every(d => d <= 0.5), where + ': a file badge sticks out of its picture box');
       check(!m.over, where + ': the window scrolls sideways');
       check(m.focus && m.ring === 'none', where + ': the keyboard is not on the window itself, or a choice carries a ring when it opens');

@@ -222,7 +222,8 @@
       if (!query) {
         const recent = this.recent().map(id => state.all.find(row => row.id === id)).filter(Boolean).map(row => ({ ...row, group: 'recent' }));
         const order = Object.keys(PALETTE_GROUPS);
-        rows = recent.concat(state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
+        const forSelection = editorCanvas.selected ? state.all.filter(row => row.setting && !row.reason && !recent.some(item => item.id === row.id)).slice(0, 4).map(row => ({ ...row, group: 'selection' })) : [];   // (what can be set on the selected element, a few)
+        rows = recent.concat(forSelection, state.all.filter(row => !row.setting && row.group !== 'go' && !recent.some(item => item.id === row.id)).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)));
       } else {
         // a setting counts by its own name, its place and everyday words; an action by its name and everyday words
         rows = state.all.map(row => ({ row, score: commandScore(row.label, row.setting ? row.search : row.words, query) })).filter(item => item.score)

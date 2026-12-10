@@ -197,3 +197,4 @@
 .editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
 .quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }
+.editor-menu.is-more-below { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }   /* (a scrolling menu fades out at the bottom while there is more below) */
