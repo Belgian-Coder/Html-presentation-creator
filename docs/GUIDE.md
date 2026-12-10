@@ -125,7 +125,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 | Top bar | **Slides** (G) and the keyboard button (K or ?) open their drawers. **Full screen** and **Exit** sit in the corner |
 | Next | A chip (*Next slide*, *2 clicks left*) and what the next click does, on one line. Under it a large picture of the next slide, or of the slide after the next click. *waits for your click* means an effect rests until you click |
 | Time card | The planned time left in large type, in the colour of your pace: ahead (teal), on schedule, behind (amber), far behind (rose). Past zero it turns rose (*+00:40 over*). Under it the time since your first Next (click it to pause), the pace and the clock. The bar along the bottom has one piece per chapter (slides in a row with the same title), as wide as its planned time. Each piece fills in the colour of its pace; the chapter you are in breathes softly. Point at a piece, or Tab to the bar and use the arrow keys, to see its name and *2:10 of 3:00* |
-| Live states | A row of its own under the *Next slide* line, so the next slide's title keeps its whole line and **Release** is never cut off (on a phone the chip covers the cue line, which the Next button repeats; with no audience window it says *Hold screen on*): *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
+| Live states | Small pills that float over the bottom edge of the Next picture, so the *Next slide* line keeps its whole width and **Hold** moves and resizes nothing; a pill may wrap to two rows so **Release** is never cut off (on a phone the chip covers the cue line, which the Next button repeats; with no audience window it says *Hold screen on*): *Audience on hold*, *Rehearsing* (with *REC 0:12* while your voice is recorded), *Coach listening*, *Camera on*, *Live captions* and *Offline*. Each has a dot and, where it can, **Stop** (or **Release**) |
 | Speaker | Who speaks, with the time of their turn (*2:10 of 6:00*) |
 | Coming up | When the side column has room, the three slides after the one the Next picture shows, as small pictures above the buttons. A chapter of more than one slide that starts has an amber edge. Click one to go there |
 | Notes | Your speaker notes, large, under the slide. **A−** and **A+** change the size |
@@ -153,7 +153,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 | **Set up and rehearse:** Play narrated | Plays the narration (shown only when slides have one) |
 | **Set up and rehearse:** Connect…, Event log, Settings | Screens, screen sharing, the audience and extra windows, phone, devices, microphone and the Tech check. The event log of the talk. Open settings |
 
-**Check row.** Only what needs a look shows, above the buttons: the audience window (with **Open**, **Reconnect** or **Resync**), full screen, a second screen, the battery, the fonts and script errors. Amber is worth a look, rose is a problem. When all is well the row is empty. The checks never block anything.
+**Check row.** Only what needs a look shows, above the buttons: the audience window (with **Open**, **Reconnect** or **Resync**), full screen, a second screen, the battery, the fonts and script errors. Amber is worth a look, rose is a problem. When all is well the row is empty. *Only one screen* shows also while an audience window answers (a mirrored projector shows the presenter view too); **I use one screen** hides it for good in this browser. The checks never block anything.
 
 ![The check row](presenter-checks.png)
 
@@ -369,7 +369,7 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 **On a tablet or phone.** Tap the pencil at the bottom. On a phone held upright, tap **⋯**, then **Edit**.
 
-**First steps.** After **Start fresh**, a small *First steps* pill in the status bar (wide windows only) ticks off *Title*, *1 picture*, *5 slides* and *Saved* by itself, then turns into **Share it**. The × hides it for good. The **Slide** tab shows the title, layout, speed and speaker notes first; the rest sits under *More options*. **Ctrl+Shift+P** (or **/** outside a text) opens Find an action; **Ctrl+K** puts a link on selected words.
+**First steps.** After **Start fresh**, a small *First steps* pill in the status bar (wide windows only) ticks off *Title*, *1 picture*, *5 slides* and *Saved* by itself, then turns into **Share it**. The × hides it for good. The **Slide** tab shows the title, layout, speed and speaker notes first; the rest sits under *More options*. **/** outside a text, or **Ctrl+K** when no words are selected, opens Find an action (**Ctrl+Shift+P** too, but Firefox opens a private window with it); **Ctrl+K** puts a link on selected words.
 
 **First start.** A start screen offers **Start a new talk** (blank or from a starter; it has the keyboard), **Import slides** or **Keep working on this** (**Look around the example** in a file never saved). Under them, **Make it mine** takes your logo: drop it on the start screen. Then three small tips point at **+ New slide**, the panel and **Present from this slide**, with step dots, **Skip** and **Next**. *Help › Welcome screen and tour* shows the start screen again. Its **Take the 1-minute tour** runs a short guided tour of the main parts: click **Next**, or **Skip the tour**. *Help › Show first-use tips again* brings back the three small tips.
 
@@ -1362,7 +1362,7 @@ Editor:
 | F5 | Present from this slide |
 | F10 / Shift+F10 | Go to the menu bar / open the right-click menu |
 | Alt+T | Go to the button of the message on screen (for example "Present with presenter view") |
-| Ctrl+K (or /) | Find any action; go to a slide |
+| / or Ctrl+K (Ctrl+Shift+P too) | Find any action; go to a slide |
 | F6 / Shift+F6 | The keyboard to the next / previous part: slide, slide list, panel, menu bar |
 | Ctrl+F or Ctrl+H | Find and replace text |
 | Ctrl+P | Print or save as PDF |

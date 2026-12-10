@@ -66,7 +66,7 @@
 .editor-form .help-about { justify-self: start; }
 .editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
-.editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.editor .editor-form-switch { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .editor .editor-form-switch .ic { width: 16px; height: 16px; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent-text, var(--color-accent)); }   /* (on: a tinted fill, not an amber ring) */
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }

@@ -72,6 +72,7 @@
       this.startedAt = Date.now();
       logPresenterEvent('timer', 'reset');   // (the presenter view's log)
       putBackRunSkips();   // a new run: what was left out to win time comes back
+      rehearsals.endKept = null;   // (a new run: the line about the rehearsal kept at the last closing grid goes; closing the grid alone keeps it)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },

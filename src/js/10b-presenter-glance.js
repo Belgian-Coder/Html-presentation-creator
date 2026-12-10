@@ -347,7 +347,6 @@
     hide(panel) {
       const box = panel.querySelector('.presenter-preview-box');
       box.classList.remove('has-summary');
-      rehearsals.endKept = null;   // (the closing grid closed: its rehearsal line goes)
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
     },

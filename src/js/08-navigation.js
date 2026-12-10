@@ -257,7 +257,14 @@
       clearTimeout(this.timer);
       const next = nextSlideIndex(index);
       if (next < 0 || this.warmed.has(scenes[next])) return;
-      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), CONFIG.warmUpAfterMs);
+      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), this.delayFor(scenes[index]));
+    },
+    /** How long after a slide came on its own entrance is over (the last rising part's delay and run, + a short margin), never less than warmUpAfterMs: the warm-up never lands a frame inside the entrance. */
+    delayFor(scene) {
+      if (!scene) return CONFIG.warmUpAfterMs;
+      const stagger = cssTimeMs(scene, '--reveal-stagger') || 0, enter = cssTimeMs(scene, '--scene-enter-delay') || 0, run = cssTimeMs(scene, '--duration-slow') || 0;
+      const last = Array.from(scene.querySelectorAll('.reveal')).reduce((most, part) => Math.max(most, parseFloat(part.style.getPropertyValue('--order')) || 0), 0);
+      return Math.min(Math.max(CONFIG.warmUpAfterMs, enter + last * stagger + run + CONFIG.warmUpMarginMs), CONFIG.warmUpMaxMs);
     },
     /** Decodes the slide's pictures and paints it once, unseen. */
     warm(scene) {

@@ -116,10 +116,11 @@
       if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
       const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
-      const head = rows[0], width = Math.min(Math.max(...rows.map(row => row.length)), 5), body = rows.slice(1, 13);
-      if (!body.some(row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok))) { showToast(ui('editor.tableAsChartNone')); return; }
-      const text = width > 2 ? '| ' + head.slice(1, width).map(name => name || ui('chart.seriesName', { n: 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '–') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
-        : body.map(row => (row[0] || '–') + ': ' + (row[1] || '0')).join('\n');
+      const width = Math.min(Math.max(...rows.map(row => row.length)), 5), numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
+      const hasHeader = !numeric(rows[0]), head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows, body = data.slice(0, CONFIG.editor.chartTableRows);   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
+      if (!body.some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      const text = width > 2 ? '| ' + Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '\u2013') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
+        : body.map(row => (row[0] || '\u2013') + ': ' + (row[1] || '0')).join('\n');
       editor.nextLabel = ui('editor.tableAsChartLabel');
       try {
         editorCanvas.change(() => {
@@ -129,6 +130,7 @@
           if (!chart) return;
           editorCanvas.writeChartRows(chart, text);
           chart.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
+          chart.querySelectorAll('figcaption').forEach(caption => caption.remove());   // (the template's caption is an English example, never the writer's words)
           if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
           if (table.classList.contains('reveal')) chart.classList.add('reveal');
           table.replaceWith(chart);
@@ -136,6 +138,7 @@
           this.group = [];
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
+      if (data.length > body.length) showToast(ui('editor.tableAsChartCut', { shown: body.length, total: data.length }));   // (a chart holds a few bars: say how many rows of the table it shows)
     },
     pasteChange(work) {
       editor.nextLabel = ui('cmd.paste');
@@ -310,6 +313,7 @@
         if (listed) showToast(ui('editor.pastedList'));
         else {
           const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
+          this.pastedTable = pasted;   // (a slide that is too full after the paste offers the chart too: js 20c checkOverflow)
           showToast(ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
         }
         return;

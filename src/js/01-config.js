@@ -18,6 +18,7 @@
     fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     presenterDrawGapMs: 100,                          // the presenter's side panel draws at most this often (keys pressed in a burst draw it once)
     warmUpAfterMs: 800,                               // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle): a presenter who moves on after a second finds it ready
+    warmUpMarginMs: 150, warmUpMaxMs: 4000,           // the warm-up waits for the slide's own entrance (its last rising part's delay and run) plus this margin, at most this long
     poll: { staggerMs: 100, growMs: 1000 },           // a poll's bars: time between two bars, and one bar's growth (as css .fx-poll .poll-fill)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
@@ -99,7 +100,7 @@
       timelineNudgeMs: 10, timelineNudgeBigMs: 100,   // ← → on selected keyframes in the timeline (Shift: the bigger step)
       gridGapPx: 32,                                  // Arrange in a grid: the space between the cells (slide px)
       zoomToSelectionMargin: 48,                      // Shift+2: room around the selection on screen (px)
-      pasteTableRows: 30, pasteTableColumns: 10,      // pasted spreadsheet rows: at most this many rows (under the headings) and columns
+      pasteTableRows: 30, pasteTableColumns: 10, chartTableRows: 12,      // pasted spreadsheet rows: at most this many rows (under the headings) and columns
       pasteListMax: 30,                               // pasted bullet lines: at most this many become a list
       connectGapPx: 16, connectMinPx: 40, connectHeadPx: 20,             // Connect with an arrow: room between the arrow and the two elements; shorter than this: not drawn
       usedColoursShown: 8,                            // Style: how many of the presentation's own colours are offered
@@ -163,6 +164,7 @@
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
+      oneScreenOk: 'oneScreenOk',                     // "I use one screen" was pressed on the one-screen warning: it stays away
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it

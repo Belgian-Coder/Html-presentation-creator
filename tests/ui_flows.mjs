@@ -472,6 +472,47 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     });
 
+    await part('final221', 2, async () => {
+    // ---- 10b. Round 221 final: a new talk in the editor (status bar at every width, First steps, a pasted table as a chart)
+    const clickWord = (selector, word) => evaluate(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(x => x.getClientRects().length).find(x => (x.getAttribute('aria-label') || x.textContent).trim().toLowerCase().includes(${JSON.stringify(word.toLowerCase())})); if (!e) return false; e.click(); return true; })()`);
+    const freshEditor = async width => {
+      await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+      await call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
+      await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1200);   // (a draft the part before left behind: discarded)
+      await clickWord('button,article', 'Start a new talk'); await sleep(700); await clickWord('article,button', 'Blank'); await sleep(900); await clickWord('button', 'Start fresh'); await sleep(1500);
+      return !!await evaluate(`!!document.querySelector('.editor-statusbar')`);
+    };
+    for (const width of [1100, 1200, 1280, 1366]) {
+      if (!await freshEditor(width)) { problems.push('editor ' + width + ': a new talk did not open'); continue; }
+      const bar = await evaluate(`(() => { const r = s => { const e = document.querySelector(s); return e && e.getClientRects().length ? e.getBoundingClientRect() : null; }; const form = r('.editor-form-switch'), zoom = r('.editor-zoom'), pill = r('.editor-firstrun'), switchEl = document.querySelector('.editor-form-switch'); return { form: form && [form.left, form.right], zoom: zoom && zoom.left, pill: pill && pill.right, clipped: !!switchEl && switchEl.scrollWidth > switchEl.clientWidth + 1, barOver: document.querySelector('.editor-statusbar').scrollWidth > document.querySelector('.editor-statusbar').clientWidth + 1 }; })()`);
+      check(bar.form && bar.zoom && bar.form[1] <= bar.zoom - 8 && !bar.clipped && !bar.barOver, 'editor ' + width + ': Edit as form is squeezed in the status bar (' + JSON.stringify(bar) + ')');
+      check(width >= 1300 || !bar.pill, 'editor ' + width + ': the First steps pill shows in a bar too narrow for it');
+    }
+    if (await freshEditor(1600)) {
+      const saved = () => evaluate(`(e => e ? e.querySelector('.firstrun-count').title.includes('✓ Saved') : null)(document.querySelector('.editor-firstrun'))`);
+      await clickWord('button', 'New slide'); await sleep(600); await clickWord('.editor-dialog button', 'Add'); await sleep(900);
+      for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 });   // (Ctrl+Z)
+      await sleep(700);
+      check(await saved() === false, 'first steps: Saved ticked after an undo back to a clean page that was never saved');
+      await evaluate(`document.getElementById('deck').setAttribute('data-saved-at', new Date(Date.now() + 1000).toISOString()); 1`);
+      await clickWord('button', 'New slide'); await sleep(600); await clickWord('.editor-dialog button', 'Add'); await sleep(900);
+      check(await saved() === true, 'first steps: Saved did not tick when the file carries a save stamp newer than the list');
+      await press('Escape'); await sleep(300);
+      const rows = ['Land\tGrowth\tGoal'].concat(Array.from({ length: 15 }, (unused, n) => 'R' + (n + 1) + '\t' + (n + 1) + '\t' + (n + 10))).join('\\n');
+      await evaluate(`(() => { const dt = new DataTransfer(); dt.setData('text/plain', '${rows}'); (document.activeElement || document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return 1; })()`); await sleep(1200);
+      const toast = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.innerText).join(' / ')`);
+      check(/Show as chart/.test(toast), 'pasted table: Show as chart is gone from the message when the slide is too full (' + toast.slice(0, 120) + ')');
+      await evaluate(`(t => { t.click(); return 1; })(document.querySelector('.editor-canvas table.data-table td'))`); await sleep(700);
+      await evaluate(`(b => { if (b) b.click(); return 1; })(document.querySelector('[data-action="table-as-chart"]'))`); await sleep(1500);
+      const chart = await evaluate(`(c => c ? { caption: !!c.querySelector('figcaption'), rows: c.querySelectorAll('table tr').length, head: c.querySelector('table tr').innerText.replace(/\\s+/g, '|') } : null)(document.querySelector('.editor-canvas .chart'))`);
+      check(!!chart && !chart.caption && chart.rows === 13 && /Growth/.test(chart.head), 'table as chart: expected no caption, the header row kept and 12 bars (' + JSON.stringify(chart) + ')');
+      check(/12 of the table's 15 rows/.test(await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.innerText).join(' / ')`)), 'table as chart: no message says 12 of 15 rows are shown');
+    } else problems.push('editor 1600: a new talk did not open');
+    });
+
     await part('presenter', 3, async () => {
     // ---- 9. The presenter view (round 210)
     const presenterAt = async (width, height, query) => {
@@ -499,6 +540,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const after = await Promise.all(names.map(geometry));
       names.forEach((name, i) => check(before[i] && after[i] && before[i][1] === after[i][1] && before[i][3] === after[i][3], 'presenter hold: ' + name + ' moved or changed height (' + JSON.stringify([before[i], after[i]]) + ')'));
       check(await evaluate(`(s => !!s && s.getBoundingClientRect().top >= document.querySelector('.presenter-next-head').getBoundingClientRect().bottom - 1)(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip covers the Next slide line (round 221: it sits over the picture edge, under the line)');
+      check(await evaluate(`(s => { const p = document.querySelector('.presenter-preview-box').getBoundingClientRect(), r = s && s.getBoundingClientRect(); return !!r && r.bottom <= p.bottom + 1 && r.bottom >= p.bottom - 14 && r.top >= p.top; })(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip is not on the bottom edge of the Next picture (it must not cover the next slide heading)');
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
       const nextColor = await evaluate(`getComputedStyle(document.querySelector('.presenter-nav-next')).backgroundColor`);
       check(/^rgb\(/.test(nextColor) && !/\//.test(nextColor), 'presenter: Next is see-through at rest (' + nextColor + ')');

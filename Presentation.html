@@ -413,7 +413,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
-.scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-rise) both; animation-delay: calc((min(var(--order, 0), 2) + max(var(--order, 0) - 2, 0) * .6) * var(--reveal-stagger) + var(--scene-enter-delay)); }   /* (the first three parts one stagger apart, the later ones .6 of it: a long slide is there sooner) */
+.scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-rise) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay)); }   /* (one stagger per order: the split words, counters, confetti and drawings read the same order x stagger, so a later part never starts before an earlier one; round 221 final) */
 /* a slide that glides in whole (push, cover, uncover, wipe, circle, split, cube: js 8 adds is-whole) brings its parts with it: no empty
    slide moving in, nothing rising after it; its click items still wait for their click. On until the slide is reset after it left */
 .scene.is-whole :is(.reveal, .reveal[data-split] .split-part) { animation: none !important; }
@@ -4105,7 +4105,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark; .ink-kept: the same lines kept in a slide (data-ink) or on a print page */
 :is(.ink-layer, .ink-kept) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
-.stage.is-zoomed .ink-layer { scale: var(--zoom-level, 1); transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }   /* (round 221: a zoom (Z) magnifies the lines with the slide, in both windows, so they stay on what they mark) */
+.stage .ink-layer { scale: var(--zoom-level, 1); transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); transition: scale .35s var(--ease-out), transform-origin .12s linear; }   /* (round 221: a zoom (Z) magnifies the lines with the slide, in both windows, so they stay on what they mark; round 221 final: with the slide's own .35 s glide in and out, never a snap) */
 .stage[data-step-zoomed] .ink-layer { visibility: hidden; }   /* a click that zooms in: the lines would no longer be on what they mark */
 .stage.is-inking .ink-layer { pointer-events: auto; cursor: crosshair; touch-action: none; }
 :is(.ink-layer, .ink-kept) path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -4525,10 +4525,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
 @media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
-  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: none; position: absolute; inset: 6px 6px auto 6px; margin: 0; z-index: 5; }
+  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: none; position: absolute; inset: auto 6px 6px 6px; margin: 0; z-index: 5; }
   .deck.is-presenter .presenter-next-row > .presenter-states > * { pointer-events: auto; }
   .presenter-next-row > .presenter-states .presenter-state { max-width: 100%; }
-}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) sit over the top edge of the Next picture, out of the layout, so the title line stays whole and Hold moves and resizes nothing; the pill is opaque and may wrap to two rows so Release is never cut off) */
+}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) sit over the bottom edge of the Next picture (round 221 final: the top edge covered the next slide's heading), out of the layout, so the title line stays whole and Hold moves and resizes nothing; the pill is opaque and may wrap to two rows so Release is never cut off) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
@@ -7277,7 +7277,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 @media (min-width: 1500px) { .firstrun-count { display: none; } }
 @media (max-width: 1499px) { .firstrun-step { display: none; } }   /* (under 1500 px wide: the count, with the steps as its tooltip) */
 .firstrun-count { color: var(--color-text-muted); cursor: default; }
-@media (max-width: 1199px) { .editor-firstrun { display: none; } }   /* (a narrow window: the bar has no room; the first steps are for a desktop screen) */
+@media (max-width: 1299px) { .editor-firstrun { display: none; } }   /* (under 1300 px wide: the bar has no room beside Edit as form and the zoom; the first steps are for a wide desktop screen) */
 .editor.is-compact .editor-firstrun, .editor.is-touch .editor-firstrun { display: none; }
 /* ==== Talk versions (17 editorRoutes): the Slide tab's ticks, All slides › Talk versions, and its window ==== */
 .editor-route-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
@@ -9664,7 +9664,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-form .help-about { justify-self: start; }
 .editor:not(.show-tips) .editor-form :is(.editor-note.is-tip, .editor-field > small) { display: none; }   /* (the ⓘ says it) */
 /* the switch in the status bar: ☰ Form view / ▭ Slide view */
-.editor .editor-form-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.editor .editor-form-switch { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .editor .editor-form-switch .ic { width: 16px; height: 16px; }
 .editor .editor-form-switch[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent-text, var(--color-accent)); }   /* (on: a tinted fill, not an amber ring) */
 .editor.is-touch .editor-statusbar .editor-form-switch { padding-inline: 12px; }
@@ -12886,6 +12886,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "checks.twoScreens": "Projector",
   "checks.twoScreensTip": "A second screen is connected.",
   "checks.oneScreen": "Only one screen · connect the projector",
+  "checks.oneScreenOk": "I use one screen",
   "checks.oneScreenTip": "Only one screen is connected. Connect the projector (Windows key + P: Extend).",
   "checks.awake": "Stays awake",
   "checks.awakeTip": "The screen does not dim or lock while this presentation is open.",
@@ -15495,7 +15496,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.lineUpTop": "Line up: top",
   "cmd.lineUpBottom": "Line up: bottom",
   "editor.findButton": "Find",
-  "editor.findButtonTooltip": "Find any action or setting (Ctrl+Shift+P, or / outside a text; Ctrl+K when no words are selected)",
+  "editor.findButtonTooltip": "Find any action or setting (/ outside a text, or Ctrl+K when no words are selected; Ctrl+Shift+P too)",
   "editor.key_ctrlK": "Ctrl+K (or /)",
   "editor.key_ctrlKText": "Find any action by typing a few letters; also Go to a slide",
   "cmd.title": "Find an action or setting",
@@ -17205,6 +17206,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.tableAsChart": "Show as a chart",
   "editor.tableAsChartLabel": "Show a table as a chart",
   "editor.tableAsChartNone": "This table has no numbers to chart.",
+  "editor.tableAsChartCut": "The chart shows {shown} of the table's {total} rows: a chart holds up to {shown} bars. Delete rows you do not need, or split the table.",
   "editor.pastedList": "Pasted as a list, one point per line. Undo for nothing.",
   "editor.itemsAppear": "Its {count} items appear:",
   "editor.itemsTogether": "Together on a click",
@@ -17748,7 +17750,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.tipEmptyMedia": "Double-click to choose a file.",
   "cmd.tipEmptyMediaTouch": "Double-tap to choose a file.",
   "cmd.tipList": "List: each point can come on its own click (Appears › On a click, or Its items appear: One per click).",
-  "cmd.tipText": "Text: click to type; select words for bold, colour or a link (Ctrl+K). Ctrl+Shift+P finds any setting in your own words.",
+  "cmd.tipText": "Text: click to type; select words for bold, colour or a link (Ctrl+K). Press / outside a text to find any setting in your own words.",
   "cmd.tipTextTouch": "Text: double-tap to type; select words to format them.",
   "cmd.tipsAgain": "Show first-use tips again",
   "cmd.tipsReset": "The tips show again, once for each kind of element.",
@@ -20136,6 +20138,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "checks.mightSleep": "Scherm kan slapen",
 "checks.mightSleepTip": "De browser hield het scherm niet wakker. Klik één keer in het venster, of controleer de energie-instellingen van Windows.",
 "checks.oneScreen": "Eén scherm · sluit de projector aan",
+"checks.oneScreenOk": "Ik gebruik één scherm",
 "checks.oneScreenTip": "Er is maar één scherm aangesloten. Sluit de projector aan (Windows-toets + P: Uitbreiden).",
 "checks.open": "Openen",
 "checks.reconnect": "Opnieuw verbinden",
@@ -22222,6 +22225,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "checks.mightSleep": "L’écran peut se mettre en veille",
 "checks.mightSleepTip": "Le navigateur n’a pas gardé l’écran allumé. Cliquez une fois dans la fenêtre, ou vérifiez les options d’alimentation de Windows.",
 "checks.oneScreen": "Un seul écran · branchez le projecteur",
+"checks.oneScreenOk": "J’utilise un seul écran",
 "checks.oneScreenTip": "Un seul écran est branché. Branchez le projecteur (touche Windows + P : Étendre).",
 "checks.open": "Ouvrir",
 "checks.reconnect": "Reconnecter",
@@ -23241,6 +23245,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     presenterDrawGapMs: 100,                          // the presenter's side panel draws at most this often (keys pressed in a burst draw it once)
     warmUpAfterMs: 800,                               // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle): a presenter who moves on after a second finds it ready
+    warmUpMarginMs: 150, warmUpMaxMs: 4000,           // the warm-up waits for the slide's own entrance (its last rising part's delay and run) plus this margin, at most this long
     poll: { staggerMs: 100, growMs: 1000 },           // a poll's bars: time between two bars, and one bar's growth (as css .fx-poll .poll-fill)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
@@ -23322,7 +23327,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       timelineNudgeMs: 10, timelineNudgeBigMs: 100,   // ← → on selected keyframes in the timeline (Shift: the bigger step)
       gridGapPx: 32,                                  // Arrange in a grid: the space between the cells (slide px)
       zoomToSelectionMargin: 48,                      // Shift+2: room around the selection on screen (px)
-      pasteTableRows: 30, pasteTableColumns: 10,      // pasted spreadsheet rows: at most this many rows (under the headings) and columns
+      pasteTableRows: 30, pasteTableColumns: 10, chartTableRows: 12,      // pasted spreadsheet rows: at most this many rows (under the headings) and columns
       pasteListMax: 30,                               // pasted bullet lines: at most this many become a list
       connectGapPx: 16, connectMinPx: 40, connectHeadPx: 20,             // Connect with an arrow: room between the arrow and the two elements; shorter than this: not drawn
       usedColoursShown: 8,                            // Style: how many of the presentation's own colours are offered
@@ -23386,6 +23391,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     leaveMs: 130,                                   // an interface part that fades out (fadeOut) is removed this long after; about --motion-quick in the CSS
     storageKeys: {                                    // settings saved in this browser (localStorage);
       colors: 'colors',                               //   each key gets the deck id in front, e.g. "talk-deck.colors",
+      oneScreenOk: 'oneScreenOk',                     // "I use one screen" was pressed on the one-screen warning: it stays away
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
@@ -37367,7 +37373,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       clearTimeout(this.timer);
       const next = nextSlideIndex(index);
       if (next < 0 || this.warmed.has(scenes[next])) return;
-      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), CONFIG.warmUpAfterMs);
+      this.timer = setTimeout(() => whenIdle(() => this.warm(scenes[next]), 2000), this.delayFor(scenes[index]));
+    },
+    /** How long after a slide came on its own entrance is over (the last rising part's delay and run, + a short margin), never less than warmUpAfterMs: the warm-up never lands a frame inside the entrance. */
+    delayFor(scene) {
+      if (!scene) return CONFIG.warmUpAfterMs;
+      const stagger = cssTimeMs(scene, '--reveal-stagger') || 0, enter = cssTimeMs(scene, '--scene-enter-delay') || 0, run = cssTimeMs(scene, '--duration-slow') || 0;
+      const last = Array.from(scene.querySelectorAll('.reveal')).reduce((most, part) => Math.max(most, parseFloat(part.style.getPropertyValue('--order')) || 0), 0);
+      return Math.min(Math.max(CONFIG.warmUpAfterMs, enter + last * stagger + run + CONFIG.warmUpMarginMs), CONFIG.warmUpMaxMs);
     },
     /** Decodes the slide's pictures and paints it once, unseen. */
     warm(scene) {
@@ -39971,6 +39984,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.startedAt = Date.now();
       logPresenterEvent('timer', 'reset');   // (the presenter view's log)
       putBackRunSkips();   // a new run: what was left out to win time comes back
+      rehearsals.endKept = null;   // (a new run: the line about the rehearsal kept at the last closing grid goes; closing the grid alone keeps it)
       paceTracker.reset(state.currentIndex);   // the time plan starts again from this slide
       this.render();
     },
@@ -40207,6 +40221,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
+      this.endKept = null;   // (a new run: the last closing grid's kept line goes)
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       this.startNote = null;
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)
@@ -43583,7 +43598,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: the states get a row of their own)
+      if (row) row.classList.toggle('has-states', !!key);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -44073,7 +44088,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     hide(panel) {
       const box = panel.querySelector('.presenter-preview-box');
       box.classList.remove('has-summary');
-      rehearsals.endKept = null;   // (the closing grid closed: its rehearsal line goes)
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
     },
@@ -44806,6 +44820,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.lastHtml = '';
       const row = panel.querySelector('.presenter-checks');
       row.addEventListener('click', event => {
+        const one = event.target.closest('button[data-action="one-screen-ok"]');
+        if (one) { one.blur(); storage.write(CONFIG.storageKeys.oneScreenOk, true); this.lastHtml = ''; this.render(panel); return; }   // (I use one screen: the warning stays away in this browser)
         const extra = event.target.closest('button[data-action="extra-resync"]');
         if (extra) { extra.blur(); extraWindows.resyncAll(); return; }
         const button = event.target.closest('button[data-action="reconnect"]');
@@ -44849,7 +44865,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (typeof window.screen.isExtended === 'boolean' && !soloNoWindow) {   // Chrome and Edge know whether a second screen is connected
         const screens = window.screen.isExtended
           ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
-          : connection === 'connected' ? null : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') };   // (an audience window already answers on this one screen: the person chose it, nothing to warn about)
+          : storage.read(CONFIG.storageKeys.oneScreenOk) === true ? null : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip'), action: ui('checks.oneScreenOk'), act: 'one-screen-ok' };   // (also when an audience window answers: a mirrored projector shows the presenter view; "I use one screen" is remembered)
         if (screens) items.push(screens);
       }
       if (navigator.wakeLock) {
@@ -84513,10 +84529,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
       const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
-      const head = rows[0], width = Math.min(Math.max(...rows.map(row => row.length)), 5), body = rows.slice(1, 13);
-      if (!body.some(row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok))) { showToast(ui('editor.tableAsChartNone')); return; }
-      const text = width > 2 ? '| ' + head.slice(1, width).map(name => name || ui('chart.seriesName', { n: 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '–') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
-        : body.map(row => (row[0] || '–') + ': ' + (row[1] || '0')).join('\n');
+      const width = Math.min(Math.max(...rows.map(row => row.length)), 5), numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
+      const hasHeader = !numeric(rows[0]), head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows, body = data.slice(0, CONFIG.editor.chartTableRows);   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
+      if (!body.some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      const text = width > 2 ? '| ' + Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '\u2013') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
+        : body.map(row => (row[0] || '\u2013') + ': ' + (row[1] || '0')).join('\n');
       editor.nextLabel = ui('editor.tableAsChartLabel');
       try {
         editorCanvas.change(() => {
@@ -84526,6 +84543,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           if (!chart) return;
           editorCanvas.writeChartRows(chart, text);
           chart.querySelectorAll('[data-sample]').forEach(node => node.removeAttribute('data-sample'));
+          chart.querySelectorAll('figcaption').forEach(caption => caption.remove());   // (the template's caption is an English example, never the writer's words)
           if (table.hasAttribute('style')) chart.setAttribute('style', table.getAttribute('style'));   // (the same place in the build order)
           if (table.classList.contains('reveal')) chart.classList.add('reveal');
           table.replaceWith(chart);
@@ -84533,6 +84551,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           this.group = [];
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
+      if (data.length > body.length) showToast(ui('editor.tableAsChartCut', { shown: body.length, total: data.length }));   // (a chart holds a few bars: say how many rows of the table it shows)
     },
     pasteChange(work) {
       editor.nextLabel = ui('cmd.paste');
@@ -84707,6 +84726,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (listed) showToast(ui('editor.pastedList'));
         else {
           const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
+          this.pastedTable = pasted;   // (a slide that is too full after the paste offers the chart too: js 20c checkOverflow)
           showToast(ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
         }
         return;
@@ -91386,7 +91406,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') {   // (this change made it too full; a block just inserted can go to a slide of its own)
         const path = inserted && scene.contains(inserted) && inserted.closest('.content > *') ? editorCanvas.pathOf(inserted) : null;   // (found again at the click: the canvas may be drawn anew by then)
         const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
-        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : null);
+        const pasted = editorTools.pastedTable && scene.contains(editorTools.pastedTable) ? editorTools.pastedTable : null;   // (a table just pasted: Show as chart stays on offer, a chart is smaller)
+        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
       }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;
@@ -93530,21 +93551,32 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     ['title', 'editor.firstTitle', () => { const heading = editor.modelScenes()[0] && editor.modelScenes()[0].querySelector('h1, h2'); return !!heading && !editor.isSampleHeading(heading); }],
     ['picture', 'editor.firstPicture', () => editor.modelScenes().some(scene => scene.querySelector('img[data-asset], img[src]:not([src^="data:image/svg"])'))],
     ['slides', 'editor.firstSlides', () => editor.modelScenes().length >= 5],
-    ['saved', 'editor.firstSaved', () => editor.downloadedRevision === (editor.revision || 0) || (!editor.dirty && (editor.revision || 0) > 0)],
+    ['saved', 'editor.firstSaved', () => editorFirstRun.savedSince()],
   ];
   const editorFirstRun = {
     active: false,   // a new talk was started in this session and the list is not ended
+    startedAt: '',   // the moment the list began (an ISO time): a file stamped later was saved after it
+    savedSeen: false,   // a save was seen: the step stays ticked
+
+    /** True once the talk was saved after the list began: downloaded in this page, or written into the file (the page reloads then, so the file's own stamp is read). */
+    savedSince() {
+      if (this.savedSeen) return true;
+      const stamp = deck.getAttribute('data-saved-at') || '';
+      if (editor.downloadedRevision !== undefined && editor.downloadedRevision === (editor.revision || 0) && (editor.revision || 0) > 0) this.savedSeen = true;
+      else if (stamp && this.startedAt && stamp > this.startedAt) this.savedSeen = true;
+      return this.savedSeen;
+    },
 
     /** True once the list was ended in this browser (Share it pressed, or Hide). */
     ended() { try { return localStorage.getItem(FIRST_RUN_KEY) === '1'; } catch (e) { return false; } },
     /** Starts the list for the talk just started. */
-    start() { if (this.ended()) return; this.active = true; try { sessionStorage.setItem(FIRST_RUN_KEY, '1'); } catch (e) { /* not kept over a reload */ } this.update(); },
+    start() { if (this.ended()) return; this.active = true; this.savedSeen = false; this.startedAt = new Date().toISOString(); try { sessionStorage.setItem(FIRST_RUN_KEY, this.startedAt); } catch (e) { /* not kept over a reload */ } this.update(); },
     /** Ends the list for good and takes the pill away. */
     end() { this.active = false; try { sessionStorage.removeItem(FIRST_RUN_KEY); localStorage.setItem(FIRST_RUN_KEY, '1'); } catch (e) { /* ends for this session only */ } this.update(); },
     /** The pill: drawn again from the steps (a step's mark, the Share it button); removed when the list is over. */
     update() {
       if (!editor.element) return;
-      if (!this.active && !this.ended()) { try { this.active = sessionStorage.getItem(FIRST_RUN_KEY) === '1'; } catch (e) { /* no session storage */ } }   // (a save reloads the page: the list goes on)
+      if (!this.active && !this.ended()) { try { const kept = sessionStorage.getItem(FIRST_RUN_KEY); this.active = !!kept; this.startedAt = kept && kept !== '1' ? kept : ''; } catch (e) { /* no session storage */ } }   // (a save reloads the page: the list goes on)
       let pill = editor.element.querySelector('.editor-firstrun');
       if (!this.active) { if (pill) pill.remove(); return; }
       const done = FIRST_RUN_STEPS.map(step => !!runSafely('first run step', step[2], false)), all = done.every(Boolean);

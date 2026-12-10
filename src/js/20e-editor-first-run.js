@@ -11,21 +11,32 @@
     ['title', 'editor.firstTitle', () => { const heading = editor.modelScenes()[0] && editor.modelScenes()[0].querySelector('h1, h2'); return !!heading && !editor.isSampleHeading(heading); }],
     ['picture', 'editor.firstPicture', () => editor.modelScenes().some(scene => scene.querySelector('img[data-asset], img[src]:not([src^="data:image/svg"])'))],
     ['slides', 'editor.firstSlides', () => editor.modelScenes().length >= 5],
-    ['saved', 'editor.firstSaved', () => editor.downloadedRevision === (editor.revision || 0) || (!editor.dirty && (editor.revision || 0) > 0)],
+    ['saved', 'editor.firstSaved', () => editorFirstRun.savedSince()],
   ];
   const editorFirstRun = {
     active: false,   // a new talk was started in this session and the list is not ended
+    startedAt: '',   // the moment the list began (an ISO time): a file stamped later was saved after it
+    savedSeen: false,   // a save was seen: the step stays ticked
+
+    /** True once the talk was saved after the list began: downloaded in this page, or written into the file (the page reloads then, so the file's own stamp is read). */
+    savedSince() {
+      if (this.savedSeen) return true;
+      const stamp = deck.getAttribute('data-saved-at') || '';
+      if (editor.downloadedRevision !== undefined && editor.downloadedRevision === (editor.revision || 0) && (editor.revision || 0) > 0) this.savedSeen = true;
+      else if (stamp && this.startedAt && stamp > this.startedAt) this.savedSeen = true;
+      return this.savedSeen;
+    },
 
     /** True once the list was ended in this browser (Share it pressed, or Hide). */
     ended() { try { return localStorage.getItem(FIRST_RUN_KEY) === '1'; } catch (e) { return false; } },
     /** Starts the list for the talk just started. */
-    start() { if (this.ended()) return; this.active = true; try { sessionStorage.setItem(FIRST_RUN_KEY, '1'); } catch (e) { /* not kept over a reload */ } this.update(); },
+    start() { if (this.ended()) return; this.active = true; this.savedSeen = false; this.startedAt = new Date().toISOString(); try { sessionStorage.setItem(FIRST_RUN_KEY, this.startedAt); } catch (e) { /* not kept over a reload */ } this.update(); },
     /** Ends the list for good and takes the pill away. */
     end() { this.active = false; try { sessionStorage.removeItem(FIRST_RUN_KEY); localStorage.setItem(FIRST_RUN_KEY, '1'); } catch (e) { /* ends for this session only */ } this.update(); },
     /** The pill: drawn again from the steps (a step's mark, the Share it button); removed when the list is over. */
     update() {
       if (!editor.element) return;
-      if (!this.active && !this.ended()) { try { this.active = sessionStorage.getItem(FIRST_RUN_KEY) === '1'; } catch (e) { /* no session storage */ } }   // (a save reloads the page: the list goes on)
+      if (!this.active && !this.ended()) { try { const kept = sessionStorage.getItem(FIRST_RUN_KEY); this.active = !!kept; this.startedAt = kept && kept !== '1' ? kept : ''; } catch (e) { /* no session storage */ } }   // (a save reloads the page: the list goes on)
       let pill = editor.element.querySelector('.editor-firstrun');
       if (!this.active) { if (pill) pill.remove(); return; }
       const done = FIRST_RUN_STEPS.map(step => !!runSafely('first run step', step[2], false)), all = done.every(Boolean);
