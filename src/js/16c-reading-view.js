@@ -53,7 +53,8 @@
     /** The reading window: its bar, its page and its captions; it reads the language, size and colours this viewer chose. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-reading', 'is-reading-view');
-      stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; no aria-hidden, the reading skips that)
+      root.classList.add('is-view-reading');   // (the page scales its rem with the screen, as the operator window)
+      stage.inert = true;   // (the live slide under the page: not read, not reached with Tab; the stage is also aria-hidden in a copy with the presenter view, section 12c)
       document.querySelectorAll('.controls, .fullscreen-hint').forEach(part => { part.inert = true; });   // (the slides' controls bar and the hint, hidden under the page: never the first Tabs, never read first)
       document.title = shownTitle() + ' · ' + ui('readview.windowTitle');
       const prefs = storage.read(this.KEY) || {};

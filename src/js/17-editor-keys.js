@@ -132,6 +132,7 @@
           selection.addRange(range);
           return true;
         }
+        if (picked.matches('.count-up') && !event.defaultPrevented) { event.preventDefault(); editorCanvas.focusNumberField(picked); return true; }   // (a counting number: Enter puts the cursor in Counts up to)
       }
       // a letter typed on a selected item (a card, a step: editorCanvas.itemOf): it goes into the item's first text, at its end (example words: it replaces them)
       if (event.key.length === 1 && event.key !== ' ' && !picked.isContentEditable) {

@@ -30,7 +30,11 @@
       const colourField = box.querySelector('.brand-colour-input');
       if (colourField) {   // (no file: one colour gives the three themes, in a window that is not left empty)
         box.querySelector('.brand-colour > span').textContent = ui('brand.orColour');
-        colourField.addEventListener('input', () => runSafely('brand colour', () => this.fromColour(colourField.value)));
+        let colourFrame = 0;
+        colourField.addEventListener('input', () => {   // (a drag in the picker fires many times: the three previews are drawn once per frame, with the latest colour)
+          if (colourFrame) return;
+          colourFrame = requestAnimationFrame(() => { colourFrame = 0; runSafely('brand colour', () => this.fromColour(colourField.value)); });
+        });
       }
       box.querySelector('.brand-variants').setAttribute('aria-label', ui('brand.variants'));
       box.querySelector('.brand-apply').textContent = ui(mine ? 'brand.mineApply' : 'brand.apply');

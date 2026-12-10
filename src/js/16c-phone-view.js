@@ -409,7 +409,6 @@
         tag.after(words);
       });
     },
-    /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll); a table opens at its first column. */
     /** A table of words in the phone panel gets a smaller font (down to .68 em) until all its columns fit the panel's width. */
     fitTable(wrap) {
       const table = wrap.querySelector('table');
@@ -419,7 +418,6 @@
         table.classList.toggle('is-tight', size < .9);
         if (wrap.scrollWidth <= wrap.clientWidth + 1) break;
       }
-      if (table.style.fontSize === '.9em') table.style.removeProperty('font-size');
       table.classList.toggle('is-wrapping', wrap.scrollWidth > wrap.clientWidth + 1);   // (still too wide at the smallest size: the cells may break their words)
       if (table.classList.contains('is-wrapping')) { table.style.fontSize = '.8em'; table.classList.toggle('is-breaking', wrap.scrollWidth > wrap.clientWidth + 1); }
     },

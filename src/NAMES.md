@@ -66,7 +66,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/01-config.js: CONFIG, COLOR_SETTINGS, THEME_STYLE_TOKENS
 - js/01b-data-blocks.js: DATA_BLOCK_IDS, DATA_BLOCK_NAMES, DATA_BLOCK_LINES, salvageJsonLines, dataBlocks
 - js/02-state.js: byId, root, deckAssets, assetUrl, VIEW_BOX_WORKS, viewBoxCuts, viewBoxCutCache, viewBoxSides, wholePictureOf, showViewBox, resolveAssets, slideFiles, deck, stage, +12 more
-- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +58 more
+- js/03-helpers.js: scriptErrors, runSafely, reportScriptError, setUpErrorReporting, slideTimeout, clearSlideTimeouts, labelValue, clamp, setPlainText, currentScene, stepsOf, ownStepsOf, SHOWN_BEFORE_CLICK, revealStepOf, +60 more
 - js/03b-icons.js: UI_ICONS, uiIcon
 - js/03c-interface.js: IS_MAC, MAC_KEYS, KEY_NAME, KEYCAPS, keyWords, keycapsHtml, askToConfirm, galleryTileHtml, watchGalleryPreview, interfaceLanguage, markInterface, toastButtonText, presenterHint, dropToasts, +19 more
 - js/03d-zip.js: zipWriter, zipTextFiles

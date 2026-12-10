@@ -443,7 +443,7 @@
         const button = document.createElement('button'), letter = card.querySelector('b');
         button.type = 'button';
         button.innerHTML = '<b></b><span></span>';
-        button.firstChild.textContent = letter ? letter.textContent.trim() : String(at + 1);
+        button.firstChild.textContent = (letter && countedMark(letter)) || String(at + 1);
         button.lastChild.textContent = this.answerText(card);
         button.addEventListener('click', () => this.choose(at));
         list.appendChild(button);

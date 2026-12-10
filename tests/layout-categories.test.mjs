@@ -43,3 +43,21 @@ test('layout rows: the columns follow the number of items by sibling counts, nev
   const rule = /^[^\n]*--auto-span[^\n]*$/gm;
   for (const line of css.match(rule) || []) if (/--auto-span:\s*\d+;\s*\}/.test(line)) assert.ok(!/:has\(/.test(line), line.slice(0, 80));
 });
+
+test('layout sample words: every English word of a new layout has a French and a Dutch line (names, loanwords and code are listed)', () => {
+  const starters = read('src/data/starters.html'), start = starters.indexOf('id="deckSampleWords"');
+  const data = JSON.parse(starters.slice(starters.indexOf('>', start) + 1, starters.indexOf('</script>', start)));
+  assert.deepEqual(data.languages.slice().sort(), ['fr', 'nl']);
+  const SAME = new Set(['Anna Peeters', 'Atlas', 'Backend', 'Beacon', 'Benelux', 'Budget', 'Cache', 'Code', 'Compass', 'DACH', 'Drift', 'Ember', 'Focus', 'Frontend', 'Impact', 'JR', 'Lena Martens', 'MK', 'Mail', 'Mara', 'Nairobi', 'New York', 'Omar Haddad', 'Premium', 'Sofie Claes', 'Sydney', 'São Paulo', 'Timing', 'Tom Peeters', 'UK', 'VS', 'first', 'land']);   // (names, loanwords and the same word in all three languages)
+  const missing = new Set();
+  for (const name of readdirSync(TEMPLATES).filter(file => file.endsWith('.html'))) {
+    const html = read('src/templates/' + name).replace(/<(style|script|svg|code|pre)\b[\s\S]*?<\/\1>/g, '').replace(/<aside class="speaker-notes"[\s\S]*?<\/aside>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+    for (const match of html.matchAll(/>([^<>]+)</g)) {
+      const word = match[1].split(/\s+/).filter(Boolean).join(' ');
+      if (!/[A-Za-z]{2}/.test(word) || SAME.has(word) || data.words[word]) continue;
+      if (/[{}();=@]|npm |\.com|\.js$|@@|tests passed|failed|Compiled|bash/.test(word)) continue;   // (code and addresses)
+      missing.add(word);
+    }
+  }
+  assert.deepEqual([...missing], [], 'sample words with no French and Dutch line');
+});

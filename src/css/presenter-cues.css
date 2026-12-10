@@ -98,7 +98,7 @@
 .operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
 .op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; padding: 1.4vmin 2.4vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); }
 .op-where { display: grid; min-width: 0; margin-right: auto; }
-html.is-view-operator, html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (1366 x 768 as always; a big screen up to 1.5 times: all sizes of these two windows are in rem) */
+html.is-view-operator { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (1366 x 768 as always; a big screen up to 1.5 times: all sizes of this window are in rem; the reading window's rule is in reading.css) */
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }

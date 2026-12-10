@@ -486,6 +486,25 @@
     return refs;
   }
 
+  /** The mark the style sheet counts for position `at` (0-based): quiz letters A, B, … Z, AA (as upper-alpha) and agenda numbers 01, 02, …. */
+  function countedMarkText(kind, at) {
+    if (kind === 'agenda') return String(at + 1).padStart(2, '0');
+    let text = '', n = at + 1;
+    while (n > 0) { text = String.fromCharCode(65 + (n - 1) % 26) + text; n = Math.floor((n - 1) / 26); }
+    return text;
+  }
+
+  /** The words of a quiz letter or agenda number: what is typed, else the letter or number the style sheet counts in an empty one ('' for any other element). */
+  function countedMark(element) {
+    const typed = element.textContent.trim();
+    if (typed) return typed;
+    const quiz = element.matches('.quiz-answers > .card > b'), agenda = !quiz && element.matches('.agenda-number');
+    const host = quiz ? element.parentNode : agenda ? element.closest('.agenda-item') : null;
+    if (!host || !host.parentNode) return '';
+    const same = Array.from(host.parentNode.children).filter(node => node.matches(quiz ? '.card' : '.agenda-item'));
+    return countedMarkText(quiz ? 'quiz' : 'agenda', same.indexOf(host));
+  }
+
   /** Points every reference on `roots` to `rename(target)`: another name, or '' for a slide that is not there (the reference goes; a data-rejoin becomes empty). Returns the references changed. */
   function remapSlideRefs(roots, rename) {
     return slideRefs(roots).filter(ref => {

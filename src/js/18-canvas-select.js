@@ -89,7 +89,6 @@
       }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
-      if (block && block.matches('.count-up') && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && !typingHere) this.focusNumberField(block);
       if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
         event.preventDefault();
         this.blurTypingIn(this.scene);
@@ -99,7 +98,7 @@
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
     },
-    /** A counting number clicked: its "Counts up to" field in the Element tab gets the cursor, its words selected, so typing a new number applies with Enter (the panel draws it, then takeNumberFocus runs; a closed panel keeps the focus on the slide). */
+    /** A counting number double-clicked (or Enter on it): its "Counts up to" field in the Element tab gets the cursor, its words selected, so typing a new number applies with Enter (the panel draws it, then takeNumberFocus runs; a closed panel keeps the focus on the slide; one click only selects it, so Delete, the arrows and Ctrl+D keep acting on the number). */
     focusNumberField(number) {
       this.numberFocus = { number, until: Date.now() + 1500 };
       editor.redrawSoon(['panel']);
@@ -368,6 +367,8 @@
     },
     /** A double-click: fills a picture placeholder or an empty video, opens Crop or the numbers, or puts a text box on an empty spot. */
     onDoubleClick(event) {
+      const counting = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.count-up');
+      if (counting && !editorLayers.isLocked(counting)) { event.preventDefault(); if (counting !== this.selected) this.selectElement(counting); this.focusNumberField(counting); return; }   // (the Counts up to field gets the cursor)
       const placeholder = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.image-placeholder');
       if (placeholder) { event.preventDefault(); if (placeholder !== this.selected) this.selectElement(placeholder); this.fillPlaceholder(placeholder); return; }
       const formula = event.button === 0 && this.scene && this.scene.contains(event.target) && event.target.closest('.formula');

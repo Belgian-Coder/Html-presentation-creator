@@ -521,7 +521,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     });
 
     await part('repeat223', 1, async () => {
-    // ---- 12. Round 223 repeated rows: Duplicate, Delete and Move on the text of a bullet, a stat or a card act on the row, tile or card; the Counts up to field has the cursor after a click on a number; the layout tip shows once
+    // ---- 12. Round 223 repeated rows: Duplicate, Delete and Move on the text of a bullet, a stat or a card act on the row, tile or card; the Counts up to field has the cursor after Enter on a number (a click leaves the keyboard on the slide); the layout tip shows once
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('presentation-editor.toured', '1'); } catch (e) {} 1`);
     await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await call('Page.navigate', { url: pathToFileURL(page).href });
@@ -552,7 +552,10 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await act('delete'); await sleep(500);
       await click(`document.querySelectorAll('.editor-canvas .stats .count-up')[1]`); await sleep(700);
       const field = await evaluate(`(f => ({ focused: document.activeElement === f, preview: (f && (f.parentElement.querySelector('[data-number-preview]') || {}).textContent) || '' }))(document.querySelector('.editor-panel-body [data-element-field="countUp"]'))`);
-      check(field.focused, 'a click on a number: the Counts up to field has no cursor');
+      check(!field.focused, 'a click on a number: the Counts up to field took the keyboard from the slide');
+      await press('Enter'); await sleep(300);
+      check(await evaluate(`document.activeElement === document.querySelector('.editor-panel-body [data-element-field="countUp"]')`), 'Enter on a selected number: the Counts up to field has no cursor');
+      await click(`document.querySelectorAll('.editor-canvas .stats .count-up')[1]`); await sleep(500);
       check(/98\.5/.test(field.preview), 'a click on a number: the field has no "Shown as 98.5%" preview (' + field.preview + ')');
       await act('duplicate'); await sleep(500);
       check(await count('.stats > .stat') === 4 && await count('.stats .count-up') === 4, 'Duplicate on a number: expected 4 tiles with one number each, got ' + await count('.stats > .stat') + ' tiles and ' + await count('.stats .count-up') + ' numbers');
@@ -574,7 +577,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await call('Page.navigate', { url: pathToFileURL(page).href });
     if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('settings 222: the page did not start'); return; }
     await sleep(1500);
-    const CONTRAST = `(() => { const num = c => { const k = /^color\\(/.test(c) ? 255 : 1, m = c.replace(/^color\\(srgb/, '').match(/[\\d.]+/g).map(Number); return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m[3] === undefined ? 1 : m[3] }; };
+    const CONTRAST = `(() => { document.getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });   /* (a card that fades in is measured at its end, not at opacity 0) */ const num = c => { const k = /^color\\(/.test(c) ? 255 : 1, m = c.replace(/^color\\(srgb/, '').match(/[\\d.]+/g).map(Number); return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m[3] === undefined ? 1 : m[3] }; };
       const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
       const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
       const bgOf = el => { const chain = []; for (let e = el; e; e = e.parentElement) { const c = num(getComputedStyle(e).backgroundColor); if (c.a > 0) chain.push(c); if (c.a >= 1) break; } let acc = { r: 255, g: 255, b: 255, a: 1 }; for (const c of chain.reverse()) acc = over(c, acc); return acc; };

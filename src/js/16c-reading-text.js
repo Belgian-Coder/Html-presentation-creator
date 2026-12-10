@@ -96,7 +96,7 @@
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';
-      if (!spaced) return element.textContent.replace(/\s+/g, ' ').trim();
+      if (!spaced) return element.textContent.replace(/\s+/g, ' ').trim() || countedMark(element);
       const label = (element.getAttribute('aria-label') || '').trim();
       if (label) return label.replace(/\s+/g, ' ');   // (a heading read as one word, e.g. letters in spans: its label says it)
       const single = node => node && node.nodeType === Node.ELEMENT_NODE && node.textContent.trim().length === 1;   // (one letter each: one word)
@@ -200,7 +200,7 @@
     pairHtml(element) {
       if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return '';
       const badge = part => getComputedStyle(part).position === 'absolute';   // (a stamp or ribbon laid over the card: read last, never the bold lead)
-      const icon = part => !this.text(part) && !part.querySelector('img, [role="img"], [aria-label]');   // (a card's icon: a drawing with no words)
+      const icon = part => !this.text(part) && !countedMark(part) && !part.querySelector('img, [role="img"], [aria-label]');   // (a card's icon: a drawing with no words)
       const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder') && !icon(part)).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
       const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
@@ -212,6 +212,7 @@
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
     inlineHtml(element) {
+      if (!element.textContent.trim() && countedMark(element)) return escapeHtml(countedMark(element));   // (a quiz letter or agenda number the style sheet counts)
       if (element.matches('.count-up[data-to]')) return escapeHtml(countUpText(element, parseFloat(element.dataset.to)));   // (a count-up reads as its end value, whatever the count shows now)
       if (element.matches('[data-split][aria-label]') && element.querySelector('.split-part')) return escapeHtml(element.getAttribute('aria-label').replace(/\s+/g, ' ').trim());   // (text by word or letter: its parts are hidden from readers, so read the whole text from its label)
       let html = '', afterElement = false, afterTag = '';

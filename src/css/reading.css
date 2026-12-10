@@ -2,6 +2,7 @@
 /*@ uses: design tokens (var(--color-*), var(--font-*)) of css/base.css */
 /*@ where: shared */
 /* ==== Reading view and audience notebook (js 16c readingView, audienceNotebook) ==== */
+html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (the reading window scales its rem with the screen, with or without the presenter view) */
 .deck.is-reading-view.rv-measure .stage { visibility: visible; }   /* (only for the moment the reading view reads the live slide) */
 .deck.is-reading-view .stage, .deck.is-reading-view .glow, .is-extra-reading .audience-waiting { visibility: hidden; }
 .is-extra-reading .fullscreen-hint { display: none; }

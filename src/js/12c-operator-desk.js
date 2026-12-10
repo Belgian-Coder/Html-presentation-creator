@@ -298,8 +298,10 @@
         const newest = lines.length ? lines[lines.length - 1] : null;
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
-          if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
-            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(newest.event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too)
+          if (newest.event === 'standby' || newest.event === 'go') {
+            if (this.settings.beep) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
+            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(newest.event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too: only for a stand by or go, never for its own Ready or Done)
+          }
           this.heard = newest.n;
         }
       });
