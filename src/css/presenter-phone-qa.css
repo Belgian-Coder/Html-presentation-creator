@@ -3,6 +3,8 @@
 /*@ where: presenter-only */
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
    one column: the slide on top, the time card, the next cue and the tools, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
+.presenter-recover [data-recover="review"] { display: none; }
+.presenter-more-title { display: none; }
 .presenter-phone-nav, .deck .presenter-drawer .presenter-sheet-close, .deck.is-presenter .presenter-more-group .presenter-zoom-more { display: none; }
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 /* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
@@ -13,9 +15,13 @@
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
-  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
+  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(140px, 1fr); grid-template-areas: "slide" "side" "notes"; }
   .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); touch-action: none; }   /* (a finger on the slide places the spotlight: the page never scrolls under it) */
   .deck.is-presenter .presenter-side { max-height: none; gap: 4px; }   /* (round 213: the column takes the height its rows need, so the Set up row never hides behind the pinned tools in French or Dutch; the notes give up the room, down to 72 px) */
+  .deck.is-presenter .presenter-recover:not(.is-open) .presenter-recover-ask { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .deck.is-presenter .presenter-recover:not(.is-open) :is([data-recover-text], .presenter-recover-buttons) { display: none; }
+  .deck.is-presenter .presenter-recover.is-open [data-recover="review"] { display: none; }
+  .deck.is-presenter .presenter-recover [data-recover="review"] { display: inline-flex; }   /* (round 221: the time-recovery suggestion is one line on a phone, its late amount and Review; Review opens the words and the buttons, so the notes keep their room) */
   .deck.is-presenter .presenter-head { order: -2; }
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
@@ -48,6 +54,7 @@
   .deck.is-presenter .presenter-more-group button { border: 1px solid var(--color-line); background: var(--color-surface); gap: 8px; flex: 1 1 calc(50% - 8px); min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; display: inline-flex; align-items: center; justify-content: center; }
   .deck.is-presenter .presenter-more-panel :is(.presenter-chapters-toggle, .presenter-zoom-more):not([hidden]) { display: inline-flex; }   /* (no edge tabs on a phone) */
   .deck.is-presenter .presenter-tools .presenter-more-panel > .presenter-more-close { display: inline-grid; justify-self: end; }
+  .deck.is-presenter .presenter-more-panel > .presenter-more-title { position: absolute; left: 16px; top: 22px; display: block; font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }   /* (round 221: the sheet is named, so the band beside the close button is not empty) */
   .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: grid; font-size: 1.2rem; }
   .deck.is-presenter .presenter-notes-label .presenter-preview-size[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
   .deck.is-presenter .presenter-hold-row { display: none; }

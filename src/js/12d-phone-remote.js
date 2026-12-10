@@ -127,7 +127,7 @@
           '<div class="phone-remote-bar"><h2 id="phoneRemoteTitle" data-ui="remote.title"></h2><button class="phone-remote-close close-x" data-ui-title="dialog.close" data-ui-aria-label="dialog.close"></button></div>' +
           '<p class="phone-remote-status" role="status" aria-live="polite"></p>' +
           '<div class="phone-remote-steps">' +
-            '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><p class="phone-remote-how"></p>' +
+            '<section class="phone-remote-offer"><h3 data-ui="remote.step1"></h3><div class="phone-remote-how"></div>' +
               '<div class="phone-remote-qr"></div>' +
               '<div class="phone-remote-cycle"><button class="phone-remote-previous" data-ui-aria-label="remote.previousCode">‹</button><span class="phone-remote-count"></span>' +
               '<button class="phone-remote-next" data-ui-aria-label="remote.nextCode">›</button></div>' +
@@ -174,6 +174,18 @@
       if (this.status) this.say(this.status.kind, this.status.key, this.status.values);
       document.querySelectorAll('.presenter-phone-remote').forEach(button => button.classList.toggle('is-on', connected));
     },
+    /** Writes the "how" words into `box`: the first sentences as a line, the numbered steps ("1. ... 2. ... 3. ...") as an ordered list, one action each. */
+    showHow(box, words) {
+      const parts = words.split(/\s+(?=\d\.\s)/), steps = parts.slice(1);
+      box.textContent = '';
+      const intro = document.createElement('p');
+      intro.textContent = parts[0];
+      box.appendChild(intro);
+      if (!steps.length) return;
+      const list = document.createElement('ol');
+      steps.forEach(step => { const item = document.createElement('li'); item.textContent = step.replace(/^\d+\.\s+/, ''); list.appendChild(item); });
+      box.appendChild(list);
+    },
     /** The address a phone's camera app can open: this file's own when it is hosted (not on this computer only), else ''. */
     linkBase() {
       if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\]$)/.test(location.hostname)) return '';
@@ -207,7 +219,7 @@
         text.querySelector('textarea').value = typed;
         text.querySelector('textarea').setAttribute('aria-label', text.querySelector('summary').textContent);
         text.open = !base;
-        this.element.querySelector('.phone-remote-how').textContent = ui(base ? 'remote.howLink' : 'remote.howFile');
+        this.showHow(this.element.querySelector('.phone-remote-how'), ui(base ? 'remote.howLink' : 'remote.howFile'));
         this.say('offer', this.codes.length > 1 ? 'remote.scanSeveral' : 'remote.scanOne', { count: this.codes.length });
         this.render();
         this.showCode(0);

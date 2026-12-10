@@ -498,7 +498,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
       const after = await Promise.all(names.map(geometry));
       names.forEach((name, i) => check(before[i] && after[i] && before[i][1] === after[i][1] && before[i][3] === after[i][3], 'presenter hold: ' + name + ' moved or changed height (' + JSON.stringify([before[i], after[i]]) + ')'));
-      check(await evaluate(`(s => !!s && s.getBoundingClientRect().bottom <= document.querySelector('.presenter-preview-box').getBoundingClientRect().top + 1)(document.querySelector('.presenter-states:not([hidden])'))`), 'presenter hold: the hold chip lies over the next-slide picture (round 214: it sits in the Next slide line)');
+      check(await evaluate(`(s => !!s && s.getBoundingClientRect().top >= document.querySelector('.presenter-next-head').getBoundingClientRect().bottom - 1)(document.querySelector('.presenter-state:not([hidden])'))`), 'presenter hold: the hold chip covers the Next slide line (round 221: it sits over the picture edge, under the line)');
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(600);
       const nextColor = await evaluate(`getComputedStyle(document.querySelector('.presenter-nav-next')).backgroundColor`);
       check(/^rgb\(/.test(nextColor) && !/\//.test(nextColor), 'presenter: Next is see-through at rest (' + nextColor + ')');

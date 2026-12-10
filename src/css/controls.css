@@ -192,6 +192,7 @@
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark; .ink-kept: the same lines kept in a slide (data-ink) or on a print page */
 :is(.ink-layer, .ink-kept) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.stage.is-zoomed .ink-layer { scale: var(--zoom-level, 1); transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }   /* (round 221: a zoom (Z) magnifies the lines with the slide, in both windows, so they stay on what they mark) */
 .stage[data-step-zoomed] .ink-layer { visibility: hidden; }   /* a click that zooms in: the lines would no longer be on what they mark */
 .stage.is-inking .ink-layer { pointer-events: auto; cursor: crosshair; touch-action: none; }
 :is(.ink-layer, .ink-kept) path { fill: none; stroke-linecap: round; stroke-linejoin: round; }

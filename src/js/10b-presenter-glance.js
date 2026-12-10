@@ -277,6 +277,27 @@
       const words = ui('summary.nextTime', { slide: slideHeadingOf(scenes[worst.index]), time: formatMinutesSeconds(Math.round(worst.over / 1000)) });
       return '<p class="presenter-summary-next"><span>' + escapeHtml(words) + '</span><button type="button" class="presenter-summary-jump" data-index="' + worst.index + '">' + escapeHtml(ui('summary.nextTimeGo', { number: slideNumberText(worst.index) })) + '</button></p>';
     },
+    /** The line "Rehearsal saved · Today 10:04" with See report and "Use what really happened as my plan" ('' unless a rehearsal just ended here); the plan button asks first (the plan is this browser's). */
+    keptHtml() {
+      const kept = rehearsals.endKept;
+      if (!kept) return '';
+      return '<p class="presenter-summary-kept"><span>' + escapeHtml(ui('summary.keptLine', { when: rehearsals.whenText(kept.at) })) + '</span>' +
+        '<button type="button" class="presenter-summary-jump presenter-summary-report">' + escapeHtml(ui('rehearse.seeReport')) + '</button>' +
+        '<button type="button" class="presenter-summary-jump presenter-summary-useplan">' + escapeHtml(ui('summary.usePlan')) + '</button></p>';
+    },
+    /** The plan the ended rehearsal proposes, only for slides that differ from the plan now: { name: seconds }. */
+    planChanges() {
+      const kept = rehearsals.endKept, times = kept ? rehearsals.planTimes(kept) : {}, changes = {};
+      scenes.forEach((scene, index) => { const name = scene.dataset.name; if (hasOwn(times, name) && times[name] !== timePlan.seconds[index]) changes[name] = times[name]; });
+      return changes;
+    },
+    /** Use what really happened as my plan: the first press asks (how many slides change), the second writes it. */
+    usePlan(button) {
+      const line = button.closest('.presenter-summary-kept'), count = Object.keys(this.planChanges()).length;
+      if (!count) { showToast(ui('summary.usePlanNone')); return; }
+      line.innerHTML = '<span>' + escapeHtml(ui('summary.usePlanAsk', { count })) + '</span><button type="button" class="presenter-summary-jump presenter-summary-planyes">' + escapeHtml(ui('summary.usePlanYes')) + '</button><button type="button" class="presenter-summary-jump presenter-summary-planno">' + escapeHtml(ui('summary.usePlanNo')) + '</button>';
+      line.querySelector('.presenter-summary-planyes').focus();
+    },
     /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
       const scale = Math.max(1, ...chapters.map(chapter => Math.max(chapter.plannedMs, chapter.usedMs)));
@@ -297,13 +318,24 @@
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
+        summary.addEventListener('click', event => {
+          const plan = event.target.closest('.presenter-summary-useplan, .presenter-summary-planyes, .presenter-summary-planno, .presenter-summary-report');
+          if (plan) {
+            if (plan.classList.contains('presenter-summary-report')) settingsPanel.openAt('rehearsalView');
+            else if (plan.classList.contains('presenter-summary-useplan')) this.usePlan(plan);
+            else {
+              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(); timePlan.setMany(changes); showToast(ui('rehearse.sheetUsed', { count: Object.keys(changes).length })); }
+              this.show(presenter.panel);
+            }
+            return;
+          }
+          const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
       summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
-        '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
+        this.keptHtml() + '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters) + this.nextTimeHtml();
@@ -315,6 +347,7 @@
     hide(panel) {
       const box = panel.querySelector('.presenter-preview-box');
       box.classList.remove('has-summary');
+      rehearsals.endKept = null;   // (the closing grid closed: its rehearsal line goes)
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
     },

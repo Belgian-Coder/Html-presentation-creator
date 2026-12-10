@@ -85,7 +85,11 @@
 .presenter-next-row { position: relative; }
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
-@media (pointer: fine) and (min-width: 700px) and (min-height: 521px) { .presenter-next-row > .presenter-states { background: transparent; justify-content: flex-end; } .presenter-next-row.has-states .presenter-next-head { padding-right: min(var(--states-w, 0px), 60%); } .presenter-next-row.has-states .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a desktop window: the state chip (Rehearsing, Hold) sits at the right of the cue line, the click chip and the cue keep the rest; the phone's chip still covers the line) */
+@media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
+  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: none; position: absolute; inset: 6px 6px auto 6px; margin: 0; z-index: 5; }
+  .deck.is-presenter .presenter-next-row > .presenter-states > * { pointer-events: auto; }
+  .presenter-next-row > .presenter-states .presenter-state { max-width: 100%; }
+}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) sit over the top edge of the Next picture, out of the layout, so the title line stays whole and Hold moves and resizes nothing; the pill is opaque and may wrap to two rows so Release is never cut off) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
@@ -167,6 +171,11 @@
 .deck .presenter-side .presenter-nav > button:focus-visible { outline-offset: -3px; }   /* (inside the button: the ring never covers the slide count beside it) */
 /* Rehearse: the question "keep a record of each run?" is a small message (js 10b askToRecordRuns) */
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
+.presenter-setup-slot { display: contents; }
+@media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
+  .presenter-setup-slot.is-open { display: block; position: relative; min-height: 34px; z-index: 30; }
+  .presenter-setup-slot.is-open > .presenter-setup.is-open { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: var(--color-presenter-background); border-style: solid; box-shadow: var(--shadow-pop); }
+}   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
 .presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; }   /* (round 216: every row has its own line, the camera row and Done too) */

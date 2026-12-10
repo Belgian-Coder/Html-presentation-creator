@@ -324,6 +324,9 @@
     }
   }
 
+  /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */
+  function soloMirror() { return soloScreen() && audienceConnection.status() === 'closed' && !audienceConnection.openedAt; }
+
   /** True on a phone or a small touch tablet: the presenter view is the speaker's own screen there, no audience window is opened.
       The screen counts, not the window (a narrow, half-snapped window on a desktop monitor still gets an audience window): a screen under 700 px
       on its short side, or a touch screen without hover under 1100 px. A touch laptop or whiteboard does not count. */

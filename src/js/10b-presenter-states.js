@@ -7,6 +7,7 @@
      and Stop when it can be stopped here. A screen reader hears a state when it starts or ends, never the running time. */
   const presenterStates = {
     lastKey: null,
+    lastSolo: false,
 
     /** Which states are on now: { name: true }. */
     current() {
@@ -35,27 +36,29 @@
     },
     /** Shows the states that are on (only touches the page when one starts or ends). */
     render(panel) {
-      const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' ');
-      if (key === this.lastKey) return;
+      const on = this.current(), key = Object.keys(on).filter(name => on[name]).join(' '), solo = soloMirror();
+      presenterBlankLabels(panel);
+      if (key === this.lastKey && solo === this.lastSolo) return;   // (the audience window opening changes the words)
       const first = this.lastKey === null, was = first ? [] : this.lastKey.split(' ');
       this.lastKey = key;
+      this.lastSolo = solo;
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: the cue line leaves room for the chips)
+      if (row) row.classList.toggle('has-states', !!key);   // (css: the states get a row of their own)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
+        if (name === 'hold') {   // (no audience window: the screen itself is held)
+          const word = item.querySelector('.presenter-state-word'), wordKey = soloMirror() ? 'states.holdSolo' : 'states.hold';
+          if (word.getAttribute('data-ui') !== wordKey) { word.setAttribute('data-ui', wordKey); word.textContent = ui(wordKey); }
+        }
         const stop = item.querySelector('.presenter-state-stop[data-stop]');
         if (stop) {
           stop.textContent = ui(name === 'hold' ? 'hold.buttonOn' : 'states.stop');
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
         if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
-      });
-      if (row && key) requestAnimationFrame(() => {   // (the room the chips take at the right of the cue line)
-        const chips = [...strip.querySelectorAll('.presenter-state')].filter(item => !item.hidden);
-        row.style.setProperty('--states-w', chips.reduce((sum, item) => sum + item.offsetWidth, 0) + 6 * chips.length + 'px');
       });
     },
   };
@@ -77,6 +80,10 @@
       const box = panel.querySelector('.presenter-setup'), shown = this.open || (presenterTimer.waitingForFirstAdvance && !(liveCaptions.on && matchMedia(PHONE_PRESENTER_QUERY).matches));   // (a phone with live captions running: the box makes room for the captions row; More › Set up opens it)
       if (box.hidden !== !shown) box.hidden = !shown;
       box.classList.toggle('is-open', this.open);   // (a phone: open is a sheet, else one line)
+      const slot = box.parentElement;
+      slot.classList.toggle('is-open', this.open);
+      if (this.open && !matchMedia(PHONE_PRESENTER_QUERY).matches) box.style.maxHeight = Math.max(160, Math.floor(innerHeight - slot.getBoundingClientRect().top - 84)) + 'px';   // (a wide window: the open box floats over the column down to the tools, and scrolls when the window is low)
+      else box.style.maxHeight = '';
       panel.querySelector('.presenter-setup-done').hidden = !this.open;
       panel.querySelector('.presenter-setup-open').setAttribute('aria-expanded', String(this.open));
       const toggle = panel.querySelector('.presenter-setup-toggle');
