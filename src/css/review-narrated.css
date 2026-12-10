@@ -39,18 +39,19 @@
 .review-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--stage-scale, 1))); height: max(100%, calc(48px / var(--stage-scale, 1))); transform: translate(-50%, -50%); border-radius: 50%; }
 .scene [data-review-pick]:focus { outline: calc(3px / var(--stage-scale, 1)) solid var(--color-accent); outline-offset: calc(4px / var(--stage-scale, 1)); }
 .review-pin.is-new { background: var(--color-accent-text, var(--color-accent)); color: var(--color-background); border-color: var(--color-text); pointer-events: none; }   /* (the darker accent: the "+" is small text on it) */
-.review-download .is-short { display: none; }
+.review-download .is-short, .review-open .is-short { display: none; }
+.review-open .is-short.has-unsent::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .4em; border-radius: 50%; background: var(--color-accent); vertical-align: .05em; }
 .review-tip { position: absolute; top: var(--review-bar-bottom, 56px); right: 10px; z-index: 44; box-sizing: border-box; max-width: min(calc(100% - 20px), 22em); margin: 0; padding: 6px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--color-surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); color: var(--color-text); font-size: var(--fs-sm); line-height: 1.35; text-align: left; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }   /* (the one-time line that says how to comment: left-aligned, with a × that puts it away) */
 .review-tip-x { pointer-events: auto; flex: none; min-width: 28px; min-height: 28px; margin: -4px -8px -4px 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-text-muted); font: inherit; font-size: 1.2em; line-height: 1; cursor: pointer; }
 .review-tip-x:hover { color: var(--color-text); }
 .review-tip-x:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-@media (pointer: coarse) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
+@media (pointer: coarse), (max-width: 600px) { .review-tip-x { min-width: 44px; min-height: 44px; margin: -12px -14px -12px 0; } }
 .review-tip[hidden] { display: none; }
 /* a big screen: the bar and the window grow with the window, like the controls bar and Settings (the tokens, not zoom: the window's place is worked out in pixels) */
 @media (min-width: 1900px) { .review-bar, .review-panel { --review-zoom: 1.25; --fs-xs: .9375rem; --fs-sm: 1.0156rem; --fs-md: 1.0938rem; } .review-bar { top: 12px; right: 12px; } }
 @media (min-width: 2400px) { .review-bar, .review-panel { --review-zoom: 1.6; --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-md: 1.4rem; } .review-bar { top: 16px; right: 16px; } }
 /* a phone: the bar is one tidy row (the badge, Comments, a short Download) */
-@media (max-width: 600px) { .review-bar { left: 10px; flex-wrap: nowrap; gap: 4px; padding: 5px 6px; } .review-bar .review-badge { flex: none; padding: 2px 8px; } .review-bar .review-open { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } .review-bar button { white-space: nowrap; padding-inline: 10px; } .review-download .is-long { display: none; } .review-download .is-short { display: inline; } }
+@media (max-width: 600px) { .review-bar { left: 10px; flex-wrap: nowrap; gap: 4px; padding: 5px 6px; } .review-bar .review-badge { flex: none; padding: 2px 8px; } .review-bar .review-open { flex: 1 1 auto; min-width: 0; padding-inline: 8px; } .review-bar button { white-space: nowrap; padding-inline: 10px; } .review-download .is-long, .review-open .is-long { display: none; } .review-download .is-short, .review-open .is-short { display: inline; } }
 @media print { .review-bar, .review-panel, .review-pins { display: none !important; } }
 
 /* booth mode: no controls and no mouse cursor while the deck plays by itself */
@@ -231,7 +232,12 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .narrated-transcript mark { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 /* a phone: no progress track, buttons on one line, the pause note below the bar */
 @media (max-width: 479px) { .lesson-progress-long { display: none; } .lesson-progress-short { display: inline; } .lesson-progress:not(.is-sure) .lesson-restart-text { display: none; } .lesson-progress:not(.is-sure) .lesson-restart-icon { display: inline; font-size: var(--fs-lg); line-height: 1; } .lesson-progress:not(.is-sure) button { min-width: 36px; padding-inline: 8px; } .deck.is-lesson-sure .narrated-transcript-button { visibility: hidden; }
-  .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; } }
+  .lesson-progress-track { display: none; } .lesson-progress button, .narrated-transcript-button { white-space: nowrap; } .narrated-status { top: 66px; }
+  /* round 220: the count stays at the bottom (the controls bar) and in the screen reader's bar; the top holds one chip, Start over, not a pill around a ringed button */
+  .lesson-progress-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lesson-progress { padding: 0; gap: 0; border: 0; background: none; backdrop-filter: none; }
+  .lesson-progress button { background: color-mix(in srgb, var(--color-surface) 68%, transparent); backdrop-filter: blur(16px) saturate(1.3); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); }
+  .lesson-progress:not(.is-sure) .lesson-restart-text { display: inline; } .lesson-progress:not(.is-sure) .lesson-restart-icon { margin-right: 6px; } .lesson-progress:not(.is-sure) button { padding-inline: 12px; } }
 /* a phone turned sideways: the progress pill is small, and fades with the controls bar so it never hides the slide's top line */
 @media (max-height: 480px) { .lesson-progress { top: 6px; padding: 2px 4px 2px 10px; font-size: var(--fs-sm); transition: opacity var(--duration-medium) var(--ease-out); } .lesson-progress-track { display: none; } .deck.is-idle .lesson-progress:not(:focus-within) { opacity: 0; pointer-events: none; } .lesson-feedback:not(.is-prompt) { bottom: 8px; padding: 8px 14px; } .lesson-feedback.is-prompt { top: auto; bottom: 8px; } .deck:not(.is-idle) .lesson-feedback.is-prompt { bottom: 76px; } .lesson-feedback b { font-size: var(--fs-base); } .lesson-feedback p { font-size: var(--fs-md); } }
 @media print { .lesson-progress, .lesson-feedback, .narrated-transcript, .narrated-transcript-button { display: none !important; } }

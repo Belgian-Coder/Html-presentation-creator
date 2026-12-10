@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, plain } from './helpers.mjs';
 
-const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi', 'modelIsGemini', 'modelSharedDownload', 'modelQueueAdd', 'modelQueueNext', 'modelGroupState']);
+const m = load(['modelLanguageTag', 'modelLanguageTries', 'modelAnswerState', 'modelAnswerText', 'modelSaysGroups', 'modelSizeText', 'modelStateView', 'modelButtonKey', 'modelApiOf', 'speechModelApi', 'modelIsGemini', 'modelSharedDownload', 'modelQueueAdd', 'modelQueueNext', 'modelGroupState', 'modelSubjectName']);
 const error = (name, message) => Object.assign(new Error(message), { name });
 
 test('modelLanguageTag: the usual form of a code, region in capitals, script in title case', () => {
@@ -227,4 +227,13 @@ test('modelGroupState: a group is busy while one of its rows runs or waits, and 
   assert.deepEqual(plain(m.modelGroupState(rows, gemini, () => false)), { pending: ['a', 'b'], busy: false });
   assert.deepEqual(plain(m.modelGroupState(rows, gemini, id => id === 'a')), { pending: ['b'], busy: true });
   assert.deepEqual(plain(m.modelGroupState(rows, row => row.api === 'speech', id => id === 'a')), { pending: ['c'], busy: false });
+});
+
+test('modelSubjectName: a language or pair in words of the interface language, an unknown code stays', () => {
+  assert.equal(m.modelSubjectName('en-US', 'en'), 'English (United States)');
+  assert.equal(m.modelSubjectName('nl-BE', 'en'), 'Dutch (Belgium)');
+  assert.equal(m.modelSubjectName('nl \u2192 fr', 'en'), 'Dutch \u2192 French');
+  assert.equal(m.modelSubjectName('nl', 'fr'), 'néerlandais');
+  assert.equal(m.modelSubjectName('', 'en'), '');
+  assert.equal(m.modelSubjectName('x-not-a-code!', 'en'), 'x-not-a-code!');
 });

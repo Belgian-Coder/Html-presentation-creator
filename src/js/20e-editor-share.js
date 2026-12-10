@@ -48,8 +48,9 @@
 
     pending: null,   // what the last Save asked for, until a file is written
     /** A file was written (a download or a chosen save place): what the last Save asked for is now made. */
-    commit() {
-      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now() };
+    commit(event) {
+      const size = event && event.detail && event.detail.size;   // (a download knows its size; a file written into a chosen place does not say)
+      if (this.pending && Date.now() - this.pending.at < 120000) this.made[this.pending.id] = { variant: this.pending.variant, language: this.pending.language, at: Date.now(), size: size > 0 ? size : 0 };
       this.pending = null;
     },
     /** The window: the cards that can be made now, then, small, the ones that cannot yet (each with the tool that makes it possible). */
@@ -106,7 +107,7 @@
       element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
-        '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
+        '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';
       this.refresh(element, card);
       return element.outerHTML;
     },
@@ -115,7 +116,7 @@
       const made = this.made[card.id];
       if (!made) return '';
       const time = new Date(made.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time })) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
+      return '<p class="share-last"><span>' + escapeHtml(ui('share.lastMade', { time }) + (made.size ? ' \u00b7 ' + (made.size < 1e6 ? Math.max(1, Math.round(made.size / 1e3)) + ' KB' : (Math.round(made.size / 1e5) / 10) + ' MB') : '')) + '</span><button type="button" data-again="1">' + escapeHtml(ui('share.again')) + '</button></p>';
     },
     /** A card that cannot be made yet, in one small line: its name, why, and a button to the tool that makes it possible. */
     laterHtml(card) {
@@ -174,4 +175,4 @@
       editorCommands.runCommand('reading-version');
     },
   };
-  document.addEventListener('deck-file-made', () => editorShare.commit());
+  document.addEventListener('deck-file-made', event => editorShare.commit(event));

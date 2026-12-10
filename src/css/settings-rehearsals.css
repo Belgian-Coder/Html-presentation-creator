@@ -131,8 +131,6 @@
 .captions-state[data-mode="none"] { color: var(--color-text); font-weight: 600; }
 .captions-translate h4 { margin: 14px 0 4px; }
 .captions-targets { display: grid; gap: 6px; }
-.captions-detail { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-.captions-detail-fold:has(> .captions-detail[hidden]) { display: none; }   /* (What the browser says: only when it said something) */
 /* The On-device models list (js 16 onDeviceModels): Settings › Speech, and the editor's On-device AI window. */
 .models-browser { margin: 4px 0 8px; font-size: var(--fs-md); color: var(--color-text-muted); }
 .models-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
