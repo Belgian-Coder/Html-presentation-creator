@@ -50,17 +50,17 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/controls.css, 256 lines: Section 8: controls bar, keyboard, phone or tablet in the hand, keycaps
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 19 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
-- css/review-narrated.css, 254 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
+- css/review-narrated.css, 256 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
 - css/presenter.css [presenter], 232 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-routes.css [presenter], 193 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
-- css/presenter-phone-qa.css [presenter], 230 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
+- css/presenter-phone-qa.css [presenter], 231 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-glance.css [presenter], 115 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
 - css/presenter-2.css [presenter], 191 lines: Section 9: presenter view, second part: cue sheet, hold screen, extra windows, teleprompter, the shared window dialog, Connect. Inside the PRESENTER-ONLY block (the START mark is in presenter.css, the END mark at the end of presenter-cues.css)
 - css/presenter-cues.css [presenter], 249 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 124 lines: Reading view and audience notebook styles
 - css/phone-view.css, 168 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
-- css/settings.css, 298 lines: Sections 9b-10: still copies, settings panel, clicker
+- css/settings.css, 299 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 221 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
 - css/settings-theme-editor.css, 69 lines: Section 10: the theme editor (Settings › Look): swatches, colour picker, palette and font tiles, live mini slide; touch sizes of the settings panel
@@ -102,8 +102,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - markup/controls.html, 19 lines: The controls bar (buttons, segments, counter)
 - markup/settings.html [mixed], 365 lines: The settings panel markup (filled by the script): a page per task (Talk, Screens and devices, Voice and captions, Look, Sharing and print, Advanced), each with its rare cards in a More fold; some blocks are PRESENTER-ONLY
 - data/themes.html, 180 lines: THEMES JSON block (the 10 themes)
-- data/ui-texts.html, 6328 lines, 382 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
-- data/ui-texts-lang.html, 4196 lines, 263 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
+- data/ui-texts.html, 6330 lines, 382 KB, large: grep it, do not read it whole: INTERFACE TEXTS JSON block (every ui(key) text)
+- data/ui-texts-lang.html, 4198 lines, 263 KB, large: grep it, do not read it whole: INTERFACE TEXTS IN OTHER LANGUAGES: Dutch and French for the texts the audience sees (controls, settings, lesson, review, reading view, notes)
 - data/animations.html, 15 lines: ANIMATIONS JSON block (the user's keyframe animations)
 - data/text-styles.html, 12 lines: TEXT STYLES JSON block (the user's own text styles)
 - data/tables-blocks.html, 17 lines: deckTables and deckBlocks JSON blocks (data tables, reusable blocks)
@@ -134,7 +134,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/07-media-trim.js, 50 lines: Section 7: mediaTrim, the part of a video or sound that plays (data-trim-start, data-trim-end: Start at, End at), kept in every window; trimTimeText and trimTimeParse
 - js/07-components-agenda-morph.js, 235 lines: Section 7: agenda buttons and links (data-goto, data-href), morph between slides
 - js/07-components-motion.js, 344 lines: Section 7: custom keyframe animations, text split, footer, shape draw, progress line
-- js/07-effects-registry.js, 356 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
+- js/07-effects-registry.js, 358 lines: Section 7: the effects registry (`effects`), still effects, adjustable values
 - js/07-fx-charts.js, 637 lines: Effects: odometer, donut, bar race, waffle (number and chart effects). Starts the EFFECTS block
 - js/07-fx-charts-2.js, 458 lines: Effects: gauge and line draw (number and chart effects; the line draw has story steps: a focus per click)
 - js/07-fx-diagrams.js, 576 lines: Effects: funnel, heatmap, map pins, equation, mind map, cycle, iceberg, matrix, kanban, orbit, constellation
@@ -223,19 +223,19 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-transcript-keeper.js, 450 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
 - js/16-voice-follow.js, 197 lines: Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-text.js, 283 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-text.js, 291 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 208 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
 - js/16c-reading-view.js, 348 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 229 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 397 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-view.js, 406 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
 - js/17-editor-storage.js [editor], 189 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
-- js/17-editor-save-transaction.js [editor], 177 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
+- js/17-editor-save-transaction.js [editor], 178 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 424 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)
 - js/17-editor-routes.js [editor], 379 lines: Section 17: editorSpeakers, editorCues, editorRoutes (talk versions, fit to a time slot, compare)
 - js/17-editor-routes-2.js [editor], 276 lines: Section 17: editorRoutes continued: Compare… (two talk versions side by side), the window render, clicks and drag
 - js/17-editor-core.js [editor], 494 lines: Section 17: file helpers, UNDO tables, and the start of `editor`: model, open and close, browser settings and talk times (undo, redo and drafts: 17-editor-undo)
-- js/17-editor-undo.js [editor], 239 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
+- js/17-editor-undo.js [editor], 240 lines: Section 17: editor continued: changes, undo and redo (snapshots of the slides, #deck and the data blocks) and drafts (written when the editor is idle)
 - js/17-editor-save.js [editor], 460 lines: Section 17: editor methods for saving (buildCopy, serialize, write, locks, Save as, write a new file)
 - js/17-editor-new.js [editor], 271 lines: Section 17: editor methods for a new presentation: the New presentation window (themes, languages, starters) and the starter slides (sample words and the rest: 17-editor-new-2)
 - js/17-editor-new-2.js [editor], 229 lines: Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet

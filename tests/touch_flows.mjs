@@ -898,8 +898,8 @@ try {
     const WALK = `(() => { const scene = document.querySelector('#stage > .scene.is-active'); if (!scene) return { text: ['no active slide'], stops: [] };
       const hidden = e => { for (let n = e; n && n !== document; n = n.parentElement) { if (n.getAttribute && (n.getAttribute('aria-hidden') === 'true' || n.hasAttribute('inert') || n.hidden)) return true; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
       const text = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) { const words = node.textContent.replace(/\\s+/g, ' ').trim(); if (words && !node.parentElement.closest('.speaker-notes, .sr-only, script, style') && !hidden(node.parentElement)) text.push(words.slice(0, 30)); }
-      const stops = [...scene.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter(e => e.tabIndex >= 0 && !e.closest('[inert]') && e.getClientRects().length).map(e => (e.className || e.tagName).toString().slice(0, 24));
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) { const words = node.textContent.replace(/\\s+/g, ' ').trim(); if (words && !node.parentElement.closest('.speaker-notes, .sr-only, script, style, [data-goto], a[href], video[controls]') && !hidden(node.parentElement)) text.push(words.slice(0, 30)); }
+      const stops = [...scene.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')].filter(e => e.tabIndex >= 0 && !e.closest('[inert], [data-goto], a[href], video[controls]') && e.getClientRects().length).map(e => (e.className || e.tagName).toString().slice(0, 24));
       return { text, stops }; })()`;
     for (const name of names) {
       await evaluate(`location.hash = ${JSON.stringify(name)}; 1`); await sleep(950);
@@ -909,6 +909,9 @@ try {
       const next = await evaluate(`(n => n ? n.textContent : '')(document.querySelector('.phone-text .phone-next'))`);
       check(!/\d[ \t]+[\p{L}%]/u.test(next), 'phone ' + name + ': a number is parted from its unit in the Up next line: ' + next);
     }
+    await evaluate(`location.hash = 'agenda'; 1`); await sleep(1100);
+    const chapters = await evaluate(`[...document.querySelectorAll('#stage > .scene.is-active [data-goto]')].filter(e => e.tabIndex >= 0 && !e.closest('[aria-hidden="true"], [inert]')).length`);
+    check(chapters === 3, 'phone agenda: the chapter buttons must stay reachable for a screen reader and the keyboard (found ' + chapters + ', want 3)');
     await evaluate(`location.hash = 'title'; 1`); await sleep(1200);
     const scroll = await evaluate(`(t => ({ sh: t.scrollHeight, ch: t.clientHeight }))(document.querySelector('.phone-text'))`);
     check(scroll.sh <= scroll.ch + 1, 'phone title slide: the words box scrolls (' + scroll.sh + ' over ' + scroll.ch + ')');
@@ -917,6 +920,28 @@ try {
     const before = await evaluate(`location.hash`);
     await tap(195, 120); await sleep(500);
     check(await evaluate(`location.hash`) !== before, 'phone: a tap on the slide in the middle did not go on');
+  });
+
+  // round 222 final: a phone lying down marks the row it tapped (the mark survives the effect's restart) and says a vote was added; a tablet adds votes and says nothing
+  await part('poll-vote-mark', 1, async () => {
+    const rows = `[...document.querySelectorAll('section.is-active .fx-poll')]`;
+    const read = () => evaluate(`({ mine: ${rows}.map(p => p.classList.contains('is-mine') ? 1 : 0).join(''), votes: ${rows}.map(p => p.querySelector('.fx-adjust input').value).join(','), toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|') })`);
+    const place = at => evaluate(`(r => { const b = r.getBoundingClientRect(); return [b.x + b.width * .3, b.y + b.height / 2]; })(${rows}[${at}])`);
+    for (const [w, h, lying] of [[844, 390, true], [1024, 768, false]]) {
+      if (!await device(w, h, '#poll')) { problems.push(`poll vote ${w}x${h}: the page did not open`); continue; }
+      await key('ArrowRight', 'ArrowRight', 39); await sleep(2500);
+      const first = await read(), a = await place(0);
+      await tap(a[0], a[1]);
+      const one = await read();
+      check(Number(one.votes.split(',')[0]) === Number(first.votes.split(',')[0]) + 1, `poll vote ${w}x${h}: a tap did not add a vote (${first.votes} to ${one.votes})`);
+      if (lying) {
+        check(one.mine === '10000', `poll vote ${w}x${h}: the tapped row has no vote mark (${one.mine})`);
+        check(/added/i.test(one.toast), `poll vote ${w}x${h}: no line says a vote was added (${one.toast})`);
+        const b = await place(1); await tap(b[0], b[1]);
+        const two = await read();
+        check(two.mine === '01000', `poll vote ${w}x${h}: the mark did not move to the row tapped last (${two.mine})`);
+      } else check(one.mine === '00000' && !one.toast, `poll vote ${w}x${h}: a tablet marks a vote or says a word (${one.mine} ${one.toast})`);
+    }
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

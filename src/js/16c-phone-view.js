@@ -22,17 +22,22 @@
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
   }
-  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz: there the answers stay reachable and only the texts without a control in them are hidden. `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
+  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz (its answers stay reachable and only the texts without a control in them are hidden) and the controls only a finger or a key can use (an agenda's chapter buttons, a link, a video's controls: `ask.keep`, `ask.holdsKeep`). `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
   function phoneStagePlan(scene, ask) {
     const hide = [], tab = [], parts = node => [...node.children].filter(child => child.nodeType === 1);
     const inQuiz = node => {   // (a quiz: its texts go, its answers stay)
       if (ask.skip(node) || ask.focusable(node)) return;
       if (!ask.focusables(node).length) hide.push(node); else parts(node).forEach(inQuiz);
     };
+    const inKeep = node => {   // (a part with a control the words cannot stand in for: a chapter button, a link, a video's own controls stay reachable, the texts around them go)
+      if (ask.skip(node) || ask.keep(node)) return;
+      if (!ask.holdsKeep(node)) { hide.push(node); tab.push(...ask.focusables(node)); } else parts(node).forEach(inKeep);
+    };
     const walk = node => {
       if (ask.skip(node)) return;
       if (ask.quiz(node)) inQuiz(node);
       else if (ask.holdsQuiz(node)) parts(node).forEach(walk);
+      else if (ask.holdsKeep(node)) inKeep(node);
       else { hide.push(node); tab.push(...ask.focusables(node)); }
     };
     parts(scene).forEach(walk);
@@ -222,11 +227,13 @@
       stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
       stage.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
       if (!scene || !this.on || deck.classList.contains('is-editing')) return;
-      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]';   // (STOPS: what Tab stops on)
+      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]', KEEP = '[data-goto], .agenda-item, a[href], video[controls]';   // (STOPS: what Tab stops on)
       const plan = phoneStagePlan(scene, {
         skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
         quiz: node => node.matches('.fx-quiz'),
         holdsQuiz: node => !!node.querySelector('.fx-quiz'),
+        keep: node => node.matches(KEEP),
+        holdsKeep: node => node.matches(KEEP) || !!node.querySelector(KEEP),
         focusable: node => node.matches(FOCUSABLE),
         focusables: node => [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll(FOCUSABLE)] });
       plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });
@@ -325,12 +332,14 @@
       this.votes.set(name, label);
       return true;
     },
-    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse, and the first time a line says the vote is counted. */
+    /** True for a phone lying down (a finger, a window at most 500 px high, wider than high): its slide is the whole screen and a tap on a poll row is its vote. A tablet is not: its taps add votes for a room, and say nothing. */
+    lying() { return isTouchScreen() && innerHeight <= 500 && innerWidth > innerHeight && !deck.classList.contains('is-phone-view'); },
+    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
     tapFeedback(row) {
       const scene = row.closest('section.scene');
       scene.querySelectorAll('.fx-poll').forEach(poll => poll.classList.toggle('is-mine', poll === row));
       if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
-      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteChange'), 'phone'); }
+      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {

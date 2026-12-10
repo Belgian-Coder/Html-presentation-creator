@@ -184,7 +184,7 @@
     if (event.key) storage.forget(event.key);
     if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker
     if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off
-    const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
+    const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes, CONFIG.storageKeys.themeAuto];   // (Match the system on or off, or its two themes, in the other window)
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
     if (event.key === CONFIG.storageKeys.estimates) {

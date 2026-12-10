@@ -449,5 +449,5 @@
       return shown && shown.textContent ? shown.textContent : control.value;
     },
     /** True when the Look page has something of this browser's to reset. */
-    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
 

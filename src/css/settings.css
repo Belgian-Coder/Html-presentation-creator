@@ -199,8 +199,9 @@
 #themePane .gallery-tile { position: relative; }
 #themePane .theme-side { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-line); }   /* (Match the system: a sun on the light-mode theme, a moon on the dark-mode one) */
 #themePane .theme-side .ic { width: 13px; height: 13px; }
-#themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
-@media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#themeSection { container-type: inline-size; }
+#themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (the ten themes: two a row, never one tile alone in a row; five a row only where a tile is at least 100 px wide, so "High contrast" is never cut; round 222) */
+@container (min-width: 540px) { #themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }

@@ -173,5 +173,6 @@
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
-    if (held) showToast(held);
+    const auto = colorSettings.auto() ? ui('editor.savedAutoTheme', { theme: colorSettings.activeThemeName() }) : '';   // (the file keeps one theme: the one the device's mode shows; Match the system stays in this browser)
+    if (held || auto) showToast([held, auto].filter(Boolean).join(' '));
   }

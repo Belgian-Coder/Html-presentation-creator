@@ -308,12 +308,13 @@
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
         if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
-        if (element.matches('.fx-poll')) phoneView.tapFeedback(element);   // (a poll: the tapped row says its vote was taken)
+        if (element.matches('.fx-poll') && phoneView.lying()) phoneView.tapFeedback(element);   // (a phone lying down: the tapped row says its vote was added; a tablet counting hands adds without a word)
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },
     /** Sets the value, starts the effect again from the beginning of the slide's clicks, and tells the other window. */
     set(effect, element, value, fromHere) {
+      const mine = element.classList.contains('is-mine');   // (this device's vote mark survives the restart below)
       effect.adjust.write(element, value);
       const input = element.querySelector(':scope > .fx-adjust input');
       if (input) input.value = effect.adjust.read(element);
@@ -323,6 +324,7 @@
         if (effect.enter) runSafely('effect ' + effect.name + ' (enter)', () => effect.enter(element, scene, effectInfo(false)));
         if (effect.step) runSafely('effect ' + effect.name + ' (step)', () => effect.step(element, state.step, scene, effectInfo(false)));
       }
+      if (mine) element.classList.add('is-mine');
       if (!scene) return;
       const index = effectsIn(scene).filter(([other]) => other.adjust).findIndex(([, other]) => other === element);
       this.changed.set(scene.dataset.name + '|' + index, value);

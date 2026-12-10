@@ -4441,6 +4441,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (max-width: 600px) and (orientation: portrait) { .deck[data-narrated] .stage { top: calc(28.125vw + 64px); } .deck[data-narrated] > .toast.is-low { top: calc(56.25vw + 74px); } }   /* (the slide is 56.25vw high; messages go under it, not over it) */
 /* a narrated copy plays by itself: no key hints ("Press → to start", "Swipe left to start") on the slides */
 #deck[data-narrated] #stage :is(.on-keys, .on-touch) { display: none; }
+#deck[data-narrated] #stage b > .on-keys { display: inline; }   /* (round 222: a step's bold title made only of the two lines is its words, not a hint: the line for this screen shows) */
+@media (pointer: coarse) { #deck[data-narrated] #stage b > .on-keys { display: none; } #deck[data-narrated] #stage b > .on-touch { display: inline; } }
 /* PRESENTER-ONLY-START: "Export without presenter view" leaves everything up to PRESENTER-ONLY-END out */
 /* ===========================================================================
    9. PRESENTER VIEW (press P)
@@ -4868,6 +4870,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 /* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
 .deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }
+.deck.is-presenter :is(#stage, .presenter-preview-stage) b > .on-keys { display: inline; }   /* (round 222: a bold title that is only the two lines, "Press E" or "Tap ... and choose Edit", is the step's words, not a hint: the presenter sees the keys one) */
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
   .slide-grid { --slide-grid-columns: 3; gap: 10px; }   /* (a phone: three pictures a row, and a title of two lines, not four cut-off words) */
   .slide-card-caption { font-size: var(--fs-sm); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
@@ -6135,8 +6138,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 #themePane .gallery-tile { position: relative; }
 #themePane .theme-side { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-line); }   /* (Match the system: a sun on the light-mode theme, a moon on the dark-mode one) */
 #themePane .theme-side .ic { width: 13px; height: 13px; }
-#themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
-@media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#themeSection { container-type: inline-size; }
+#themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (the ten themes: two a row, never one tile alone in a row; five a row only where a tile is at least 100 px wide, so "High contrast" is never cut; round 222) */
+@container (min-width: 540px) { #themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }
@@ -15189,6 +15193,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.saveFailed": "Could not save. Your changes are safe in this browser: try again, or use File › Save as. (Browser message: {error})",
   "editor.saved": "Saved in {file}.",
   "editor.savedPulse": "Saved",
+  "editor.savedAutoTheme": "The file holds the {theme} theme, the one this device's light or dark mode shows now. Match the system stays on in this browser only.",
   "editor.savedElsewhere": "Saved as {file}. You are still working in this file: open {file} to work in the new one.",
   "editor.savedViewCopy": "Saved {file}, a copy for viewing. You keep working in this file.",
   "editor.savedToDownloads": "Saved to your Downloads folder: {file}.",
@@ -16216,6 +16221,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.voteHint": "Tap an answer to add a vote.",
   "phone.yourVote": "Your vote",
   "phone.voteChange": "Your vote is counted. Tap another answer to change it.",
+  "phone.voteAdded": "Vote added. Tap an answer again to add another.",
   "phone.comingUp": "Coming up",
   "phone.turnByHand": "This browser cannot turn the screen for you. Turn your phone sideways.",
   "phone.myth": "Myth",
@@ -19887,6 +19893,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.voteHint": "Tik op een antwoord om een stem toe te voegen.",
 "phone.yourVote": "Jouw stem",
 "phone.voteChange": "Je stem is geteld. Tik op een ander antwoord om te wijzigen.",
+"phone.voteAdded": "Stem toegevoegd. Tik nog eens op een antwoord om er nog een toe te voegen.",
 "phone.comingUp": "Straks",
 "phone.turnByHand": "Deze browser kan je scherm niet draaien. Draai je telefoon zijwaarts.",
 "phone.myth": "Mythe",
@@ -21979,6 +21986,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.voteHint": "Touchez une réponse pour ajouter une voix.",
 "phone.yourVote": "Votre voix",
 "phone.voteChange": "Votre voix est comptée. Touchez une autre réponse pour la changer.",
+"phone.voteAdded": "Voix ajoutée. Touchez de nouveau une réponse pour en ajouter une autre.",
 "phone.comingUp": "À suivre",
 "phone.turnByHand": "Ce navigateur ne peut pas tourner l’écran. Tournez votre téléphone sur le côté.",
 "phone.myth": "Mythe",
@@ -29359,12 +29367,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.appendChild(bar);
       if (adjust.tapAdds) element.addEventListener('click', event => {   // (a finger cannot hover or aim at a small +: outside the phone view a tap anywhere on a grown row adds one; the phone view keeps taps for the slide)
         if (!matchMedia('(hover: none)').matches || deck.classList.contains('is-audience') || deck.classList.contains('is-phone-view') || event.target.closest('.fx-adjust, a, button') || !element.classList.contains('is-grown')) return;
-        if (element.matches('.fx-poll')) phoneView.tapFeedback(element);   // (a poll: the tapped row says its vote was taken)
+        if (element.matches('.fx-poll') && phoneView.lying()) phoneView.tapFeedback(element);   // (a phone lying down: the tapped row says its vote was added; a tablet counting hands adds without a word)
         apply(Number(adjust.read(element)) + (adjust.step || 1));
       });
     },
     /** Sets the value, starts the effect again from the beginning of the slide's clicks, and tells the other window. */
     set(effect, element, value, fromHere) {
+      const mine = element.classList.contains('is-mine');   // (this device's vote mark survives the restart below)
       effect.adjust.write(element, value);
       const input = element.querySelector(':scope > .fx-adjust input');
       if (input) input.value = effect.adjust.read(element);
@@ -29374,6 +29383,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (effect.enter) runSafely('effect ' + effect.name + ' (enter)', () => effect.enter(element, scene, effectInfo(false)));
         if (effect.step) runSafely('effect ' + effect.name + ' (step)', () => effect.step(element, state.step, scene, effectInfo(false)));
       }
+      if (mine) element.classList.add('is-mine');
       if (!scene) return;
       const index = effectsIn(scene).filter(([other]) => other.adjust).findIndex(([, other]) => other === element);
       this.changed.set(scene.dataset.name + '|' + index, value);
@@ -51030,7 +51040,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       return shown && shown.textContent ? shown.textContent : control.value;
     },
     /** True when the Look page has something of this browser's to reset. */
-    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
+    lookChanged() { return !!storage.read(CONFIG.storageKeys.theme) || !!colorSettings.auto() || colorSettings.hasOverrides() || spotlightSettings.hasBrowserValues() || calmMotion.isOn(); },
 
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
@@ -51255,7 +51265,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, changed texts), as words. */
     browserValues() {
       const fromBrowser = [];
-      if (storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
+      if (storage.read(CONFIG.storageKeys.theme) || colorSettings.auto() || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
       const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
       if (savedTimes) fromBrowser.push(ui('source.slideTimes', { count: savedTimes }));
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));
@@ -51578,7 +51588,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (event.key) storage.forget(event.key);
     if (event.key === clicker.STORE) clicker.load();   // the other window set up its clicker
     if (event.key === CONFIG.storageKeys.mediaCaptions) mediaCaptions.load();   // the other window switched the captions on or off
-    const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes];
+    const colorKeys = [CONFIG.storageKeys.colors, CONFIG.storageKeys.theme, CONFIG.storageKeys.themes, CONFIG.storageKeys.themeAuto];   // (Match the system on or off, or its two themes, in the other window)
     if (colorKeys.includes(event.key)) colorSettings.apply();
     if (event.key === CONFIG.storageKeys.spotlight) pointerTools.applySpotlightSettings();
     if (event.key === CONFIG.storageKeys.estimates) {
@@ -57006,7 +57016,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
     },
     /** True when a part is left out of the reading: the skip list, or a part the context says is not shown. */
-    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && !!element.closest('.on-touch, .on-keys')) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    skipped(element) { return !!element.closest(this.SKIP) || (!!this.cx.noHints && this.isHint(element)) || (element.matches('.fx-notifications .fx-icon') && !element.querySelector('img')) || (!!this.cx.thisDevice && this.otherDeviceLine(element)) || !!(this.cx.hidden && this.cx.hidden(element)); },
+    /** True for a key or touch hint left out of a reading without hints; a bold title made only of the two lines ("Press E" / "Tap ... and choose Edit") is the step's own words: the keys one is read (this device's, with `thisDevice`). */
+    isHint(element) {
+      const hint = element.closest('.on-touch, .on-keys');
+      if (!hint) return false;
+      const parent = hint.parentElement;
+      if (!parent || !/^(b|strong)$/i.test(parent.localName) || [...parent.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) return true;
+      return !this.cx.thisDevice && hint.matches('.on-touch');
+    },
     /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
     otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
@@ -58275,17 +58293,22 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
   }
-  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz: there the answers stay reachable and only the texts without a control in them are hidden. `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
+  /** What a screen reader must not meet on the live slide of a phone: { hide: the parts to mark aria-hidden, tab: the controls to take out of the Tab order }. The words panel says everything the slide shows, so every part of the slide is hidden (the controls stay under a finger, only their keyboard stop goes), except a quiz (its answers stay reachable and only the texts without a control in them are hidden) and the controls only a finger or a key can use (an agenda's chapter buttons, a link, a video's controls: `ask.keep`, `ask.holdsKeep`). `ask` has the questions about a node (skip, quiz, holdsQuiz, focusable, focusables); a node is an element (nodeType 1) with `children`. */
   function phoneStagePlan(scene, ask) {
     const hide = [], tab = [], parts = node => [...node.children].filter(child => child.nodeType === 1);
     const inQuiz = node => {   // (a quiz: its texts go, its answers stay)
       if (ask.skip(node) || ask.focusable(node)) return;
       if (!ask.focusables(node).length) hide.push(node); else parts(node).forEach(inQuiz);
     };
+    const inKeep = node => {   // (a part with a control the words cannot stand in for: a chapter button, a link, a video's own controls stay reachable, the texts around them go)
+      if (ask.skip(node) || ask.keep(node)) return;
+      if (!ask.holdsKeep(node)) { hide.push(node); tab.push(...ask.focusables(node)); } else parts(node).forEach(inKeep);
+    };
     const walk = node => {
       if (ask.skip(node)) return;
       if (ask.quiz(node)) inQuiz(node);
       else if (ask.holdsQuiz(node)) parts(node).forEach(walk);
+      else if (ask.holdsKeep(node)) inKeep(node);
       else { hide.push(node); tab.push(...ask.focusables(node)); }
     };
     parts(scene).forEach(walk);
@@ -58475,11 +58498,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       stage.querySelectorAll('[data-phone-aria]').forEach(node => { node.removeAttribute('aria-hidden'); node.removeAttribute('data-phone-aria'); });
       stage.querySelectorAll('[data-phone-tab]').forEach(node => { const was = node.getAttribute('data-phone-tab'); if (was) node.setAttribute('tabindex', was); else node.removeAttribute('tabindex'); node.removeAttribute('data-phone-tab'); });
       if (!scene || !this.on || deck.classList.contains('is-editing')) return;
-      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]';   // (STOPS: what Tab stops on)
+      const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', FOCUSABLE = STOPS + ', [role="button"]', KEEP = '[data-goto], .agenda-item, a[href], video[controls]';   // (STOPS: what Tab stops on)
       const plan = phoneStagePlan(scene, {
         skip: node => node.matches('script, style, template, noscript, [aria-hidden="true"], [inert]') || !!node.closest('[aria-hidden="true"], [inert]'),
         quiz: node => node.matches('.fx-quiz'),
         holdsQuiz: node => !!node.querySelector('.fx-quiz'),
+        keep: node => node.matches(KEEP),
+        holdsKeep: node => node.matches(KEEP) || !!node.querySelector(KEEP),
         focusable: node => node.matches(FOCUSABLE),
         focusables: node => [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll(FOCUSABLE)] });
       plan.hide.forEach(node => { node.setAttribute('aria-hidden', 'true'); node.setAttribute('data-phone-aria', ''); });
@@ -58578,12 +58603,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.votes.set(name, label);
       return true;
     },
-    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse, and the first time a line says the vote is counted. */
+    /** True for a phone lying down (a finger, a window at most 500 px high, wider than high): its slide is the whole screen and a tap on a poll row is its vote. A tablet is not: its taps add votes for a room, and say nothing. */
+    lying() { return isTouchScreen() && innerHeight <= 500 && innerWidth > innerHeight && !deck.classList.contains('is-phone-view'); },
+    /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
     tapFeedback(row) {
       const scene = row.closest('section.scene');
       scene.querySelectorAll('.fx-poll').forEach(poll => poll.classList.toggle('is-mine', poll === row));
       if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
-      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteChange'), 'phone'); }
+      if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
@@ -59006,7 +59033,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     whenIdle(() => editorVersions.keep('<!doctype html>' + originalHtml(), 'save', reopen.savedAt, reopen.parent), 10000);   // Earlier versions keeps the saved file now (not before the reload: compressing a big file made Save wait)
     savedPill();
     const held = editorHeldImports.afterReload(true);   // (a file chosen while it saved goes in now: only that needs a message)
-    if (held) showToast(held);
+    const auto = colorSettings.auto() ? ui('editor.savedAutoTheme', { theme: colorSettings.activeThemeName() }) : '';   // (the file keeps one theme: the one the device's mode shows; Match the system stays in this browser)
+    if (held || auto) showToast([held, auto].filter(Boolean).join(' '));
   }
   /* ---- Earlier versions: every Save also keeps a copy of the saved file in this browser (IndexedDB, per deck id) ----
      The last 15 saves, plus one copy of the file as it was when the editor first opened in this browser session
@@ -60592,7 +60620,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
         groupPaths: editorTools.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item)).map(item => editorCanvas.pathOf(item)),   // the others of a Shift+click selection
         // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
-        themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
+        themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]),
       };
     },
     /** Makes the stage's children the snapshot's `children` (HTML texts) by replacing only the run that differs: the slides that did not change
@@ -60620,9 +60648,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
-        const [theme, colors] = JSON.parse(snapshot.themeState);
+        const [theme, colors, auto] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
         storage.write(CONFIG.storageKeys.colors, colors);
+        storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);   // (Match the system comes back with its two themes)
         colorSettings.apply();
       }
       UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)

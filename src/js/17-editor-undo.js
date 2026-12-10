@@ -26,7 +26,7 @@
         selectedPath: editorCanvas.selectedPath ? editorCanvas.selectedPath.slice() : null,   // the element selected at that moment
         groupPaths: editorTools.group.filter(item => editorCanvas.scene && editorCanvas.scene.contains(item)).map(item => editorCanvas.pathOf(item)),   // the others of a Shift+click selection
         // the theme of this browser (theme gallery): taken back by Undo only for a step that changed it (themeChange)
-        themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]),
+        themeState: JSON.stringify([storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]),
       };
     },
     /** Makes the stage's children the snapshot's `children` (HTML texts) by replacing only the run that differs: the slides that did not change
@@ -54,9 +54,10 @@
       const deckElement = this.model.getElementById('deck');
       UNDO_DECK_ATTRIBUTES.forEach((name, at) => { if (snapshot.deckAttributes[at] === null) deckElement.removeAttribute(name); else deckElement.setAttribute(name, snapshot.deckAttributes[at]); });
       if (snapshot.themeChange && snapshot.themeState) {   // a theme picked in the gallery: the one before (or after) again
-        const [theme, colors] = JSON.parse(snapshot.themeState);
+        const [theme, colors, auto] = JSON.parse(snapshot.themeState);
         storage.write(CONFIG.storageKeys.theme, theme);
         storage.write(CONFIG.storageKeys.colors, colors);
+        storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);   // (Match the system comes back with its two themes)
         colorSettings.apply();
       }
       UNDO_BLOCKS.forEach(([id, empty, put], at) => {   // (a block made after that step goes back to empty)
