@@ -746,6 +746,37 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     }
     });
 
+    await part('settings224', 2, async () => {
+    // ---- round 224: a low presenter window (More panel inside the window, every tool in view, no tab of a closed drawer showing) and Settings ("/" and the empty search's shortcuts, a steady scrollbar gutter)
+    const open = async (width, height) => {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await call('Page.navigate', { url: pathToFileURL(page).href });
+      if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) return false;
+      await sleep(1500); return true;
+    };
+    if (await open(1366, 520)) {
+      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      await evaluate(`document.querySelector('.presenter-more').click(); 1`); await sleep(500);
+      const panel = await evaluate(`(p => { const r = p.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), p.scrollHeight > p.clientHeight ? getComputedStyle(p).overflowY : 'fits']; })(document.querySelector('.presenter-more-panel'))`);
+      check(panel[0] >= 0 && panel[1] <= 520 && panel[2] !== 'visible', 'presenter 1366x520: the More panel leaves the window (' + JSON.stringify(panel) + ')');
+    } else problems.push('presenter 1366x520: did not start');
+    if (await open(700, 500)) {
+      await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(1200);
+      const out = await evaluate(`[...document.querySelectorAll('.presenter-tools > button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().right > innerWidth + 1).map(b => b.className).join(',')`);
+      check(!out, 'presenter 700x500: tools cut off at the right edge (' + out + ')');
+      const tab = await evaluate(`(b => !b || b.getBoundingClientRect().right <= 0)(document.querySelector('.texts-tabs [data-tab=images]'))`);
+      check(tab, 'presenter 700x500: a tab of the closed Texts drawer shows at the left edge');
+    } else problems.push('presenter 700x500: did not start');
+    if (await open(1366, 768)) {
+      await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+      check(await evaluate(`getComputedStyle(document.getElementById('settingsSections')).scrollbarGutter.startsWith('stable')`), 'settings: the page list keeps its scrollbar gutter');
+      await evaluate(`document.getElementById('settingsNav').querySelector('button').focus(); 1`); await press('/'); await sleep(300);
+      check(await evaluate(`document.activeElement.id === 'settingsSearch' && !document.getElementById('settingsSearchSuggest').hidden && document.querySelectorAll('#settingsSearchSuggest button').length === 3`), 'settings: "/" does not go to Find a setting with three places to start');
+      await evaluate(`document.querySelector('#settingsSearchSuggest button').click(); 1`); await sleep(300);
+      check(await evaluate(`document.getElementById('settingsSearchSuggest').hidden && !!document.querySelector('.is-flash')`), 'settings: a place offered by the empty search is not shown and lit up');
+    } else problems.push('settings 224: did not start');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {
