@@ -18,6 +18,7 @@
     rehearsing: false,    // Rehearse is on (presenter view)
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
+    endKept: null,        // the rehearsal that ended at the closing grid (the talk's summary says it was kept and offers its report and plan)
     startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
@@ -152,6 +153,8 @@
         const kept = this.stop();
         const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
         const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
+        this.endKept = kept && talkEnd.element ? kept : null;
+        if (this.endKept && presenter.panel) { presenter.panel.dataset.previewStep = ''; updatePresenterView(); }   // (the summary at the closing grid draws again with its "saved" line)
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
         this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)

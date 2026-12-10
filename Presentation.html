@@ -4102,6 +4102,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* spotlight (L key): everything darkens except a circle around the mouse; the script sets the variables */
 /* lines drawn while presenting (section 9: D pen, H highlighter): over the slide, under the spotlight's dark; .ink-kept: the same lines kept in a slide (data-ink) or on a print page */
 :is(.ink-layer, .ink-kept) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.stage.is-zoomed .ink-layer { scale: var(--zoom-level, 1); transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }   /* (round 221: a zoom (Z) magnifies the lines with the slide, in both windows, so they stay on what they mark) */
 .stage[data-step-zoomed] .ink-layer { visibility: hidden; }   /* a click that zooms in: the lines would no longer be on what they mark */
 .stage.is-inking .ink-layer { pointer-events: auto; cursor: crosshair; touch-action: none; }
 :is(.ink-layer, .ink-kept) path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -4520,7 +4521,13 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-next-row { position: relative; }
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
-@media (pointer: fine) and (min-width: 700px) and (min-height: 521px) { .presenter-next-row > .presenter-states { background: transparent; justify-content: flex-end; } .presenter-next-row.has-states .presenter-next-head { padding-right: min(var(--states-w, 0px), 60%); } .presenter-next-row.has-states .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a desktop window: the state chip (Rehearsing, Hold) sits at the right of the cue line, the click chip and the cue keep the rest; the phone's chip still covers the line) */
+@media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
+  .presenter-next-row.has-states { grid-template-rows: auto auto minmax(96px, 1fr); }
+  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: auto; }
+  .deck.is-presenter .presenter-next-row.has-states > .presenter-preview-box, .deck.is-presenter .presenter-next-row.has-states > .presenter-audience-inset:not([hidden]) { grid-row: 3; }
+  .deck.is-presenter .presenter-next-row.has-states > .presenter-preview-caption { display: none; }
+  .presenter-next-row > .presenter-states .presenter-state { max-width: 100%; box-shadow: none; }
+}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) have a row of their own between the cue line and the picture, so "Next slide goes to ..." keeps its whole line and Release is never clipped; a state coming or going shrinks the picture a little) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
@@ -4838,6 +4845,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .presenter-notes .voice-unit { transition: none; } html:not(.force-motion) .presenter-state i { animation: none; } }
 /* ==== Presenter view on a phone or a portrait tablet (js 10 buildPresenterPanel): under 700 px wide, or a tablet upright, the view is
    one column: the slide on top, the time card, the next cue and the tools, the notes in large type, and a big Back / Next bar at the thumb. A wide screen is unchanged ==== */
+.presenter-recover [data-recover="review"] { display: none; }
 .presenter-phone-nav, .deck .presenter-drawer .presenter-sheet-close, .deck.is-presenter .presenter-more-group .presenter-zoom-more { display: none; }
 .deck.is-presenter .presenter-tools .presenter-more-close, .deck.is-presenter .presenter-notes-label .presenter-preview-size { display: none; }   /* (phone layout only, more specific than the toolbars' all: unset) */
 /* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
@@ -4848,9 +4856,13 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
-  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(72px, 1fr); grid-template-areas: "slide" "side" "notes"; }
+  .deck.is-presenter .presenter-view { padding: var(--pm-top) 8px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--pm-h) auto minmax(140px, 1fr); grid-template-areas: "slide" "side" "notes"; }
   .deck.is-presenter .presenter-main { justify-self: center; width: min(100%, calc(var(--pm-h) * 16 / 9)); touch-action: none; }   /* (a finger on the slide places the spotlight: the page never scrolls under it) */
   .deck.is-presenter .presenter-side { max-height: none; gap: 4px; }   /* (round 213: the column takes the height its rows need, so the Set up row never hides behind the pinned tools in French or Dutch; the notes give up the room, down to 72 px) */
+  .deck.is-presenter .presenter-recover:not(.is-open) .presenter-recover-ask { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .deck.is-presenter .presenter-recover:not(.is-open) :is([data-recover-text], .presenter-recover-buttons) { display: none; }
+  .deck.is-presenter .presenter-recover.is-open [data-recover="review"] { display: none; }
+  .deck.is-presenter .presenter-recover [data-recover="review"] { display: inline-flex; }   /* (round 221: the time-recovery suggestion is one line on a phone, its late amount and Review; Review opens the words and the buttons, so the notes keep their room) */
   .deck.is-presenter .presenter-head { order: -2; }
   .deck.is-presenter .presenter-top { order: -1; padding: 6px 12px 10px; }
   .deck.is-presenter .presenter-countdown { font-size: 1.8rem; }
@@ -5081,7 +5093,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 
 /* ==== Coming up (upNextStrip): the next three slides in the room the side column leaves above the control row; a chapter start has an
    amber edge and number. Without room (a short window, a phone) the box stays an empty spacer ==== */
-.presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
+.presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 112px; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
 .presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - (var(--upnext-n, 3) - 1) * 10px) / var(--upnext-n, 3)); }
@@ -5125,6 +5137,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-summary-copy { margin-left: auto; }
 .presenter-summary-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: var(--fs-base); color: var(--color-text); }   /* (the "Next time" line under the bars: the slide most over its plan, and a button to it) */
 .presenter-summary-jump { all: unset; cursor: pointer; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--color-line); font-size: var(--fs-sm); font-weight: 500; color: var(--color-text); transition: var(--state-transition); }
+.presenter-summary-kept { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--fs-base); color: var(--color-text-muted); }   /* (round 221: the ended rehearsal was kept: when, See report, and the plan from what really happened) */
 .presenter-summary-jump:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .presenter-summary-jump:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .presenter-summary-legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--color-text-muted); }
@@ -12712,6 +12725,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "summary.nextTime": "Next time: “{slide}” ran {time} over plan",
   "summary.nextTimeGo": "Go to slide {number}",
   "summary.shownCount": "{shown} of {total} chapters visited",
+  "summary.keptLine": "Rehearsal saved · {when}",
+  "summary.usePlan": "Use what really happened as my plan",
+  "summary.usePlanAsk": "Change the plan of {count} slides?",
+  "summary.usePlanYes": "Yes, change it",
+  "summary.usePlanNo": "Keep the plan",
+  "summary.usePlanNone": "The plan already matches.",
   "keys.title": "Keys",
   "keys.hint": "K, ? or the keyboard button keeps it open",
   "keys.lastKey": "Last key:",
@@ -13786,6 +13805,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "recover.suggestPartial": "Skip {what} to get back {time}. That is all that can be left out; you stay {short} behind.",
   "recover.skip": "Skip for this run",
   "recover.notNow": "Not now",
+  "recover.review": "Review",
   "recover.skipped": "Left out for this run: {what}. {time} back.",
   "recover.putBack": "Put back",
   "recover.toast": "Left out {count} for this run ({time} back). Next: {cue}",
@@ -19021,6 +19041,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "summary.nextTime": "Volgende keer: ‘{slide}’ duurde {time} langer dan gepland",
 "summary.nextTimeGo": "Ga naar dia {number}",
 "summary.shownCount": "{shown} van {total} hoofdstukken bezocht",
+"summary.keptLine": "Repetitie bewaard · {when}",
+"summary.usePlan": "Gebruik wat echt gebeurde als mijn planning",
+"summary.usePlanAsk": "De planning van {count} dia’s wijzigen?",
+"summary.usePlanYes": "Ja, wijzigen",
+"summary.usePlanNo": "Planning houden",
+"summary.usePlanNone": "De planning klopt al.",
 "keys.title": "Toetsen",
 "keys.hint": "K, ? of de toetsenbordknop houdt het open",
 "keys.lastKey": "Laatste toets:",
@@ -20130,18 +20156,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "cuesheet.startEnd": "begint {start}, eindigt {end}",
 "cuesheet.time": "Tijd",
 "editor.narrationBusy": "Het bestand wordt bewaard. Probeer het zo meteen opnieuw.",
-"hold.button": "Pauze",
+"hold.button": "Wachtscherm",
 "hold.buttonOn": "Vrijgeven",
 "hold.messageLabel": "Bericht op het wachtscherm van het publiek",
 "hold.messageButton": "Bericht bij wachten…",
-"hold.needsPresenter": "Het pauzescherm heeft de presentatorweergave nodig. Druk op P om die te openen.",
+"hold.needsPresenter": "Het wachtscherm heeft de presentatorweergave nodig. Druk op P om die te openen.",
 "hold.escHint": "Het publiek wacht, dus Esc sluit de weergave niet. Shift+H toont hun de huidige dia; daarna sluit Esc de weergave.",
 "blank.escHint": "Het publiek ziet een zwart scherm, dus Esc sluit de weergave niet. Druk op B om de dia te tonen; daarna sluit Esc de weergave.",
 "hold.noAudience": "Wachtscherm aan",
 "hold.note": "Het publiek ziet het wachtscherm. Shift+H toont hun de huidige dia.",
 "hold.placeholder": "Bericht voor het wachtscherm (optioneel)",
 "hold.messageShort": "Bericht",
-"hold.hintBefore": "Druk daarna op Pauze om het te tonen.",
+"hold.hintBefore": "Druk daarna op Wachtscherm om het te tonen.",
 "hold.hintOn": "Druk op Enter om het scherm bij te werken.",
 "hold.tooltip": "Publiek laten wachten: toon een wachtscherm en ga privé verder (Shift+H). Druk opnieuw om de huidige dia te tonen.",
 "keys.goToHint": "Naar {number} · Enter",
@@ -20164,7 +20190,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "log.heldWith": "Aan: {message}",
 "log.kind.blank": "Zwart scherm",
 "log.kind.captions": "Ondertitels",
-"log.kind.hold": "Pauze",
+"log.kind.hold": "Wachtscherm",
 "log.kind.slide": "Dia",
 "log.kind.timer": "Timer",
 "log.kind.view": "Presentatorweergave",
@@ -20254,7 +20280,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "end.reading": "Leesweergave",
 "presenter.endOfTalk": "Voordracht afgelopen",
 "presenter.exitButton": "Sluiten (Esc)",
-"presenter.holdShort": "Pauze",
+"presenter.holdShort": "Wachten",
 "presenter.lastBackupSlide": "Laatste reservedia",
 "presenter.lastSlide": "Laatste dia",
 "presenter.moreButton": "Meer",
@@ -20357,6 +20383,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "recover.logPutBack": "Weggelaten dia’s teruggezet",
 "recover.logSkip": "Weggelaten voor deze keer: {what}",
 "recover.notNow": "Niet nu",
+"recover.review": "Bekijken",
 "recover.putBack": "Terugzetten",
 "recover.skip": "Overslaan voor deze keer",
 "recover.skipped": "Weggelaten voor deze keer: {what}. {time} terug.",
@@ -20559,7 +20586,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "tech.clickerOther": "{key} kwam binnen, maar die verzet de dia’s niet (hij doet: {actions}). Instellingen › Schermen en apparaten › Clicker › Een clicker instellen leert de toetsen aan.",
 "tech.clickerPass": "{key} kwam binnen en doet: {action}.",
 "tech.clickerSkipped": "Overgeslagen.",
-"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Pauze) of is het vastgelopen?",
+"tech.cueFail": "De cue kreeg geen antwoord in {seconds} s. Wacht het publieksvenster (Wachtscherm) of is het vastgelopen?",
 "tech.cuePass": "De cue kwam aan en was terug in {ms} ms.",
 "tech.cueShown": "Techniekcheck: de cue is aangekomen",
 "tech.failedAt": "Mislukt bij: {list}.",
@@ -21096,6 +21123,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "summary.nextTime": "La prochaine fois : « {slide} » a pris {time} de plus que prévu",
 "summary.nextTimeGo": "Aller à la diapositive {number}",
 "summary.shownCount": "{shown} chapitres visités sur {total}",
+"summary.keptLine": "Répétition enregistrée · {when}",
+"summary.usePlan": "Utiliser ce qui s’est vraiment passé comme plan",
+"summary.usePlanAsk": "Modifier le plan de {count} diapositives ?",
+"summary.usePlanYes": "Oui, modifier",
+"summary.usePlanNo": "Garder le plan",
+"summary.usePlanNone": "Le plan correspond déjà.",
 "keys.title": "Touches",
 "keys.hint": "K, ? ou le bouton clavier le garde ouvert",
 "keys.lastKey": "Dernière touche :",
@@ -22432,6 +22465,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "recover.logPutBack": "Diapositives omises remises",
 "recover.logSkip": "Omis pour ce passage : {what}",
 "recover.notNow": "Pas maintenant",
+"recover.review": "Voir",
 "recover.putBack": "Remettre",
 "recover.skip": "Passer pour cette fois",
 "recover.skipped": "Omis pour ce passage : {what}. Gain : {time}.",
@@ -40073,6 +40107,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     rehearsing: false,    // Rehearse is on (presenter view)
     pickedAt: 0,          // the run shown in the view (its start time); 0: the newest
     comparedAt: undefined,   // the run it is compared with (0: none; undefined: the run before it)
+    endKept: null,        // the rehearsal that ended at the closing grid (the talk's summary says it was kept and offers its report and plan)
     startNote: null,      // the last message of this rehearsal's start: { text, action, at } (note)
     place: null,          // what is being timed now: { name, step, click, sinceMs, visitMs (this visit of the slide so far), atNow (when the click came, performance.now) }
 
@@ -40207,6 +40242,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const kept = this.stop();
         const slides = kept ? Object.keys(kept.slides).length : 0;   // (at the closing grid the time is the talk's own, in the timer card and the summary: one time on screen, never two)
         const text = !kept ? ui('rehearse.tooShort') : talkEnd.element ? ui('rehearse.keptAtEnd', { slides }) : ui('rehearse.kept', { slides, time: formatMinutesSeconds(kept.totalMs / 1000) });
+        this.endKept = kept && talkEnd.element ? kept : null;
+        if (this.endKept && presenter.panel) { presenter.panel.dataset.previewStep = ''; updatePresenterView(); }   // (the summary at the closing grid draws again with its "saved" line)
         const report = kept ? { label: ui('rehearse.seeReport'), run: () => settingsPanel.openAt('rehearsalView') } : null;
         const sheet = kept && !talkEnd.element && presenter.panel && presenter.panel.querySelector('.presenter-main');   // (a kept rehearsal: a small sheet with the time against the plan; at the closing grid the toast stays)
         this.voiceSaid(kept).then(voice => { if (sheet) this.showSheet(sheet, kept, voice); else showToast(voice ? text + ' ' + voice : text, null, report); });   // (one message: the voice's result never pushes See report away)
@@ -43198,6 +43235,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      notes of their first slide). Nothing for a file without speakers. */
   const speakerPanel = {
     lastHtml: '',
+    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
 
     /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
     setUp() { this.lastHtml = ''; },
@@ -43360,11 +43398,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
         text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
         late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
-        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span>' +
+        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
           '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
       }
       box.hidden = !html;
       box.classList.toggle('is-done', !suggestion);
+      if (!suggestion) this.open = false;
+      box.classList.toggle('is-open', this.open);
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }   // (the structure; the words that change every second are set below, so the buttons stay put)
       const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]');
       if (lateNode && lateNode.textContent !== late) lateNode.textContent = late;
@@ -43377,8 +43417,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const button = event.target.closest('button[data-recover]');
         if (!button) return;
         button.blur();   // (the keys go back to the slides)
-        if (button.dataset.recover === 'skip') this.apply(this.suggest());
-        else if (button.dataset.recover === 'later') this.askedAt = this.lateMs();
+        if (button.dataset.recover === 'review') this.open = true;
+        else if (button.dataset.recover === 'skip') { this.open = false; this.apply(this.suggest()); }
+        else if (button.dataset.recover === 'later') { this.open = false; this.askedAt = this.lateMs(); }
         else this.putBack();
         updatePresenterView();
       });
@@ -43452,7 +43493,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: the cue line leaves room for the chips)
+      if (row) row.classList.toggle('has-states', !!key);   // (css: the states get a row of their own)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -43462,10 +43503,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
         if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
-      });
-      if (row && key) requestAnimationFrame(() => {   // (the room the chips take at the right of the cue line)
-        const chips = [...strip.querySelectorAll('.presenter-state')].filter(item => !item.hidden);
-        row.style.setProperty('--states-w', chips.reduce((sum, item) => sum + item.offsetWidth, 0) + 6 * chips.length + 'px');
       });
     },
   };
@@ -43868,6 +43905,27 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const words = ui('summary.nextTime', { slide: slideHeadingOf(scenes[worst.index]), time: formatMinutesSeconds(Math.round(worst.over / 1000)) });
       return '<p class="presenter-summary-next"><span>' + escapeHtml(words) + '</span><button type="button" class="presenter-summary-jump" data-index="' + worst.index + '">' + escapeHtml(ui('summary.nextTimeGo', { number: slideNumberText(worst.index) })) + '</button></p>';
     },
+    /** The line "Rehearsal saved · Today 10:04" with See report and "Use what really happened as my plan" ('' unless a rehearsal just ended here); the plan button asks first (the plan is this browser's). */
+    keptHtml() {
+      const kept = rehearsals.endKept;
+      if (!kept) return '';
+      return '<p class="presenter-summary-kept"><span>' + escapeHtml(ui('summary.keptLine', { when: rehearsals.whenText(kept.at) })) + '</span>' +
+        '<button type="button" class="presenter-summary-jump presenter-summary-report">' + escapeHtml(ui('rehearse.seeReport')) + '</button>' +
+        '<button type="button" class="presenter-summary-jump presenter-summary-useplan">' + escapeHtml(ui('summary.usePlan')) + '</button></p>';
+    },
+    /** The plan the ended rehearsal proposes, only for slides that differ from the plan now: { name: seconds }. */
+    planChanges() {
+      const kept = rehearsals.endKept, times = kept ? rehearsals.planTimes(kept) : {}, changes = {};
+      scenes.forEach((scene, index) => { const name = scene.dataset.name; if (hasOwn(times, name) && times[name] !== timePlan.seconds[index]) changes[name] = times[name]; });
+      return changes;
+    },
+    /** Use what really happened as my plan: the first press asks (how many slides change), the second writes it. */
+    usePlan(button) {
+      const line = button.closest('.presenter-summary-kept'), count = Object.keys(this.planChanges()).length;
+      if (!count) { showToast(ui('summary.usePlanNone')); return; }
+      line.innerHTML = '<span>' + escapeHtml(ui('summary.usePlanAsk', { count })) + '</span><button type="button" class="presenter-summary-jump presenter-summary-planyes">' + escapeHtml(ui('summary.usePlanYes')) + '</button><button type="button" class="presenter-summary-jump presenter-summary-planno">' + escapeHtml(ui('summary.usePlanNo')) + '</button>';
+      line.querySelector('.presenter-summary-planyes').focus();
+    },
     /** The bars of `chapters`: one row each, the plan as a faint bar, the real time as a bar in its pace colour, both on one scale; a skipped chapter says so. */
     chartHtml(chapters) {
       const scale = Math.max(1, ...chapters.map(chapter => Math.max(chapter.plannedMs, chapter.usedMs)));
@@ -43888,13 +43946,24 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!summary) {
         summary = document.createElement('section');
         summary.className = 'presenter-summary';
-        summary.addEventListener('click', event => { const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
+        summary.addEventListener('click', event => {
+          const plan = event.target.closest('.presenter-summary-useplan, .presenter-summary-planyes, .presenter-summary-planno, .presenter-summary-report');
+          if (plan) {
+            if (plan.classList.contains('presenter-summary-report')) settingsPanel.openAt('rehearsalView');
+            else if (plan.classList.contains('presenter-summary-useplan')) this.usePlan(plan);
+            else {
+              if (plan.classList.contains('presenter-summary-planyes')) { const changes = this.planChanges(); timePlan.setMany(changes); showToast(ui('rehearse.sheetUsed', { count: Object.keys(changes).length })); }
+              this.show(presenter.panel);
+            }
+            return;
+          }
+          const jump = event.target.closest('.presenter-summary-jump'); if (jump) { goToSlide(Number(jump.dataset.index)); return; } const button = event.target.closest('.presenter-summary-save, .presenter-summary-copy'); if (!button) return; button.blur(); if (button.classList.contains('presenter-summary-copy')) this.copy(); else this.save(); });
         box.appendChild(summary);
       }
       const [verdict, status] = this.verdict(), shownCount = chapters.filter(chapter => this.shown(chapter)).length;
       summary.setAttribute('aria-label', ui('summary.title'));
       summary.innerHTML = '<header class="presenter-summary-head">' + (verdict ? '<b class="presenter-summary-verdict" data-status="' + status + '">' + escapeHtml(verdict) + '</b>' : '') +
-        '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
+        this.keptHtml() + '<span class="presenter-summary-title">' + escapeHtml(ui('summary.title')) + (shownCount < chapters.length ? ' · ' + escapeHtml(ui('summary.shownCount', { shown: shownCount, total: chapters.length })) : '') + '</span>' +
         '<button type="button" class="presenter-summary-copy">' + uiIcon('copy') + '<span>' + escapeHtml(ui('summary.copy')) + '</span></button>' + '<button type="button" class="presenter-summary-save">' + uiIcon('download') + '<span>' + escapeHtml(ui('summary.save')) + '</span></button></header>' +
         '<div class="presenter-summary-legend" aria-hidden="true"><span class="is-planned">' + escapeHtml(ui('summary.planned')) + '</span><span class="is-real">' + escapeHtml(ui('summary.real')) + '</span></div>' +
         this.chartHtml(chapters) + this.nextTimeHtml();
@@ -43906,6 +43975,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     hide(panel) {
       const box = panel.querySelector('.presenter-preview-box');
       box.classList.remove('has-summary');
+      rehearsals.endKept = null;   // (the closing grid closed: its rehearsal line goes)
       const summary = box.querySelector('.presenter-summary');
       if (summary) summary.remove();
     },

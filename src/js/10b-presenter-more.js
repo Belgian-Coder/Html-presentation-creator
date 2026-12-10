@@ -136,6 +136,7 @@
      notes of their first slide). Nothing for a file without speakers. */
   const speakerPanel = {
     lastHtml: '',
+    open: false,   // (a phone: the suggestion shows as one line until Review opens it)
 
     /** A new presenter view starts with an empty box: draw it again whatever was drawn last. */
     setUp() { this.lastHtml = ''; },
@@ -298,11 +299,13 @@
         const what = this.describe(suggestion.chapters), time = formatMinutesSeconds(suggestion.seconds);
         text = suggestion.enough ? ui('recover.suggest', { what, time }) : ui('recover.suggestPartial', { what, time, short: formatMinutesSeconds(Math.ceil(suggestion.late / 1000) - suggestion.seconds) });
         late = ui('recover.late', { amount: approximateDuration(suggestion.late) });
-        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span>' +
+        html += '<div class="presenter-recover-ask"><span><b data-recover-late></b> <span data-recover-text></span></span><button type="button" data-recover="review">' + escapeHtml(ui('recover.review')) + '</button>' +
           '<span class="presenter-recover-buttons"><button type="button" data-recover="skip">' + escapeHtml(ui('recover.skip')) + '</button><button type="button" data-recover="later">' + escapeHtml(ui('recover.notNow')) + '</button></span></div>';
       }
       box.hidden = !html;
       box.classList.toggle('is-done', !suggestion);
+      if (!suggestion) this.open = false;
+      box.classList.toggle('is-open', this.open);
       if (html !== this.lastHtml) { this.lastHtml = html; box.innerHTML = html; }   // (the structure; the words that change every second are set below, so the buttons stay put)
       const lateNode = box.querySelector('[data-recover-late]'), textNode = box.querySelector('[data-recover-text]');
       if (lateNode && lateNode.textContent !== late) lateNode.textContent = late;
@@ -315,8 +318,9 @@
         const button = event.target.closest('button[data-recover]');
         if (!button) return;
         button.blur();   // (the keys go back to the slides)
-        if (button.dataset.recover === 'skip') this.apply(this.suggest());
-        else if (button.dataset.recover === 'later') this.askedAt = this.lateMs();
+        if (button.dataset.recover === 'review') this.open = true;
+        else if (button.dataset.recover === 'skip') { this.open = false; this.apply(this.suggest()); }
+        else if (button.dataset.recover === 'later') { this.open = false; this.askedAt = this.lateMs(); }
         else this.putBack();
         updatePresenterView();
       });

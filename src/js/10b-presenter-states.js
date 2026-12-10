@@ -42,7 +42,7 @@
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: the cue line leaves room for the chips)
+      if (row) row.classList.toggle('has-states', !!key);   // (css: the states get a row of their own)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -52,10 +52,6 @@
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
         if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
-      });
-      if (row && key) requestAnimationFrame(() => {   // (the room the chips take at the right of the cue line)
-        const chips = [...strip.querySelectorAll('.presenter-state')].filter(item => !item.hidden);
-        row.style.setProperty('--states-w', chips.reduce((sum, item) => sum + item.offsetWidth, 0) + 6 * chips.length + 'px');
       });
     },
   };
