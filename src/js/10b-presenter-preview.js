@@ -176,6 +176,8 @@
     const phoneNextWord = panel.querySelector('.presenter-phone-next > span'), phoneNextKey = zoomsOut ? 'presenter.phoneShowAll' : 'controls.next';   // (the last Next opens the closing grid: the button says so)
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
+    const cueWords = cueLine.querySelector('b');
+    cueLine.classList.toggle('is-on-next', !!cueWords && !!upNext.textContent && cueWords.textContent === upNext.textContent && matchMedia(PRESENTER_PHONE_LAYOUT).matches);   // (a phone: Next names the click already, so the line over it keeps only the chips)
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
   }
 

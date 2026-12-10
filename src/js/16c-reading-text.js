@@ -24,7 +24,7 @@
     return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
   }
   const readingText = {
-    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
+    SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"]:not([data-phone-aria]), [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
     WRITTEN_NUMBER: '.fx-odometer.is-rolled > .fx-odometer-number, :is(.fx-waffle, .fx-gauge, .fx-timer).fx-live:not(.fx-first) :is(.fx-waffle-big, .fx-gauge-value, .timer-clock, .timer-clock *)',   // (parts a counting copy hides on screen: the slide's own end value is what is read)
     FORMATS: new Set(['B', 'STRONG', 'I', 'EM', 'MARK', 'SUB', 'SUP', 'CODE', 'S', 'U', 'SMALL']),   // (a <small> part gets a space before it, except a sign such as % or ° (it stays on its number): "First chapter what it covers", below)
@@ -199,6 +199,7 @@
       if (lines.some(line => !line)) return '';
       if (parts.slice(1).every(part => part.tagName === 'SMALL')) return joinedLine(lines[0], parts.slice(1).map((part, i) => ({ html: lines[i + 1], sign: this.isSign(part) })));   // (small parts beside the lead are one line, as in leadWithSmalls)
       if ((lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
+      if (parts.length > 2 && /^(B|STRONG)$/.test(parts[1].tagName)) return '<p class="rv-pair"><b>' + lines[0] + '</b> <b class="rv-name">' + lines[1] + '</b> ' + lines.slice(2).join(' ') + '</p>\n';   // (a number, a bold name, then its words: the name gets its own line on a phone)
       return '<p class="rv-pair"><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */

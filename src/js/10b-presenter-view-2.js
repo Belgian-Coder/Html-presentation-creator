@@ -73,6 +73,7 @@
             '<span class="presenter-clicks-count"></span></span></div>' +
           '<div class="presenter-cue"></div>' +
         '</div>' +
+        '<div class="presenter-preview-caption" aria-hidden="true" data-ui="presenter.afterClick"></div>' +   // (a tablet lying down only: names the picture)
         '<div class="presenter-preview-box"><div class="presenter-preview still-slide"></div></div>' +   // (the box is the room; the picture fits it at 16:9, centred)
         presenterStatesHtml() + audienceView.html() +   // (the live states and the audience picture float over the picture's corners: a state coming or going moves nothing)
       '</div>');
@@ -156,7 +157,7 @@
         '<div class="presenter-nav" role="group" data-ui-aria-label="controls.label">' +
           '<button type="button" class="presenter-nav-back" data-ui-aria-label="controls.previous" data-ui-title="controls.previous">' + uiIcon('back') + '</button>' +
           '<span class="presenter-nav-count"></span>' +
-          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '</button>' +
+          '<button type="button" class="presenter-nav-next" data-ui-aria-label="controls.next" data-ui-title="controls.next">' + uiIcon('chevron') + '<span class="presenter-nav-next-label" aria-hidden="true" data-ui="controls.next"></span></button>' +
         '</div>' +
         '<div class="presenter-tools" role="group" data-ui-aria-label="presenter.toolsLabel">' +
           presenterToolHtml('black', 'screenBlack', 'presenter.blackButton', 'presenter.blackTooltip') +
