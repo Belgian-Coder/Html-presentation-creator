@@ -194,7 +194,7 @@
           html += '<label class="device-field"><span>' + escapeHtml(ui('devices.brightness')) + '</span><input type="range" min="0" max="100" data-set="deckBrightness" value="' + s.deckBrightness + '"></label>';
           const actions = streamDeck.actions(entry), slots = Math.min(streamDeck.keyCount(entry) - 1, 8);
           html += '<div class="device-field"><span>' + escapeHtml(ui('devices.fixedKeys')) + '</span><div class="device-slots">' +
-            Array.from({ length: slots }, (unused, k) => this.selectHtml('deckKey', actions[k] || 'none', ' data-slot="' + k + '"')).join('') + '</div></div>';
+            Array.from({ length: slots }, (unused, k) => this.selectHtml('deckKey', actions[k] || 'none', ' data-slot="' + k + '" aria-label="' + escapeHtml(ui('devices.key', { number: k + 1 })) + '"')).join('') + '</div></div>';
         } else if (entry.kind === 'spotlight') {
           const h = entry.hidpp || {};
           html += '<div class="device-keys is-buttons"><i data-key="next">' + escapeHtml(ui('devices.action.next')) + '</i><i data-key="back">' + escapeHtml(ui('devices.action.back')) + '</i><small class="device-motion"></small></div>';

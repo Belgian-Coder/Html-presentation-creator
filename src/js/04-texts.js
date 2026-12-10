@@ -131,6 +131,14 @@
     DEFAULT_TITLE = document.title = shownTitle();
   }
 
+  /** A runtime text inside a slide (the stage says the slides' language) says the language of the interface texts when that differs, so a screen reader speaks it with the right voice. */
+  function markInterfaceInSlide(element) {
+    if (element.hasAttribute('lang') || interfaceTexts.english || editorIsOpen()) return;
+    const code = interfaceLanguage(), around = element.parentElement && element.parentElement.closest('[lang]');
+    const have = (around && around.getAttribute('lang')) || document.documentElement.getAttribute('lang') || '';
+    if (code.split('-')[0].toLowerCase() !== have.split('-')[0].toLowerCase()) element.setAttribute('lang', code);
+  }
+
   /** Fills every element with data-ui (and data-ui-title, -aria-label, -placeholder) inside `container`. */
   function applyInterfaceTexts(container) {
     const attributes = { uiTitle: 'title', uiAriaLabel: 'aria-label', uiPlaceholder: 'placeholder' };
@@ -138,6 +146,7 @@
       if (element.dataset.ui) element.textContent = ui(element.dataset.ui);
       if (element.dataset.internet) setInternetBadge(element, element.dataset.internet);   // the Needs internet mark (03c-interface)
       if (!element.closest('#stage, .scene')) markInterface(element);   // (the interface is English whatever language the slides show)
+      else markInterfaceInSlide(element);
       Object.keys(attributes).forEach(name => {
         if (element.dataset[name]) element.setAttribute(attributes[name], ui(element.dataset[name]));
       });

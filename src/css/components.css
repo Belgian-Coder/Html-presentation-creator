@@ -9,6 +9,7 @@
 .eyebrow.is-path { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 400; line-height: calc(1.7rem * 1.45); margin-bottom: calc(1.7rem * .5); }   /* (the line box of a plain eyebrow: the heading under a menu path sits at the same height as on every other slide) */   /* (a menu path, "Settings › Talk": the mono letters of the interface) */
 .eyebrow.warning { color: var(--color-rose); }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: var(--title-tracking); line-height: 1; font-stretch: var(--display-stretch); }
+:lang(fr) :is(h1, h2) { word-spacing: .05em; }   /* (French: the narrow no-break space before : ? ! stays a clear gap in a big title with tight tracking) */
 h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene :is(code, kbd, samp, pre) { font-family: var(--font-mono); }
 .highlight { color: var(--color-accent); }
