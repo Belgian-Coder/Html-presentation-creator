@@ -5830,6 +5830,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .notebook-text { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-background); color: var(--color-text); }
 .notebook-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .notebook button { font: inherit; font-size: var(--fs-base); min-height: 38px; padding: 4px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-text); cursor: pointer; transition: var(--state-transition); }
+@media (pointer: coarse) { .notebook button { min-height: 44px; touch-action: manipulation; } .notebook-text { resize: none; } }   /* (a finger: 44 px buttons and no resize grip, the field is tall enough) */
 .notebook button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .notebook button:active:not(:disabled) { scale: var(--press-scale); }
 .notebook button:disabled { opacity: .45; cursor: default; }
@@ -5918,12 +5919,26 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text::-webkit-scrollbar-track { background: transparent; }
   .deck.is-scrubbing .phone-text .phone-next { visibility: hidden; }   /* (the bubble of the progress bar stands over it) */
   .phone-text .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
-  .phone-text .phone-vote { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
-  .phone-text .phone-vote:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
-  .phone-text .phone-vote:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text :is(.phone-vote, .phone-choice) { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
+  .phone-text :is(.phone-vote, .phone-choice):active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+  .phone-text :is(.phone-vote, .phone-choice):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   .phone-text .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
-  .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out); }
+  .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out), phone-vote-fill .7s var(--ease-out); }
+  .phone-text .phone-vote.is-voted b { display: inline-block; animation: phone-vote-pop .45s var(--ease-out); }
   @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
+  @keyframes phone-vote-fill { 0% { background-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-surface)); } 100% { background-color: var(--color-surface); } }   /* (the voted row fills with the accent, then settles) */
+  @keyframes phone-vote-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+  .phone-text .phone-choice i { flex: none; width: 1.6em; font-style: normal; font-weight: 700; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }   /* (a quiz answer: the letter, the words, then the verdict) */
+  .phone-text .phone-choice span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .phone-text .phone-choice b { flex: none; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+  .phone-text .phone-choice.is-right { border-color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); }
+  .phone-text .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
+  .phone-text .phone-choice.is-wrong { border-color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
+  .phone-text .phone-choice.is-wrong b { color: var(--color-text); }
+  .phone-text .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
+  .phone-text .phone-choice.is-picked { animation: phone-vote .35s var(--ease-out); }
+  .phone-text .phone-choice.is-shaking { animation: phone-shake .5s var(--ease-out); }
+  @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
   .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
@@ -5986,6 +6001,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-menu button:active { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
   .phone-menu button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   .phone-menu .ic { width: 20px; height: 20px; flex: none; }
+  @media (max-width: 259px) { .deck.is-phone-view:not(.is-editing) .controls { justify-content: center; } .deck.is-phone-view:not(.is-editing) .controls > :is(.chapter-bar, .slide-counter) { display: none; } }   /* (under 260 px, a phone at 200% zoom: the bar is Back, Next and ⋯; All slides is in the ⋯ list) */
   .deck.is-phone-view:not(.is-editing) .controls > button:not(.slide-counter) { width: 44px; height: 44px; flex: none; border-radius: 50%; }
   /* a tablet held upright (up to 1024 px): the words in a column a reader's eye can follow, the bar no wider than it needs */
   @media (min-width: 601px) {
@@ -6020,6 +6036,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media screen {
   .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
   .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  .fx-poll.is-mine[data-your-vote] .poll-label::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
 }
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
@@ -6710,6 +6727,22 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .remote-nav .remote-forward { background: #2f5fd0; border-color: #2f5fd0; }
 .remote-page [aria-pressed="true"] { background: #f3f4f6; color: #111418; }
 @media (orientation: landscape) and (max-height: 500px) { .remote-nav button { min-height: 70px; } .remote-pointer { box-sizing: border-box; width: auto; max-width: 100%; height: calc(100dvh - 236px); align-self: center; } }   /* (lying down: the pad is as tall as fits, Back and Next stay in view) */
+/* the remote page wears the talk's own colours (the tokens of the deck's theme), and its first screen leads with the one big button */
+.remote-page { background-color: var(--color-background); color: var(--color-text); }
+.remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
+.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
+.remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
+.remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
+.remote-page :is(.remote-clock, .remote-next b) { color: var(--color-text); }
+.remote-page :is(.remote-notes, .remote-pointer) { background-color: var(--color-surface); border-color: var(--color-line); color: var(--color-text); }
+.remote-page [aria-pressed="true"] { background-color: var(--color-text); color: var(--color-background); }
+.remote-page .remote-deck { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
+.remote-page .remote-lead { font-size: var(--fs-lg); line-height: 1.4; }
+.remote-page .remote-paste { display: block; }
+.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste[open] > :is(textarea, button) { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; }
 /* ===========================================================================
    11. REDUCED MOTION
    When Windows asks for less animation, everything jumps to its end state, except two short fades that only change
@@ -14094,6 +14127,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "remote.ownCode": "That is the laptop's own code: the phone must read it.",
   "remote.otherCode": "That code belongs to another pairing. Press New code on the laptop and start again.",
   "remote.phoneTitle": "Phone as remote",
+  "remote.phoneNext": "Point the camera at the code on the laptop. The remote opens by itself as soon as the two are connected.",
   "remote.phoneHow": "On the laptop, open Settings › Screens and devices › Phone as remote › Pair a phone (or More › Connect… › Phone as remote in the presenter view). Then scan its code here.",
   "remote.scanLaptop": "Scan the laptop's code",
   "remote.phoneNoScanner": "This browser cannot read QR codes in the page. Scan the code with the camera app, copy its text and paste it below.",
@@ -16397,6 +16431,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.moreComes": "Tap or swipe for more.",
   "phone.voteHint": "Tap an answer to add a vote.",
   "phone.yourVote": "Your vote",
+  "phone.quizAnswers": "Answers",
+  "phone.quizHint": "Tap your answer.",
+  "phone.quizCorrect": "Correct",
+  "phone.quizNot": "Not quite",
+  "phone.quizRight": "Correct! Tap or swipe to go on.",
+  "phone.quizWrong": "Not quite. Tap or swipe to see the right answer.",
+  "phone.quizWrongShown": "Not quite. The right answer is marked.",
   "phone.voteChange": "Your vote is counted. Tap another answer to change it.",
   "phone.voteAdded": "Vote added. Tap an answer again to add another.",
   "phone.comingUp": "Coming up",
@@ -20078,6 +20119,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.moreComes": "Tik of veeg voor meer.",
 "phone.voteHint": "Tik op een antwoord om een stem toe te voegen.",
 "phone.yourVote": "Jouw stem",
+"phone.quizAnswers": "Antwoorden",
+"phone.quizHint": "Tik op je antwoord.",
+"phone.quizCorrect": "Juist",
+"phone.quizNot": "Net niet",
+"phone.quizRight": "Juist! Tik of veeg om verder te gaan.",
+"phone.quizWrong": "Net niet. Tik of veeg om het juiste antwoord te zien.",
+"phone.quizWrongShown": "Net niet. Het juiste antwoord is gemarkeerd.",
 "phone.voteChange": "Je stem is geteld. Tik op een ander antwoord om te wijzigen.",
 "phone.voteAdded": "Stem toegevoegd. Tik nog eens op een antwoord om er nog een toe te voegen.",
 "phone.comingUp": "Straks",
@@ -21090,6 +21138,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.ownCode": "Dat is de eigen code van de laptop: de telefoon moet die lezen.",
 "remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op “Nieuwe code” en begin opnieuw.",
 "remote.phoneTitle": "Telefoon als afstandsbediening",
+"remote.phoneNext": "Richt de camera op de code op de laptop. De afstandsbediening opent vanzelf zodra de twee verbonden zijn.",
 "remote.phoneHow": "Open op de laptop Instellingen › Schermen en apparaten › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
 "settings.navDevices": "Schermen en apparaten",
 "settings.readAloudHeading": "Voorlezen en stem",
@@ -22178,6 +22227,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.moreComes": "Touchez ou balayez pour la suite.",
 "phone.voteHint": "Touchez une réponse pour ajouter une voix.",
 "phone.yourVote": "Votre voix",
+"phone.quizAnswers": "Réponses",
+"phone.quizHint": "Touchez votre réponse.",
+"phone.quizCorrect": "Bonne réponse",
+"phone.quizNot": "Presque",
+"phone.quizRight": "Bonne réponse ! Touchez ou balayez pour continuer.",
+"phone.quizWrong": "Presque. Touchez ou balayez pour voir la bonne réponse.",
+"phone.quizWrongShown": "Presque. La bonne réponse est marquée.",
 "phone.voteChange": "Votre voix est comptée. Touchez une autre réponse pour la changer.",
 "phone.voteAdded": "Voix ajoutée. Touchez de nouveau une réponse pour en ajouter une autre.",
 "phone.comingUp": "À suivre",
@@ -23190,6 +23246,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.ownCode": "C’est le code de l’ordinateur lui-même : c’est le téléphone qui doit le lire.",
 "remote.otherCode": "Ce code appartient à une autre association. Appuyez sur « Nouveau code » sur l’ordinateur et recommencez.",
 "remote.phoneTitle": "Téléphone comme télécommande",
+"remote.phoneNext": "Dirigez la caméra vers le code affiché sur l’ordinateur. La télécommande s’ouvre toute seule dès que les deux sont connectés.",
 "remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Écrans et appareils › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
 "settings.navDevices": "Écrans et appareils",
 "settings.readAloudHeading": "Lecture à voix haute et voix",
@@ -48267,6 +48324,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       remoteSupport.scanner().then(can => {
         this.element.querySelector('.remote-scan').hidden = !can;
         this.element.querySelector('.remote-noscanner').hidden = can;
+        this.element.querySelector('.remote-paste').open = !can;   // (no camera: typing the code is the way in, so it is open)
       });
       if (remoteCodec.parseChunk(hash)) this.takeOffer(hash);
     },
@@ -48275,12 +48333,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const element = this.element = document.createElement('div');
       element.className = 'remote-page';
       element.innerHTML =
-        '<section data-screen="pair"><h1 data-ui="remote.phoneTitle"></h1><p data-ui="remote.phoneHow"></p>' +
+        '<section data-screen="pair"><p class="remote-deck"></p><h1 data-ui="remote.phoneTitle"></h1><p class="remote-lead" data-ui="remote.phoneNext"></p>' +   // (the talk's title, the page's name, what happens next, then the big scan button)
           '<button class="remote-scan remote-big" data-ui="remote.scanLaptop" hidden></button>' +
           '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
           '<video class="remote-video" playsinline muted hidden></video>' +
-          '<label class="remote-paste"><span data-ui="remote.pasteLabel"></span><textarea rows="3" spellcheck="false" autocomplete="off"></textarea></label>' +
-          '<button class="remote-use" data-ui="remote.useCode"></button></section>' +
+          '<p class="remote-note" data-ui="remote.phoneHow"></p>' +
+          '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off"></textarea>' +
+          '<button class="remote-use" data-ui="remote.useCode"></button></details></section>' +
         '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
           '<div class="remote-qr"></div><p class="remote-count"></p>' +
           '<p class="remote-note" data-ui="remote.typedHow"></p><p class="remote-typed" translate="no"></p>' +
@@ -48298,6 +48357,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         '<p class="remote-status" role="status" aria-live="polite"></p>';
       document.body.appendChild(element);
       applyInterfaceTexts(element);
+      element.querySelector('.remote-deck').textContent = shownTitle();
       element.addEventListener('keydown', event => event.stopPropagation());   // (the hidden slides take no keys typed here)
       const on = (selector, action) => element.querySelector(selector).addEventListener('click', action);
       on('.remote-scan', () => remoteScanner.start(element.querySelector('.remote-video'), 'environment', text => this.takeOffer(text)).catch(() => this.say('remote.noCamera')));
@@ -58340,10 +58400,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const scene = scenes.find(candidate => candidate.dataset.name === name);
       return scene ? titleOf(scene) : name;
     },
+    /** The slide's own heading ("See it"), not its chapter's title: what the viewer reads on the slide (the chapter's title when the slide has no heading). */
+    headingOf(name) {
+      const scene = scenes.find(candidate => candidate.dataset.name === name);
+      return scene ? slideHeadingOf(scene) : name;
+    },
     /** "3. Key numbers" (with "click 2" after a click): how an item is named in the list and in the files. */
-    label(item) {
+    label(item, heading) {   // (heading: the slide's own heading, not its chapter title)
       const at = scenes.findIndex(scene => scene.dataset.name === item.name);
-      const title = at >= 0 ? this.titleOf(item.name) : item.title;
+      const title = at >= 0 ? (heading ? this.headingOf(item.name) : this.titleOf(item.name)) : item.title;
       return (at >= 0 ? (isBackupSlide(at) ? ui('counter.backup', { number: at - mainSlideCount + 1, total: scenes.length - mainSlideCount }).replace(/\s*\/.*$/, '') : String(at + 1)) + '. ' : '') + title + (item.step > 0 ? ' (' + ui('notebook.click', { number: item.step }) + ')' : '');
     },
     /** Keeps one item changed: marked and note (a spot with neither goes). */
@@ -58435,7 +58500,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const list = this.items(), spot = this.spotOpen, here = this.find(list, spot);
       element.querySelector('.notebook-warn').hidden = this.persists();
       const title = element.querySelector('.notebook-here-title');
-      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }) }) : '';
+      title.textContent = spot ? ui('notebook.thisSlide', { title: this.label({ name: spot.name, step: spot.step, title: this.titleOf(spot.name) }, true) }) : '';
       element.querySelector('.notebook-here').hidden = !spot;
       const field = element.querySelector('.notebook-text');
       if (document.activeElement !== field || field.getAttribute('data-spot') !== (spot ? spot.name + '|' + spot.step : '')) { field.value = here ? here.note : ''; field.setAttribute('data-spot', spot ? spot.name + '|' + spot.step : ''); }
@@ -58452,12 +58517,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const row = document.createElement('li');
         const head = document.createElement('div');
         head.className = 'notebook-item-title';
-        head.textContent = (item.marked ? '★ ' : '') + this.label(item);
+        head.textContent = (item.marked ? '★ ' : '') + this.label(item, true);
         row.appendChild(head);
         if (item.note.trim()) { const text = document.createElement('p'); text.className = 'notebook-item-note'; text.textContent = item.note; row.appendChild(text); }
         const buttons = document.createElement('div');
         buttons.className = 'notebook-actions';
-        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
+        const make = (key, action, disabled) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = ui(key); button.setAttribute('aria-label', labelValue(ui(key), this.label(item, true))); button.disabled = !!disabled; button.addEventListener('click', action); buttons.appendChild(button); return button; };
         make('notebook.go', () => this.jump(item), !scenes.some(scene => scene.dataset.name === item.name));
         make('notebook.edit', () => { this.flushNote(); this.spotOpen = { name: item.name, step: item.step }; this.render(); this.dialog.querySelector('.notebook-text').focus(); });
         make('notebook.remove', () => { if (this.spotOpen && this.spotOpen.name === item.name && this.spotOpen.step === item.step) clearTimeout(this.saveTimer); this.change({ name: item.name, step: item.step }, { marked: false, note: '' }); });
@@ -58532,6 +58597,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** A number and the word after it (its unit) stay on one line: a no-break space replaces the space ("26 slides", "35 s", "5 min"). */
   function bindNumber(text) { return String(text).replace(/(\d)[ \t]+(?=[\p{L}%\u00b0\u20ac$\u00a3])/gu, '$1\u00a0'); }
 
+  const PHONE_NARROW = 260;   // (below this width, in CSS px, the bar is Back, Next and ⋯ only: css/phone-view.css)
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
   const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
@@ -58580,6 +58646,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       if (!on) { this.closeMenu(); this.hideStageWords(null); byId('btnNext').classList.remove('is-next-due'); }
       deck.style.setProperty('--phone-slide-height', on ? CONFIG.stage.height * innerWidth / CONFIG.stage.width + 'px' : '');
+      if (on && state.currentIndex >= 0) this.paintStep();   // (a zoom or a turn may cross the narrow width)
       if (on === this.on) return;
       this.on = on;
       const bar = byId('chapterBar'), controls = bar.parentElement;   // (the Tab order follows the picture: on the desktop the strip floats above the bar and comes first; in the slim phone bar it sits between Back and the counter)
@@ -58595,19 +58662,31 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const menu = this.menu = document.createElement('div');
         menu.className = 'phone-menu';
         menu.setAttribute('role', 'menu');
-        menu.addEventListener('click', event => { const item = event.target.closest('[data-opens]'); if (item) { this.closeMenu(); byId(item.dataset.opens).click(); } });
+        menu.addEventListener('click', event => { const item = event.target.closest('[data-opens], [data-do]'); if (!item) return; this.closeMenu(); if (item.dataset.do) this.menuAction(item.dataset.do); else byId(item.dataset.opens).click(); });
         menu.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeMenu(); byId('btnPhoneMore').focus(); } });
         document.addEventListener('pointerdown', event => { if (!event.target.closest('.phone-menu, #btnPhoneMore')) this.closeMenu(); }, true);   // (a touch elsewhere closes it)
         deck.appendChild(menu);
       }
       const items = [['btnSettings', 'settings.title', 'settings'], ['slideCounter', 'phone.allSlides', 'grid']];
       if (hasEditor()) items.push(['btnEditor', 'phone.edit', 'edit']);
+      this.notebookItems(items);
       if (hasPresenterView()) items.push(['btnPresenter', 'phone.presenter', 'present']);
-      this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" data-opens="' + id + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
+      this.menu.innerHTML = items.map(([id, key, icon]) => '<button type="button" role="menuitem" ' + (id.startsWith('do:') ? 'data-do="' + id.slice(3) : 'data-opens="' + id) + '">' + uiIcon(icon) + escapeHtml(ui(key)) + '</button>').join('');
       this.menu.hidden = false;
       dropToasts();   // (a tip just above the bar would cover the menu)
       byId('btnPhoneMore').setAttribute('aria-expanded', 'true');
       this.menu.querySelector('button').focus({ preventScroll: true });
+    },
+    /** A viewer's copy adds My notes and Bookmark this slide to the ⋯ list (a finger has no N or R key); items are [id, text key, icon], an id "do:name" runs menuAction. */
+    notebookItems(items) {
+      if (!audienceNotebook.available()) return;
+      const marked = audienceNotebook.isMarked(audienceNotebook.spot());
+      items.push(['do:notes', 'readview.notebook', 'edit'], ['do:bookmark', marked ? 'readview.bookmarked' : 'notebook.bookmark', 'star']);
+    },
+    /** The ⋯ list's own actions: open My notes, or bookmark (or unmark) this slide and click. */
+    menuAction(name) {
+      if (name === 'notes') audienceNotebook.open(false);
+      else if (name === 'bookmark') audienceNotebook.toggleBookmark();
     },
     /** Closes the ⋯ sheet. */
     closeMenu() {
@@ -58629,7 +58708,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The bar's counter names the click too ("2 / 26 · 3/4") on a slide with clicks, so a swipe that only moves the slide's own parts shows where it is. */
     paintStep() {
       const scene = currentScene(), steps = scene ? stepsOf(scene) : 0;
-      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');
+      slideCounter.textContent = slideCounterText(state.currentIndex) + (steps && innerWidth >= PHONE_NARROW ? ' \u00b7 ' + ui('phone.clickOf', { n: state.step + 1, total: steps + 1 }) : '');   // (a screen under 260 px, a phone at 200% zoom, has room for the slide number only)
     },
     /** The "turn your screen" chip: in full screen the browser may lock the screen sideways; else the turning arrow shows the way. */
     turn(chip) {
@@ -58687,7 +58766,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.box.className = 'phone-text';
         this.box.setAttribute('role', 'region');
         this.box.setAttribute('aria-label', ui('phone.words'));
-        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else this.tap(event); });
+        this.box.addEventListener('click', event => { if (event.target.closest('.phone-rotate')) this.turn(event.target.closest('.phone-rotate')); else if (event.target.closest('.phone-vote')) this.vote(event.target.closest('.phone-vote')); else if (event.target.closest('.phone-choice')) this.choose(event.target.closest('.phone-choice')); else this.tap(event); });
         this.box.addEventListener('touchstart', () => { this.pressAt = performance.now(); this.pressMs = 0; }, { passive: true });
         this.box.addEventListener('touchend', () => { this.pressMs = performance.now() - (this.pressAt || performance.now()); }, { passive: true });
         const bar = byId('btnPrevious').parentElement;
@@ -58712,6 +58791,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
+      this.quizButtons(scene);
       if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
@@ -58835,8 +58915,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const scene = currentScene(), label = button.dataset.label;
       if (!scene || (this.votes && this.votes.get(scene.dataset.name) === label) || !this.castVote(scene, label)) return;
       this.paintVotes(button.closest('.phone-polls'), scene);
-      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
+      button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');   // (the row fills with the accent for a moment and the check pops: css phone-vote)
+      this.voteTick();
     },
+    /** A short tick of the vibration motor for a vote, only after a real touch (a vote made by a script or a key stays still). */
+    voteTick() { if (performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick(); },
     /** This device's one vote of a poll slide goes to the answer `label` (a vote given before is taken back from the slide's row of the old answer: the + and − of those rows); false when that answer has no + to press. */
     castVote(scene, label) {
       this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
@@ -58850,12 +58933,91 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.votes.set(name, label);
       return true;
     },
+    /** A quiz slide: its answers as buttons (the letter, the words) in place of the lines; a tap picks one and says right or wrong, Next still moves on (the slide's own click shows the right answer, set by the cue state as always, never from here). */
+    quizButtons(scene) {
+      const quiz = narratedLesson.quizOf(scene), pairs = quiz ? [...this.box.querySelectorAll('p.rv-pair')] : [];
+      if (!quiz || pairs.length !== quiz.cards.length || scene.querySelector('.fx-poll')) return;
+      const list = document.createElement('div');
+      list.className = 'phone-polls phone-quiz';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', ui('phone.quizAnswers'));
+      pairs.forEach((pair, index) => {
+        const words = [...quiz.cards[index].children].filter(part => !part.matches('b, .quiz-correct')).map(part => readingText.text(part)).join(' ').replace(/\s+/g, ' ').trim();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'phone-choice';
+        button.dataset.index = String(index);
+        button.dataset.words = words;
+        button.dataset.letter = pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : '';
+        list.appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = 'phone-vote-hint';
+      list.appendChild(hint);
+      pairs[0].before(list);
+      pairs.forEach(pair => pair.remove());
+      this.paintQuiz(list, scene, quiz);
+    },
+    /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
+    paintQuiz(list, scene, quiz) {
+      const picked = this.quizPicks && this.quizPicks.get(scene.dataset.name), mark = quiz.right.querySelector('.quiz-correct') || quiz.right;
+      const shown = !cueAccess.hidden(mark);   // (the right answer is on the slide now)
+      list.querySelectorAll('.phone-choice').forEach(button => {
+        const index = Number(button.dataset.index), isRight = index === quiz.rightIndex, own = index === picked;
+        const verdict = own ? (isRight ? 'right' : 'wrong') : isRight && shown ? 'right' : '';
+        button.className = 'phone-choice' + (verdict ? ' is-' + verdict : '') + (own ? ' is-picked' : '');
+        button.setAttribute('aria-pressed', String(own));
+        button.setAttribute('aria-disabled', String(picked != null));
+        const said = verdict ? ui(verdict === 'right' ? 'phone.quizCorrect' : 'phone.quizNot') : '';
+        button.setAttribute('aria-label', (button.dataset.letter + ' ' + button.dataset.words + (said ? ', ' + said : '')).trim());
+        button.replaceChildren();
+        const letter = document.createElement('i'), words = document.createElement('span');
+        letter.textContent = button.dataset.letter;
+        words.textContent = button.dataset.words;
+        button.append(letter, words);
+        if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = (verdict === 'right' ? '\u2713 ' : '\u2717 ') + said; button.appendChild(chip); }
+      });
+      list.querySelector('.phone-vote-hint').textContent = ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
+    },
+    /** A tap on a quiz answer: the first one counts; right answers burst confetti out of the button, a wrong one shakes (nothing moves under reduced motion). */
+    choose(button) {
+      const scene = currentScene(), quiz = scene && narratedLesson.quizOf(scene), list = button.closest('.phone-quiz');
+      if (!quiz || !list) return;
+      this.quizPicks = this.quizPicks || new Map();   // (slide name -> the index this device picked)
+      if (this.quizPicks.has(scene.dataset.name)) return;
+      const index = Number(button.dataset.index);
+      this.quizPicks.set(scene.dataset.name, index);
+      this.paintQuiz(list, scene, quiz);
+      const fresh = list.querySelector('.phone-choice[data-index="' + index + '"]');
+      this.voteTick();
+      if (motion.reduced) return;
+      if (index === quiz.rightIndex) this.quizBurst(fresh); else { fresh.classList.add('is-shaking'); setTimeout(() => fresh.classList.remove('is-shaking'), 600); }
+    },
+    /** A short burst of paper pieces in the theme's colours out of the right answer's button (a layer over the page, gone in 1.6 s; the same pieces as the slide's confetti). */
+    quizBurst(button) {
+      if (!button || !button.animate) return;
+      const outer = deck.getBoundingClientRect(), box = button.getBoundingClientRect(), layer = document.createElement('div');
+      layer.className = 'confetti-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      deck.appendChild(layer);
+      const x = box.left + box.width / 2 - outer.left, y = box.top + box.height / 2 - outer.top, colours = ['--color-accent', '--color-teal', '--color-rose', '--color-violet', '--color-text'];
+      for (let index = 0; index < 24; index++) {
+        const piece = document.createElement('span'), angle = Math.random() * Math.PI * 2, reach = 60 + Math.random() * 140, turn = (Math.random() - .5) * 900;
+        const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach * .7 - 60;
+        piece.style.cssText = 'left:' + x + 'px; top:' + y + 'px; background: var(' + colours[index % colours.length] + ');' + (index % 3 ? '' : ' border-radius: 50%;');
+        layer.appendChild(piece);
+        piece.animate([{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) rotate(' + turn / 2 + 'deg)', opacity: 1, offset: .45 },
+          { transform: 'translate(calc(-50% + ' + dx * 1.2 + 'px), calc(-50% + ' + (dy + 160) + 'px)) rotate(' + turn + 'deg)', opacity: 0 }], { duration: 1100 * (.75 + Math.random() * .5), easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
+      }
+      setTimeout(() => layer.remove(), 1600);
+    },
     /** True for a phone lying down (a finger, a window at most 500 px high, wider than high): its slide is the whole screen and a tap on a poll row is its vote. A tablet is not: its taps add votes for a room, and say nothing. */
     lying() { return isTouchScreen() && innerHeight <= 500 && innerWidth > innerHeight && !deck.classList.contains('is-phone-view'); },
     /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
     tapFeedback(row) {
       const scene = row.closest('section.scene');
-      scene.querySelectorAll('.fx-poll').forEach(poll => poll.classList.toggle('is-mine', poll === row));
+      scene.querySelectorAll('.fx-poll').forEach(poll => { poll.classList.toggle('is-mine', poll === row); if (poll === row) poll.setAttribute('data-your-vote', ui('phone.yourVote')); else poll.removeAttribute('data-your-vote'); });
+      this.voteTick();
       if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
       if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
     },
