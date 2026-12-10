@@ -88,6 +88,7 @@
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
+      controlTips.hide();   // (the bar is hidden in booth mode: no tip stays on)
       this.renderKiosk();
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();

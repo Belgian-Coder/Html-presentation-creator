@@ -4,7 +4,7 @@
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
      as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
-     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the Second window and the broadcast overlay are left out (the other windows stay in the folded More windows), and on
+     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the Second window is greyed with "Needs a second screen" (the other windows stay in the folded More windows), and on
      a touch screen the rows for a computer (Screens, screen sharing, Devices) too. Closing gives the keyboard back to where it opened from. */
   const connectHub = {
     dialog: null,
@@ -124,15 +124,21 @@
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
       const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
-      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && (item.id === 'second' || item.id === 'overlay')) || (touch && !!item.desk)]);
-      const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (touch && !!item.desk), solo && item.id === 'second']);   // (on a single screen the Second window stays in the list, greyed with its reason; the overlay needs no second screen: it is a window for a video mixer)
+      const key = states.map(([item, on, hidden, needs]) => item.id + (on ? '+' : '') + (hidden ? '-' : '') + (needs ? '!' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;
-      states.forEach(([item, on, hidden]) => {
+      states.forEach(([item, on, hidden, needs]) => {
         const li = this.dialog.querySelector('[data-connect="' + item.id + '"]');
         li.hidden = hidden;
         li.classList.toggle('is-on', on);
         li.querySelector('.connect-on').hidden = !on;
+        if (item.id === 'second') {   // (single screen: the button is off and the note says why)
+          li.classList.toggle('is-unavailable', needs);
+          li.querySelector('button').disabled = needs;
+          li.querySelector('small').setAttribute('data-ui', needs ? 'connect.needsSecond' : item.note);
+          li.querySelector('small').textContent = ui(needs ? 'connect.needsSecond' : item.note);
+        }
         if (item.on) { const button = li.querySelector('button'); button.dataset.ui = on ? 'connect.show' : 'connect.go'; button.textContent = ui(button.dataset.ui); }
       });
       this.dialog.querySelectorAll('.connect-group').forEach(group => { if (group.querySelector('[data-connect]')) group.hidden = !group.querySelector('[data-connect]:not([hidden])'); });   // (a group with no row left: no heading)

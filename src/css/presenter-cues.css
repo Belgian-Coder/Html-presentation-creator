@@ -26,6 +26,7 @@
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tech-check-list li { display: grid; grid-template-columns: 18px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
+@media (max-height: 800px) { .tech-check-card { gap: 8px; padding-block: 14px; } .tech-check-list { gap: 4px; } }   /* (a 768-high window: the steps and the Run button fit without scrolling) */
 .tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
 .tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
 .tech-check-list li i .ic { width: 20px; height: 20px; }
@@ -91,12 +92,13 @@
 /* the operator window: always dark, so amber and green mean the same on every theme */
 .operator { --op-bg: #0b0f12; --op-fg: #f2f5f7; --op-muted: #9aa5ad; --op-line: #2b363d; --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
   --op-card: #12191e; --op-radius: 1.8vmin;
-  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .8fr); gap: 2vmin; padding: 2.4vmin 3vmin;
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .45fr); gap: 2vmin; padding: 2.4vmin 3vmin;
   background: radial-gradient(ellipse at 50% 0, #16212a, var(--op-bg) 60%); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
 .operator [hidden] { display: none !important; }
 .operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
 .op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; padding: 1.4vmin 2.4vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); }
 .op-where { display: grid; min-width: 0; margin-right: auto; }
+html.is-view-operator, html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (1366 x 768 as always; a big screen up to 1.5 times: all sizes of these two windows are in rem) */
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -136,7 +138,7 @@
 .op-now, .op-next { min-height: 0; overflow: auto; }
 .op-cards, .op-upcoming, .op-log-list { list-style: none; margin: 0; padding: 0; }
 .op-cards { display: grid; gap: 1.6vmin; }
-.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "word cue answer" "word place answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: var(--op-radius); border: 2px solid var(--op-line); background: var(--op-card); animation: ui-in var(--motion-base) var(--ease-out); }
+.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "word cue" "word place" "answer answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: var(--op-radius); border: 2px solid var(--op-line); background: var(--op-card); animation: ui-in var(--motion-base) var(--ease-out); }
 .op-card[data-state="standby"] { border-color: var(--op-amber); background: color-mix(in srgb, var(--op-amber) 14%, var(--op-card)); box-shadow: 0 0 1.6vmin color-mix(in srgb, var(--op-amber) 25%, transparent); }
 .op-card[data-state="go"] { border-color: var(--op-green); background: color-mix(in srgb, var(--op-green) 18%, var(--op-card)); box-shadow: 0 0 1.6vmin color-mix(in srgb, var(--op-green) 28%, transparent); }
 .op-card[data-acked="true"] { opacity: .78; }
@@ -146,15 +148,15 @@
 .op-cue { grid-area: cue; font-size: clamp(1.2rem, 3.8vmin, 2.8rem); line-height: 1.15; overflow-wrap: anywhere; }
 .op-cue b { color: var(--op-fg); }
 .op-place { grid-area: place; font-size: clamp(.85rem, 1.9vmin, 1.25rem); color: var(--op-muted); }
-.op-answer { grid-area: answer; display: grid; justify-items: end; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
-.op-ack { all: unset; cursor: pointer; padding: 1.2vmin 3.4vmin; border-radius: var(--r-pill); font: 800 clamp(1rem, 2.8vmin, 2rem) var(--font-body); color: var(--op-bg); background: var(--op-fg); transition: var(--state-transition); }
+.op-answer { grid-area: answer; display: grid; justify-items: stretch; margin-top: 1vmin; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
+.op-ack { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: grid; place-items: center; cursor: pointer; padding: 1.4vmin 3.4vmin; border-radius: var(--op-radius); font: 800 clamp(1.2rem, 3.8vmin, 2.8rem) var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--op-bg); background: var(--op-fg); transition: var(--state-transition); }
 .op-card[data-state="standby"] .op-ack { background: var(--op-amber); }
 .op-card[data-state="go"] .op-ack { background: var(--op-green); }
 .op-ack:hover:not(:disabled) { filter: brightness(1.12); }
 .op-ack:active:not(:disabled) { scale: var(--press-scale); }
 .op-ack:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .4vmin; }
 .op-ack:disabled { opacity: .5; cursor: default; }
-.op-acked { font-weight: 700; color: var(--op-green); }
+.op-acked { font-weight: 700; color: var(--op-green); text-align: center; }
 .op-card[data-state="standby"] .op-acked { color: var(--op-amber); }
 .op-quiet, .op-quiet-next, .op-log-empty { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: var(--op-muted); }
 .op-upcoming { display: grid; gap: 1vmin; }
@@ -165,6 +167,7 @@
 .op-log-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
 .op-log-head h2 { margin: 0; }
 .op-copy { all: unset; cursor: pointer; min-height: 24px; min-width: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: .6vmin 2vmin; border-radius: var(--r-pill); border: 1px solid var(--op-line); font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-fg); transition: var(--state-transition); }
+@media (pointer: coarse) { .op-beep { min-height: 44px; } .op-copy { min-height: 44px; padding-inline: 3vmin; } }   /* (a finger: the switch's row and the copy button are 44 px tall) */
 .op-copy:hover { border-color: var(--op-fg); background: rgb(255 255 255 / .08); }
 .op-copy:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
 .op-log-list { overflow: auto; font: clamp(.85rem, 2vmin, 1.3rem) var(--font-mono); }
@@ -175,7 +178,7 @@
 .op-log-list li[data-event="missed"] i { color: var(--op-red); }
 .op-log-list time { color: var(--op-muted); }
 .op-log-list b { font-weight: 700; }
-@media (max-width: 700px) { .operator { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: start; } }
+@media (max-width: 700px) { .operator, .operator.no-log { grid-template-rows: none; grid-auto-rows: auto; overflow-y: auto; } .op-main { min-height: auto; } .op-log-list { max-height: 40vh; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: stretch; } }
 /* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
 html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
 .deck.is-extra-overlay { background: transparent; }

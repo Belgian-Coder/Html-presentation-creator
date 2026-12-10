@@ -55,3 +55,12 @@ test('state goes to the monitor, the teleprompter and the operator; the overlay 
   assert.deepEqual(kindsWith('state'), ['confidence', 'prompter', 'operator']);
   assert.deepEqual(kindsWith('greet'), ['overlay']);
 });
+
+test('a window that does not show the slides hides the stage from screen readers and keeps one main landmark', () => {
+  const setUp = jsParts.find(part => part.name === '12c-extra-windows.js').text;
+  assert.match(setUp, /if \(!sync\.kind\.audience\) \{ stage\.inert = true; stage\.setAttribute\('aria-hidden', 'true'\); stage\.removeAttribute\('role'\);/);
+  const conf = jsParts.find(part => part.name === '12c-confidence-prompter.js').text;
+  assert.match(conf, /conf-main" role="main"/);
+  assert.match(conf, /pt-view" role="main"/);
+  assert.deepEqual(kindsWith('audience'), ['', 'second', 'split', 'frame']);   // (these four show the stage and keep it as the main landmark)
+});

@@ -1,5 +1,5 @@
 //@ Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML.
-//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
+//@ uses: deck, scenes, mainSlideCount, DEFAULT_TITLE, state, isBackupSlide, runSafely, currentScene, titleOf, storage, escapeHtml, hasEditor, markInterface, showToast, ui, applyInterfaceTexts, sync, slideComponents, goToSlide, modalWindow, isKey, downloadFile, readingView, CONFIG, fileSlug, fileStem, outputStem, pageFileStem, boothMode, isTouchScreen (from 02-state, 03-helpers, 03c-interface, 04-texts, 05-sync, 07-cover-title, 08-navigation, 09-controls-modal, 09-controls-input, 13-files-import, 16c-reading-view, 01-config, 16-booth-captions)
 //@ where: shared
   /** The style sheet of the notebook's exported web page (audienceNotebook.html). */
   const NOTEBOOK_PAGE_CSS = 'body { margin: 0 auto; max-width: 44rem; padding: 2rem 1.25rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #1c1c21; background: #fff; } ' +
@@ -155,7 +155,10 @@
       const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
       mark.setAttribute('aria-pressed', String(marked));
       mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'readview.bookmarked' : 'notebook.bookmark'));
-      element.querySelector('.notebook-none').hidden = list.length > 0;
+      const none = element.querySelector('.notebook-none');
+      none.hidden = list.length > 0;
+      const noneKey = isTouchScreen() ? 'notebook.noneTouch' : 'notebook.none';   // (a finger has no R or N key)
+      if (none.getAttribute('data-ui') !== noneKey || !none.textContent) { none.setAttribute('data-ui', noneKey); none.textContent = ui(noneKey); }
       element.querySelector('.notebook-md').disabled = element.querySelector('.notebook-html').disabled = !list.length;
       element.querySelector('.notebook-items').replaceChildren(...list.map(item => {
         const row = document.createElement('li');

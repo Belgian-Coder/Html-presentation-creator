@@ -166,6 +166,8 @@
         bar.classList.add('is-measuring');
         const tall = bar.offsetHeight, limit = 0.22 * window.innerHeight / scale;
         if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        const words = deck.querySelector(':scope > .phone-text');
+        deck.style.setProperty('--cap-reserve', Math.max(28, Math.ceil((words ? words.getBoundingClientRect().bottom : window.innerHeight - 72) - (window.innerHeight - 96 - Math.min(tall, limit) * scale) + 8)) + 'px');   // (the phone words keep clear above the strip: the room it takes at its tallest)
         bar.classList.remove('is-measuring');
       } else delete bar.dataset.dock;
       if (!docked && !/^band/.test(spot)) {   // (over the slide: at most 40% of its height, so the big sizes never hide the picture; the size buttons go under the box when there is no room above it)
