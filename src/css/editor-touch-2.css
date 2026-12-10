@@ -100,7 +100,7 @@
 /* the move grip of a finger sits on the bottom edge of the selected element, mostly outside it, never in the middle of its words */
 @media (pointer: coarse) { .editor-selection:not(.is-near-bottom) .editor-move { top: calc(100% - var(--handle) * .1); bottom: auto; } }
 /* a block in the layout selected with a finger: the grip stands outside its left edge, in the slide's margin, so it covers no words of the next element
-   (round 208); with no room at the slide's left side it sits above the block's top-left corner */
+   with no room at the slide's left side it sits above the block's top-left corner */
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder.is-near-left:not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
-.editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (round 215: the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
+.editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
