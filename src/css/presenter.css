@@ -153,6 +153,7 @@
 @media (pointer: fine) { @container pv-side (max-width: 459px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
 .presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
+.presenter-more-panel { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the panel stays under the top edge and scrolls, so no heading is cut off) */
 .presenter-more-panel[hidden] { display: none; }
 .presenter-more-group { display: grid; gap: 1px; }
 .presenter-more-group + .presenter-more-group { padding-top: 8px; border-top: 1px solid var(--color-line); }

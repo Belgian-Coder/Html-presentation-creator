@@ -74,7 +74,7 @@
 .settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
 @media (min-width: 761px) { .settings-card .settings-nav button > :is(.settings-nav-dot), .settings-card .settings-nav button.is-attention::after { position: absolute; right: 8px; top: calc(50% - 3.5px); margin: 0; } }   /* (the side list: a dot never takes room from the page name, so a match or an attention dot never makes "Screens and devices" wrap and the list jump; round 222) */
-.settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
+.settings-sections { position: relative; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
 .settings-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }

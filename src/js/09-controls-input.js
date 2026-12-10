@@ -314,6 +314,12 @@
       trapTab(settingsPanel.element, event);   // (Tab cycles through the panel only)
       return true;
     }
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !document.activeElement.matches('input:not([type=checkbox], [type=range], [type=color]), select, textarea')) {   // ("/" goes to Find a setting, as in the presenter view's slide search; the empty field offers the places most talks start at)
+      event.preventDefault();
+      byId('settingsSearch').focus();
+      settingsPanel.renderShortcuts();
+      return true;
+    }
     // Clicker keys (arrows, PageDown/PageUp, F5) and B close the panel and do their job, so a
     // forgotten panel never blocks the talk. Exceptions: while you type in a time field, keys
     // edit the field; Space/Enter on a panel button press that button.

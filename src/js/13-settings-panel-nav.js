@@ -53,7 +53,8 @@
       byId('settingsSearchSuggest').addEventListener('click', event => {
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
-      });   // (a switch, choice or slider changed: the states and the chips follow)
+      });
+      byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)   // (a switch, choice or slider changed: the states and the chips follow)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
@@ -197,6 +198,15 @@
         if (score > bestScore) { bestScore = score; best = row; }
       });
       return best;
+    },
+    /** The empty search, asked for (a click or "/"): "Before a talk" with a button to Tech check, Rehearse and Live captions; any search, a jump or closing the panel puts it away. */
+    renderShortcuts() {
+      const box = byId('settingsSearchSuggest');
+      if (!box.hidden || byId('settingsSearch').value.trim()) return;
+      const keys = ['tech.heading', 'rehearse.heading', 'settings.captionsHeading'].filter(key => { const head = this.headOf(key); return head && !head.closest('section').hidden; });
+      if (!keys.length) return;
+      box.innerHTML = '<span>' + escapeHtml(ui('settings.searchBefore')) + '</span>' + keys.map(key => '<button type="button" data-ui-head="' + key + '">' + escapeHtml(ui(this.headOf(key).querySelector('h3').dataset.ui)) + '</button>').join('');
+      box.hidden = false;
     },
     /** No card found: up to three cards that hold the most of the words typed, as buttons (and a word on what only the editor changes). */
     renderSuggestions(query) {

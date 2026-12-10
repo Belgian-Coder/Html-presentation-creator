@@ -121,6 +121,7 @@
     close(toSlides) {
       if (this.element.hidden) return;
       byId('settingsSections').scrollTop = 0;   // (the next opening starts at the top)
+      if (!byId('settingsSearch').value.trim()) byId('settingsSearchSuggest').hidden = true;   // (the places offered by an empty search: not there at the next opening)
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();

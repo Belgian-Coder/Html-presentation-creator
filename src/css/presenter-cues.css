@@ -225,6 +225,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-presenter .presenter-controls { gap: 4px; }
   .deck.is-presenter .presenter-tools { gap: 2px; }
 }
+@media (max-height: 500px) and (min-width: 700px) and (max-width: 819px) {   /* (a narrow column: Back / Next and the tools do not fit in one row, so the tools wrap under them and no tool is cut off at the window edge) */
+  .deck.is-presenter .presenter-controls { flex-wrap: wrap; }
+  .deck.is-presenter .presenter-tools { flex: 1 1 auto; min-width: min-content; }
+}
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
 .screen-picker h3 { margin: 0 0 4px; font-size: var(--fs-base); }
