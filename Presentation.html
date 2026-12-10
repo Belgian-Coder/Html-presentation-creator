@@ -4569,7 +4569,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); color: var(--on-accent); }
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
-@media (pointer: fine) { @container pv-side (max-width: 450px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
+@media (pointer: fine) { @container pv-side (max-width: 459px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
 .presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
@@ -6744,6 +6744,9 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 /* the status bar */
 .editor-statusbar { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 16px; padding: 3px 12px; border-top: 1px solid var(--color-line); font-size: var(--fs-sm); color: var(--color-text-muted); user-select: none; }
 .editor-statusbar .editor-status { margin-left: 0; }
+.editor-statusbar :is(.editor-status, .status-slide, .status-time) { white-space: nowrap; flex-shrink: 0; }   /* (a chip beside them never wraps their words onto two lines: the file name gives way) */
+.editor-statusbar .editor-file { flex: 0 1 auto; min-width: 0; }
+.editor-statusbar .editor-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .status-selection { flex: 1; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .editor-zoom { position: static; padding: 0; border: 0; background: none; gap: 10px; }
 .editor-statusbar button { padding: 1px 8px !important; font-size: var(--fs-xs) !important; }
@@ -24023,7 +24026,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
     animations: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     slide: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
-    presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+    presentation: '<rect width="15" height="11" x="2" y="10" rx="2"/><path d="M6 10V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/><path d="M10 3h7"/>',
     deck: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     // (icons of the Slide, All slides and Layers tabs)
     layoutTemplate: '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
@@ -45107,7 +45110,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) {
         event.preventDefault();
         active.blur();
-        if (active.matches('.presenter-hold-message')) { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
+        if (active.matches('.presenter-hold-message')) { const goBack = () => { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }; goBack(); requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) goBack(); }); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
       }
       return true;
     },
@@ -57863,6 +57866,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   const PHONE_PLAY = '.fx-poll, .fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (effects played by touch on the slide itself)
   const PHONE_PLAY_BESIDES_POLL = '.fx-what-if, .fx-wheel, .fx-kanban, .fx-webcam, .fx-applause';   // (those the words cannot play: a poll's answers are buttons there)
+  const LEAF_NAMED = '.fx-map-pins, .fx-cycle, .fx-mind-map, .fx-venn, .fx-org-tree, .fx-constellation, .fx-decision-tree';   // (diagrams whose steps are named nodes: the phone's Coming up lists those names)
   /** The steps still to come, as [{ step, name }] in click order: `items` are { step (a number or 0), revealed, name }; an item already shown (even one that has since left) is no step to come. */
   function upcomingSteps(items) {
     return items.filter(item => !item.revealed && item.name).map((item, index) => ({ item, index })).sort((a, b) => ((a.item.step || 1e9) - (b.item.step || 1e9)) || (a.index - b.index)).map(({ item }) => ({ step: item.step, name: item.name }));
@@ -58030,8 +58034,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The name of a step item without a heading (a pin, a cycle step, a branch, a layer): its own short words, or its first part's. */
     leafName(item) {
-      if (!item.matches('li, .venn-circle') || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';
-      const first = item.firstElementChild && item.firstElementChild.tagName !== 'IMG' && readingText.text(item.firstElementChild) ? item.firstElementChild : item;
+      if (item.matches('.node') && item.closest(LEAF_NAMED)) { const own = [...item.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim(); return item.matches('.fx-quiz *, .fx-poll *') ? '' : own; }   // (a tree node: its own words, not the small line under it)
+      if (!item.matches('li, .venn-circle') || !item.closest(LEAF_NAMED) || item.matches('.fx-quiz *, .fx-poll *') || item.querySelector('[data-cue-hidden]')) return '';   // (only the nodes of a diagram have names: a plain list's lines, an equation's result and the answers of a myth are the content itself)
+      const kid = [...item.children].find(child => !child.matches('.sr-only'));
+      const first = kid && kid.tagName !== 'IMG' && readingText.text(kid) ? kid : item;
       return readingText.text(first, true);
     },
     /** The steps still to come, greyed, as their headings only (never a quiz's answers or a poll): a list under "Tap or swipe for more". */
@@ -61246,6 +61252,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.selected = scene || null;
       if (this.slidePicks && !(scene && scene.getAttribute('data-name') === fromName)) this.slidePicks = null;   // (another slide opened, e.g. PageDown: the picks end)
       editorCanvas.selectElement(null, true);   // (quiet: renderAll draws the panel and the selection once, below)
+      if (this.element) editorTouch.refreshClear();   // (the drawer over the slide: nothing selected on the new slide, the slide shifts back)
       if (this.element && !redrawLater) this.renderAll(hadPicks ? undefined : fromScene);   // (redrawLater: the caller draws everything once itself, after its own steps)
       if (this.element && !redrawLater && scene && from >= 0 && this.selectedIndex() !== from && !motion.reduced) {   // another slide: it slides in a little from the side it lies on
         editorCanvas.scene.animate([{ opacity: 0, translate: Math.sign(this.selectedIndex() - from) * 28 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.2,.75,.2,1)' });
@@ -68236,6 +68243,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       box.addEventListener('focusout', event => { const menu = box.querySelector('.trans-io-menu'); if (menu && !menu.hidden && !box.querySelector('.trans-io').contains(event.relatedTarget)) this.closeIoMenu(); });   // (the Export / Import list closes when the focus leaves it)
       box.addEventListener('change', event => this.onChange(event));
       box.addEventListener('keydown', event => {
+        const menu = box.querySelector('.trans-io-menu');
+        if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
       new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
@@ -73518,7 +73527,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
-      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => editor.undo() });   // (Keep on this slide: one undo step back)
+      const moved = editor.history[editor.history.length - 1];
+      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
@@ -73887,6 +73897,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (element) element.classList.add('is-editor-selected');
       if (editor.element) {
         editor.panelTab = editorMotion.recording ? 'animations' : ['code', 'comments', 'animations', 'layers'].includes(editor.panelTab) ? editor.panelTab : element ? 'element' : 'slide';   // in Record the timeline stays; those tabs stay
+        editorTouch.refreshClear();
         if (!quiet) { if (editorTouch.panelHidden()) editor.panelStale = true; else editor.redrawSoon(['panel']); this.drawSelection(); }   // (a closed drawer: drawn when it opens, editorCommands.openDock)
       }
     },
@@ -89757,8 +89768,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         dock.addEventListener('pointerenter', () => clearTimeout(this.dockClose && this.dockClose[side]));
         dock.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') this.closeDockSoon(side); });
       });
-      element.querySelector('.editor-canvas').addEventListener('pointerdown', () => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
-        if (editorTouch.keepsOpen(side)) return;   // (the sheet under an upright slide stays: tap, and its properties show)
+      element.querySelector('.editor-canvas').addEventListener('pointerdown', event => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
+        if (editorTouch.keepsOpen(side)) return;
+        if (side === 'right' && editorTouch.overlayOn && editorCanvas.selected && (editorCanvas.selected.contains(event.target) || event.target.closest('.editor-selection, .editor-handle, .editor-move, .editor-rotate'))) return;   // (a press on the selected element: the drawer stays, the slide does not jump)   // (the sheet under an upright slide stays: tap, and its properties show)
         const dock = this.dockOf(side);
         if (dock && !this.layout[side] && dock.contains(document.activeElement)) document.activeElement.blur();   // its field gives up the keyboard (its change is kept)
         this.closeDock(side);
@@ -90329,6 +90341,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.dockClose[side] = setTimeout(() => {
         const dock = this.dockOf(side);
         if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
+        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && editorCanvas.selected) { const box = editorCanvas.selected.getBoundingClientRect(); if (this.pointerAt.x >= box.left && this.pointerAt.x <= box.right && this.pointerAt.y >= box.top && this.pointerAt.y <= box.bottom) return; }   // (the pointer went from the drawer onto the selected element: the drawer stays, the slide does not jump)
         this.closeDock(side);
       }, CONFIG.editor.dockCloseMs);
     },
@@ -94681,6 +94694,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The Properties drawer lies over the right of the slide: the selected element moves left (the stage shifts) until it is clear of the drawer; back when the drawer closes. */
     keepSelectionClear(overlay) {
+      this.overlayOn = !!overlay;   // (kept for refreshClear: a new selection or slide measures again)
       const stage = editor.element.querySelector('.editor-stage-box'), selected = editorCanvas.selected;
       if (!stage) return;
       stage.style.removeProperty('translate');
@@ -94690,6 +94704,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const box = selected.getBoundingClientRect(), canvasLeft = editor.element.querySelector('.editor-canvas').getBoundingClientRect().left;
       const shift = Math.min(box.right - drawerLeft, box.left - canvasLeft - 8);
       if (shift > 0) stage.style.setProperty('translate', -Math.round(shift) + 'px 0');
+    },
+    /** The selection or the slide changed while the Properties drawer lies over the slide: measure again (one frame later, once per change). */
+    refreshClear() {
+      if (!this.overlayOn || this.clearFrame) return;
+      this.clearFrame = requestAnimationFrame(() => { this.clearFrame = 0; this.keepSelectionClear(true); });
     },
     /** The toasts stand above what lies along the bottom (the selection's bar, the slide strip, the status bar, an open sheet), never over it (--toast-room on #deck, css/13). */
     placeToasts() {

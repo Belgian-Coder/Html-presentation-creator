@@ -568,6 +568,15 @@ try {
     check((await evaluate(`document.querySelectorAll('.phone-text .phone-upcoming li').length`)) === 3, 'phone steps: a click does not take the shown step off the list');
     check((await evaluate(`document.querySelector('.phone-text .phone-upcoming li')?.dataset.step`)) === '02', 'phone steps: the first step to come is not numbered 02 as the slide numbers it');
   }
+  if (await device(390, 844, '?templates=1')) {   // round 219: Coming up names the nodes of a diagram only; a plain list of points or a result line is the content itself
+    const coming = async name => { await evaluate(`location.hash = '#${name}'; 1`); await sleep(1500); return evaluate(`[...document.querySelectorAll('.phone-text .phone-upcoming li')].map(li => li.textContent)`); };
+    const bullets = await coming('template-bullets');
+    check(bullets.length === 0, 'phone Coming up: the bullets layout lists its points before their click (' + JSON.stringify(bullets) + ')');
+    const pins = await coming('template-map-pins');
+    check(pins.length >= 5 && pins.includes('Brussels'), 'phone Coming up: the map pins layout does not name its pins (' + JSON.stringify(pins) + ')');
+    const tree = await coming('template-org-tree');
+    check(tree.includes('Engineering') && !tree.some(name => /people/.test(name)), 'phone Coming up: the org tree names its nodes with the small line (' + JSON.stringify(tree) + ')');
+  }
   // (the turn tip comes after three swipes, never in the first 10 s: the clock is moved on; it waits on a slide that has the chip)
   const turnTip = async (start, swipes) => {
     if (!await device(390, 844, '#' + start)) return null;

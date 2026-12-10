@@ -54,8 +54,9 @@
         dock.addEventListener('pointerenter', () => clearTimeout(this.dockClose && this.dockClose[side]));
         dock.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') this.closeDockSoon(side); });
       });
-      element.querySelector('.editor-canvas').addEventListener('pointerdown', () => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
-        if (editorTouch.keepsOpen(side)) return;   // (the sheet under an upright slide stays: tap, and its properties show)
+      element.querySelector('.editor-canvas').addEventListener('pointerdown', event => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
+        if (editorTouch.keepsOpen(side)) return;
+        if (side === 'right' && editorTouch.overlayOn && editorCanvas.selected && (editorCanvas.selected.contains(event.target) || event.target.closest('.editor-selection, .editor-handle, .editor-move, .editor-rotate'))) return;   // (a press on the selected element: the drawer stays, the slide does not jump)   // (the sheet under an upright slide stays: tap, and its properties show)
         const dock = this.dockOf(side);
         if (dock && !this.layout[side] && dock.contains(document.activeElement)) document.activeElement.blur();   // its field gives up the keyboard (its change is kept)
         this.closeDock(side);

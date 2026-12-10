@@ -153,7 +153,8 @@
       const path = this.pathOf(block), name = this.scene.dataset.name;
       const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
-      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => editor.undo() });   // (Keep on this slide: one undo step back)
+      const moved = editor.history[editor.history.length - 1];
+      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */

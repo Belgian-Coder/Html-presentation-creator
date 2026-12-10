@@ -330,6 +330,7 @@
     },
     /** The Properties drawer lies over the right of the slide: the selected element moves left (the stage shifts) until it is clear of the drawer; back when the drawer closes. */
     keepSelectionClear(overlay) {
+      this.overlayOn = !!overlay;   // (kept for refreshClear: a new selection or slide measures again)
       const stage = editor.element.querySelector('.editor-stage-box'), selected = editorCanvas.selected;
       if (!stage) return;
       stage.style.removeProperty('translate');
@@ -339,6 +340,11 @@
       const box = selected.getBoundingClientRect(), canvasLeft = editor.element.querySelector('.editor-canvas').getBoundingClientRect().left;
       const shift = Math.min(box.right - drawerLeft, box.left - canvasLeft - 8);
       if (shift > 0) stage.style.setProperty('translate', -Math.round(shift) + 'px 0');
+    },
+    /** The selection or the slide changed while the Properties drawer lies over the slide: measure again (one frame later, once per change). */
+    refreshClear() {
+      if (!this.overlayOn || this.clearFrame) return;
+      this.clearFrame = requestAnimationFrame(() => { this.clearFrame = 0; this.keepSelectionClear(true); });
     },
     /** The toasts stand above what lies along the bottom (the selection's bar, the slide strip, the status bar, an open sheet), never over it (--toast-room on #deck, css/13). */
     placeToasts() {

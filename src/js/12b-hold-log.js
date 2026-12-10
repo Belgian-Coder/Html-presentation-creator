@@ -100,7 +100,7 @@
       if (event.key === 'Escape' || (event.key === 'Enter' && active.matches('.presenter-hold-message, .presenter-stage-message'))) {
         event.preventDefault();
         active.blur();
-        if (active.matches('.presenter-hold-message')) { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
+        if (active.matches('.presenter-hold-message')) { const goBack = () => { const opener = audienceHold.opener; const back = opener && opener.isConnected && opener.getClientRects().length ? opener : presenter.panel.querySelector('.presenter-more'); if (back) back.focus(); }; goBack(); requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) goBack(); }); }   // (the keyboard goes back to More, where the field was opened: Esc never drops it onto the page)
       }
       return true;
     },
