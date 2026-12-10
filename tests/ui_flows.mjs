@@ -459,6 +459,19 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         await click(`document.querySelector('.presenter-exit')`); await sleep(1000);
         check(errors.length === before, 'presenter texts: closing the presenter view with a box focused raised ' + errors.slice(before, before + 2).join(' | '));
       }
+      // round 216 final: a rehearsal stops the clock; Home (not a move on) leaves it stopped
+      if (await presenterAt(1366, 768, '')) {
+        const rehearse = `(e => { if (!e) return false; e.click(); return true; })(document.querySelector('.presenter-view [data-tool="rehearse"], .presenter-view .presenter-rehearse, .presenter-view [data-action="rehearse"]'))`;
+        await press('ArrowRight'); await sleep(800);
+        if (await evaluate(rehearse)) {
+          await sleep(1200); await press('ArrowRight'); await sleep(2200); await press('ArrowRight'); await sleep(1200);
+          await evaluate(rehearse); await sleep(1500);
+          const paused = () => evaluate(`document.querySelector('.presenter-timer').classList.contains('is-paused')`);
+          check(await paused(), 'presenter rehearsal: the clock did not stop with the rehearsal');
+          await press('Home'); await sleep(2200);
+          check(await paused(), 'presenter rehearsal: Home started the stopped clock again');
+        } else problems.push('presenter rehearsal: no Rehearse button');
+      }
     }
 
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

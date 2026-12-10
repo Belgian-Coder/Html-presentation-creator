@@ -58,10 +58,10 @@
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
-.presenter-top { position: relative; display: grid; gap: 4px; padding: 10px 14px 14px; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.presenter-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px 14px; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 /* the time bar along the bottom of the card: one segment per chapter (css/presenter-glance) */
-.presenter-time-main { display: flex; align-items: center; gap: 12px; }
-.presenter-countdown { font-size: 2.7rem; line-height: 1.05; font-weight: 700; color: var(--pace-color, var(--color-text)); white-space: nowrap; transition: color var(--duration-medium) var(--ease-out); }
+.presenter-time-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }   /* (a long language line wraps instead of being cut at the card's edge) */
+.presenter-countdown { font-size: 2.7rem; line-height: 1.05; font-weight: 700; color: var(--pace-color, var(--color-text)); transition: color var(--duration-medium) var(--ease-out); }
 .presenter-countdown small { font-size: .42em; font-weight: 500; color: var(--color-text-muted); margin-left: 6px; }
 .presenter-countdown small:first-child { margin: 0 6px 0 0; }   /* (a language that puts the word first: "nog 14:30") */
 .presenter-countdown.is-over-time { color: var(--color-rose); }
