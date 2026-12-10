@@ -19,6 +19,7 @@
       const dialog = editor.openDialog(ui(mine ? 'brand.mineTitle' : 'brand.title'), { icon: mine ? 'star' : 'palette' });
       const grid = dialog.querySelector('.editor-template-grid');
       grid.innerHTML = '<div class="brand-kit"><p class="editor-note is-tip"></p><button type="button" class="brand-drop">' + uiIcon('upload') + '<b></b><small></small></button>' +
+        (mine ? '' : '<label class="brand-colour"><span></span><input type="color" class="brand-colour-input" value="#3b6fd8"></label>') +
         (mine ? '<label class="editor-field brand-name-field"><span></span><input class="brand-name" autocomplete="name" maxlength="80"></label>' : '') +
         '<p class="editor-note brand-status" role="status" aria-live="polite"></p><div class="brand-chips" role="group" hidden></div><div class="brand-variants" role="radiogroup" hidden>' + '<span class="brand-variant-slot"></span>'.repeat(BRAND_KINDS.length) + '</div>' +
         '<div class="editor-buttons"><button type="button" class="is-primary brand-apply" disabled></button></div></div>';
@@ -26,6 +27,11 @@
       box.querySelector('.is-tip').textContent = ui(mine ? 'brand.mineIntro' : 'brand.intro');
       drop.querySelector('b').textContent = ui(mine ? 'brand.dropLogo' : 'brand.dropAny');
       drop.querySelector('small').textContent = ui(mine ? 'brand.dropLogoHint' : 'brand.dropAnyHint');
+      const colourField = box.querySelector('.brand-colour-input');
+      if (colourField) {   // (no file: one colour gives the three themes, in a window that is not left empty)
+        box.querySelector('.brand-colour > span').textContent = ui('brand.orColour');
+        colourField.addEventListener('input', () => runSafely('brand colour', () => this.fromColour(colourField.value)));
+      }
       box.querySelector('.brand-variants').setAttribute('aria-label', ui('brand.variants'));
       box.querySelector('.brand-apply').textContent = ui(mine ? 'brand.mineApply' : 'brand.apply');
       if (mine) {
@@ -64,6 +70,14 @@
     /** Says `text` under the drop place. */
     say(text) { if (this.isOpen()) this.box.querySelector('.brand-status').textContent = text; },
 
+    /** One picked colour as the brand: the same three themes as from a logo (no logo, no other colours). */
+    fromColour(hex) {
+      if (!this.isOpen() || !isHexColor(hex)) return;
+      const colours = [{ hex, share: 1 }], brand = brandOfColours(colours);
+      this.found = { name: ui('brand.defaultName'), themes: brandThemes(brand), brand, picked: this.found && this.found.picked || 'light', logo: null, notes: [], colours, summary: ui('brand.fromColour', { hex }) };
+      this.say(this.found.summary);
+      this.drawVariants();
+    },
     /** Reads a dropped or chosen file: a picture (a logo) or a PowerPoint file or Office theme. */
     read(file) {
       const office = /\.(potx|pptx|thmx)$/i.test(file.name || '');

@@ -65,6 +65,7 @@
       }
       else if (name === 'pick') { this.target = button.dataset.code; this.signature = ''; this.render(); }
       else if (name === 'remove') this.removeLanguage(this.target);
+      else if (name === 'next-todo') this.nextTodo();
       else if (name === 'copy') { const row = this.rowList[Number(button.closest('.trans-row').dataset.row)]; if (row) this.commit(row, this.toText(row.kind, deckLanguages.readUnit(row.element)), true); }
       else if (name === 'copy-empty') this.copyEmpty();
       else if (name === 'csv') this.exportFile('csv');

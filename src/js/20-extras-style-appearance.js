@@ -142,6 +142,7 @@
           : editorGallery.summary(escapeHtml(entry ? (current === 'plain' && element.matches('h1, h2') ? ui(element.matches('h1') ? 'editor.styleTitleDesigned' : 'editor.styleHeadingDesigned') : entry[1]) : ui('editor.styleNoneYet')), 'bar-styles', 'editor.chooseStyle', locked)) + '</div>';
       }
       const tiles = styles.map(([id, label, values, size]) => {
+        if (id === current && id === 'plain' && element && element.matches('h1, h2')) label = ui(element.matches('h1') ? 'editor.styleTitleDesigned' : 'editor.styleHeadingDesigned');   // (the ticked tile says what the Properties panel says)
         const look = ['font-family', 'font-weight', 'font-style', 'text-transform', 'color'].filter(name => values[name]).map(name => name + ': ' + values[name]).join('; ');
         const tile = editorGallery.tile({ attrs: 'data-action="text-style" data-style="' + escapeHtml(id) + '"', name: label, current: id === current, disabled: locked,
           demo: '<span class="gallery-demo gallery-text" aria-hidden="true"><span style="' + escapeHtml('font-size: ' + size + (look ? '; ' + look : '')) + '">Aa Bb</span></span>' });
