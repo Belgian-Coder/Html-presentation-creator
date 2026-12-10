@@ -8205,6 +8205,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* an empty slide: how to start */
 .editor-empty-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; pointer-events: none; padding: 16px 22px; border-radius: var(--r-lg); border: 1px dashed var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); color: var(--color-text-muted); }
 .editor-empty-hint[hidden] { display: none; }
+.editor-no-slides { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; box-sizing: border-box; max-width: min(380px, 90%); text-align: center; }
+.editor-no-slides[hidden] { display: none; }
+.editor-no-slides .editor-empty { padding: 0; }
+.editor-no-slides .editor-empty > b { display: block; margin-top: 8px; font-size: var(--fs-lg); }
+.editor-no-slides .editor-add-slide { margin-top: 14px; }
 .editor-empty-hint p { margin: 0 0 6px; color: var(--color-text); font-weight: 600; }
 .editor-empty-hint { box-sizing: border-box; max-width: min(380px, 90%); text-align: center; }
 @media (max-width: 600px) { .editor-empty-hint ul { display: none; } }   /* (a phone: the first step only) */
@@ -13353,6 +13358,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.close": "Close (Esc)",
   "editor.slides": "Slides",
   "editor.addSlideNew": "New slide",
+  "editor.noSlidesTitle": "This deck has no slides",
+  "editor.noSlidesNext": "Add the first one: you pick its layout.",
+  "stage.noSlidesEditor": "No slides yet. Use + New slide to add one.",
   "editor.addSlideTooltip": "Add a slide: pick its layout",
   "editor.slideActionsGroup": "Slide actions",
   "editor.glideName": "Duplicate to glide",
@@ -90769,6 +90777,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!box) return;
       let hint = box.querySelector('.editor-empty-hint');
       const scene = editorCanvas.scene;
+      const noSlides = !scene && editor.modelScenes().length === 0;   // (a deck without slides: the canvas says so and offers + New slide, never a blank rectangle)
+      let none = box.querySelector('.editor-no-slides');
+      if (noSlides && !none) {
+        none = document.createElement('div');
+        none.className = 'editor-no-slides';
+        none.innerHTML = emptyState('slide', 'editor.noSlidesTitle', 'editor.noSlidesNext', '<button type="button" class="is-primary editor-add-slide" data-action="add-slide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>');
+        applyEditorTexts(none);
+        box.appendChild(none);
+      }
+      if (none) none.hidden = !noSlides;
       const empty = !!scene && !Array.from(scene.querySelectorAll('.content > *, :scope > .is-free')).some(node => !node.matches('.speaker-notes'));
       if (!empty) { if (hint) hint.hidden = true; return; }
       if (!hint) {
@@ -97199,7 +97217,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       the same words as a toast when Next, Back or the presenter view is asked for. */
   const emptyDeck = {
     /** The words: with the editor, how to add a slide. */
-    text() { return ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },
+    text() { return editorIsOpen() ? authorUi('stage.noSlidesEditor') : ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },   // (with the editor open: its button, not the E key)
     /** Puts the line on the stage (start-up, no slides). */
     show() {
       if (scenes.length || stage.querySelector('.empty-deck-note')) return;

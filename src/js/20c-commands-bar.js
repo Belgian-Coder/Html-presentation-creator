@@ -356,6 +356,16 @@
       if (!box) return;
       let hint = box.querySelector('.editor-empty-hint');
       const scene = editorCanvas.scene;
+      const noSlides = !scene && editor.modelScenes().length === 0;   // (a deck without slides: the canvas says so and offers + New slide, never a blank rectangle)
+      let none = box.querySelector('.editor-no-slides');
+      if (noSlides && !none) {
+        none = document.createElement('div');
+        none.className = 'editor-no-slides';
+        none.innerHTML = emptyState('slide', 'editor.noSlidesTitle', 'editor.noSlidesNext', '<button type="button" class="is-primary editor-add-slide" data-action="add-slide">' + uiIcon('plus') + '<span data-ui="editor.addSlideNew"></span></button>');
+        applyEditorTexts(none);
+        box.appendChild(none);
+      }
+      if (none) none.hidden = !noSlides;
       const empty = !!scene && !Array.from(scene.querySelectorAll('.content > *, :scope > .is-free')).some(node => !node.matches('.speaker-notes'));
       if (!empty) { if (hint) hint.hidden = true; return; }
       if (!hint) {

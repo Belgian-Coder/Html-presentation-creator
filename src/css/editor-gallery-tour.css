@@ -82,6 +82,11 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-sele
 /* an empty slide: how to start */
 .editor-empty-hint { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; pointer-events: none; padding: 16px 22px; border-radius: var(--r-lg); border: 1px dashed var(--color-line); background: color-mix(in srgb, var(--color-presenter-background) 85%, transparent); color: var(--color-text-muted); }
 .editor-empty-hint[hidden] { display: none; }
+.editor-no-slides { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 5; box-sizing: border-box; max-width: min(380px, 90%); text-align: center; }
+.editor-no-slides[hidden] { display: none; }
+.editor-no-slides .editor-empty { padding: 0; }
+.editor-no-slides .editor-empty > b { display: block; margin-top: 8px; font-size: var(--fs-lg); }
+.editor-no-slides .editor-add-slide { margin-top: 14px; }
 .editor-empty-hint p { margin: 0 0 6px; color: var(--color-text); font-weight: 600; }
 .editor-empty-hint { box-sizing: border-box; max-width: min(380px, 90%); text-align: center; }
 @media (max-width: 600px) { .editor-empty-hint ul { display: none; } }   /* (a phone: the first step only) */

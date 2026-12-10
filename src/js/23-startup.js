@@ -113,7 +113,7 @@
       the same words as a toast when Next, Back or the presenter view is asked for. */
   const emptyDeck = {
     /** The words: with the editor, how to add a slide. */
-    text() { return ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },
+    text() { return editorIsOpen() ? authorUi('stage.noSlidesEditor') : ui(hasEditor() ? 'stage.noSlides' : 'stage.noSlidesViewer'); },   // (with the editor open: its button, not the E key)
     /** Puts the line on the stage (start-up, no slides). */
     show() {
       if (scenes.length || stage.querySelector('.empty-deck-note')) return;
