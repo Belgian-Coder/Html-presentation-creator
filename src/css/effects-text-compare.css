@@ -120,8 +120,8 @@
 @keyframes fx-fill-shine { 0%, 31% { background-position: 100% 0, 0% 0; animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 100% { background-position: 0% 0, 0% 0; } }
 
 /* ---- fx-word-cloud: words of different sizes; they fly in, settle, and float ---- */
-.fx-word-cloud { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
-.fx-word-cloud > li { margin: 0; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
+.fx-word-cloud { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2em .6em; position: relative; font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+.fx-word-cloud > li { margin: 0; padding: .05em .1em; line-height: 1.05; font-size: 2.6rem; color: var(--color-text); }
 .fx-word-cloud > li[data-weight="1"] { font-size: 1.8rem; color: var(--color-text-muted); }
 .fx-word-cloud > li[data-weight="2"] { font-size: 2.6rem; }
 .fx-word-cloud > li[data-weight="3"] { font-size: 3.7rem; color: var(--color-teal); }
