@@ -977,6 +977,10 @@ try {
     check(await evaluate(`document.querySelectorAll('.phone-choice.is-picked').length === 1`), 'quiz 224: a second tap changed the answer');
     await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
     check(await stepped() && await evaluate(`document.querySelector('.phone-choice[data-index="1"]').classList.contains('is-right')`), 'quiz 224: Next did not show the right answer on the slide and in the words');
+    check(await evaluate(`!!document.querySelector('.phone-quiz .phone-quiz-question')?.textContent.trim()`), 'quiz 225: the question is not the first line of the words');
+    check(await evaluate(`getComputedStyle(document.querySelector('.phone-quiz .phone-vote-hint')).display !== 'none' || !!document.querySelector('.phone-choice.is-picked')`), 'quiz 225: the hint stays');
+    if (await device(390, 844, '?templates=1')) { await evaluate(`location.hash = 'template-plans'; 1`); await sleep(1500); await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(1200); check(await evaluate(`/Team, best choice/.test(document.querySelector('.phone-text')?.textContent || '')`), 'plans 225: the ribbon is not joined to the plan name ' + JSON.stringify(await evaluate(`(document.querySelector('.phone-text')||{textContent:''}).textContent.slice(0,400)`))); }
+    if (!await device(390, 844, '#quiz')) { problems.push('quiz 225: the phone did not restart'); return; }
     // a quiz whose right answer carries no .quiz-correct mark: the words give nothing away until the click that shows it
     {
       const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
