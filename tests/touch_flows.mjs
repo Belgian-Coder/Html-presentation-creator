@@ -752,9 +752,13 @@ try {
     for (let i = 0; i < 4 && !await evaluate(`!!document.querySelector('.phone-vote')`); i++) { await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); 1`); await sleep(500); }
     if (await tapOn('.phone-vote')) {
       const vote = await evaluate(`(b => ({ chip: b.querySelector('b')?.textContent || '', label: b.getAttribute('aria-label') }))(document.querySelector('.phone-vote'))`);
-      check(vote.chip === '+1' && /1/.test(vote.label), 'phone poll: a tap did not show "+1" and the votes in the label at once: ' + JSON.stringify(vote));
+      check(/\u2713/.test(vote.chip) && /vote/i.test(vote.label), 'phone poll: a tap did not mark this answer as the vote at once: ' + JSON.stringify(vote));
+      const sum = () => evaluate(`[...document.querySelectorAll('section.scene.is-active .fx-poll .fx-adjust input')].reduce((t, i) => t + Number(i.value), 0)`);
+      const total = await sum();
       await tapOn('.phone-vote');
-      check(await evaluate(`document.querySelector('.phone-vote b')?.textContent`) === '+2', 'phone poll: a second tap did not show +2');
+      check(await sum() === total, 'phone poll: a second tap on the same answer added another vote');
+      await tapOn('.phone-vote:nth-of-type(2)');
+      check(await sum() === total && await evaluate(`document.querySelectorAll('.phone-vote b').length`) === 1, 'phone poll: a tap on another answer did not move the one vote');
     } else problems.push('phone poll: no answer button on the poll slide');
     await evaluate(`location.hash = 'what-if'; 1`); await sleep(1300);
     if (await tapOn('.phone-rotate')) {   // the headless browser cannot turn the screen: a plain toast with the long words of phone.turnByHand

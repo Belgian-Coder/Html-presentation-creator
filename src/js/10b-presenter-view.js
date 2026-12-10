@@ -77,6 +77,7 @@
     chapterBarButtons().forEach(button => button.classList.remove('is-on-time', 'is-over-time'));
   }
 
+  const PRESENTER_PHONE_LAYOUT = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view, css presenter-phone-qa)
   /** What the next click will do, e.g. "starts the car" or "goes to 4. The numbers". */
   function nextClickCue() {
     const scene = currentScene();
@@ -384,14 +385,15 @@
     const isLastClick = isLastSlide && !left;
     const zoomsOut = isLastClick && !talkEnd.element && endsTheTalk(index) && !deck.hasAttribute('data-loop');   // (Next here opens the closing grid: the chip says End)
     const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden;
+    const plainNext = !left && !zoomsOut && !isLastClick && !agenda.cue() && matchMedia(PRESENTER_PHONE_LAYOUT).matches, plainIndex = plainNext ? nextSlideIndex(index) : -1;   // (a phone: "Next 2. Title" in one plain line; only "3 clicks left" is a chip)
+    clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden || plainIndex >= 0;
     panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !clicksBadge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
     clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.clicksEnd') : ui(badge.key, { clicks: left });
     clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : plainIndex >= 0 ? slideNumberText(plainIndex) + '. ' + slideHeadingOf(scenes[plainIndex]) : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)

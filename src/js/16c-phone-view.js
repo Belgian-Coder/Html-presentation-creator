@@ -79,6 +79,7 @@
       const key = state.currentIndex + ':' + state.step;
       this.paintStep();
       if (key === this.drawnKey) return;
+      if (this.drawnKey) hapticTick();   // (a light tick when the slide or the click changes, not at the first draw)
       this.drawnKey = key;
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
@@ -155,6 +156,7 @@
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
+      if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
@@ -172,51 +174,55 @@
       const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
-    /** A poll whose results wait for their click: its answers as buttons, a tap adds one vote on the slide (the + of that row) and the button counts the votes added here. */
+    /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
       const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
       const rows = [...scene.querySelectorAll('.fx-poll')];
       if (!wrap || !rows.length) return;
-      this.votes = this.votes || new Map();
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
       const list = document.createElement('div');
       list.className = 'phone-polls';
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', ui('reading.poll'));
       wrap.querySelectorAll('tbody th').forEach(cell => {
-        const label = cell.textContent.trim(), key = scene.dataset.name + ':' + label, added = this.votes.get(key) || 0;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'phone-vote';
-        button.dataset.label = label;
-        button.setAttribute('aria-label', label + (added ? ', ' + ui('phone.votes', { n: added }) : ''));
-        const name = document.createElement('span');
-        name.textContent = label;
-        button.appendChild(name);
-        if (added) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = '+' + added; button.appendChild(chip); }
+        button.dataset.label = cell.textContent.trim();
+        button.appendChild(document.createElement('span')).textContent = button.dataset.label;
         list.appendChild(button);
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
-      hint.textContent = ui('phone.voteHint');
       list.appendChild(hint);
       wrap.replaceWith(list);
+      this.paintVotes(list, scene);
       const caption = this.box.querySelector('.rv-table-caption');
       if (caption && caption.textContent === ui('reading.poll')) caption.remove();
     },
-    /** A tap on an answer button: one vote on the slide's poll row of that answer. */
+    /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
+    paintVotes(list, scene) {
+      const mine = this.votes.get(scene.dataset.name);
+      list.querySelectorAll('.phone-vote').forEach(button => {
+        const on = button.dataset.label === mine, chip = button.querySelector('b');
+        button.setAttribute('aria-pressed', String(on));
+        button.setAttribute('aria-label', button.dataset.label + (on ? ', ' + ui('phone.yourVote') : ''));
+        if (chip) chip.remove();
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.appendChild(mark); }
+      });
+      list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
+    },
+    /** A tap on an answer button: this device's one vote goes to that answer (a vote given before is taken back from the slide's row of the old answer). */
     vote(button) {
-      const scene = currentScene(), label = button.dataset.label;
-      const row = scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === label);
-      const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
-      if (!plus) return;
-      const key = scene.dataset.name + ':' + label;
-      const added = (this.votes.get(key) || 0) + 1;
-      this.votes.set(key, added);
+      const scene = currentScene(), label = button.dataset.label, name = scene && scene.dataset.name;
+      const rowOf = text => scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
+      const plus = rowOf(label) && rowOf(label).querySelector('.fx-adjust button[data-fx-change="1"]');
+      if (!plus || this.votes.get(name) === label) return;
+      const before = this.votes.get(name), less = before && rowOf(before) && rowOf(before).querySelector('.fx-adjust button[data-fx-change="-1"]');
+      if (less) less.click();
       plus.click();
-      let chip = button.querySelector('b');
-      if (!chip) { chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); button.appendChild(chip); }
-      chip.textContent = '+' + added;
-      button.setAttribute('aria-label', button.dataset.label + ', ' + ui('phone.votes', { n: added }));
+      this.votes.set(name, label);
+      this.paintVotes(button.closest('.phone-polls'), scene);
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */

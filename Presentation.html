@@ -3954,7 +3954,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 .chapter-bar button::before { content: ""; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 16%, transparent); transition: background var(--duration-fast) var(--ease-out), height var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .chapter-bar button.is-past::before { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .chapter-bar button.is-current::before { background: var(--color-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 70%, transparent); }
-@media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: GrayText; } .chapter-bar button.is-past::before { background: CanvasText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the bar still shows) */
+@media (forced-colors: active) { .chapter-bar button::before { forced-color-adjust: none; background: CanvasText; } .chapter-bar button.is-past::before { background: Highlight; } .slide-counter, .controls button.slide-counter { color: ButtonText; } .chapter-bar button.is-current::before { background: Highlight; } .controls .chapter-bar button:is(:hover, :focus-visible)::before { background: Highlight; } }   /* (high contrast: the dots are text and highlight colours, the counter reads as a button: GrayText looked disabled, and green in some themes) */
 .chapter-bar button:is(:hover, .is-pointed, :focus-visible)::before { height: 8px; background: var(--color-text); }
 .controls .chapter-bar:has(> li > button:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--r-md); }   /* (the keyboard is on one slim segment: the ring goes round the whole bar, which is a target a person can see) */
 .controls .chapter-bar button:focus-visible { outline: none; }
@@ -4918,8 +4918,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
     .deck.is-presenter .presenter-notes { font-size: calc(1.05rem * var(--notes-scale, 1)); line-height: 1.4; }
     .deck.is-presenter .presenter-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: var(--pm-h) minmax(0, 1fr); grid-template-areas: "slide side" "notes side"; column-gap: 10px; }
     .deck.is-presenter .presenter-side { max-height: none; min-height: 0; overflow: auto; }
-    .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: row; min-height: 44px; }
-    .deck.is-presenter .presenter-view .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* (icons only: five tools in half a window) */
+    .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: column; min-height: 44px; font-size: var(--fs-xs); }   /* (each tool keeps its name under the icon) */
   }
   .presenter-phone-nav button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .presenter-phone-count { font-family: var(--font-mono); font-size: var(--fs-base); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
@@ -5022,7 +5021,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .qa-layer .qa-return .qa-return-forget { font-weight: 400; padding: 5px 9px; }
 /* ==== Chapter time bar (chapterTimeBar): along the bottom of the time card, one segment per chapter as wide as its plan; each fills
    in the colour of its pace (teal ahead, amber behind, rose well behind), the chapter on show in the talk's pace colour, breathing softly ==== */
-.presenter-time-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
+.presenter-time-bar { position: absolute; left: var(--r-lg); right: var(--r-lg); bottom: 0; height: 12px; display: flex; align-items: flex-end; gap: 2px; }
 .presenter-time-seg { position: relative; flex: var(--weight, 1) 1 0; min-width: 3px; height: 4px; overflow: hidden; border-radius: 1px; background: color-mix(in srgb, var(--color-text) 10%, transparent); outline: none; transition: height var(--motion-base) var(--ease-out), background-color var(--motion-base) var(--ease-out); }
 .presenter-time-bar:hover .presenter-time-seg, .presenter-time-seg:focus-visible { height: 7px; }
 .presenter-time-seg:focus-visible { height: 8px; outline: var(--focus-ring); outline-offset: -2px; }
@@ -5523,15 +5522,16 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 /* a phone held sideways (wider than a phone upright, lower than 500 px): Back / Next and the tools share one row, every tool a 44 px button with its frame (icon only: the name stays for screen readers and the tooltip), a small timer so the time card fits */
 @media (max-height: 500px) and (min-width: 700px) {
   .deck.is-presenter .presenter-controls { flex-wrap: nowrap; }
-  .deck.is-presenter .presenter-tools { flex: 0 0 auto; gap: 2px; }
+  .deck.is-presenter .presenter-tools { flex: 0 0 auto; }
   .deck.is-presenter .presenter-tools > button { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid var(--color-line); background: var(--color-surface); }
   .deck.is-presenter .presenter-tools > button.is-on, .deck.is-presenter .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); }
   .deck.is-presenter .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .deck.is-presenter .presenter-timer { font-size: var(--fs-lg); }
   .deck.is-presenter .presenter-top { gap: 2px; }
-  .deck.is-presenter .presenter-nav-count { min-width: 4ch; padding: 0 4px; }
+  .deck.is-presenter .presenter-nav-count { min-width: 4ch; padding: 0 7px; }   /* (the counter keeps air on both sides: it never touches Next) */
   .deck.is-presenter .presenter-controls { gap: 4px; }
+  .deck.is-presenter .presenter-tools { gap: 2px; }
 }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
@@ -5701,6 +5701,10 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
    large text, and the bar holds only back, a dot per slide and next. Not in the editor, nor in print. ==== */
 .phone-text, #btnPhoneMore, .phone-menu, .phone-end { display: none; }
 @media screen {
+  .deck.is-phone-view.is-touch-zoomed:not(.is-editing) > .stage { z-index: 0; }   /* (a slide pinched bigger goes under the words panel, never over it) */
+  .touch-zoom-reset { position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 10px); min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border-width: 1px; border-style: solid; border-color: var(--color-line); background-color: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: var(--fs-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; }
+  .touch-zoom-reset[hidden] { display: none; }
+  .touch-zoom-reset:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .deck.is-phone-view:not(.is-editing) > .stage { top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height) / 2); box-shadow: none; z-index: 1; }   /* (above the words: the live captions sit below the slide and must not go under them) */
   .deck.is-phone-view:not(.is-editing) > .phone-text { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + var(--phone-slide-height)); bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 20px max(20px, env(safe-area-inset-right, 0px)) 28px max(20px, env(safe-area-inset-left, 0px));
@@ -5734,7 +5738,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-upcoming { margin: .2em 0 0; padding-left: 0; list-style: none; color: var(--color-text-muted); opacity: .75; }   /* (the steps to come: greyed, their headings only) */
   .phone-text .phone-upcoming > li[data-step] { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); }
   .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
-  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it) */
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text { padding-bottom: 116px; }   /* (the first-visit swipe pill floats above the bar: the words, the chip and "Up next" stay clear of it; "Up next" keeps its own row below the pill, so it never moves when the pill goes) */
+  .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { margin-bottom: -88px; }
   .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
   .phone-text .phone-rotate-row { margin: .6em 0; }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: var(--fs-sm); font-weight: 600; }
@@ -5751,7 +5756,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-vote { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
   .phone-text .phone-vote:active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
   .phone-text .phone-vote:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-  .phone-text .phone-vote b { flex: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out); }
   @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
   .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
@@ -5822,6 +5827,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: var(--fs-base); }
     .deck.is-phone-view:not(.is-editing) .controls { left: 0; right: 0; width: min(720px, calc(100% - 32px)); margin-inline: auto; }
   }
+  @media (min-width: 700px) {
+    .deck.is-phone-view:not(.is-editing) > .phone-text { font-size: calc(var(--fs-lg) * 1.5); }   /* (a tablet upright: the picture fills the width, the words below it grow with the room) */
+    .deck.is-phone-view:not(.is-editing) > .phone-text h2 { font-size: 2.3rem; }
+    .deck.is-phone-view:not(.is-editing) > .phone-text :is(.phone-next, .phone-upcoming-title, .phone-eyebrow, .phone-vote-hint) { font-size: calc(var(--fs-base) * 1.1); }
+  }
   .deck.is-phone-view:not(.is-editing) .chapter-bar button::before { width: 100%; height: 4px; border-radius: 0; transition: background var(--duration-fast) var(--ease-out); }
   .deck.is-phone-view:not(.is-editing) .chapter-bar li:first-of-type button::before { border-radius: 2px 0 0 2px; }
   .deck.is-phone-view:not(.is-editing) .chapter-bar li:last-of-type button::before { border-radius: 0 2px 2px 0; }
@@ -5829,6 +5839,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .deck.is-phone-view:not(.is-editing) .chapter-bar li button.is-current::before { width: 14px; height: 14px; justify-self: center; border-radius: 50%; }   /* (the knob: where the talk is) */
   /* a phone lying down: the same list as a full-screen sheet, three columns, a Back button on top (the grid's tiles are about 100 px wide here) */
   @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+    .deck:not(.is-phone-view):not(.is-presenter):not(.is-editing) > .toast.has-action { top: auto; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }   /* (the jump message "Slide 26 · Back to 1" stands above the bar, never over the top of a slide such as the last one's QR code) */
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .stage .talk-end { display: none; }
     .deck.is-talk-end:not(.is-phone-view):not(.is-editing):not(.is-presenter) > .phone-end { display: block; position: absolute; z-index: 5; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); background: var(--color-background); color: var(--color-text); font-family: var(--font-body); }
     .deck.is-talk-end:not(.is-phone-view) > .phone-end .phone-end-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -15996,11 +16007,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "controls.slideList": "All slides: pick one to go there",
   "touch.turnHint": "Tip: turn your phone sideways for a bigger slide",
   "touch.zoomHint": "Double-tap to fit the slide again",
+  "touch.resetZoom": "Reset zoom",
   "touch.spotHint": "Drag to aim, pinch to resize",
   "phone.words": "The words of this slide",
   "phone.moreComes": "Tap or swipe for more.",
   "phone.voteHint": "Tap an answer to add a vote.",
-  "phone.votes": "Your votes: {n}",
+  "phone.yourVote": "Your vote",
+  "phone.voteChange": "Your vote is counted. Tap another answer to change it.",
   "phone.comingUp": "Coming up",
   "phone.turnByHand": "This browser cannot turn the screen for you. Turn your phone sideways.",
   "phone.myth": "Myth",
@@ -19627,11 +19640,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
 "touch.zoomHint": "Dubbeltik om de dia weer passend te maken",
+"touch.resetZoom": "Zoom herstellen",
 "touch.spotHint": "Sleep om te richten, knijp om het formaat te wijzigen",
 "phone.words": "De woorden van deze dia",
 "phone.moreComes": "Tik of veeg voor meer.",
 "phone.voteHint": "Tik op een antwoord om een stem toe te voegen.",
-"phone.votes": "Jouw stemmen: {n}",
+"phone.yourVote": "Jouw stem",
+"phone.voteChange": "Je stem is geteld. Tik op een ander antwoord om te wijzigen.",
 "phone.comingUp": "Straks",
 "phone.turnByHand": "Deze browser kan je scherm niet draaien. Draai je telefoon zijwaarts.",
 "phone.myth": "Mythe",
@@ -21694,11 +21709,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
 "touch.zoomHint": "Touchez deux fois pour réajuster la diapositive",
+"touch.resetZoom": "Réinitialiser le zoom",
 "touch.spotHint": "Faites glisser pour viser, pincez pour redimensionner",
 "phone.words": "Les mots de cette diapositive",
 "phone.moreComes": "Touchez ou balayez pour la suite.",
 "phone.voteHint": "Touchez une réponse pour ajouter une voix.",
-"phone.votes": "Vos voix : {n}",
+"phone.yourVote": "Votre voix",
+"phone.voteChange": "Votre voix est comptée. Touchez une autre réponse pour la changer.",
 "phone.comingUp": "À suivre",
 "phone.turnByHand": "Ce navigateur ne peut pas tourner l’écran. Tournez votre téléphone sur le côté.",
 "phone.myth": "Mythe",
@@ -23525,7 +23542,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /** True when a finger is the main pointer (a phone or tablet): the one touch check; callers outside the core parts may use it too. */
   function isTouchScreen() { return matchMedia('(pointer: coarse)').matches; }
   /** A short tick of the phone's vibration motor (a swipe, Black, Hold), where the device has one and the screen is touched. */
-  function hapticTick() { if (navigator.vibrate && isTouchScreen()) { try { navigator.vibrate(8); } catch (e) { /* no vibration */ } } }
+  function hapticTick() {
+    const now = performance.now();
+    if (!navigator.vibrate || !isTouchScreen() || now - (hapticTick.last || -1e3) < 150 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // (one tick per move: a swipe and the slide change it brings are one; none under reduced motion)
+    hapticTick.last = now;
+    try { navigator.vibrate(8); } catch (e) { /* no vibration */ }
+  }
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }
@@ -39487,24 +39509,43 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     pinch(touches) {
       const g = this.gesture, [a, b] = touches;
       const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
-      const middle = [(a.clientX + b.clientX) / 2 - innerWidth / 2, (a.clientY + b.clientY) / 2 - innerHeight / 2];
-      const start = [(g.centre[0] - innerWidth / 2 - g.x) / g.zoom, (g.centre[1] - innerHeight / 2 - g.y) / g.zoom];   // (the slide point that was between the fingers)
+      const view = this.view(), middle = [(a.clientX + b.clientX) / 2 - view.cx, (a.clientY + b.clientY) / 2 - view.cy];
+      const start = [(g.centre[0] - view.cx - g.x) / g.zoom, (g.centre[1] - view.cy - g.y) / g.zoom];   // (the slide point that was between the fingers)
       this.place(zoom, middle[0] - zoom * start[0], middle[1] - zoom * start[1]);
     },
     /** Sets the zoom and the place; the slide never leaves the screen (a slide smaller than the screen stays in the middle). */
     place(zoom, x, y) {
       const fitted = Number(stage.style.getPropertyValue('--stage-scale')) || 1;
-      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2);
+      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2), view = this.view();
       this.zoom = zoom;
-      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
-      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
+      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, view.w), room(CONFIG.stage.width, view.w)) : 0;
+      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, view.h), room(CONFIG.stage.height, view.h)) : 0;
       this.paint(this.x, this.y, zoom);
+    },
+    /** The part of the screen the slide may fill and its middle: the whole window, or on a phone held upright only the strip over the words. */
+    view() {
+      const phone = deck.classList.contains('is-phone-view'), top = parseFloat(getComputedStyle(stage).top) || innerHeight / 2;
+      return { w: innerWidth, h: phone ? parseFloat(deck.style.getPropertyValue('--phone-slide-height')) || innerHeight : innerHeight, cx: innerWidth / 2, cy: top };
+    },
+    /** Shows a Reset zoom chip over the slide while it is pinched bigger (a finger lifts and the zoom stays: the chip and a double tap fit it again). */
+    zoomChip(on) {
+      if (!this.chip && on) {
+        this.chip = document.createElement('button');
+        this.chip.type = 'button';
+        this.chip.className = 'touch-zoom-reset';
+        this.chip.textContent = ui('touch.resetZoom');
+        this.chip.addEventListener('click', () => this.fit());
+        deck.appendChild(this.chip);
+      }
+      if (this.chip) this.chip.hidden = !on;
+      deck.classList.toggle('is-touch-zoomed', on);
     },
     /** Writes the place and size into the stage's own transform (css .stage), so the slide zooms around the middle of the screen. */
     paint(x, y, zoom) {
       stage.style.setProperty('--touch-x', x ? x + 'px' : '');
       stage.style.setProperty('--touch-y', y ? y + 'px' : '');
       stage.style.setProperty('--touch-zoom', zoom > 1 ? zoom : '');
+      this.zoomChip(zoom > 1);
     },
     /** The slide fits the screen again (a new slide does this too). */
     fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },
@@ -41950,6 +41991,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     chapterBarButtons().forEach(button => button.classList.remove('is-on-time', 'is-over-time'));
   }
 
+  const PRESENTER_PHONE_LAYOUT = '(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)';   // (the one-column presenter view, css presenter-phone-qa)
   /** What the next click will do, e.g. "starts the car" or "goes to 4. The numbers". */
   function nextClickCue() {
     const scene = currentScene();
@@ -42257,14 +42299,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const isLastClick = isLastSlide && !left;
     const zoomsOut = isLastClick && !talkEnd.element && endsTheTalk(index) && !deck.hasAttribute('data-loop');   // (Next here opens the closing grid: the chip says End)
     const badge = clicksBadgeOf(left, isLastSlide), clicksBadge = panel.querySelector('.presenter-clicks');
-    clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden;
+    const plainNext = !left && !zoomsOut && !isLastClick && !agenda.cue() && matchMedia(PRESENTER_PHONE_LAYOUT).matches, plainIndex = plainNext ? nextSlideIndex(index) : -1;   // (a phone: "Next 2. Title" in one plain line; only "3 clicks left" is a chip)
+    clicksBadge.hidden = talkEnd.element ? true : zoomsOut ? false : badge.hidden || plainIndex >= 0;
     panel.querySelector('.presenter-next-row').classList.toggle('has-chip', !clicksBadge.hidden);   // (the chip says it: the word Next is for screen readers only)
     clicksBadge.classList.toggle('is-many', left > 1);
     clicksBadge.querySelector('.presenter-clicks-count').textContent = zoomsOut ? ui('presenter.clicksEnd') : ui(badge.key, { clicks: left });
     clicksBadge.title = zoomsOut ? ui('cue.talkEnds') : !left ? ui('presenter.clicksOne') : isLastSlide ? ui('presenter.clicksLast', { clicks: left }) : '';
     const lastText = isBackupSlide(index) ? ui('presenter.lastBackupSlide') : ui('presenter.lastSlide');
     const selfRunningSeconds = Number(scenes[index] && scenes[index].getAttribute('data-advance'));   // a slide that moves on by itself (section 8)
-    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
+    panel.querySelector('.presenter-cue').innerHTML = talkEnd.element ? '' : '<b>' + escapeHtml(zoomsOut ? ui('cue.talkEnds') : isLastClick ? lastText : plainIndex >= 0 ? slideNumberText(plainIndex) + '. ' + slideHeadingOf(scenes[plainIndex]) : (nextClickCue() || ui('cue.goesOn'))) + '</b>' +   // (the closing grid is up: the heading says "Talk ended")
       (!isLastClick && nextClickWaits() ? ' <span class="presenter-cue-wait">' + escapeHtml(ui('cue.fxWaits')) + '</span>' : '') +
       (selfRunningSeconds > 0 ? ' <span class="presenter-cue-self">' + escapeHtml(ui('cue.selfRunning', { seconds: selfRunningSeconds })) + '</span>' : '');
     const upNext = panel.querySelector('.presenter-phone-next-title'), afterSlide = nextSlideIndex(index);   // (the Next button on a phone names what it does: the next click, or the next slide)
@@ -42575,7 +42618,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           presenterToolHtml('spotlight', 'spotlight', 'presenter.spotlightButton', 'presenter.spotlightTooltip') +
           presenterToolHtml('zoom', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip') +
           presenterToolHtml('hold', 'screenHold', 'hold.button', 'hold.tooltip') +   // the hold screen
-          presenterToolHtml('more', 'more', 'presenter.moreButton', 'presenter.moreTooltip', 'aria-expanded="false" aria-haspopup="true" aria-controls="presenterMorePanel"') +
+          presenterToolHtml('more', 'more', 'presenter.moreButton', 'presenter.moreTooltip', 'aria-expanded="false" aria-haspopup="true" aria-controls="presenterMorePanel" data-ui-aria-label="presenter.moreButton"') +
           presenterMoreHtml() +
         '</div>' +
       '</div>');
@@ -42587,7 +42630,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const item = (name, icon, label, tip, key, extra) => '<button type="button" class="presenter-' + name + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + (extra ? ' ' + extra : '') + '>' + uiIcon(icon) +
       '<span data-ui="' + label + '"></span>' + (key ? '<kbd aria-hidden="true">' + escapeHtml(keyLabel(KEYS[key][0])) + '</kbd>' : '') + '</button>';
     return (
-      '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+      '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreButton">' +
         '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
@@ -57718,6 +57761,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const key = state.currentIndex + ':' + state.step;
       this.paintStep();
       if (key === this.drawnKey) return;
+      if (this.drawnKey) hapticTick();   // (a light tick when the slide or the click changes, not at the first draw)
       this.drawnKey = key;
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
@@ -57794,6 +57838,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.markVerdicts();
       this.markProgress(scene);
       this.pollButtons(scene);
+      if (this.box.querySelector('.phone-polls')) this.box.querySelectorAll('.phone-more').forEach(line => line.remove());   // (voting is open: its own hint is the one line; "Tap or swipe for more" would say two things at once)
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
       if (next >= 0 && scenes[next]) this.box.insertAdjacentHTML('beforeend', '<p class="phone-next">' + escapeHtml(ui('phone.upNext', { title: slideHeadingOf(scenes[next]) })) + '</p>');
@@ -57811,51 +57856,55 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const steps = upcomingSteps(held.map(item => { const head = item.querySelector('b, strong, h3, h4, h5, h6'), name = head ? readingText.text(head, true) : ''; return { step: Number(item.getAttribute('data-reveal-step')) || 0, revealed: item.classList.contains('is-revealed'), name: name.length <= 80 ? name : '' }; })).slice(0, 8);
       return steps.length ? '<p class="phone-upcoming-title">' + escapeHtml(ui('phone.comingUp')) + '</p><ul class="phone-upcoming">' + steps.map(({ step, name }) => '<li' + (step ? ' data-step="' + String(step).padStart(2, '0') + '"' : '') + '>' + escapeHtml(name) + '</li>').join('') + '</ul>' : '';
     },
-    /** A poll whose results wait for their click: its answers as buttons, a tap adds one vote on the slide (the + of that row) and the button counts the votes added here. */
+    /** A poll whose results wait for their click: its answers as buttons; this device has one vote, a tap on another answer moves it (the + and − of those rows on the slide). */
     pollButtons(scene) {
       const wrap = [...this.box.querySelectorAll('.rv-table')].find(w => !w.querySelector('thead') && w.querySelector('caption') && w.querySelector('caption').textContent === ui('reading.poll'));
       const rows = [...scene.querySelectorAll('.fx-poll')];
       if (!wrap || !rows.length) return;
-      this.votes = this.votes || new Map();
+      this.votes = this.votes || new Map();   // (slide name -> the answer this device voted for)
       const list = document.createElement('div');
       list.className = 'phone-polls';
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', ui('reading.poll'));
       wrap.querySelectorAll('tbody th').forEach(cell => {
-        const label = cell.textContent.trim(), key = scene.dataset.name + ':' + label, added = this.votes.get(key) || 0;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'phone-vote';
-        button.dataset.label = label;
-        button.setAttribute('aria-label', label + (added ? ', ' + ui('phone.votes', { n: added }) : ''));
-        const name = document.createElement('span');
-        name.textContent = label;
-        button.appendChild(name);
-        if (added) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = '+' + added; button.appendChild(chip); }
+        button.dataset.label = cell.textContent.trim();
+        button.appendChild(document.createElement('span')).textContent = button.dataset.label;
         list.appendChild(button);
       });
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
-      hint.textContent = ui('phone.voteHint');
       list.appendChild(hint);
       wrap.replaceWith(list);
+      this.paintVotes(list, scene);
       const caption = this.box.querySelector('.rv-table-caption');
       if (caption && caption.textContent === ui('reading.poll')) caption.remove();
     },
-    /** A tap on an answer button: one vote on the slide's poll row of that answer. */
+    /** Shows which answer is this device's vote (a check chip, aria-pressed) and the one hint line that fits. */
+    paintVotes(list, scene) {
+      const mine = this.votes.get(scene.dataset.name);
+      list.querySelectorAll('.phone-vote').forEach(button => {
+        const on = button.dataset.label === mine, chip = button.querySelector('b');
+        button.setAttribute('aria-pressed', String(on));
+        button.setAttribute('aria-label', button.dataset.label + (on ? ', ' + ui('phone.yourVote') : ''));
+        if (chip) chip.remove();
+        if (on) { const mark = document.createElement('b'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = '\u2713 ' + ui('phone.yourVote'); button.appendChild(mark); }
+      });
+      list.querySelector('.phone-vote-hint').textContent = ui(mine ? 'phone.voteChange' : 'phone.voteHint');
+    },
+    /** A tap on an answer button: this device's one vote goes to that answer (a vote given before is taken back from the slide's row of the old answer). */
     vote(button) {
-      const scene = currentScene(), label = button.dataset.label;
-      const row = scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === label);
-      const plus = row && row.querySelector('.fx-adjust button[data-fx-change="1"]');
-      if (!plus) return;
-      const key = scene.dataset.name + ':' + label;
-      const added = (this.votes.get(key) || 0) + 1;
-      this.votes.set(key, added);
+      const scene = currentScene(), label = button.dataset.label, name = scene && scene.dataset.name;
+      const rowOf = text => scene && [...scene.querySelectorAll('.fx-poll')].find(poll => readingText.text(poll.querySelector('.poll-label')) === text);
+      const plus = rowOf(label) && rowOf(label).querySelector('.fx-adjust button[data-fx-change="1"]');
+      if (!plus || this.votes.get(name) === label) return;
+      const before = this.votes.get(name), less = before && rowOf(before) && rowOf(before).querySelector('.fx-adjust button[data-fx-change="-1"]');
+      if (less) less.click();
       plus.click();
-      let chip = button.querySelector('b');
-      if (!chip) { chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); button.appendChild(chip); }
-      chip.textContent = '+' + added;
-      button.setAttribute('aria-label', button.dataset.label + ', ' + ui('phone.votes', { n: added }));
+      this.votes.set(name, label);
+      this.paintVotes(button.closest('.phone-polls'), scene);
       button.classList.remove('is-voted'); void button.offsetWidth; button.classList.add('is-voted');
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */

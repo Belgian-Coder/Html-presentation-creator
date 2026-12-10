@@ -104,8 +104,7 @@
     .deck.is-presenter .presenter-notes { font-size: calc(1.05rem * var(--notes-scale, 1)); line-height: 1.4; }
     .deck.is-presenter .presenter-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: var(--pm-h) minmax(0, 1fr); grid-template-areas: "slide side" "notes side"; column-gap: 10px; }
     .deck.is-presenter .presenter-side { max-height: none; min-height: 0; overflow: auto; }
-    .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: row; min-height: 44px; }
-    .deck.is-presenter .presenter-view .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* (icons only: five tools in half a window) */
+    .deck.is-presenter .presenter-view .presenter-tools > button { flex-direction: column; min-height: 44px; font-size: var(--fs-xs); }   /* (each tool keeps its name under the icon) */
   }
   .presenter-phone-nav button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
   .presenter-phone-count { font-family: var(--font-mono); font-size: var(--fs-base); color: var(--color-text-muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
