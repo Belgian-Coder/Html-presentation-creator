@@ -127,6 +127,7 @@
         return Number.isFinite(value) ? value : this.defaultSeconds[index];
       });
     },
+    /** Sets the planned seconds of one slide. */
     set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
     /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them). */
     setMany(secondsByName, label) {
@@ -170,6 +171,7 @@
       if (talkRoutes.sequence) return talkRoutes.sequence.slice(0, Math.max(0, Math.ceil(talkPosition(index)))).reduce((sum, at) => sum + this.seconds[at], 0) * 1000;   // a route: its slides before this one
       return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (isSkipped(scenes[at]) ? 0 : value), 0) * 1000;   // (a skipped slide is not part of the plan)
     },
+    /** The planned length of the whole talk in ms. */
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
 

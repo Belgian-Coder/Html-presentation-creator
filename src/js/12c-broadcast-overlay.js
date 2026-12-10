@@ -37,6 +37,7 @@
     },
     /** Keeps the overlay options in this browser; windows() lists the open overlay windows. */
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
+    /** The open overlay windows. */
     windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
     linesFor(index, custom) {
@@ -47,7 +48,9 @@
     },
     /** Sends an overlay message to every overlay window; show and hide a lower third. */
     send(payload) { this.windows().forEach(item => postToWindow(item.win, 'overlay', payload)); },
+    /** Shows the lower third of these lines. */
     show(lines) { this.loadOptions(); this.send(Object.assign({ cmd: 'show' }, lines)); },
+    /** Hides the lower third. */
     hide() { this.send({ cmd: 'hide' }); },
     /** The presenter's button: shows the lower third of the slide now, or hides it. */
     toggle() {

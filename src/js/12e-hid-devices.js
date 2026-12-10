@@ -21,6 +21,7 @@
       if (this.lines.length > this.MAX) this.lines.splice(0, this.lines.length - this.MAX);
       if (hidDevices.diagnosticsOpen) hidDevices.renderLog();
     },
+    /** The log lines as one text. */
     text() { return this.lines.join('\n'); },
   };
 
@@ -34,7 +35,9 @@
 
     /** True where devices may be used: WebHID, the presenting window (not the audience or an extra window, not a preview). */
     supported() { return !!navigator.hid && !sync.isAudience && !sync.view && !deck.hasAttribute('data-preview-copy'); },
+    /** The saved device settings with their defaults. */
     settings() { return Object.assign({ deckBrightness: 70, gestures: true, nextHold: 'spotlight', backHold: 'zoom', nextDouble: 'none', backDouble: 'blank', haptics: {} }, storage.read(this.STORE) || {}); },
+    /** Saves a change of the device settings. */
     save(changes) { storage.write(this.STORE, Object.assign(this.settings(), changes)); },
 
     /** At start-up: the panel's buttons, the devices allowed before, plug in and out. */
@@ -66,6 +69,7 @@
         devices.forEach(device => this.open(device));
       } catch (error) { deviceLog.add(null, 'error', 'requestDevice: ' + error.message); }
     },
+    /** The kind of a device by its maker: Stream Deck, Spotlight or none. */
     kindOf(device) { return device.vendorId === 0x0fd9 ? 'streamdeck' : device.vendorId === 0x046d ? 'spotlight' : ''; },
     /** Opens a device and starts its driver (once per device). */
     async open(device) {

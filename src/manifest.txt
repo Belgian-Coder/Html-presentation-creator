@@ -131,12 +131,15 @@ js/08-navigation-2.js
 js/08-picture-popout.js
 js/08-talk-end.js
 js/09-controls-bar.js
+js/09-controls-pointer.js
+js/09-controls-ink.js
 js/09-controls-modal.js
 js/09-controls-input.js
 js/09-controls-touch.js
 js/09-controls-tips.js
 js/10-timer.js
 js/10-rehearsals.js
+js/10-rehearsal-view.js
 js/10-timer-rehearsal-audio.js
 js/10-rehearsal-coach.js
 js/10-talk-routes.js
@@ -144,6 +147,7 @@ js/10-speakers-cues.js
 js/10-stills-print.js
 js/10-presenter-bridges.js
 js/10b-presenter-view.js
+js/10b-presenter-preview.js
 js/10b-presenter-view-2.js
 js/10b-presenter-more.js
 js/10b-presenter-states.js
@@ -183,6 +187,7 @@ js/16-caption-helpers.js
 js/16-model-helpers.js
 js/16-microphone.js
 js/16-live-captions.js
+js/16-caption-settings.js
 js/16-caption-translation.js
 js/16-on-device-models.js
 js/16-transcript-helpers.js
@@ -190,6 +195,7 @@ js/16-transcript-keeper.js
 js/16-voice-follow.js
 js/16b-custom-code.js
 js/16c-reading-text.js
+js/16c-reading-tables.js
 js/16c-reading-view.js
 js/16c-read-aloud.js
 js/16c-notebook.js

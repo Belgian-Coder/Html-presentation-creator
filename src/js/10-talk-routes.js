@@ -81,6 +81,7 @@
       this.sequence = this.active ? sequence : null;
       this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
     },
+    /** The name of the chosen talk version, or "" for the whole talk. */
     activeName() { return this.active ? this.active.name : ''; },
     /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
     activeId() { return this.active ? this.active.id : ''; },
@@ -229,6 +230,7 @@
   }
   /** The first and the last slide of the talk that is not skipped (Home, End, a start again; 0 / the last when all are). */
   function firstSlideOfTalk() { return Math.max(0, nextSlideIndex(-1)); }
+  /** The index of the last slide of the talk (backup slides are not counted). */
   function lastSlideOfTalk() { const last = previousSlideIndex(mainSlideCount); return last < 0 ? mainSlideCount - 1 : last; }
   /** The slide Back goes to before slide `index` of the talk (skipped ones passed over), or -1 at its start. */
   function previousSlideIndex(index) {

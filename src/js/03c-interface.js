@@ -148,7 +148,7 @@
     };
     let nextAction = null;
     const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); if (nextAction) { document.removeEventListener('keydown', nextAction, true); document.removeEventListener('pointerdown', nextAction, true); nextAction = null; } };
-    if (deck.classList.contains('is-presenter')) {   // (round 214: in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
+    if (deck.classList.contains('is-presenter')) {   // (in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
       nextAction = event => { if (toast.contains(event.target) || (event.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))) return; done(); fadeOut(toast); };
       setTimeout(() => { if (toast.isConnected && nextAction) { document.addEventListener('keydown', nextAction, true); document.addEventListener('pointerdown', nextAction, true); } }, 500);
     }

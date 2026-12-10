@@ -86,6 +86,7 @@
     dialog: null,
     watching: false,
 
+    /** True when the browser can list the screens. */
     supported() { return typeof window.getScreenDetails === 'function'; },
     /** The browser's answer for window management: 'unsupported', 'prompt', 'granted' or 'denied'. */
     async permission() {
@@ -115,8 +116,11 @@
       this.watching = true;
       window.screen.addEventListener('change', () => { if (!this.details && window.screen.isExtended && peerWindow()) this.offer(); });   // (not allowed yet: offer it)
     },
+    /** The names of the screens. */
     readNames() { return screenNames(this.details.screens, number => ui('screens.fallbackName', { number })); },
+    /** The index of the screen of this window. */
     currentIndex() { return this.details ? this.details.screens.indexOf(this.details.currentScreen) : -1; },
+    /** The remembered screen choices. */
     remembered() { return storage.read(CONFIG.storageKeys.screens) || {}; },
     /** Keeps the screen of a kind of window ('' is the audience window) in this browser. */
     remember(view, name) {
