@@ -260,11 +260,16 @@
         score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
       });
       this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
-        const own = Array.from(page.children).filter(child => child.matches('section'));
-        const sorted = own.slice().sort((a, b) => (score.get(b) - score.get(a)) || (a.dataset.pageIndex - b.dataset.pageIndex));
-        if (sorted.every((card, i) => card === own[i])) return;
+        const own = Array.from(page.children).filter(child => child.matches('section, details.settings-more'));   // (a fold of cards is one unit; it comes after the cards named as well)
+        const units = own.map(unit => {
+          const inside = unit.matches('section') ? [unit] : Array.from(unit.querySelectorAll('section'));
+          if (!unit.dataset.pageIndex) unit.dataset.pageIndex = String(Math.min(...inside.map(card => Number(card.dataset.pageIndex)).concat(1e6)));
+          return { unit, score: Math.max(0, ...inside.map(card => score.get(card) || 0)), index: Number(unit.dataset.pageIndex), fold: searching && !unit.matches('section') };
+        });
+        const sorted = settingsRank(units).map(item => item.unit);
+        if (sorted.every((unit, i) => unit === own[i])) return;
         const foot = page.querySelector(':scope > .settings-page-foot');
-        sorted.forEach(card => page.insertBefore(card, foot));
+        sorted.forEach(unit => page.insertBefore(unit, foot));
       });
       // (round 213: the pages follow too, the one holding the best fit first, so a card that only holds the word in its hint never stands above a card named for it on another page)
       const list = byId('settingsSections'), pages = Array.from(list.querySelectorAll(':scope > .settings-page'));
@@ -345,6 +350,7 @@
         this.render();
         updatePresenterView();
       } });
+      this.markUndoToast();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {
@@ -380,7 +386,12 @@
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
     undoToast(message, undo) {
       showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+      this.markUndoToast();
     },
+    /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
+    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    /** Takes the Undo messages of Settings away (the panel closed). */
+    dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
         the page, nor the lists drawn by other parts: rehearsals, models, devices). */
     undoable(control) {

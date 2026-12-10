@@ -74,11 +74,14 @@
     });
     return changes;
   }
-  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  /** `base` with `share` (0 to 1) of `over` mixed in, as a hex colour (a tint the panel draws: a pill, a hover, the current tab). */
+  const tintHex = (base, over, share) => rgbToHex(hexToRgb(base).map((value, at) => value + (hexToRgb(over)[at] - value) * share));
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards AND on the tints the panel draws on them (a state pill, a hover, the current tab: round 222), so bad colours never make Settings unreadable (css/settings). */
   function panelColors(colors, accentText) {
-    const surface = [colors['--color-surface']];
-    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
-      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+    const surface = colors['--color-surface'], text = colors['--color-text'], accent = colors['--color-accent'];
+    const mutedBacks = [surface, tintHex(surface, text, .11)], accentBacks = [surface, tintHex(surface, accent, .16)];
+    return { '--panel-text': readableHex(text, [surface], 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], mutedBacks, 4.5),
+      '--panel-accent': readableHex(accent, [surface], 3), '--panel-accent-text': readableHex(accentText, accentBacks, 4.5) };
   }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
@@ -226,11 +229,43 @@
         this.cssDefaults[token] = getComputedStyle(root).getPropertyValue(token).trim();
       });
       this.apply();
+      if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {   // (Match the system: the device changed mode, the colours follow at once)
+        if (!this.auto()) return;
+        this.apply();
+        if (settingsPanel.isOpen()) settingsPanel.render();
+        updatePresenterView();
+      });
     },
     overrides() { return storage.read(CONFIG.storageKeys.colors) || {}; },
     hasOverrides() { return Object.keys(this.overrides()).length > 0; },
-    /** The theme chosen in this browser, else the "active" theme of the HTML. */
+    /** "Match the system": the light and the dark theme this browser follows ({ light, dark }), or null while a single theme is chosen. */
+    auto() {
+      const kept = storage.read(CONFIG.storageKeys.themeAuto);
+      return kept && themeLibrary.colorsOf(kept.light) && themeLibrary.colorsOf(kept.dark) ? { light: kept.light, dark: kept.dark } : null;
+    },
+    /** True while the device asks for dark colours (prefers-color-scheme). */
+    systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
+    /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
+    setAuto(on) {
+      if (!on) { const name = this.activeThemeName(); storage.write(CONFIG.storageKeys.themeAuto, null); if (name) storage.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
+      const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
+      storage.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
+    chooseSide(name) {
+      const kept = this.auto(), colours = themeLibrary.colorsOf(name);
+      if (!kept || !colours) return;
+      kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
+      storage.write(CONFIG.storageKeys.themeAuto, kept);
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** The theme chosen in this browser (while matching the system: the one for the device's mode), else the "active" theme of the HTML. */
     activeThemeName() {
+      const kept = this.auto();
+      if (kept) return this.systemDark() ? kept.dark : kept.light;
       const chosen = storage.read(CONFIG.storageKeys.theme);
       if (themeLibrary.colorsOf(chosen)) return chosen;
       return themeLibrary.colorsOf(themeLibrary.builtIn.active) ? themeLibrary.builtIn.active : null;
@@ -279,7 +314,7 @@
         root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
-      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
+      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides() || this.auto();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
@@ -293,7 +328,7 @@
     },
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors, CONFIG.storageKeys.themeAuto], before = keys.map(key => storage.read(key));
       this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
       this.trial = false;
@@ -301,12 +336,14 @@
     },
     /** Uses theme `name` without single colour changes. */
     useTheme(name) {
+      storage.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
+      storage.write(CONFIG.storageKeys.themeAuto, null);
       storage.write(CONFIG.storageKeys.colors, null);
       storage.write(CONFIG.storageKeys.theme, null);
       this.apply();

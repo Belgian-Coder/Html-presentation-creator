@@ -5,7 +5,7 @@
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
-        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['themePane', tile => tile.dataset.name, name => glide(() => (colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name))), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
@@ -25,6 +25,10 @@
         else byId(id).querySelector('.is-current')?.focus();
         this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
+      byId('themeAuto').addEventListener('change', () => {   // Match the system: on follows the device's light or dark mode between two themes (a tile picked then sets that side); the message with Undo comes from wireUndo
+        colorSettings.setAuto(byId('themeAuto').checked);
+        this.render();
+      });
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
       byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
@@ -32,11 +36,12 @@
     },
 
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
-    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]; },
+    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },
     /** Keeps the theme and colours of themeState again and shows them. */
-    putThemeState([theme, colours]) {
+    putThemeState([theme, colours, auto]) {
       storage.write(CONFIG.storageKeys.theme, theme);
       storage.write(CONFIG.storageKeys.colors, colours);
+      storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);
       colorSettings.apply();
     },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
@@ -156,6 +161,14 @@
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
+      const auto = colorSettings.auto();   // (Match the system: a sun on the theme used in light mode, a moon on the one for dark mode)
+      byId('themeAuto').checked = !!auto;
+      byId('themeAutoHint').textContent = auto ? ui('settings.themeAutoHintOn', { light: themeLibrary.labelOf(auto.light), dark: themeLibrary.labelOf(auto.dark) }) : ui('settings.themeAutoHint');
+      byId('themePane').classList.toggle('is-auto', !!auto);
+      if (auto) [['sun', auto.light, 'settings.themeSideLight'], ['moon', auto.dark, 'settings.themeSideDark']].forEach(([icon, name, key]) => {
+        const tile = Array.from(byId('themePane').querySelectorAll('.gallery-tile')).find(item => item.dataset.name === name);
+        if (tile) { tile.insertAdjacentHTML('beforeend', '<span class="theme-side" aria-hidden="true">' + uiIcon(icon) + '</span>'); tile.title += ' (' + ui(key) + ')'; }
+      });
       byId('themeCurrent').textContent = custom ? ui('settings.themeCurrent', { name: ui('theme.customNotSaved') }) : '';   // (a ticked tile already says which theme)
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)

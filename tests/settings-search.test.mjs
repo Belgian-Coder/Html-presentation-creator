@@ -62,3 +62,12 @@ test('settingsScore: words spread over name and hint still count, no match is 0,
   assert.equal(settingsScore('SOMBRE', { label: 'Sombre' }), 7);
   assert.equal(settingsScore('theme clair', { label: 'Clair', title: 'Thème' }), 1);
 });
+
+test('settingsRank: a card named for the word comes before a fold of cards, which keeps the page order among equals (round 222, again: "caption")', () => {
+  const { settingsRank } = load(['foldSearchText', 'settingsMatch', 'settingsScore', 'settingsRank']);
+  const live = { name: 'live', score: settingsScore('caption', { label: 'Live captions' }), index: 3 };
+  const fold = { name: 'fold', score: settingsScore('caption', { label: 'Caption timing and place' }), index: 1, fold: true };
+  assert.equal(settingsRank([fold, live]).map(unit => unit.name).join(), 'live,fold');
+  assert.equal(settingsRank([{ name: 'a', score: 0, index: 2 }, { name: 'b', score: 0, index: 1 }]).map(unit => unit.name).join(), 'b,a');
+  assert.equal(settingsRank([{ name: 'f', score: 6, index: 1, fold: true }, { name: 'c', score: 4, index: 2 }]).map(unit => unit.name).join(), 'f,c');   // (a much better fold still wins)
+});

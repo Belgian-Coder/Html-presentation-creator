@@ -73,6 +73,7 @@
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
 .settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
+@media (min-width: 761px) { .settings-card .settings-nav button > :is(.settings-nav-dot), .settings-card .settings-nav button.is-attention::after { position: absolute; right: 8px; top: calc(50% - 3.5px); margin: 0; } }   /* (the side list: a dot never takes room from the page name, so a match or an attention dot never makes "Screens and devices" wrap and the list jump; round 222) */
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
@@ -126,9 +127,9 @@
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 92px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -195,6 +196,11 @@
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
+#themePane .gallery-tile { position: relative; }
+#themePane .theme-side { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-line); }   /* (Match the system: a sun on the light-mode theme, a moon on the dark-mode one) */
+#themePane .theme-side .ic { width: 13px; height: 13px; }
+#themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
+@media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }

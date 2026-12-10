@@ -140,7 +140,7 @@
 .models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .models-table:not(.show-details) :is(.models-raw, tbody th small) { display: none; }   /* (only the translated state: the browser's own names and answers come with Details) */
 .models-buttons button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
+.models-state.is-ready { color: color-mix(in srgb, var(--color-teal, var(--color-accent-text)) 55%, var(--color-text)); font-weight: 600; }
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }

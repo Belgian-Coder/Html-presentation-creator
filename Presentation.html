@@ -4010,6 +4010,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls button.slide-counter { min-width: 9ch; }   /* (room for "121 / 121": the bar never moves between 2 and 3 digits, and `all: unset` of the buttons keeps no nowrap from the class above) */
   .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
+  .controls .chapter-bar.is-dense { pointer-events: auto; }   /* (a finger scrubs the dense strip, as in the phone view: a tap goes to the slide under it, a drag shows the bubble; round 222, the review and audience copies' progress dots were 5 px wide boxes) */
 }
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
@@ -6003,6 +6004,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
 .settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
+@media (min-width: 761px) { .settings-card .settings-nav button > :is(.settings-nav-dot), .settings-card .settings-nav button.is-attention::after { position: absolute; right: 8px; top: calc(50% - 3.5px); margin: 0; } }   /* (the side list: a dot never takes room from the page name, so a match or an attention dot never makes "Screens and devices" wrap and the list jump; round 222) */
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
@@ -6056,9 +6058,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 92px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -6125,6 +6127,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
+#themePane .gallery-tile { position: relative; }
+#themePane .theme-side { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: 0 0 0 1px var(--color-line); }   /* (Match the system: a sun on the light-mode theme, a moon on the dark-mode one) */
+#themePane .theme-side .ic { width: 13px; height: 13px; }
+#themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
+@media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }
@@ -6359,7 +6366,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .models-table .models-raw { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .models-table:not(.show-details) :is(.models-raw, tbody th small) { display: none; }   /* (only the translated state: the browser's own names and answers come with Details) */
 .models-buttons button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent-text, var(--color-accent)); }
-.models-state.is-ready { color: var(--color-teal, var(--color-accent-text)); font-weight: 600; }
+.models-state.is-ready { color: color-mix(in srgb, var(--color-teal, var(--color-accent-text)) 55%, var(--color-text)); font-weight: 600; }
 .models-state.is-no { color: var(--color-text-muted); }
 .models-state.is-unknown, .models-state.is-download { font-weight: 600; }
 .models-buttons { margin-top: 8px; }
@@ -6485,8 +6492,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .swatch > span { min-width: 0; overflow-wrap: anywhere; }
 .swatch > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .contrast-badge { font: 600 .68rem var(--font-mono); padding: 1px 7px; border-radius: var(--r-pill); white-space: nowrap; border: 1px solid transparent; }
-.contrast-badge.is-pass { color: var(--color-teal); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
-.contrast-badge.is-low { color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: color-mix(in srgb, var(--color-rose) 35%, transparent); }
+.contrast-badge.is-pass { color: color-mix(in srgb, var(--color-teal) 55%, var(--color-text)); background: color-mix(in srgb, var(--color-teal) 14%, transparent); border-color: color-mix(in srgb, var(--color-teal) 35%, transparent); }
+.contrast-badge.is-low { color: color-mix(in srgb, var(--color-rose) 55%, var(--color-text)); background: color-mix(in srgb, var(--color-rose) 14%, transparent); border-color: color-mix(in srgb, var(--color-rose) 35%, transparent); }
 .palette-start { margin: 0 0 10px; }
 .pill-group { display: inline-flex; border: 1px solid var(--color-line); border-radius: var(--r-pill); padding: 2px; gap: 2px; }
 .settings-card .pill-group button { border: 0; border-radius: var(--r-pill); background: none; color: var(--color-text-muted); }
@@ -7178,7 +7185,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
 @media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 10px 12px; gap: 6px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */
-@media (min-width: 1800px) and (min-height: 900px) { .is-wide .share-pic { width: auto; height: auto; margin: 0; } .is-wide .share-pic i { display: none; } .is-wide .share-pic b { position: static; display: block; } .is-wide .share-card .share-actions { margin-top: auto; } .editor:not(.is-compact) .editor-dialog > .editor-dialog-card.is-wide { margin-top: calc(12px - clamp(12px, 6vh, 56px)); max-height: calc(100% - 4px); padding: 12px 18px; gap: 8px; } .editor-dialog-card.is-wide > .editor-dialog-head { top: -12px; margin: -12px -18px 0; padding: 12px 18px 6px; } .is-wide .share-text, .is-wide .share-facts { font-size: var(--fs-sm); line-height: 1.35; } .is-wide .share-facts { gap: 2px; } .is-wide .share-cards { gap: 6px; padding: 2px 2px 0; } .is-wide .share-card { padding: 8px 12px; } .is-wide .share-later-title { margin: 0; } }   /* (from 900 px high: the file picture is only its badge, and the window sits higher: three rows of cards fit at 1920x1080 and 2560x1440) */
+@media (min-width: 1800px) and (min-height: 900px) { .is-wide .share-head { grid-template-columns: auto auto minmax(0, 1fr); } .is-wide .share-head .share-pic { grid-column: 1; grid-row: 1; justify-self: start; zoom: .8; } .is-wide .share-card .share-actions { margin-top: auto; } .editor:not(.is-compact) .editor-dialog > .editor-dialog-card.is-wide { margin-top: calc(12px - clamp(12px, 6vh, 56px)); max-height: calc(100% - 4px); padding: 12px 18px; gap: 8px; } .editor-dialog-card.is-wide > .editor-dialog-head { top: -12px; margin: -12px -18px 0; padding: 12px 18px 6px; } .is-wide .share-text, .is-wide .share-facts { font-size: clamp(14px, .55vw + 3px, 16px); line-height: 1.35; } .is-wide .share-facts { gap: 2px; } .is-wide .share-cards { gap: 6px; padding: 2px 2px 0; } .is-wide .share-card { padding: 8px 12px; } .is-wide .share-later-title { margin: 0; } }   /* (from 900 px high: the file picture stands on the title's line, the text 14 to 16 px, and the window sits higher: three rows of cards fit at 1920x1080 and 2560x1440; round 222) */
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + New slide tabs' cover shadow: Cancel is never cut) */
@@ -7881,8 +7888,8 @@ audio.capedit-player { background: none; max-height: none; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
-.share-choices.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: stretch; }   /* (two choices: one segmented control, the chosen one raised) */
-.editor-template-grid .share-box .share-choices.is-two button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
+.share-choices.is-few { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }   /* (two or three choices: one segmented control, the chosen one raised; four or more are separate pills, .is-many; round 222) */
+.editor-template-grid .share-box .share-choices.is-few button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
@@ -12309,6 +12316,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         <h3 data-ui="settings.themeHeading"></h3>
         <p class="settings-note" id="settingsThemeNote" data-ui="settings.themeNote"></p>
         <div class="theme-pane" id="themePane" role="group" data-ui-aria-label="settings.themeHeading"></div>
+        <label class="check-field"><input type="checkbox" id="themeAuto"><span><b data-ui="settings.themeAuto"></b><small id="themeAutoHint"></small></span></label>
         <div class="settings-actions">
           <span class="theme-current" id="themeCurrent"></span>
           <button id="btnDeleteTheme" data-ui="settings.deleteTheme"></button>
@@ -13031,6 +13039,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "settings.title": "Settings",
   "dialog.close": "Close (Esc)",
   "settings.themeHeading": "Theme and colours",
+  "settings.themeAuto": "Match the system",
+  "settings.themeAutoHint": "Follow the light or dark mode of this device: a light theme by day, a dark one at night.",
+  "settings.themeAutoHintOn": "Follows this device: {light} in light mode (sun), {dark} in dark mode (moon). Pick a theme to change its side.",
+  "settings.themeSideLight": "used in light mode",
+  "settings.themeSideDark": "used in dark mode",
   "settings.themeNote": "Pick a theme, or change single colours. Changes apply at once and are saved in this browser (also for the audience window).",
   "settings.themeCurrent": "Theme: {name}",
   "settings.coloursHeading": "Single colours",
@@ -16202,7 +16215,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.fact": "Fact",
   "phone.clickOf": "click {n} of {total}",
   "phone.rotateToPlay": "Turn your screen sideways to play",
-  "phone.tapStart": "Tap to start",
+  "phone.tapStart": "Swipe left to start",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
@@ -19186,6 +19199,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "confirm.switchThemeLosesColours": "Je gewijzigde kleuren zijn niet bewaard als thema. Toch overschakelen naar \"{name}\"?",
 "settings.title": "Instellingen",
 "settings.themeHeading": "Thema en kleuren",
+"settings.themeAuto": "Het systeem volgen",
+"settings.themeAutoHint": "De lichte of donkere modus van dit apparaat volgen: overdag een licht thema, ’s nachts een donker.",
+"settings.themeAutoHintOn": "Volgt dit apparaat: {light} in lichte modus (zon), {dark} in donkere modus (maan). Kies een thema om die kant te wijzigen.",
+"settings.themeSideLight": "gebruikt in lichte modus",
+"settings.themeSideDark": "gebruikt in donkere modus",
 "settings.themeNote": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen en worden bewaard in deze browser (ook voor het publieksvenster).",
 "settings.themeNoteEditor": "Kies een thema, of wijzig losse kleuren. Wijzigingen gelden meteen; Save schrijft ze in het bestand.",
 "settings.themeCurrent": "Thema: {name}",
@@ -19839,7 +19857,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "chart.negativeNotShown": "negatief: niet getoond",
 "route.heading": "Versie van de presentatie",
 "route.openEditor": "Versies openen in de editor",
-"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor, Engelstalig menu ‘All slides › Talk versions’). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
+"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor, die in het Engels is). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
 "route.label": "Versie",
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
@@ -19857,7 +19875,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Feit",
 "phone.clickOf": "klik {n} van {total}",
 "phone.rotateToPlay": "Draai je scherm zijwaarts om te spelen",
-"phone.tapStart": "Tik om te starten",
+"phone.tapStart": "Veeg naar links om te starten",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
@@ -21273,6 +21291,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "confirm.switchThemeLosesColours": "Vos couleurs modifiées ne sont pas enregistrées comme thème. Passer à « {name} » quand même ?",
 "settings.title": "Réglages",
 "settings.themeHeading": "Thème et couleurs",
+"settings.themeAuto": "Suivre le système",
+"settings.themeAutoHint": "Suivre le mode clair ou sombre de cet appareil : un thème clair le jour, un thème sombre la nuit.",
+"settings.themeAutoHintOn": "Suit cet appareil : {light} en mode clair (soleil), {dark} en mode sombre (lune). Choisissez un thème pour changer ce côté.",
+"settings.themeSideLight": "utilisé en mode clair",
+"settings.themeSideDark": "utilisé en mode sombre",
 "settings.themeNote": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt et sont enregistrés dans ce navigateur (aussi pour la fenêtre du public).",
 "settings.themeNoteEditor": "Choisissez un thème, ou modifiez des couleurs une à une. Les changements s’appliquent aussitôt ; Save les écrit dans le fichier.",
 "settings.themeCurrent": "Thème : {name}",
@@ -21926,7 +21949,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
 "route.openEditor": "Ouvrir les versions dans l’éditeur",
-"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur, menu anglais « All slides › Talk versions »). Suivante et Précédente, le compteur, les temps, la vue présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
+"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur, qui est en anglais). Suivante et Précédente, le compteur, les temps, la vue présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
 "route.label": "Version",
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
@@ -21944,7 +21967,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Réalité",
 "phone.clickOf": "clic {n} sur {total}",
 "phone.rotateToPlay": "Tournez votre écran sur le côté pour jouer",
-"phone.tapStart": "Touchez pour commencer",
+"phone.tapStart": "Balayez vers la gauche pour commencer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
@@ -23394,6 +23417,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       oneScreenOk: 'oneScreenOk',                     // "I use one screen" was pressed on the one-screen warning: it stays away
       theme: 'theme',                                 //   so two presentations never share settings
       themes: 'themes',
+      themeAuto: 'themeAuto',                         // Settings › Look › Match the system: { light, dark } theme names, or off (null)
       backdrop: 'backdrop',                           // the background colour of the theme chosen in this browser: the very first paint of the next start uses it
       estimates: 'estimates',
       talkMinutes: 'talkMinutes',                     // the talk length set in Settings › Talk › Talk length (data-talk-minutes of the file otherwise)
@@ -24231,6 +24255,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     code: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     present: '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     pipette: '<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>',
@@ -38232,7 +38258,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
     chapterBar.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event);
+      if (event.pointerType === 'touch' && (deck.classList.contains('is-phone-view') || chapterBar.classList.contains('is-dense'))) phoneScrub.begin(event);   // (the phone view's bar, and any dense strip under a finger: one scrub area with a bubble)
       else if (event.pointerType === 'mouse' && event.button === 0 && chapterBar.classList.contains('is-dense')) { try { chapterBar.setPointerCapture(event.pointerId); } catch (problem) { /* (no capture: a click still goes to the nearest segment) */ } }   // (a long talk: the mouse drags along the bar, the card follows, the release goes there)
     });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
@@ -49411,11 +49437,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     });
     return changes;
   }
-  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards (bad colours never make Settings unreadable; css/settings). */
+  /** `base` with `share` (0 to 1) of `over` mixed in, as a hex colour (a tint the panel draws: a pill, a hover, the current tab). */
+  const tintHex = (base, over, share) => rgbToHex(hexToRgb(base).map((value, at) => value + (hexToRgb(over)[at] - value) * share));
+  /** The text and accent colours of the settings panel: the theme's, moved until they read on its cards AND on the tints the panel draws on them (a state pill, a hover, the current tab: round 222), so bad colours never make Settings unreadable (css/settings). */
   function panelColors(colors, accentText) {
-    const surface = [colors['--color-surface']];
-    return { '--panel-text': readableHex(colors['--color-text'], surface, 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], surface, 4.5),
-      '--panel-accent': readableHex(colors['--color-accent'], surface, 3), '--panel-accent-text': readableHex(accentText, surface, 4.5) };
+    const surface = colors['--color-surface'], text = colors['--color-text'], accent = colors['--color-accent'];
+    const mutedBacks = [surface, tintHex(surface, text, .11)], accentBacks = [surface, tintHex(surface, accent, .16)];
+    return { '--panel-text': readableHex(text, [surface], 4.5), '--panel-text-muted': readableHex(colors['--color-text-muted'], mutedBacks, 4.5),
+      '--panel-accent': readableHex(accent, [surface], 3), '--panel-accent-text': readableHex(accentText, accentBacks, 4.5) };
   }
   /** A whole palette (the ten colours and the accent for small text) from one accent colour: neutrals tinted with its hue, the three other
       colours at the harmony's hue steps, every text colour read at 4.5:1 or more (the accent 3:1) on the background and on the cards. */
@@ -49563,11 +49592,43 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.cssDefaults[token] = getComputedStyle(root).getPropertyValue(token).trim();
       });
       this.apply();
+      if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {   // (Match the system: the device changed mode, the colours follow at once)
+        if (!this.auto()) return;
+        this.apply();
+        if (settingsPanel.isOpen()) settingsPanel.render();
+        updatePresenterView();
+      });
     },
     overrides() { return storage.read(CONFIG.storageKeys.colors) || {}; },
     hasOverrides() { return Object.keys(this.overrides()).length > 0; },
-    /** The theme chosen in this browser, else the "active" theme of the HTML. */
+    /** "Match the system": the light and the dark theme this browser follows ({ light, dark }), or null while a single theme is chosen. */
+    auto() {
+      const kept = storage.read(CONFIG.storageKeys.themeAuto);
+      return kept && themeLibrary.colorsOf(kept.light) && themeLibrary.colorsOf(kept.dark) ? { light: kept.light, dark: kept.dark } : null;
+    },
+    /** True while the device asks for dark colours (prefers-color-scheme). */
+    systemDark() { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); },
+    /** Match the system on: the theme for the device's mode now; off: the theme on screen now stays as the chosen one. */
+    setAuto(on) {
+      if (!on) { const name = this.activeThemeName(); storage.write(CONFIG.storageKeys.themeAuto, null); if (name) storage.write(CONFIG.storageKeys.theme, name); this.apply(); return; }
+      const now = this.activeThemeName(), usable = themeLibrary.usableNames(), side = dark => (now && isDarkColor(themeLibrary.colorsOf(now)['--color-background']) === dark ? now : usable.find(name => name === (dark ? 'Dark' : 'Light')) || usable.find(name => isDarkColor(themeLibrary.colorsOf(name)['--color-background']) === dark) || now);
+      storage.write(CONFIG.storageKeys.themeAuto, { light: side(false), dark: side(true) });
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** Match the system on: theme `name` becomes the light or the dark side, whichever kind it is. */
+    chooseSide(name) {
+      const kept = this.auto(), colours = themeLibrary.colorsOf(name);
+      if (!kept || !colours) return;
+      kept[isDarkColor(colours['--color-background']) ? 'dark' : 'light'] = name;
+      storage.write(CONFIG.storageKeys.themeAuto, kept);
+      storage.write(CONFIG.storageKeys.colors, null);
+      this.apply();
+    },
+    /** The theme chosen in this browser (while matching the system: the one for the device's mode), else the "active" theme of the HTML. */
     activeThemeName() {
+      const kept = this.auto();
+      if (kept) return this.systemDark() ? kept.dark : kept.light;
       const chosen = storage.read(CONFIG.storageKeys.theme);
       if (themeLibrary.colorsOf(chosen)) return chosen;
       return themeLibrary.colorsOf(themeLibrary.builtIn.active) ? themeLibrary.builtIn.active : null;
@@ -49616,7 +49677,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         root.style.setProperty('--chrome-accent-text', accentOn(isHexColor(look['--color-accent-text']) ? look['--color-accent-text'] : colors['--color-accent'], 4.5));
       }
       // a colour or theme chosen in this browser: its background is kept for the very first paint of the next start (the script at the top of the stage)
-      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides();
+      const chosen = storage.read(CONFIG.storageKeys.theme) || this.hasOverrides() || this.auto();
       storage.write(CONFIG.storageKeys.backdrop, chosen ? colors['--color-background'] : null);
       runSafely('duotone', () => duotone.update(colors));   // the duotone image looks in these colours
       slideComponents.measureAgain();   // (other fonts or title sizes: the slide on screen fits its cover title again now, the others when they come or in free moments)
@@ -49630,7 +49691,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Shows changes ({ token: value }) or a theme (its name) without keeping them: the function it returns puts the theme, colours and fonts back. */
     tryOut(values) {
-      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors], before = keys.map(key => storage.read(key));
+      const keys = [CONFIG.storageKeys.theme, CONFIG.storageKeys.colors, CONFIG.storageKeys.themeAuto], before = keys.map(key => storage.read(key));
       this.trial = true;   // (a try-out leaves the editor's own colours alone: apply skips the --chrome-* ones)
       if (typeof values === 'string') this.useTheme(values); else this.set(values);
       this.trial = false;
@@ -49638,12 +49699,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Uses theme `name` without single colour changes. */
     useTheme(name) {
+      storage.write(CONFIG.storageKeys.themeAuto, null);   // (a theme picked by name is one theme: Match the system goes off)
       storage.write(CONFIG.storageKeys.theme, name);
       storage.write(CONFIG.storageKeys.colors, null);   // a theme starts without single changes
       this.apply();
     },
     /** Back to the theme the HTML file starts with. */
     reset() {
+      storage.write(CONFIG.storageKeys.themeAuto, null);
       storage.write(CONFIG.storageKeys.colors, null);
       storage.write(CONFIG.storageKeys.theme, null);
       this.apply();
@@ -50208,6 +50271,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (rest) return rest;
     return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
   }
+  /** The units of a settings page (a card, or a fold of cards) in the order a search shows them: best fit first, a fold after the cards named as well (a fold counts 1.5 less), else the page order (round 222: "caption" showed the fold "More caption settings" above the Live captions card). Each unit: { score, index, fold }; returns the units, sorted. */
+  function settingsRank(units) {
+    return units.slice().sort((a, b) => ((b.score - (b.fold ? 1.5 : 0)) - (a.score - (a.fold ? 1.5 : 0))) || (a.index - b.index));
+  }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -50255,6 +50322,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();
+      this.dropUndoToasts();   // (the Undo messages of Settings go with it)
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
@@ -50738,11 +50806,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
       });
       this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
-        const own = Array.from(page.children).filter(child => child.matches('section'));
-        const sorted = own.slice().sort((a, b) => (score.get(b) - score.get(a)) || (a.dataset.pageIndex - b.dataset.pageIndex));
-        if (sorted.every((card, i) => card === own[i])) return;
+        const own = Array.from(page.children).filter(child => child.matches('section, details.settings-more'));   // (a fold of cards is one unit; it comes after the cards named as well)
+        const units = own.map(unit => {
+          const inside = unit.matches('section') ? [unit] : Array.from(unit.querySelectorAll('section'));
+          if (!unit.dataset.pageIndex) unit.dataset.pageIndex = String(Math.min(...inside.map(card => Number(card.dataset.pageIndex)).concat(1e6)));
+          return { unit, score: Math.max(0, ...inside.map(card => score.get(card) || 0)), index: Number(unit.dataset.pageIndex), fold: searching && !unit.matches('section') };
+        });
+        const sorted = settingsRank(units).map(item => item.unit);
+        if (sorted.every((unit, i) => unit === own[i])) return;
         const foot = page.querySelector(':scope > .settings-page-foot');
-        sorted.forEach(card => page.insertBefore(card, foot));
+        sorted.forEach(unit => page.insertBefore(unit, foot));
       });
       // (round 213: the pages follow too, the one holding the best fit first, so a card that only holds the word in its hint never stands above a card named for it on another page)
       const list = byId('settingsSections'), pages = Array.from(list.querySelectorAll(':scope > .settings-page'));
@@ -50823,6 +50896,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.render();
         updatePresenterView();
       } });
+      this.markUndoToast();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {
@@ -50858,7 +50932,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
     undoToast(message, undo) {
       showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+      this.markUndoToast();
     },
+    /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
+    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    /** Takes the Undo messages of Settings away (the panel closed). */
+    dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
         the page, nor the lists drawn by other parts: rehearsals, models, devices). */
     undoable(control) {
@@ -50921,7 +51000,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The theme, palette and font tiles (the pointer or keyboard on one shows it for real until it leaves; a click keeps it). */
     buildThemePane() {
       const panes = [   // [id, the tile's value, keep it, try it out, [its card's name, its own name] for the Undo message]
-        ['themePane', tile => tile.dataset.name, name => glide(() => colorSettings.useTheme(name)), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
+        ['themePane', tile => tile.dataset.name, name => glide(() => (colorSettings.auto() ? colorSettings.chooseSide(name) : colorSettings.useTheme(name))), name => colorSettings.tryOut(name), tile => [ui('settings.themeHeading'), themeLibrary.labelOf(tile.dataset.name)]],
         ['palettePane', tile => this.palettes()[tile.dataset.index].colors, colors => colorSettings.set(colors), colors => colorSettings.tryOut(colors), tile => [ui('theme.paletteHeading'), this.palettes()[tile.dataset.index].name]],
         ['fontPane', tile => fontPairingTokens(FONT_PAIRINGS[tile.dataset.index]), tokens => colorSettings.set(tokens), tokens => colorSettings.tryOut(tokens), tile => [ui('theme.fontsHeading'), fontPairingName(FONT_PAIRINGS[tile.dataset.index])]],
       ];
@@ -50941,6 +51020,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else byId(id).querySelector('.is-current')?.focus();
         this.undoToast(ui('settings.undoChanged', { name, value: chosen }), () => this.putThemeState(before));
       }));
+      byId('themeAuto').addEventListener('change', () => {   // Match the system: on follows the device's light or dark mode between two themes (a tile picked then sets that side); the message with Undo comes from wireUndo
+        colorSettings.setAuto(byId('themeAuto').checked);
+        this.render();
+      });
       const startFrom = (base, dark) => { this.paletteBase = base; this.paletteDark = dark; this.renderLook(); };
       byId('paletteAccent').addEventListener('click', event => colorPicker.open(event.currentTarget, this.paletteSource().accent, value => startFrom(value, this.paletteSource().dark)));
       byId('paletteDark').addEventListener('click', () => startFrom(this.paletteSource().accent, true));
@@ -50948,11 +51031,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
 
     /** The theme and single colours this browser keeps now (themeState and putThemeState: the Undo of a theme, palette, font or colour). */
-    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors)]; },
+    themeState() { return [storage.read(CONFIG.storageKeys.theme), storage.read(CONFIG.storageKeys.colors), storage.read(CONFIG.storageKeys.themeAuto)]; },
     /** Keeps the theme and colours of themeState again and shows them. */
-    putThemeState([theme, colours]) {
+    putThemeState([theme, colours, auto]) {
       storage.write(CONFIG.storageKeys.theme, theme);
       storage.write(CONFIG.storageKeys.colors, colours);
+      storage.write(CONFIG.storageKeys.themeAuto, auto === undefined ? null : auto);
       colorSettings.apply();
     },
     /** The accent and the kind of page (dark or light) the palette suggestions are made for. */
@@ -51072,6 +51156,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const active = colorSettings.activeThemeName();
       const custom = colorSettings.hasOverrides() || !active;
       byId('themePane').innerHTML = themeLibrary.usableNames().map(name => themeLibrary.tileHtml(name, !custom && name === active, '')).join('');
+      const auto = colorSettings.auto();   // (Match the system: a sun on the theme used in light mode, a moon on the one for dark mode)
+      byId('themeAuto').checked = !!auto;
+      byId('themeAutoHint').textContent = auto ? ui('settings.themeAutoHintOn', { light: themeLibrary.labelOf(auto.light), dark: themeLibrary.labelOf(auto.dark) }) : ui('settings.themeAutoHint');
+      byId('themePane').classList.toggle('is-auto', !!auto);
+      if (auto) [['sun', auto.light, 'settings.themeSideLight'], ['moon', auto.dark, 'settings.themeSideDark']].forEach(([icon, name, key]) => {
+        const tile = Array.from(byId('themePane').querySelectorAll('.gallery-tile')).find(item => item.dataset.name === name);
+        if (tile) { tile.insertAdjacentHTML('beforeend', '<span class="theme-side" aria-hidden="true">' + uiIcon(icon) + '</span>'); tile.title += ' (' + ui(key) + ')'; }
+      });
       byId('themeCurrent').textContent = custom ? ui('settings.themeCurrent', { name: ui('theme.customNotSaved') }) : '';   // (a ticked tile already says which theme)
       const deletable = !custom && themeLibrary.isInBrowser(active);
       byId('btnDeleteTheme').disabled = byId('btnDeleteTheme').hidden = !deletable;   // (a built-in theme cannot be deleted: no button for it)
@@ -93694,7 +93786,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length === 2 ? 'is-two' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length <= 3 ? 'is-few' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
