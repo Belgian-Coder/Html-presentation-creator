@@ -59,7 +59,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/presenter-cues.css [presenter], 256 lines: Section 9: presenter view, last part: speakers, time recovery, the Tech check, production cues, the operator and overlay windows, two screens. Ends the PRESENTER-ONLY block (the START mark is in presenter.css)
 - css/hid-devices.css [presenter], 21 lines: Section 9: Settings › Screens and devices › Stream Deck and Logitech Spotlight (over WebHID). Whole file is PRESENTER-ONLY
 - css/reading.css, 126 lines: Reading view and audience notebook styles
-- css/phone-view.css, 192 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
+- css/phone-view.css, 194 lines: Phone view: a phone held upright shows the slide full width at the top, its words below, a slim bar
 - css/settings.css, 299 lines: Sections 9b-10: still copies, settings panel, clicker
 - css/settings-rehearsals.css, 221 lines: Section 10: rehearsals, rehearsal voice, projector check
 - css/settings-transcripts.css, 38 lines: Section 10: Keep a transcript (js 16-transcript-keeper): the Transcripts window, its lines, and the presenter view's microphone mark
@@ -223,12 +223,12 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16-transcript-keeper.js, 450 lines: Section 16: transcriptKeeper, Keep a transcript: every line the live captions hear (shown or hidden) is kept with its time, slide, click and translations in this browser (IndexedDB), and the Transcripts window views, edits, deletes and exports it as subtitles (WebVTT, SRT, text)
 - js/16-voice-follow.js, 197 lines: Section 16: voiceFollow, the slides follow your voice while live captions run: the note line you say lights up (presenter view, teleprompter), a quiet "Next?" after the last line, and an optional spoken phrase for Next
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
-- js/16c-reading-text.js, 292 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
+- js/16c-reading-text.js, 293 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 208 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
 - js/16c-reading-view.js, 349 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 237 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
-- js/16c-phone-view.js, 540 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
+- js/16c-phone-view.js, 542 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
 - js/17-editor-storage.js [editor], 189 lines: Section 17, editor start: opens the EDITOR-ONLY block; browser database for drafts and files, live pages, draft questions
 - js/17-editor-save-transaction.js [editor], 178 lines: Section 17: saveTransaction, one save of this tab: the file lock, the write and the moment the write is really over; after Save's reload: finishSaveAfterReload, restoreEditorPlace, savedPill, offerEarlierDrafts
 - js/17-editor-versions.js [editor], 427 lines: Section 17: editorVersions (File > Earlier versions: keep, pin, restore, download)

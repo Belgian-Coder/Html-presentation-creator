@@ -177,6 +177,7 @@
       }
       if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
       if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
+      if (element.matches('.plan-card') && element.querySelector(':scope > .plan-ribbon')) return this.blockHtml(element).replace(/^<p>([^<]*)<\/p>\n(<h\d>)(.*?)(<\/h\d>)/, (all, ribbon, open, title, close) => open + title + ', ' + ribbon.charAt(0).toLowerCase() + ribbon.slice(1) + close);   // (a plan's ribbon, "Best choice", joins its name: "Team, best choice")
       return this.blockHtml(element);
     },
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */

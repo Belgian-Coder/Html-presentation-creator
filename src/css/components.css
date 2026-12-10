@@ -110,7 +110,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .card { grid-row: var(--card-span, auto); grid-template-rows: var(--card-rows, none); }
 .card > b { grid-row: var(--card-title-row, auto); }
 .card > b + span { grid-row: var(--card-text-row, auto); }
-:where(.scene > .content > .cards:not(.quiz-answers)) > .card { min-height: var(--card-min, 340px); box-sizing: border-box; }   /* (a row under a heading fills its share of the slide: round 223; :where so a slide's own min-height wins) */
+:where(.scene > .content > .cards:not(.quiz-answers)) > .card { min-height: var(--card-min, 250px); box-sizing: border-box; }   /* (a row under a heading fills its share of the slide: round 223; :where so a slide's own min-height wins) */
 .key-cap { display: inline-block; padding: .05em .5em; margin: 0 .1em; border-width: 2px 2px 4px; border-style: solid; border-color: var(--color-line); border-radius: .4em; background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: .9em; line-height: 1.2; }   /* (a key shown as a key: the hint on the title slide) */
 .card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: var(--card-icon, 88px); height: var(--card-icon, 88px); margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
 .card .card-icon svg { width: calc(var(--card-icon, 88px) * .55); height: calc(var(--card-icon, 88px) * .55); fill: none; stroke: var(--icon-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -195,7 +195,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
 .process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.95rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 340px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 260px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }

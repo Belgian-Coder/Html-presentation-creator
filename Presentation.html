@@ -528,7 +528,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .card { grid-row: var(--card-span, auto); grid-template-rows: var(--card-rows, none); }
 .card > b { grid-row: var(--card-title-row, auto); }
 .card > b + span { grid-row: var(--card-text-row, auto); }
-:where(.scene > .content > .cards:not(.quiz-answers)) > .card { min-height: var(--card-min, 340px); box-sizing: border-box; }   /* (a row under a heading fills its share of the slide: round 223; :where so a slide's own min-height wins) */
+:where(.scene > .content > .cards:not(.quiz-answers)) > .card { min-height: var(--card-min, 250px); box-sizing: border-box; }   /* (a row under a heading fills its share of the slide: round 223; :where so a slide's own min-height wins) */
 .key-cap { display: inline-block; padding: .05em .5em; margin: 0 .1em; border-width: 2px 2px 4px; border-style: solid; border-color: var(--color-line); border-radius: .4em; background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: .9em; line-height: 1.2; }   /* (a key shown as a key: the hint on the title slide) */
 .card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: var(--card-icon, 88px); height: var(--card-icon, 88px); margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
 .card .card-icon svg { width: calc(var(--card-icon, 88px) * .55); height: calc(var(--card-icon, 88px) * .55); fill: none; stroke: var(--icon-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -613,7 +613,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
 .process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.95rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 340px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 260px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
@@ -3800,11 +3800,11 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 /* ---------------------------------------------------------------------------
    Content-only slides use the room under the heading (round 210): the heading stays on its fixed line, the block under it grows to about 80 % of the slide
    --------------------------------------------------------------------------- */
-.scene[data-name="compare"] .compare-column { min-height: 420px; }
+.scene[data-name="compare"] .compare-column { min-height: 300px; }
 .scene[data-name="compare"] .compare-column ul { font-size: 2.8rem; gap: 20px; }
 .scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 56px; }
 .scene[data-name="next"] .big-list { --pic-list-size: 3.8rem; gap: 72px; }
-.scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 330px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
+.scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 250px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
 .scene[data-name="process"] .process-steps { font-size: 2.1rem; }
 .scene[data-name="in-the-room"] .cards.cols-4 .card span { font-size: 2rem; }
 .scene[data-name="quiz"] .quiz-answers .card span { font-size: 3rem; }
@@ -3915,7 +3915,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
    words: the text column stops 280 px short. ::before holds the filled shapes, ::after the thin rings (SVG circles, stroke 2, as a mask
    over the ring colour: smooth at any scale); both boxes are 340 x 900, so the SVG's numbers are slide pixels */
 .scene.hero-art { isolation: isolate; }
-.scene.hero-art > .content { box-sizing: border-box; padding-right: 360px; }
+.scene.hero-art > .content { box-sizing: border-box; padding-right: 420px; }
 .scene.hero-art::before, .scene.hero-art::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 340px; z-index: -1; pointer-events: none; }
 .scene.hero-art::before { background: radial-gradient(circle 300px at 400px 450px, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent) 70%, transparent 71%),
     radial-gradient(circle 12px at 100px 200px, var(--color-accent) 95%, transparent); }
@@ -5951,6 +5951,8 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
   .phone-text .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
   @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+  .phone-text .phone-quiz-question { margin: 0 0 .4em; font-weight: 700; font-size: var(--fs-lg, 1.2em); }
+  .phone-text .phone-vote-hint:empty { display: none; }
   .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
   .phone-text .rv-table.has-more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }   /* (more columns to the right: the edge fades out) */
@@ -57448,6 +57450,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       if (tag === 'PRE') return '<pre>' + escapeHtml(element.textContent.replace(/^\n+|\s+$/g, '')) + '</pre>\n';
       if (tag === 'BLOCKQUOTE') return '<blockquote>\n' + this.blockHtml(element) + '</blockquote>\n';
+      if (element.matches('.plan-card') && element.querySelector(':scope > .plan-ribbon')) return this.blockHtml(element).replace(/^<p>([^<]*)<\/p>\n(<h\d>)(.*?)(<\/h\d>)/, (all, ribbon, open, title, close) => open + title + ', ' + ribbon.charAt(0).toLowerCase() + ribbon.slice(1) + close);   // (a plan's ribbon, "Best choice", joins its name: "Team, best choice")
       return this.blockHtml(element);
     },
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
@@ -58988,6 +58991,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         button.dataset.letter = pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : '';
         list.appendChild(button);
       });
+      const heading = scene.querySelector('h1, h2'), askText = heading ? readingText.text(heading).replace(/\s+/g, ' ').trim() : '';
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);
@@ -59015,7 +59020,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         button.append(letter, words);
         if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = (verdict === 'right' ? '\u2713 ' : '\u2717 ') + said; button.appendChild(chip); }
       });
-      list.querySelector('.phone-vote-hint').textContent = ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
+      list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
     },
     /** A tap on a quiz answer: the first one counts; right answers burst confetti out of the button, a wrong one shakes (nothing moves under reduced motion). */
     choose(button) {

@@ -370,6 +370,8 @@
         button.dataset.letter = pair.querySelector('b') ? pair.querySelector('b').textContent.trim() : '';
         list.appendChild(button);
       });
+      const heading = scene.querySelector('h1, h2'), askText = heading ? readingText.text(heading).replace(/\s+/g, ' ').trim() : '';
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);
@@ -397,7 +399,7 @@
         button.append(letter, words);
         if (said) { const chip = document.createElement('b'); chip.setAttribute('aria-hidden', 'true'); chip.textContent = (verdict === 'right' ? '\u2713 ' : '\u2717 ') + said; button.appendChild(chip); }
       });
-      list.querySelector('.phone-vote-hint').textContent = ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
+      list.querySelector('.phone-vote-hint').textContent = picked == null && shown ? '' : ui(picked == null ? 'phone.quizHint' : picked === quiz.rightIndex ? 'phone.quizRight' : shown ? 'phone.quizWrongShown' : 'phone.quizWrong');
     },
     /** A tap on a quiz answer: the first one counts; right answers burst confetti out of the button, a wrong one shakes (nothing moves under reduced motion). */
     choose(button) {
