@@ -212,3 +212,7 @@
 .scene[data-name="compare"] .compare-column ul { font-size: 2.8rem; gap: 20px; }
 .scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 56px; }
 .scene[data-name="next"] .big-list { --pic-list-size: 3.8rem; gap: 72px; }
+.scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 330px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
+.scene[data-name="process"] .process-steps { font-size: 2.1rem; }
+.scene[data-name="in-the-room"] .cards.cols-4 .card span { font-size: 2rem; }
+.scene[data-name="quiz"] .quiz-answers .card span { font-size: 3rem; }
