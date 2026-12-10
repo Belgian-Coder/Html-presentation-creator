@@ -8,6 +8,7 @@
 //   8. Phone lying down 844x390: touch-played slide, 44 px hit areas, the bar waits for a tap; Settings at 683x384 keeps only its tab row.
 //   9. Phone lying down 844x390: the presenter's More sheet reaches every row; the caption size buttons stay on screen at the largest size.
 //  16. Round 213: tablet presenter Next is not under a tool; the phone presenter's Set up row and tool labels (en, nl, fr); Find as a full sheet; the progress bar's scrub bubble; a pair's name on its own line; a tap on slide 1; the lying phone's stage edge fades; forced colours; Settings: search order, no key hint, pull to close.
+//  17. Round 222: Settings tabs fully in view after a tap (en, nl, fr), the fade at a cut tab strip, every switch a 44 px row, a dense progress bar scrubbed by a finger with a bubble.
 // Every tappable control met is also measured: under 44x44 px it goes in a WARN list (printed, never fails the test).
 //
 //   node tests/touch_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -852,6 +853,41 @@ try {
     const glow = await evaluate(`[...document.querySelectorAll('.glow')].every(e => getComputedStyle(e).display === 'none')`);
     check(glow, 'forced colours: the soft glow stays behind the slide (the words get black plates)');
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'none' }] });
+  }
+  });
+
+  await part('round-222', 3, async () => {
+  // ---- 17. Round 222: Settings on a phone (390x844 en / nl / fr): the tab you are on is fully in view after a tap, a tab cut at an edge fades out; every switch is a 44 px row; the review copy's dots are one scrub strip
+  for (const lang of ['', 'nl', 'fr']) {
+    if (!await device(390, 844, lang ? '?lang=' + lang : '')) { problems.push('settings 222: the phone did not start (' + lang + ')'); continue; }
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    for (const pageName of ['devices', 'voice', 'look', 'files', 'advanced', 'talk']) {
+      const ok = await tapOn(`#settingsNav button[data-page="${pageName}"]`); await sleep(700);
+      const fit = await evaluate(`(() => { const nav = document.getElementById('settingsNav'), b = nav.querySelector('.is-current'), r = b && b.getBoundingClientRect(), n = nav.getBoundingClientRect(); return b ? { page: b.dataset.page, l: Math.round(r.left - n.left), r: Math.round(n.right - r.right), more: nav.classList.contains('has-more'), less: nav.classList.contains('has-less'), mask: getComputedStyle(nav).maskImage } : null; })()`);
+      check(ok && fit && fit.page === pageName && fit.l >= 0 && fit.r >= 0, 'settings 222 ' + lang + ': the tab "' + pageName + '" is not fully in view after a tap ' + JSON.stringify(fit));
+      check(!fit || fit.mask === 'none' || /gradient/.test(fit.mask) === (fit.more || fit.less), 'settings 222 ' + lang + ': a tab strip cut at an edge has no fade (' + pageName + ')');
+    }
+    // every switch is inside a label row at least 44 px high, and a tap on the words toggles it
+    for (const pageName of ['talk', 'voice', 'look']) {
+      await tapOn(`#settingsNav button[data-page="${pageName}"]`); await sleep(500);
+      const rows = await evaluate(`[...document.querySelectorAll('.settings-page:not([hidden]) input[type="checkbox"]')].filter(i => i.getClientRects().length).map(i => { const row = i.closest('label'), r = row && row.getBoundingClientRect(); return { label: !!row, h: r ? Math.round(r.height) : 0, id: i.id }; })`);
+      for (const row of rows) check(row.label && row.h >= 44, 'settings 222 ' + lang + ': a switch (' + row.id + ') is not a 44 px row (' + JSON.stringify(row) + ')');
+    }
+  }
+  // the dots of the progress bar: one scrub strip under a finger (lying phone: the bar is dense), a drag shows the bubble and the slide changes at the lift
+  if (await device(844, 390)) {
+    await evaluate(`${DECK}.classList.remove('is-idle'); 1`); await tap(420, 200); await sleep(500);
+    const box = await evaluate(`(r => r ? [r.left, r.top, r.width, r.height, document.querySelector('.controls .chapter-bar').classList.contains('is-dense')] : null)(document.querySelector('.controls .chapter-bar')?.getBoundingClientRect())`);
+    if (!box || !box[4]) warnings.set('round 222: the lying phone bar is not dense: the scrub check was skipped', 1);
+    else {
+      const y = box[1] + box[3] / 2, before = await index();
+      await touch('touchStart', [[box[0] + 20, y]]);
+      for (let i = 1; i <= 10; i++) { await touch('touchMove', [[box[0] + 20 + (box[2] - 40) * i / 10, y]]); await sleep(20); }
+      const bubble = await evaluate(`!!document.querySelector('.chapter-scrub')`), during = await index();
+      await touch('touchEnd', []); await sleep(900);
+      check(bubble, 'dense progress bar under a finger: a drag shows no bubble');
+      check(during === before && await index() > before, 'dense progress bar under a finger: the slide must change at the lift, not during the drag (' + before + ' ' + during + ' ' + await index() + ')');
+    }
   }
   });
 

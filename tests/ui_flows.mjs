@@ -12,6 +12,7 @@
 //   9. The presenter view at 1366x768 (round 210): in Dutch the tools and Back / Next share one row; Hold moves nothing (the next picture, the time card, the tools); Next is solid amber;
 //      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
 //  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
+//  11. Round 222 Settings: panel contrast in the warm themes, search order, nav dots, the Undo message goes with Settings, five theme tiles a row, Match the system.
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html] [--shard i/n]     (a shard runs only its parts; test.py runs four side by side)   exit 1 when a flow fails, 2 when the check could not run
@@ -511,6 +512,72 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(!!chart && !chart.caption && chart.rows === 13 && /Growth/.test(chart.head), 'table as chart: expected no caption, the header row kept and 12 bars (' + JSON.stringify(chart) + ')');
       check(/12 of the table's 15 rows/.test(await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.innerText).join(' / ')`)), 'table as chart: no message says 12 of 15 rows are shown');
     } else problems.push('editor 1600: a new talk did not open');
+    });
+
+    await part('settings222', 3, async () => {
+    // ---- 11. Round 222 Settings: contrast of the panel in the warm themes, the search order, the nav dots, the toast that goes with Settings, five theme tiles a row, Match the system
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('settings 222: the page did not start'); return; }
+    await sleep(1500);
+    const CONTRAST = `(() => { const num = c => { const k = /^color\\(/.test(c) ? 255 : 1, m = c.replace(/^color\\(srgb/, '').match(/[\\d.]+/g).map(Number); return { r: m[0] * k, g: m[1] * k, b: m[2] * k, a: m[3] === undefined ? 1 : m[3] }; };
+      const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+      const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
+      const bgOf = el => { const chain = []; for (let e = el; e; e = e.parentElement) { const c = num(getComputedStyle(e).backgroundColor); if (c.a > 0) chain.push(c); if (c.a >= 1) break; } let acc = { r: 255, g: 255, b: 255, a: 1 }; for (const c of chain.reverse()) acc = over(c, acc); return acc; };
+      const root = document.querySelector('.settings-card'), walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), seen = new Set(), bad = [];
+      while (walker.nextNode()) { const n = walker.currentNode; if (!n.textContent.trim()) continue; const el = n.parentElement; if (seen.has(el) || !el.getClientRects().length || el.closest('button:disabled, [disabled], [aria-hidden="true"]')) continue; seen.add(el);
+        let op = 1; for (let e = el; e && e !== root; e = e.parentElement) op *= parseFloat(getComputedStyle(e).opacity); const fg = num(getComputedStyle(el).color), bg = bgOf(el), mixed = over({ ...fg, a: fg.a * op }, bg), a = lum(mixed), b = lum(bg), cr = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        if (cr < 4.5) bad.push(n.textContent.trim().slice(0, 24) + ' ' + cr.toFixed(2)); }
+      return bad; })()`;
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    for (const theme of ['Light', 'Editorial', 'Swiss', 'Studio']) {
+      await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(300);
+      await evaluate(`(t => { if (t) t.click(); return 1; })(document.querySelector('#themePane [data-name="${theme}"]'))`); await sleep(900);
+      await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
+      for (const pageName of ['talk', 'devices', 'voice', 'look', 'files', 'advanced']) {
+        await evaluate(`document.querySelector('#settingsNav button[data-page="${pageName}"]').click(); document.querySelectorAll('.settings-more, .settings-fold').forEach(d => { d.open = true; }); 1`); await sleep(450);
+        const bad = await evaluate(CONTRAST);
+        check(!bad.length, 'settings ' + theme + ' / ' + pageName + ': texts under 4.5:1 ' + JSON.stringify(bad.slice(0, 4)));
+      }
+    }
+    // five theme tiles a row above 600 px, never a tile alone
+    await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
+    const rowsOfTiles = () => evaluate(`(() => { const tops = {}; document.querySelectorAll('#themePane .gallery-tile').forEach(t => { const y = Math.round(t.getBoundingClientRect().top); tops[y] = (tops[y] || 0) + 1; }); return Object.values(tops); })()`);
+    const tileRows = await rowsOfTiles();
+    check(tileRows.length === 2 && tileRows.every(n => n === 5), 'settings: the ten theme tiles are not 5 + 5 at 1366 (' + JSON.stringify(tileRows) + ')');
+    // the toast of a theme change goes when Settings closes
+    await click(`document.querySelector('#themePane [data-name="Dark"]')`); await sleep(900);
+    check(await evaluate(`!!document.querySelector('.toast[data-settings-undo]')`), 'settings: a theme change gave no message with Undo');
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    check(await evaluate(`!document.querySelector('.toast')`), 'settings: the Undo message of a theme change stayed after Settings closed');
+    // search "caption": the Live captions card comes before the fold of caption settings
+    await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(900);
+    await evaluate(`(f => { f.focus(); f.value = 'caption'; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(700);
+    const order = await evaluate(`(() => { const visible = [...document.querySelectorAll('#settingsSections section:not([hidden], .is-filtered-out)')].filter(s => s.getClientRects().length).map(s => (s.querySelector('h3') || {}).textContent); return visible; })()`);
+    check(order[0] === 'Live captions', 'settings: the search "caption" shows ' + JSON.stringify(order.slice(0, 3)) + ' first, not the Live captions card');
+    await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(500);
+    // a search dot never changes the height of a page name in the side list
+    await evaluate(`document.querySelector('#settingsNav button[data-page="devices"]').click(); 1`); await sleep(300);
+    const heights = () => evaluate(`[...document.querySelectorAll('#settingsNav button')].map(b => Math.round(b.getBoundingClientRect().height))`);
+    const before = await heights();
+    await evaluate(`(f => { f.value = 'screen'; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(600);
+    const after = await heights();
+    check(JSON.stringify(before) === JSON.stringify(after), 'settings: the side list changed height with search dots (' + JSON.stringify(before) + ' then ' + JSON.stringify(after) + ')');
+    await evaluate(`(f => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })(document.getElementById('settingsSearch'))`); await sleep(400);
+    // Match the system: the theme follows the device's mode, a picked tile sets its side
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(400);
+    await evaluate(`document.querySelector('#settingsNav button[data-page="look"]').click(); 1`); await sleep(400);
+    await click(`document.getElementById('themeAuto')`); await sleep(900);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark' && await evaluate(`document.querySelectorAll('#themePane .theme-side').length`) === 2, 'match the system: not on in a dark device (a moon and a sun on two tiles)');
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await sleep(700);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Light', 'match the system: the theme did not follow a light device: ' + await evaluate(`document.documentElement.dataset.theme`));
+    await click(`document.querySelector('#themePane [data-name="Swiss"]')`); await sleep(900);
+    await evaluate(`document.getElementById('btnCloseSettings').click(); 1`); await sleep(500);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Swiss', 'match the system: a light tile did not become the light side');
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(700);
+    check(await evaluate(`document.documentElement.dataset.theme`) === 'Dark', 'match the system: the dark side was lost after picking the light side');
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: '' }] });
     });
 
     await part('presenter', 3, async () => {
