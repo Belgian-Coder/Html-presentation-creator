@@ -136,7 +136,7 @@
         '<div class="ov-third" aria-live="polite"><span class="ov-chapter"></span><div class="ov-plate"><b class="ov-name"></b><span class="ov-role"></span></div></div>' +
         '<div class="ov-caption" hidden></div>' +
         '<div class="ov-help" hidden data-ui="overlay.help"></div>' +
-        '<div class="ov-start" data-ui="overlay.waiting"></div>';
+        '<div class="ov-start" data-ui="' + (isTouchScreen() ? 'overlay.waitingTouch' : 'overlay.waiting') + '"></div>';
       deck.appendChild(box);
       applyInterfaceTexts(box);
       this.startTimer = setTimeout(() => this.dropStartLabel(), CONFIG.overlayLabelMs);   // (blank until a lower third comes: it says what it is for a while)

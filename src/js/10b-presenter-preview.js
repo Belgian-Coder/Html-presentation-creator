@@ -219,6 +219,8 @@
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
+    const routeChip = panel.querySelector('.presenter-route-chip');
+    if (routeChip) { routeChip.hidden = !talkRoutes.active; if (talkRoutes.active) { routeChip.textContent = talkRoutes.active.name; routeChip.title = talkRoutes.active.name; } }   // (which talk version plays)
     drawToolButtons(panel);
     presenterStates.render(panel);   // the live states in the time card
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More

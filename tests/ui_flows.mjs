@@ -697,6 +697,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const moved = resting.filter(line => !running.includes(line) && !/presenter-setup/.test(line)).concat(running.filter(line => !resting.includes(line)).map(line => 'NEW ' + line));
       check(rowShown && !await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`) && !moved.length, 'presenter start ' + width + 'x' + height + ': Start moved or resized ' + moved.slice(0, 4).join(' | ') + (rowShown ? '' : ' (the Set up row was not shown at rest)') + ' AFTER ' + running.filter(l => /presenter-top|time-sub|rows|speaker|setup-slot/.test(l)).join(' | '));
     }
+    // round 225: a talk version that plays is named in the presenter view's top bar
+    if (await presenterAt(1366, 768, '?route=v-5min')) check(await evaluate(`(c => !!c && !c.hidden && c.textContent.trim().length > 1 && c.getBoundingClientRect().right <= document.querySelector('.presenter-head').getBoundingClientRect().right)(document.querySelector('.presenter-route-chip'))`), 'presenter route: the talk version that plays is not named in the top bar');
+    else problems.push('presenter route: the presenter view did not open');
+    // round 225: in a viewer's window the first Esc after B shows the slide again (as the guide says)
+    await evaluate(`Storage.prototype.setItem = () => {}; sessionStorage.clear(); 1`);   // (no presenter view to come back)
+    await call('Page.navigate', { url: pathToFileURL(page).href }); await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000); await sleep(1200);
+    await evaluate(`document.body.focus(); 1`); await press('b'); await sleep(300);
+    const blacked = await evaluate(`document.getElementById('deck').classList.contains('is-blank')`);
+    await press('Escape'); await sleep(300);
+    check(blacked && !await evaluate(`document.getElementById('deck').classList.contains('is-blank')`), 'viewer: the first Esc after B did not show the slide again (' + blacked + ')');
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
       const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];
