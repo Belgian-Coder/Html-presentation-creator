@@ -94,6 +94,7 @@
     hapticTick.last = now;
     try { navigator.vibrate(8); } catch (e) { /* no vibration */ }
   }
+  document.addEventListener('touchend', () => { hapticTick.touchedAt = performance.now(); }, { passive: true, capture: true });   // (when a finger last lifted: a step only ticks when a touch made it)
 
   /** Chapter title of a slide (data-title). */
   function titleOf(scene) { return scene.dataset.title || scene.dataset.name; }

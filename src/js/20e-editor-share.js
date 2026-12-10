@@ -80,7 +80,7 @@
       });
     },
     /** How many equal columns a wide window gives `count` cards, so the last row is never a lone card (9: 3 by 3, 8: 4 by 2, 6: 3 by 2). */
-    columnsFor(count) { return count % 4 !== 0 && count % 3 === 0 ? 3 : 4; },
+    columnsFor(count) { return (count % 4 !== 0 && count % 3 === 0) || count % 4 === 1 ? 3 : 4; },
     /** The variants of a card that this copy of the editor can do. */
     variantsOf(card) { return card.variants.filter(variant => !variant[4] || variant[4]()); },
     /** What is chosen on a card now (the first choice at first; the language the editor shows). */

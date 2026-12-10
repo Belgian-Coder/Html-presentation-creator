@@ -79,7 +79,7 @@
       const key = state.currentIndex + ':' + state.step;
       this.paintStep();
       if (key === this.drawnKey) return;
-      if (this.drawnKey) hapticTick();   // (a light tick when the slide or the click changes, not at the first draw)
+      if (this.drawnKey && performance.now() - (hapticTick.touchedAt || -1e4) < 800) hapticTick();   // (a light tick when a touch changed the slide or the click: never for self-running or narrated steps, nor at the first draw)
       this.drawnKey = key;
       clearTimeout(this.drawTimer);
       this.drawTimer = setTimeout(() => this.draw(), 30);
