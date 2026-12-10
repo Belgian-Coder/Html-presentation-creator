@@ -3953,6 +3953,12 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* segments closer than 24 px (js 9 markDenseChapterBar): the bar is one target, the segment under the pointer is-pointed */
 .controls .chapter-bar.is-dense { cursor: pointer; }
 .controls .chapter-bar.is-dense button { pointer-events: none; }
+/* a long talk: the ticks join into one line and the slide you are on is a knob (not 156 dots) */
+@media (hover: hover) and (min-width: 601px) {
+  .controls .chapter-bar.is-dense { gap: 0; touch-action: none; }
+  .chapter-bar.is-dense button::before { border-radius: 0; }
+  .chapter-bar.is-dense button.is-current::before { width: 8px; height: 12px; justify-self: center; border-radius: 4px; position: relative; z-index: 1; }
+}
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
@@ -16024,6 +16030,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "route.minutes": "Length (minutes)",
   "route.spare": "{time} to spare",
   "route.over": "{time} too long",
+  "route.noSlides": "No slides left",
+  "route.pickSlides": "Pick slides",
   "route.fileOrder": "Back to the slide order",
   "route.delete": "Delete this version",
   "route.confirmDelete": "Delete the talk version \"{name}\"? Its slides stay in the presentation.",
@@ -38027,7 +38035,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const paceMarker = document.createElement('span');
 
   /** The chapter bar's segments, one per slide of the talk. */
-  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll('button')); }
+  function chapterBarButtons() { return Array.from(chapterBar.querySelectorAll(':scope > li > button')); }
 
   /** Builds the chapter bar: a segment per slide of the talk, with its tip, that goes there. */
   function buildChapterBar() {
@@ -38050,7 +38058,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     paceMarker.setAttribute('aria-hidden', 'true');
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
-    chapterBar.addEventListener('pointerdown', event => { if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event); });
+    chapterBar.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event);
+      else if (event.pointerType === 'mouse' && event.button === 0 && chapterBar.classList.contains('is-dense')) { try { chapterBar.setPointerCapture(event.pointerId); } catch (problem) { /* (no capture: a click still goes to the nearest segment) */ } }   // (a long talk: the mouse drags along the bar, the card follows, the release goes there)
+    });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
       if (phoneScrub.active) { phoneScrub.move(event); return; }
       const segment = segmentAt(event.clientX);
@@ -38125,7 +38136,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   }
   /** Segments closer than 24 px (WCAG 2.5.8): the whole bar is one target for the pointer (class is-dense), the segment under it shows its card. */
   function markDenseChapterBar() {
-    const shown = chapterBar.querySelectorAll('button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
+    const shown = chapterBar.querySelectorAll(':scope > li > button:not(.is-off-route)').length, width = chapterBar.clientWidth;   // (a route hides the others: css/controls; counted without asking each segment for its box)
     chapterBar.classList.toggle('is-dense', shown > 0 && width > 0 && width / shown < 24);
   }
   /** On a dense bar: the segment under the pointer shows its card (is-pointed). */
@@ -59432,9 +59443,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     tabsHtml(routes, talk) {
       const tab = (id, label, list, minutes) => {
         list = id ? list.filter(scene => !scene.hasAttribute('data-skip')) : list;   // (a version counts what is played; the full talk counts its slides, as the counter does)
-        const time = this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);
+        const emptied = !!id && !list.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(list.filter(scene => !scene.hasAttribute('data-skip'))), minutes);   // (a version whose slides are all gone says so, not "0 slides · 0:00 of 5:00 · 5:00 to spare")
         return '<button type="button" role="tab" data-route-pick="' + escapeHtml(id) + '" aria-selected="' + (id === this.selected) + '"' + (time.over ? ' class="is-over"' : '') + '><b>' + escapeHtml(label) + '</b><small>' +
-          escapeHtml(ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
+          escapeHtml(emptied ? time.text : ui(list.length === 1 ? 'route.oneSlide' : 'route.slides', { count: list.length }) + ' · ' + time.text) + '</small></button>';
       };
       return '<p class="editor-note">' + escapeHtml(ui('route.windowNote')) + '</p><div class="editor-route-tabs" role="tablist" aria-label="' + escapeHtml(ui('route.tabsLabel')) + '">' +
         tab('', editorUi('route.fullTalk'), talk, parseInt(this.deckElement().getAttribute('data-talk-minutes'), 10) || 0) +
@@ -59455,13 +59466,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           (on ? '<button type="button" data-route-move="-1" title="' + escapeHtml(ui('route.earlier')) + '" aria-label="' + escapeHtml(ui('route.earlier')) + '"' + (at === 0 ? ' disabled' : '') + '>↑</button>' +
             '<button type="button" data-route-move="1" title="' + escapeHtml(ui('route.later')) + '" aria-label="' + escapeHtml(ui('route.later')) + '"' + (at === inRoute.length - 1 ? ' disabled' : '') + '>↓</button>' : '') + '</li>';
       };
-      const time = this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
+      const emptied = !inRoute.length, time = emptied ? { text: ui('route.noSlides'), over: true } : this.timeText(this.secondsSum(inRoute.filter(scene => !scene.hasAttribute('data-skip'))), route.minutes);
       html += '<div class="editor-route-head">' +
         '<label class="editor-field"><span>' + escapeHtml(ui('route.name')) + '</span><input data-route-field="name" maxlength="60" value="' + escapeHtml(route.name) + '"></label>' +
         '<label class="editor-field has-number"><span>' + escapeHtml(ui('route.minutes')) + '</span><input type="number" min="0" max="600" step="1" data-route-field="minutes" value="' + (route.minutes || '') + '"></label>' +
         '<span class="editor-route-total' + (time.over ? ' is-over' : '') + '">' + escapeHtml(time.text) + '</span>' +
         '<span class="editor-buttons">' + (route.order ? '<button type="button" data-route-act="file-order">' + escapeHtml(ui('route.fileOrder')) + '</button>' : '') +
-        '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
+        (emptied ? '<button type="button" class="is-primary" data-route-act="pick">' + escapeHtml(ui('route.pickSlides')) + '</button>' : '') + '<button type="button" data-route-act="delete">' + escapeHtml(ui('route.delete')) + '</button></span></div>' +
         '<p class="editor-note is-tip">' + escapeHtml(ui('route.dragHint')) + '</p>' +
         '<ol class="editor-route-slides">' + inRoute.map(row).join('') +
         (out.length ? '<li class="editor-route-heading">' + escapeHtml(editorUi('route.leftOutHeading')) + '</li>' + out.map(scene => row(scene, -1)).join('') : '') + '</ol>';
@@ -59492,6 +59503,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         return;
       }
       if (!route) return;
+      if (act && act.dataset.routeAct === 'pick') { const first = editor.element.querySelector('.editor-routes [data-route-tick]'); if (first) first.focus(); return; }   // (a version without slides: the keyboard goes to the first slide to tick)
       if (act && act.dataset.routeAct === 'delete') {
         if (!askToConfirm(ui('route.confirmDelete', { name: route.name }))) return;
         this.selected = '';
@@ -68247,7 +68259,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (event.key === 'Escape' && menu && !menu.hidden) { event.preventDefault(); event.stopPropagation(); this.closeIoMenu(); const opener = box.querySelector('[data-trans="io-menu"]'); if (opener) opener.focus(); return; }   // (Esc in the Export / Import list closes only the list)
         if (event.key === 'Enter' && event.target.matches('.trans-code, .trans-name, .trans-choice')) { event.preventDefault(); this.onClick({ target: box.querySelector('[data-trans="add-ok"]') }); }
       });
-      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver((records, observer) => { if (dialog.hidden) { observer.disconnect(); this.box = null; this.building = null; grid.replaceChildren(); translationReview.closed(); } }).observe(dialog, { attributes: true, attributeFilter: ['hidden'] });
       translationReview.setUp(box);
       this.target = this.code() || this.target || '';
       this.signature = '';
@@ -68292,33 +68304,46 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         return;
       }
       const twins = this.twins = this.twinsOf(rows), shownOnce = new Set([].concat(...twins.values()));
-      let slide = null, section = null;
-      rows.forEach((row, index) => {
-        if (shownOnce.has(row)) return;   // (the same words as a row before it: translated there, once)
-        if (row.scene !== slide) {
-          slide = row.scene;
-          section = document.createElement('section');
-          section.className = 'trans-slide';
-          const heading = document.createElement('h4');
-          heading.textContent = (editor.modelScenes().indexOf(slide) + 1) + '. ' + ((slide.getAttribute('data-title') || '').trim() || slide.getAttribute('data-name'));
-          section.appendChild(heading);
-          translationReview.decorateSlide(section, slide);
-          table.appendChild(section);
+      const queue = rows.map((row, index) => index).filter(index => !shownOnce.has(rows[index])), token = this.building = {};   // (the rows are drawn in pieces: the first ones at once, the rest between frames)
+      const state = { slide: null, section: null, at: 0 };
+      const drawSome = budget => {
+        const made = new Set(), start = performance.now();
+        while (state.at < queue.length && (made.size < 2 || performance.now() - start < budget)) {
+          const index = queue[state.at++];
+          this.drawRow(table, state, rows[index], index, twins);
+          made.add(state.section);
         }
-        const line = document.createElement('div');
-        line.className = 'trans-row';
-        line.dataset.row = String(index);
-        line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
-        line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
-        line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
-        line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
-        line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
-        if (twins.has(row)) { const more = document.createElement('i'); more.className = 'trans-chip trans-twins'; more.textContent = ui('editor.transTwins', { count: twins.get(row).length + 1 }); more.title = ui('editor.transTwinsTip'); line.querySelector('.trans-kind').appendChild(more); }
-        section.appendChild(line);
-        this.fillRow(line, row);
-      });
+        this.filterRows(made);
+        return state.at >= queue.length;
+      };
       this.renderProgress(rows);
-      this.filterRows();
+      if (drawSome(14)) return;
+      const next = () => setTimeout(() => { if (this.building !== token || this.box !== box) return; if (!drawSome(10)) next(); }, 0);
+      next();
+    },
+    /** Draws one row of the table (and the heading of its slide before the first row of a slide). */
+    drawRow(table, state, row, index, twins) {
+      if (row.scene !== state.slide) {
+        state.slide = row.scene;
+        state.section = document.createElement('section');
+        state.section.className = 'trans-slide';
+        const heading = document.createElement('h4');
+        heading.textContent = (editor.modelScenes().indexOf(state.slide) + 1) + '. ' + ((state.slide.getAttribute('data-title') || '').trim() || state.slide.getAttribute('data-name'));
+        state.section.appendChild(heading);
+        translationReview.decorateSlide(state.section, state.slide);
+        table.appendChild(state.section);
+      }
+      const line = document.createElement('div');
+      line.className = 'trans-row';
+      line.dataset.row = String(index);
+      line.innerHTML = '<span class="trans-kind"><span></span><i class="trans-chip"></i><i class="trans-chip trans-warn" hidden></i></span><div class="trans-original"></div><textarea class="trans-field" rows="2" spellcheck="true"></textarea><div class="trans-actions"><button type="button" data-trans="copy"></button></div>';
+      line.querySelector('.trans-kind span').textContent = ui('editor.transKind_' + row.label);
+      line.querySelector('[data-trans="copy"]').textContent = ui('editor.transCopy');
+      line.querySelector('[data-trans="copy"]').title = ui('editor.transCopyTip');
+      line.querySelector('textarea').setAttribute('aria-label', ui('editor.transRowLabel', { number: index + 1 }));
+      if (twins.has(row)) { const more = document.createElement('i'); more.className = 'trans-chip trans-twins'; more.textContent = ui('editor.transTwins', { count: twins.get(row).length + 1 }); more.title = ui('editor.transTwinsTip'); line.querySelector('.trans-kind').appendChild(more); }
+      state.section.appendChild(line);
+      this.fillRow(line, row);
     },
     /** Rows with the same words as an earlier row (a deck title, a slide title and a heading that say the same) and the same translation so far: Map first row -> [the later ones], translated once. */
     twinsOf(rows) {
@@ -89770,7 +89795,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
       element.querySelector('.editor-canvas').addEventListener('pointerdown', event => ['left', 'right'].forEach(side => {   // a click on the slide closes an open dock
         if (editorTouch.keepsOpen(side)) return;
-        if (side === 'right' && editorTouch.overlayOn && editorCanvas.selected && (editorCanvas.selected.contains(event.target) || event.target.closest('.editor-selection, .editor-handle, .editor-move, .editor-rotate'))) return;   // (a press on the selected element: the drawer stays, the slide does not jump)   // (the sheet under an upright slide stays: tap, and its properties show)
+        if (side === 'right' && editorTouch.overlayOn && (this.onSlideElement(event.target) || (editorCanvas.selected && editorCanvas.selected.contains(event.target)) || event.target.closest('.editor-selection, .editor-handle, .editor-move, .editor-rotate'))) return;   // (a press on the selected element: the drawer stays, the slide does not jump)   // (the sheet under an upright slide stays: tap, and its properties show)
         const dock = this.dockOf(side);
         if (dock && !this.layout[side] && dock.contains(document.activeElement)) document.activeElement.blur();   // its field gives up the keyboard (its change is kept)
         this.closeDock(side);
@@ -90334,6 +90359,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       dock.classList.remove('is-open');
       editorTouch.docksChanged();
     },
+    /** True when `target` is an element of the slide that a press would select (not the empty slide, and not the room beside it). */
+    onSlideElement(target) { const scene = editorCanvas.scene; return !!(scene && target && scene.contains(target) && !editorCanvas.isEmptySpot(target)); },
     /** Closes the folded dock of `side` after a short pause, unless the pointer or an open menu is still on it. */
     closeDockSoon(side) {
       this.dockClose = this.dockClose || {};
@@ -90341,7 +90368,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.dockClose[side] = setTimeout(() => {
         const dock = this.dockOf(side);
         if (dock && (dock.matches(':hover') || editor.element.querySelector('.editor-edge-tab[data-dock="' + side + '"]:hover') || document.querySelector('.editor-menu:not([hidden]):not(.editor-menubar-menu:not(.is-context))'))) return;   // back over it, or a menu of it is open
-        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && editorCanvas.selected) { const box = editorCanvas.selected.getBoundingClientRect(); if (this.pointerAt.x >= box.left && this.pointerAt.x <= box.right && this.pointerAt.y >= box.top && this.pointerAt.y <= box.bottom) return; }   // (the pointer went from the drawer onto the selected element: the drawer stays, the slide does not jump)
+        if (side === 'right' && editorTouch.overlayOn && this.pointerAt && this.onSlideElement(document.elementFromPoint(this.pointerAt.x, this.pointerAt.y))) return;   // (the pointer went from the drawer onto an element of the slide: the drawer stays, to select it or to go on with the selected one; Esc, the edge tab or the empty slide close it)
         this.closeDock(side);
       }, CONFIG.editor.dockCloseMs);
     },
@@ -92913,12 +92940,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (had) editor.focusRegion(0, true);
       return true;
     },
-    /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update. */
+    /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update (not over an empty deck: its card says what to do first). */
     onOpen() {
       let seen = true;
       try { seen = localStorage.getItem(WHATS_NEW_KEY) === WHATS_NEW_VERSION; } catch (e) { /* no storage: never by itself */ }
       if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
-      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach) runSafely('whats new', () => this.whatsNew()); }, 1400);
+      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach && editor.modelScenes().length) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 
     /* ======== WHAT IS THIS ======== */
@@ -97547,7 +97574,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       stage.appendChild(note);
     },
     /** The line as a toast (a key that has nothing to do). */
-    say() { showToast(this.text()); },
+    say() { if (editorIsOpen() && document.querySelector('.editor-no-slides:not([hidden])')) return; showToast(this.text()); },   // (the editor's empty canvas already says it: one message at a time)
   };
 
   /** Start-up: the keys, buttons, touch, pointer tools, settings changed in another tab and links to a slide (#name). */

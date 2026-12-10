@@ -43,6 +43,12 @@
 /* segments closer than 24 px (js 9 markDenseChapterBar): the bar is one target, the segment under the pointer is-pointed */
 .controls .chapter-bar.is-dense { cursor: pointer; }
 .controls .chapter-bar.is-dense button { pointer-events: none; }
+/* a long talk: the ticks join into one line and the slide you are on is a knob (not 156 dots) */
+@media (hover: hover) and (min-width: 601px) {
+  .controls .chapter-bar.is-dense { gap: 0; touch-action: none; }
+  .chapter-bar.is-dense button::before { border-radius: 0; }
+  .chapter-bar.is-dense button.is-current::before { width: 8px; height: 12px; justify-self: center; border-radius: 4px; position: relative; z-index: 1; }
+}
 .controls .chapter-bar button { all: unset; cursor: pointer; position: relative; flex: 1; width: auto; height: 100%; border: 0; background: none; border-radius: 0; display: grid; align-items: center; }
 .controls .chapter-bar button:hover { border: 0; }
 /* Talk versions (js 10 talkRoutes): a slide the chosen route leaves out has no segment, and is faint in the lists */
