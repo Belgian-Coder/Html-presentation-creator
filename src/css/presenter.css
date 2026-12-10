@@ -86,12 +86,10 @@
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
 @media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
-  .presenter-next-row.has-states { grid-template-rows: auto auto minmax(96px, 1fr); }
-  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: auto; }
-  .deck.is-presenter .presenter-next-row.has-states > .presenter-preview-box, .deck.is-presenter .presenter-next-row.has-states > .presenter-audience-inset:not([hidden]) { grid-row: 3; }
-  .deck.is-presenter .presenter-next-row.has-states > .presenter-preview-caption { display: none; }
-  .presenter-next-row > .presenter-states .presenter-state { max-width: 100%; box-shadow: none; }
-}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) have a row of their own between the cue line and the picture, so "Next slide goes to ..." keeps its whole line and Release is never clipped; a state coming or going shrinks the picture a little) */
+  .deck.is-presenter .presenter-next-row > .presenter-states { grid-area: 2 / 1; align-self: start; contain: none; overflow: visible; flex-wrap: wrap; justify-content: flex-start; background: transparent; pointer-events: none; position: absolute; inset: 6px 6px auto 6px; margin: 0; z-index: 5; }
+  .deck.is-presenter .presenter-next-row > .presenter-states > * { pointer-events: auto; }
+  .presenter-next-row > .presenter-states .presenter-state { max-width: 100%; }
+}   /* (round 221: a wide window: the states (Audience on hold, Rehearsing) sit over the top edge of the Next picture, out of the layout, so the title line stays whole and Hold moves and resizes nothing; the pill is opaque and may wrap to two rows so Release is never cut off) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
