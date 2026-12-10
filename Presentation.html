@@ -5712,8 +5712,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
-  .phone-text p.phone-stat { display: flex; align-items: baseline; gap: 14px; margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it) */
-  .phone-text p.phone-stat > b:first-child { display: block; flex: none; min-width: 2.4ch; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-stat { margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it; inline, so the number and its label are one line of words) */
+  .phone-text p.phone-stat > b:first-child { display: inline-block; min-width: 2.4ch; margin-right: 14px; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }
@@ -42166,7 +42166,6 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
   };
 
-  /** The ended talk's total time `ms` against `plan` (ms; the whole plan unless the caller passes the plan of the chapters it showed): ["18:42 of 20:00", "1:18 under"], the summary's verdict words (only the time when there is no plan). */
   /** The words of "0:21 of 3:40": the plan of the whole talk, or (fewer slides shown) "planned for the slides shown". */
   function talkPlanKey(plan) { return Math.round(plan / 1000) < Math.round(paceTracker.plannedTotalMs() / 1000) ? 'presenter.talkTimeOfShownPlan' : 'presenter.talkTimeOfPlan'; }
   /** The time card's words for the time gone (`ms`) against the plan: [the time words, the pace words], or just the time words when there is no plan. */
@@ -56468,6 +56467,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      =========================================================================== */
   /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
+  /** One line from a lead and the small parts after it (`{ html, sign }` each): a sign such as % stays on the lead's number ("72%"), any other part is a word after it ("Mail 9 min ago"). */
+  function joinedLine(lead, rest) {
+    let head = lead, tail = '';
+    rest.forEach(part => { if (part.sign && !tail) head += part.html; else tail += ' ' + part.html; });
+    return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
+  }
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
@@ -56619,10 +56624,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
       if (this.hasBlocks(element)) return this.pairHtml(element) || this.childrenHtml(element);
+      const small = this.leadWithSmalls(element);
+      if (small) return joinedLine(small.lead, small.rest);
       const inner = this.inlineHtml(element);
       if (!inner) return '';
       const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
       return '<p>' + (target && anchors.has(target) ? '<a href="#' + anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
+    },
+    /** A container of only a lead and small parts (no loose words): { lead, rest } as html for `joinedLine` ("Mail" and "9 min ago", "72" and "%"), or null for any other container. */
+    leadWithSmalls(element) {
+      if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return null;
+      const parts = Array.from(element.children).filter(part => !this.skipped(part));
+      if (parts.length < 2 || !parts.slice(1).every(part => part.tagName === 'SMALL') || parts.some(part => !this.inlineHtml(part))) return null;
+      return { lead: this.inlineHtml(parts[0]), rest: parts.slice(1).map(part => ({ html: this.inlineHtml(part), sign: this.isSign(part) })) };
     },
     /** A short first part over the words it names (a stat's number and its label, a quiz letter and its answer): one line, the first part bold; '' for any other container. */
     pairHtml(element) {
@@ -56632,7 +56646,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder') && !icon(part)).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
       const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
-      if (lines.some(line => !line) || (lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
+      if (lines.some(line => !line)) return '';
+      if (parts.slice(1).every(part => part.tagName === 'SMALL')) return joinedLine(lines[0], parts.slice(1).map((part, i) => ({ html: lines[i + 1], sign: this.isSign(part) })));   // (small parts beside the lead are one line, as in leadWithSmalls)
+      if ((lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
       return '<p class="rv-pair"><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */
@@ -57988,11 +58004,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
-      this.box.querySelectorAll('p:not(.rv-pair)').forEach(p => {
+      this.box.querySelectorAll('p:not(.rv-pair, .rv-line)').forEach(p => {
         const lead = p.firstChild;
         if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
       });
-      this.box.querySelectorAll('p.rv-pair').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
+      this.box.querySelectorAll('p.rv-pair, p.rv-line').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
         const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
         if (!count) return;
         p.classList.add('phone-stat');

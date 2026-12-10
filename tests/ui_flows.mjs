@@ -72,8 +72,10 @@ async function drag(x1, y1, x2, y2, steps = 20) {
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
 /** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Each part ends with its own page state: parts do not lean on each other. */
+let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
 async function part(name, group, body) {
   if (shard && group % shard.count !== shard.index) return;
+  partsRun++;
   const began = Date.now();
   await body();
   if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
@@ -516,6 +518,6 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
   await close();
   rmSync(folder, { recursive: true, force: true });
 }
-console.log(`ui_flows: 10 flows, ${problems.length} problems`);
+console.log(`ui_flows: ${partsRun} flows, ${problems.length} problems`);
 problems.forEach(problem => console.log('  ' + problem));
 if (problems.length) process.exitCode = 1;

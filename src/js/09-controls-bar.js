@@ -1,5 +1,5 @@
-//@ Section 9: controls bar (chapter bar, auto-hide), black screen, spotlight and zoom, pen and highlighter, full screen.
-//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, openIdb, idbRun, askToConfirm, printSlides, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers, 03c-interface)
+//@ Section 9: controls bar (chapter bar and its progress scrub, auto-hide of the bar and cursor), black and white screen.
+//@ uses: chapterBar, scenes, mainSlideCount, goToSlide, stage, makeStillCopy, talkRoutes, clamp, slideNumberText, titleOf, slideHeadingOf, slideSpokenName, isTouchScreen (from 02-state, 08-navigation, 10-stills-print, 10-talk-routes, 03-helpers)
 //@ where: shared
   /* ===========================================================================
      9. CONTROLS BAR AND INPUT

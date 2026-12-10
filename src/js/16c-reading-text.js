@@ -1,5 +1,5 @@
 //@ Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version).
-//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, documentDecimalMark, percentText, parseWrittenNumber, formatWrittenNumber, countUpText, cueAccess, CUE_HELD_BACK, chartRowsOf, chartSeriesOf, effectNumber, pollVotes, pollFigures, chartShown, chartNumberText, chartUnitOf, chartTargetWords, chartMultiSetup, chartNotesOf, chartStackTotals, mediaCaptions, chartText, waterfallRows (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-charts, 07-chart-helpers, 07-components-charts-2, 07-components-charts-3, 07-components-charts-4, 07-components-media, 07-fx-analysis)
+//@ uses: assetUrl, deck, stage, state, escapeHtml, ui, countUpText, cueAccess, CUE_HELD_BACK, mediaCaptions (from 02-state, 03-helpers, 04-texts, 05b-numbers, 05c-count-ups, 06-behaviours, 07-components-media)
 //@ where: shared
   /* ===========================================================================
      16c. READING VIEW AND AUDIENCE NOTEBOOK (outside the editor and presenter marks, so every copy has them)
@@ -17,6 +17,12 @@
      =========================================================================== */
   /** One slide as reading text, for both uses: the live reading view and the editor's Save a reading version. The reading order is made here;
       the two differ only by the context they pass (`readingText.context`: see it for the fields). Nothing in the slide is changed. */
+  /** One line from a lead and the small parts after it (`{ html, sign }` each): a sign such as % stays on the lead's number ("72%"), any other part is a word after it ("Mail 9 min ago"). */
+  function joinedLine(lead, rest) {
+    let head = lead, tail = '';
+    rest.forEach(part => { if (part.sign && !tail) head += part.html; else tail += ' ' + part.html; });
+    return '<p class="rv-line"><b>' + head + '</b>' + tail + '</p>\n';
+  }
   const readingText = {
     SKIP: 'script, style, template, noscript, iframe, canvas, input, select, textarea, hr, .speaker-notes, .slide-footer, [hidden], [aria-hidden="true"], [role="presentation"], [data-fx-runtime], .fx-heatmap-legend, .fx-sankey-heads, .fx-avatar, .fx-swap-old.is-revealed',
     BLOCKS: 'div, p, ul, ol, li, table, figure, h1, h2, h3, h4, h5, h6, blockquote, section, article, aside, header, footer, nav, pre, img, video, audio, svg, figcaption, dl, button, .qr-code, [role="img"]',
@@ -168,10 +174,19 @@
     /** A container: its parts one after another, or (only words inside) one paragraph (a link to its slide when it goes to one). */
     blockHtml(element) {
       if (this.hasBlocks(element)) return this.pairHtml(element) || this.childrenHtml(element);
+      const small = this.leadWithSmalls(element);
+      if (small) return joinedLine(small.lead, small.rest);
       const inner = this.inlineHtml(element);
       if (!inner) return '';
       const target = element.getAttribute('data-goto'), anchors = this.cx.anchors;
       return '<p>' + (target && anchors.has(target) ? '<a href="#' + anchors.get(target) + '">' + inner + '</a>' : inner) + '</p>\n';
+    },
+    /** A container of only a lead and small parts (no loose words): { lead, rest } as html for `joinedLine` ("Mail" and "9 min ago", "72" and "%"), or null for any other container. */
+    leadWithSmalls(element) {
+      if (Array.from(element.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return null;
+      const parts = Array.from(element.children).filter(part => !this.skipped(part));
+      if (parts.length < 2 || !parts.slice(1).every(part => part.tagName === 'SMALL') || parts.some(part => !this.inlineHtml(part))) return null;
+      return { lead: this.inlineHtml(parts[0]), rest: parts.slice(1).map(part => ({ html: this.inlineHtml(part), sign: this.isSign(part) })) };
     },
     /** A short first part over the words it names (a stat's number and its label, a quiz letter and its answer): one line, the first part bold; '' for any other container. */
     pairHtml(element) {
@@ -181,7 +196,9 @@
       const parts = Array.from(element.children).filter(part => !this.skipped(part) && !part.matches('.image-placeholder') && !icon(part)).sort((a, b) => badge(a) - badge(b));   // (a picture's stand-in is no words)
       if (parts.length < 2 || !parts.every(part => /^(DIV|SPAN|B|STRONG|SMALL|EM|P)$/.test(part.tagName) && !/\bfx-/.test(part.className) && !part.querySelector(this.BLOCKS))) return '';
       const lines = parts.map(part => this.inlineHtml(part)), lead = this.text(parts[0]).length;
-      if (lines.some(line => !line) || (lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
+      if (lines.some(line => !line)) return '';
+      if (parts.slice(1).every(part => part.tagName === 'SMALL')) return joinedLine(lines[0], parts.slice(1).map((part, i) => ({ html: lines[i + 1], sign: this.isSign(part) })));   // (small parts beside the lead are one line, as in leadWithSmalls)
+      if ((lead > 12 && !(/^(B|STRONG)$/.test(parts[0].tagName) && lead <= 60))) return '';   // (a short lead, or a card's bold title)
       return '<p class="rv-pair"><b>' + lines[0] + '</b> ' + lines.slice(1).join(' ') + '</p>\n';
     },
     /** The words of an element with their bold, italics and links; two parts side by side get a space between them. */

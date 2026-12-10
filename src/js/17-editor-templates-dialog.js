@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, editorUi, escapeHtml, showToast, deck, scenes (from 17-editor-core, 03-helpers, 02-state, 03c-interface)
+//@ uses: editor, escapeHtml, deck (from 17-editor-core, 03-helpers, 02-state)
 //@ where: editor-only
     /** The + New slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {

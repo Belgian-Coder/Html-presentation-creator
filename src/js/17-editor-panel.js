@@ -1,6 +1,6 @@
 //@ Section 17: editor methods to add a slide and to import slides from another presentation.
 //@ inside: const editor = { ... } (from 17-editor-slides-2)
-//@ uses: editor, designIdeas, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes (from 17-editor-core, 17-editor-design-ideas, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface)
+//@ uses: editor, escapeHtml, editorCanvas, deck, showToast, scenes (from 17-editor-core, 03-helpers, 18-editor-canvas, 02-state, 03c-interface)
 //@ where: editor-only
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
