@@ -832,6 +832,35 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(at.open && !at.focus && at.slides && at.status && !at.bar, 'focus 225: Esc did not bring the panels back (or closed the editor): ' + JSON.stringify(at));
     });
 
+    await part('wow225', 0, async () => {
+    // ---- round 225 wow: the cover title rises word by word out of a mask, 80 ms apart; in + New slide a tile that rests under the pointer for half a second plays its click steps once and goes back to the still
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('wow 225: did not start'); return; }
+    await sleep(1500);
+    const rise = await evaluate(`(() => { const parts = [...document.querySelector('section.scene[data-name="title"] h1.template-title').querySelectorAll('.split-part')]; const look = parts.map(p => getComputedStyle(p)); return { count: parts.length, name: look[0] && look[0].animationName, gap: look[1] ? parseFloat(look[1].animationDelay) - parseFloat(look[0].animationDelay) : 0 }; })()`);
+    check(rise.count > 1 && rise.name === 'split-mask' && Math.abs(rise.gap - 0.08) < 0.005, 'wow 225: the cover title does not rise word by word 80 ms apart: ' + JSON.stringify(rise));
+    await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(1000);
+    await evaluate(`[...document.querySelectorAll('button')].find(b => /Look around|See the example/.test(b.textContent))?.click(); 1`); await sleep(600);
+    await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1400);
+    const tile = `[...document.querySelectorAll('.editor-template-grid span')].find(t => t.textContent.trim() === 'Bullet points, one per click').closest('.layout-tile')`;
+    const peeking = () => evaluate(`(t => ({ moving: !t.querySelector('.editor-thumb').classList.contains('still-slide'), pressed: !!t.querySelector('.layout-preview-pill[aria-pressed="true"]') }))(${tile})`);
+    const at = await middle(tile + `.querySelector('.editor-thumb')`);
+    if (!at) { problems.push('wow 225: the layout tile was not found'); return; }
+    await mouse('mouseMoved', at[0] - 40, at[1] - 40, { button: 'none' }); await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await sleep(250);
+    check(!(await peeking()).moving, 'wow 225: a tile played before half a second');
+    await sleep(700);
+    let state = await peeking();
+    check(state.moving && !state.pressed, 'wow 225: the tile did not play its steps after half a second under the pointer (or its Preview button changed): ' + JSON.stringify(state));
+    await sleep(2300);
+    check(!(await peeking()).moving, 'wow 225: the tile did not return to its still after about 1.5 seconds');
+    await mouse('mouseMoved', at[0] - 40, at[1] - 40, { button: 'none' }); await sleep(300);
+    await mouse('mouseMoved', at[0], at[1], { button: 'none' }); await sleep(900);
+    await mouse('mouseMoved', 5, 5, { button: 'none' }); await sleep(300);
+    check(!(await peeking()).moving, 'wow 225: leaving the tile did not stop the peek');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

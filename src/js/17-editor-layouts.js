@@ -126,7 +126,7 @@
     requestAnimationFrame(() => row.classList.add('is-placed'));   // (the first place is taken without a slide)
   }
   /* ---- + New slide: a live preview of a layout ----
-     Only the layout's ▶ Preview button plays it (moving over the tiles keeps them still): its thumbnail plays a live copy with the
+     The layout's ▶ Preview button plays it; the pointer or keyboard resting on a tile for half a second plays its click steps once (peek, about 1.5 s, none with reduced motion): its thumbnail plays a live copy with the
      entrance animations, the effects (build, enter, step) and the slide's clicks, one every 1.4 s; after the last one it
      holds 2 s and starts again. ■ Stop (or leaving the tile with the keyboard) puts the still thumbnail back. One at a time. The copy is a clone of
      the layout: the deck's own slides, the editor's model and the saved file are never touched. With reduced motion ▶ Preview shows the
@@ -145,18 +145,39 @@
       grid.layoutPreviewWatched = true;
       const tileOf = node => node && node.closest && (node.closest('.layout-tile') || node.closest('button[data-action="add-template"]'));
       const buttonOf = event => { const tile = tileOf(event.target), button = tile && (tile.matches('button') ? tile : tile.querySelector('button[data-action="add-template"]')); return button && grid.contains(button) ? button : null; };
-      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). Moving the pointer or the keyboard over the tiles plays nothing
+      // ▶ Preview plays the layout (again: stops it); a click anywhere else on the tile adds it (+ Add). The pointer or the keyboard resting on a tile for half a second plays its click steps once (peek)
       grid.addEventListener('click', event => {
         const pill = event.target.closest && event.target.closest('.layout-preview-pill');
         const button = pill && buttonOf(event);
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
-        if (this.button === button) { this.stop(); return; }
+        if (this.button === button && !this.peeking) { this.stop(); return; }
         this.stop();
         runSafely('layout preview', () => this.start(button));
       }, true);
+      let peekTimer = 0, peekTile = null;
+      const peekAway = () => { clearTimeout(peekTimer); peekTile = null; if (this.peeking) this.stop(); };
+      const peekSoon = (event, tile) => {
+        const button = buttonOf(event);
+        if (!button || peekTile === tile) return;
+        peekAway();
+        peekTile = tile;
+        peekTimer = setTimeout(() => { if (!this.button && !motion.reduced) runSafely('layout peek', () => this.peek(button)); }, 500);
+      };
+      grid.addEventListener('pointerover', event => { const tile = tileOf(event.target); if (tile && event.pointerType !== 'touch') peekSoon(event, tile); });
+      grid.addEventListener('pointerout', event => { const tile = tileOf(event.target); if (tile && peekTile === tile && !tile.contains(event.relatedTarget)) peekAway(); });
+      grid.addEventListener('focusin', event => { const tile = tileOf(event.target); if (tile && event.target.matches(':focus-visible')) peekSoon(event, tile); });
+      grid.addEventListener('focusout', event => { const tile = tileOf(event.target); if (tile && peekTile === tile && !tile.contains(event.relatedTarget)) peekAway(); });
       grid.addEventListener('focusout', event => { const button = buttonOf(event); if (button && !tileOf(button).contains(event.relatedTarget) && this.button === button) this.stop(); });
+    },
+    /** The peek: the tile's click steps play once (about 1.5 s) in its thumbnail, then the end state is back; a layout without click steps stays still. */
+    peek(button) {
+      const scene = this.scenes.get(button);
+      if (!scene || this.button || !stepsOf(scene)) return;
+      this.peeking = true;
+      this.start(button);
+      if (!this.button) this.peeking = false;
     },
     /** Starts the live copy in the button's thumbnail. */
     start(button) {
@@ -166,9 +187,11 @@
       const grid = button.closest('.editor-template-grid');
       if (grid && grid.mountPicture) grid.mountPicture(button);   // (+ New slide builds the pictures near the visible part only)
       this.button = button; this.box = box; this.holder = holder; this.still = holder.firstElementChild;
-      (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
-      const pill = button.parentElement.querySelector('.layout-preview-pill');
-      if (pill) pill.setAttribute('aria-pressed', 'true');
+      if (!this.peeking) {   // (a peek leaves the ▶ Preview button as it is)
+        (button.closest('.layout-tile') || button).classList.add('is-previewing');   // (its ▶ Preview says ■ Stop: css/13)
+        const pill = button.parentElement.querySelector('.layout-preview-pill');
+        if (pill) pill.setAttribute('aria-pressed', 'true');
+      }
       this.play(scene);
     },
     /** One round: a fresh live copy, its entrance and effects, then the clicks on their own. */
@@ -190,7 +213,8 @@
       this.total = stepsOf(copy);
       if (motion.reduced) { this.show(this.total); return; }   // (reduced motion: the end state, all clicks shown, and nothing moves; ■ Stop puts the still back)
       this.show(0);
-      this.timer = setTimeout(() => this.advance(), this.total ? 1800 : 3600);
+      this.gap = this.peeking ? Math.min(600, Math.max(250, Math.round(1000 / this.total))) : 1400;
+      this.timer = setTimeout(() => this.advance(), this.peeking ? this.gap : this.total ? 1800 : 3600);
     },
     /** A copy of the layout that plays: files in place, QR codes and charts drawn, no video playing, nothing to click. */
     liveCopyOf(scene) {
@@ -213,10 +237,10 @@
     /** The next click every 1.4 s; after the last one a hold of 2 s, then from the start. */
     advance() {
       if (!this.box || !this.box.isConnected) { this.stop(); return; }
-      if (this.step >= this.total) { runSafely('layout preview', () => this.play(this.scenes.get(this.button))); return; }
+      if (this.step >= this.total) { if (this.peeking) this.stop(); else runSafely('layout preview', () => this.play(this.scenes.get(this.button))); return; }
       this.step++;
       runSafely('layout preview', () => this.show(this.step));
-      this.timer = setTimeout(() => this.advance(), this.step >= this.total ? 2000 : 1400);
+      this.timer = setTimeout(() => this.advance(), this.peeking ? (this.step >= this.total ? 500 : this.gap) : this.step >= this.total ? 2000 : 1400);
     },
     /** The live copy ends: its effects leave (timers, animation frames and canvases stop), its count-ups stop. */
     endCopy() {
@@ -232,6 +256,7 @@
     stop() {
       clearTimeout(this.timer);
       this.waiting = null;
+      this.peeking = false;
       if (!this.button) return;
       this.endCopy();
       if (this.holder && this.still) this.holder.replaceChildren(this.still);

@@ -22,7 +22,8 @@
 @keyframes split-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
 @keyframes split-drop { from { opacity: 0; transform: translateY(-.8em); } to { opacity: 1; transform: none; } }
 .scene.is-visible :is(.template-title, .section-number + h2)[data-split]:not([data-split-effect]) .split-part { animation-name: split-mask; }
-@media (prefers-reduced-motion: reduce) { .scene.is-visible :is(.template-title, .section-number + h2)[data-split] .split-part { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.force-motion) .scene.is-visible :is(.template-title, .section-number + h2)[data-split] .split-part { animation: none; } }
+.scene :is(.template-title, .section-number + h2)[data-split="word"] { --split-stagger: 80ms; }   /* (calm: a word every 80 ms; a style attribute wins) */
 .scene.is-visible .reveal[data-split][data-split-effect="fade"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="fade"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-fade; }
 .scene.is-visible .reveal[data-split][data-split-effect="pop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="pop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-pop; }
 .scene.is-visible .reveal[data-split][data-split-effect="drop"] .split-part, .scene [data-reveal-step][data-split][data-split-effect="drop"]:not([data-animation], [data-reveal-effect]).is-revealed .split-part { animation-name: split-drop; }

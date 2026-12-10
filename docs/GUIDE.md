@@ -525,7 +525,7 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 **+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 98 templates (99 layouts with the empty slide).
 - **Tabs.** *Basics*, *Text*, *Big numbers*, *Charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
-- **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press **▶ Preview**: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
+- **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Rest the pointer on a layout (or tab to it) for half a second and its click steps play once in its picture, then the picture goes back to its end state (not with reduced motion). **▶ Preview** plays it again and again: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
 
 **Suggested layout.** The layout that most likely comes next leads the list with a *Suggested* tag. That is an agenda after the title slide, a section after the agenda, a text slide after a section or a big number, and *Thank you* after the last slide. Press **Enter** in the empty search box to add it.
 
