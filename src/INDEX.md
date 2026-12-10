@@ -31,7 +31,8 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/components.css, 254 lines: Section 5: shared text and components (lists, cards, frames, placeholders, click effects), first part; then components-media-charts.css and components-2.css
 - css/components-media-charts.css, 131 lines: Section 5: building blocks of the newer templates: break timer, QR code, video and sound, charts (with the --chart-* colours)
 - css/picture-popout.css, 14 lines: Section 5: picture pop-out (js 08 picturePopout): a picture shown full screen over the slide while presenting, and the pictures that open
-- css/components-2.css, 286 lines: Section 5: shared text and components, second half: agenda, morph, placed freely, shapes, labels, notes, backgrounds, progress bar
+- css/components-2.css, 142 lines: Section 5: shared text and components, first part of the second half: agenda, morph, placed freely, shapes, labels, backgrounds, progress bar, table, image looks, progress ring
+- css/components-roadmap-states.css, 147 lines: Section 5: shared components, rest of the second half: two columns, roadmap, shapes that draw in, click-item marks, quiz answers, moving background, round shapes, slide colour, progress line
 - css/components-3.css, 43 lines: Section 5: story charts (one state per click) and click-in callouts on charts
 - css/effects-charts.css, 388 lines: Section 5b: adjustable values, odometer, donut, bar race, waffle, gauge, line draw, funnel, heatmap, map pins. Starts the EFFECTS CSS block
 - css/effects-diagrams.css, 331 lines: Section 5b: equation, mind map, org tree, venn, cycle, pyramid, iceberg
