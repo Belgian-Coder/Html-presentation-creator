@@ -12,6 +12,7 @@
   /* (transitions 0 s, not .01 ms: transition-property is "all" on every element, so .01 ms made every style change a transition, and a
      script reading the page in that first frame saw the old value: the phone words read a cold-opened slide as still hidden) */
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
+  html:not(.force-motion) .scene :is(.reveal:not([data-animation]), .reveal[data-split] .split-part) { animation: none !important; }   /* (a slide's rising parts: no animation at all, not one that lasts .01 ms; they are in place at once, the end state is the element's own style; a slide of 90 parts made 90 animations in the swap frame) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
   html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
   html:not(.force-motion) .stage .scene.is-active { transition: opacity 200ms var(--ease-in-out) !important; }

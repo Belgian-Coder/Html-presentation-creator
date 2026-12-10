@@ -134,10 +134,10 @@
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
-.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1.3s var(--ease-out) calc(var(--i, 0) * 140ms); }
+.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1s var(--ease-out) calc(var(--i, 0) * 100ms); }   /* (1 s and 100 ms apart: as CONFIG.poll; the last bar is done in 1.4 s) */
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
-.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .25s var(--ease-out) calc(var(--i, 0) * 140ms); }   /* (it counts up with its bar: js poll countUp) */
+.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .4s var(--ease-out) calc(var(--i, 0) * 100ms + .55s); }
+.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .12s linear calc(var(--i, 0) * 100ms); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
 .fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
@@ -273,7 +273,7 @@
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform 1.2s var(--ease-drop);
+  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform .7s var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }

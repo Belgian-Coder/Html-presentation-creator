@@ -48,13 +48,16 @@
   --ease-elastic: linear(0, .22 4%, .66 9%, 1.06 15%, 1.2 19%, 1.18 23%, 1.03 30%, .96 36%, .98 42%, 1.01 50%, 1 62%, 1);
   --ease-in-out: cubic-bezier(.5,0,.2,1);
   --ease-pop: cubic-bezier(.3,1.5,.5,1);       /* overshoots a little, for things that pop in */
+  --ease-leave: cubic-bezier(.2,.7,.3,1);      /* the outgoing slide: drops at once, so its words never show through the new ones */
   --ease-in: cubic-bezier(.5,0,.75,0);         /* things that leave */
+  --ease-rise: linear(0, .3 6%, .62 12%, .86 20%, 1.02 32%, 1.05 40%, 1.02 50%, 1 62%, 1);   /* a part rising in: quick, a hair past its place (5 %), then still */
+  --ease-turn: cubic-bezier(.22,1,.36,1);      /* a turn (the cube): fast start, long soft landing */
   --ease-drop: cubic-bezier(.2,.9,.25,1.15);   /* letters that drop in */
   --duration-fast: .26s;
   --duration-medium: .45s;
   --duration-slow: .8s;
   --duration-step: .8s;                        /* a click's own motion in an effect is done within about this (CONFIG.stepMotionMs) */
-  --scene-out: .22s;                           /* the outgoing slide fades (and settles back a hair) */
+  --scene-out: .16s;                           /* the outgoing slide fades (and settles back a hair): gone before the new slide's first words (--scene-enter-delay) show */
   --scene-enter-delay: 110ms;                  /* the incoming slide's parts start while the outgoing one is half gone: no empty frame */
   --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
   /* charts: one motion for every chart: the grid first, then the bars grow in reading order, each number rides its bar's end and counts up */

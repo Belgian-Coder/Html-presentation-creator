@@ -58,13 +58,16 @@
   --ease-elastic: linear(0, .22 4%, .66 9%, 1.06 15%, 1.2 19%, 1.18 23%, 1.03 30%, .96 36%, .98 42%, 1.01 50%, 1 62%, 1);
   --ease-in-out: cubic-bezier(.5,0,.2,1);
   --ease-pop: cubic-bezier(.3,1.5,.5,1);       /* overshoots a little, for things that pop in */
+  --ease-leave: cubic-bezier(.2,.7,.3,1);      /* the outgoing slide: drops at once, so its words never show through the new ones */
   --ease-in: cubic-bezier(.5,0,.75,0);         /* things that leave */
+  --ease-rise: linear(0, .3 6%, .62 12%, .86 20%, 1.02 32%, 1.05 40%, 1.02 50%, 1 62%, 1);   /* a part rising in: quick, a hair past its place (5 %), then still */
+  --ease-turn: cubic-bezier(.22,1,.36,1);      /* a turn (the cube): fast start, long soft landing */
   --ease-drop: cubic-bezier(.2,.9,.25,1.15);   /* letters that drop in */
   --duration-fast: .26s;
   --duration-medium: .45s;
   --duration-slow: .8s;
   --duration-step: .8s;                        /* a click's own motion in an effect is done within about this (CONFIG.stepMotionMs) */
-  --scene-out: .22s;                           /* the outgoing slide fades (and settles back a hair) */
+  --scene-out: .16s;                           /* the outgoing slide fades (and settles back a hair): gone before the new slide's first words (--scene-enter-delay) show */
   --scene-enter-delay: 110ms;                  /* the incoming slide's parts start while the outgoing one is half gone: no empty frame */
   --reveal-stagger: 90ms;                      /* time between items that rise in one after another */
   /* charts: one motion for every chart: the grid first, then the bars grow in reading order, each number rides its bar's end and counts up */
@@ -223,7 +226,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
   display: grid; align-content: safe center; justify-items: center;
   padding: 64px 64px 84px;
   opacity: 0; visibility: hidden;
-  transition: opacity var(--scene-out) var(--ease-in-out), transform var(--scene-out) var(--ease-in-out), visibility 0s linear var(--scene-out);
+  transition: opacity var(--scene-out) var(--ease-leave), transform var(--scene-out) var(--ease-in-out), visibility 0s linear var(--scene-out);
 }
 .scene:not(.is-active):not(.is-leaving) { content-visibility: hidden; }   /* (waiting slides cost no layout or paint: a big deck stays smooth; a still copy has is-active, fitHeroTitle shows its slide while it measures) */
 .scene:not(.is-active):not(.is-leaving) { transition: none; }   /* waiting slides jump to their start side at once */
@@ -410,7 +413,7 @@ img[style*="--view-box"] { object-view-box: var(--view-box); }   /* a crop or zo
 
 /* elements with class "reveal" rise in one after another (order set with --order).
    "is-visible" stays on while a slide fades out, so nothing snaps back during the fade */
-.scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-out) both; animation-delay: calc(var(--order, 0) * var(--reveal-stagger) + var(--scene-enter-delay)); }
+.scene.is-visible .reveal { animation: rise-in var(--duration-slow) var(--ease-rise) both; animation-delay: calc((min(var(--order, 0), 2) + max(var(--order, 0) - 2, 0) * .6) * var(--reveal-stagger) + var(--scene-enter-delay)); }   /* (the first three parts one stagger apart, the later ones .6 of it: a long slide is there sooner) */
 /* a slide that glides in whole (push, cover, uncover, wipe, circle, split, cube: js 8 adds is-whole) brings its parts with it: no empty
    slide moving in, nothing rising after it; its click items still wait for their click. On until the slide is reset after it left */
 .scene.is-whole :is(.reveal, .reveal[data-split] .split-part) { animation: none !important; }
@@ -2824,10 +2827,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 
 /* live: bars start empty and grow on click 1 */
 .fx-poll:not(.fx-live) .poll-fill { transition: none; }
-.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1.3s var(--ease-out) calc(var(--i, 0) * 140ms); }
+.fx-poll.fx-live .poll-fill { transform: scaleX(0); transition: transform 1s var(--ease-out) calc(var(--i, 0) * 100ms); }   /* (1 s and 100 ms apart: as CONFIG.poll; the last bar is done in 1.4 s) */
 .fx-poll.fx-live.is-grown .poll-fill { transform: scaleX(var(--w, 0)); }
-.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .5s var(--ease-out) calc(var(--i, 0) * 140ms + .7s); }
-.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .25s var(--ease-out) calc(var(--i, 0) * 140ms); }   /* (it counts up with its bar: js poll countUp) */
+.fx-poll.fx-live .poll-votes { opacity: 0; transition: opacity .4s var(--ease-out) calc(var(--i, 0) * 100ms + .55s); }
+.fx-poll.fx-live .poll-percent { opacity: 0; transition: opacity .12s linear calc(var(--i, 0) * 100ms); }   /* (it counts up with its bar: js poll countUp) */
 .fx-poll.fx-live.is-grown :is(.poll-percent, .poll-votes) { opacity: 1; }
 .fx-poll.fx-live.is-instant .poll-fill, .fx-poll.fx-live.is-instant .poll-percent { transition: none; }
 .fx-poll.fx-live.is-grown:has(> .poll-track.is-winner):not(.is-instant) .poll-label { animation: fx-poll-win .7s var(--ease-pop) 1.9s; }
@@ -2963,7 +2966,7 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .fx-cube.fx-live > [data-reveal-step="2"].is-revealed ~ .fx-cube-stage { --face: 2; }
 .fx-cube.fx-live > [data-reveal-step="3"].is-revealed ~ .fx-cube-stage { --face: 3; }
 .fx-cube.fx-live .fx-cube-box { position: absolute; inset: 0; display: block; transform-style: preserve-3d;
-  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform 1.2s var(--ease-drop);
+  transform: translateZ(calc(var(--cube) / -2)) rotateX(-12deg) rotateY(calc(var(--face) * -90deg));   /* (at rest a face straight on, seen a little from above: the lid shows it is a cube; moved back half a cube, so the front face is at its own size and sharp) */ transition: transform .7s var(--ease-turn);   /* (a turn is done in .7 s: strong ease-out, a hair of overshoot at most) */
   animation: fx-cube-float 4.2s var(--ease-in-out) infinite alternate; }
 .fx-cube.fx-live .fx-cube-face { position: absolute; inset: 0; backface-visibility: hidden; align-content: center; min-height: 0; padding: 40px; gap: 16px; }
 .fx-cube.fx-live .fx-cube-face:nth-child(1) { transform: translateZ(calc(var(--cube) / 2)); }
@@ -3539,7 +3542,7 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 /* ===========================================================================
    6. SHARED ANIMATIONS
    =========================================================================== */
-@keyframes rise-in { from { opacity: 0; transform: translateY(calc(10px * var(--rise-scale, 1))); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no blur: a blurred start costs frames and reads as out of focus; no filter, so the element's own, a picture look or a shadow, stays) */
+@keyframes rise-in { from { opacity: 0; transform: translateY(calc(14px * var(--rise-scale, 1))); } to { opacity: var(--element-opacity, 1); transform: none; } }   /* (no blur: a blurred start costs frames and reads as out of focus; no filter, so the element's own, a picture look or a shadow, stays) */
 /* text by word or letter (data-split, section 7): the parts rise in one after another, --split-stagger apart */
 @keyframes split-rise { from { opacity: 0; transform: translateY(calc(.45em * var(--rise-scale, 1))); } to { opacity: 1; transform: none; } }
 .split-word { display: inline-block; white-space: nowrap; }
@@ -6589,6 +6592,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   /* (transitions 0 s, not .01 ms: transition-property is "all" on every element, so .01 ms made every style change a transition, and a
      script reading the page in that first frame saw the old value: the phone words read a cold-opened slide as still hidden) */
   html:not(.force-motion), html:not(.force-motion) .scene { --scene-enter-delay: 0ms !important; --reveal-stagger: 0ms !important; }   /* items are there at once with the slide (the script's timings read these too) */
+  html:not(.force-motion) .scene :is(.reveal:not([data-animation]), .reveal[data-split] .split-part) { animation: none !important; }   /* (a slide's rising parts: no animation at all, not one that lasts .01 ms; they are in place at once, the end state is the element's own style; a slide of 90 parts made 90 animations in the swap frame) */
   html:not(.force-motion) .scene[data-background-drift] { animation: none !important; background-size: auto !important; background-position: 0 0 !important; }   /* the gradient as chosen, still */
   html:not(.force-motion) .stage .scene { transform: none !important; filter: none !important; transition: opacity 200ms var(--ease-in-out), visibility 0s linear 200ms !important; }
   html:not(.force-motion) .stage .scene.is-active { transition: opacity 200ms var(--ease-in-out) !important; }
@@ -23132,7 +23136,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     sceneResetAfterLeaveMs: 600,                      // a slide that left is reset once its fade-out is done
     fontWaitMs: 1500,                                 // at start-up the slides wait unseen at most this long for the theme's fonts (loadThemeFonts)
     presenterDrawGapMs: 100,                          // the presenter's side panel draws at most this often (keys pressed in a burst draw it once)
-    warmUpAfterMs: 1800,                              // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle)
+    warmUpAfterMs: 800,                               // the next slide is drawn ahead, unseen, this long after a slide came on (then when idle): a presenter who moves on after a second finds it ready
+    poll: { staggerMs: 100, growMs: 1000 },           // a poll's bars: time between two bars, and one bar's growth (as css .fx-poll .poll-fill)
     slowTransitionFactor: 2,                          // Transition speed Slow (a slide's setting): its reset waits this many times longer (CSS: .9s)
     confetti: { pieces: 46, durationMs: 1600, settleMs: 250, withSlideMs: 700, lingerFactor: 1.3 },   // 🎉 Confetti on its click (data-confetti, section 6); settleMs: after its click effect, then it bursts; withSlideMs: after it starts to rise in with the slide; lingerFactor: the layer stays this many times durationMs (the slowest piece)
     selfRunningMaxSeconds: 600,                       // Moves on by itself after (data-advance): at most this many seconds
@@ -32454,9 +32459,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!percent) return;
       const fx = el._fx || (el._fx = { raf: 0 });
       cancelAnimationFrame(fx.raf);
-      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * 140, begin = performance.now();
+      const target = Number(percent.dataset.value) || 0, delay = (Number(percent.style.getPropertyValue('--i')) || 0) * CONFIG.poll.staggerMs, begin = performance.now();
       const frame = now => {
-        const part = clamp((now - begin - delay) / 1300, 0, 1);
+        const part = clamp((now - begin - delay) / CONFIG.poll.growMs, 0, 1);
         percent.textContent = percentText(part < 1 ? Math.round(target * (1 - Math.pow(1 - part, 3))) : target);
         fx.raf = part < 1 ? requestAnimationFrame(frame) : 0;
       };
