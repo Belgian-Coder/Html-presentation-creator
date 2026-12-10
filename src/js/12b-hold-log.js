@@ -79,6 +79,7 @@
       const label = button.querySelector('.presenter-tool-label');   // (the word under the icon)
       label.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       label.textContent = ui(label.dataset.ui);
+      label.dataset.other = ui(this.on ? 'hold.button' : 'hold.buttonOn');   // (the other word, laid out unseen under this one by the CSS, so the button is as wide for both and Hold moves nothing)
       const input = panel.querySelector('.presenter-hold-message');
       input.closest('.presenter-hold-row').hidden = document.activeElement !== input;   // (only while a message is typed: Hold itself moves nothing, its chip in the time card shows the message and opens the field)
       const said = panel.querySelector('.presenter-hold-said');

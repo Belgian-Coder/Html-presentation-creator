@@ -54,7 +54,7 @@
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
-      byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)   // (a switch, choice or slider changed: the states and the chips follow)
+      byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
         if (chip) this.reveal(this.headOf(chip.dataset.jump));

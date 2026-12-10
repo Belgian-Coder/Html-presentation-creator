@@ -955,6 +955,8 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .data-table[data-table-header] th:first-child { border-top-left-radius: 12px; } .data-table[data-table-header] th:last-child { border-top-right-radius: 12px; }
 .data-table[data-table-header] th { color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 22%, transparent); padding-top: 14px; padding-bottom: 14px; }   /* the editor's Header row stands out */
 .data-table[data-table-header] th { border-bottom-width: 0; background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-size: 100% 2px; background-position: left bottom; }   /* (the header's underline is drawn inside the cell: a rounded corner never takes it away at a small scale) */
+.data-table[data-table-style="grid"][data-table-header] th { border-bottom-width: 0; }   /* (a grid with a header row: the 2px accent line under it is the only divider, not a thin line over it) */
+@media (forced-colors: active) { .data-table[data-table-header] th { background-image: none; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: CanvasText; } }   /* (forced colours drop the header's drawn underline: a real border takes its place) */
 .data-table[data-table-style="striped"] td { border-bottom: 0; }   /* striped rows (the editor's Table style) */
 .data-table[data-table-style="striped"] tbody tr:nth-child(odd):not(.is-highlight) td { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .data-table[data-table-style="grid"] :is(td, th) { border-style: solid; border-width: 0 1px 1px 0; border-color: var(--color-line); padding-top: 10px; padding-bottom: 10px; }   /* a full grid */
@@ -5100,6 +5102,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] { padding-right: 10px; }
   .deck.is-presenter .presenter-states .presenter-state[data-state="captions"] .presenter-state-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+@media (min-height: 501px) and (max-height: 520px) and (min-width: 700px) and (orientation: landscape) { .deck.is-presenter .presenter-next-row > .presenter-states { min-height: 0; } }   /* (a wide window just over 500 px high: the states cover the Next line, so their own minimum height never makes that line taller: Hold moves and resizes nothing) */
 
 /* the drawings' items stay out until you drew, at every size */
 .deck.is-presenter .presenter-more-group button[hidden] { display: none; }
@@ -5316,6 +5319,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .presenter-controls > .presenter-hold-row { position: absolute; right: 4px; bottom: calc(100% + 2px); z-index: 31; width: min(calc(100% - 8px), 360px); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }   /* (a popover above the Hold button, like the More list) */
+.presenter-hold .presenter-tool-label[data-other]::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }   /* (Hold and Release share one width: the word that is not shown stands unseen under the one that is, so pressing Hold moves nothing) */
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-md); font-weight: 400; padding: 5px 9px; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 32%, var(--color-line)); background: var(--color-background); color: var(--color-text); }   /* (a clear edge: it reads as a field, not as a line of text) */
@@ -5882,7 +5886,6 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text p.phone-numbered > b:first-child { display: inline; margin-right: .5em; font-family: var(--font-mono); font-size: .85em; color: var(--color-accent-text, var(--color-accent)); }   /* (a card's number leads its title on one line: "01 See it") */
   .phone-text p.phone-numbered > b.rv-name { display: inline; }
-  .phone-text p.phone-numbered > b.rv-name::after { content: ''; display: block; }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -5918,7 +5921,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
   .phone-text .phone-rotate { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4em; padding: .35em .9em; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text, var(--color-accent)); font-size: max(14px, var(--fs-sm)); font-weight: 600; }
-  .phone-text .phone-rotate:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text .phone-rotate:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
   .phone-text .phone-rotate.is-nudging > span { display: inline-block; animation: phone-turn .9s var(--ease-out); }
   @keyframes phone-turn { 0% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
   .phone-text .phone-next { margin: auto 0 0; padding-top: 1.2em; color: var(--color-text-muted); font-size: var(--fs-sm); }   /* (at the foot of the words: where the slide goes on) */
@@ -5929,24 +5932,24 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
   .deck.is-scrubbing .phone-text .phone-next { visibility: hidden; }   /* (the bubble of the progress bar stands over it) */
   .phone-text .phone-polls { display: grid; gap: 8px; margin: .6em 0 1em; }
   .phone-text :is(.phone-vote, .phone-choice) { all: unset; box-sizing: border-box; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-text); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }   /* (an answer of a poll: a tap adds one vote, as the + on the slide does) */
-  .phone-text :is(.phone-vote, .phone-choice):active { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
-  .phone-text :is(.phone-vote, .phone-choice):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-text :is(.phone-vote, .phone-choice):active { background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); }
+  .phone-text :is(.phone-vote, .phone-choice):focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: 2px; }
   .phone-text .phone-vote b { flex: none; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; color: var(--color-accent-text, var(--color-accent)); }
-  .phone-text .phone-vote.is-voted { animation: phone-vote .35s var(--ease-out), phone-vote-fill .7s var(--ease-out); }
-  .phone-text .phone-vote.is-voted b { display: inline-block; animation: phone-vote-pop .45s var(--ease-out); }
+  .phone-text .phone-vote.is-voted { animation-name: phone-vote, phone-vote-fill; animation-duration: .35s, .7s; animation-timing-function: var(--ease-out); }
+  .phone-text .phone-vote.is-voted b { display: inline-block; animation-name: phone-vote-pop; animation-duration: .45s; animation-timing-function: var(--ease-out); }
   @keyframes phone-vote { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
   @keyframes phone-vote-fill { 0% { background-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-surface)); } 100% { background-color: var(--color-surface); } }   /* (the voted row fills with the accent, then settles) */
   @keyframes phone-vote-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
   .phone-text .phone-choice i { flex: none; width: 1.6em; font-style: normal; font-weight: 700; font-family: var(--font-mono); color: var(--color-accent-text, var(--color-accent)); }   /* (a quiz answer: the letter, the words, then the verdict) */
   .phone-text .phone-choice span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .phone-text .phone-choice b { flex: none; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
-  .phone-text .phone-choice.is-right { border-color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); }
+  .phone-text .phone-choice.is-right { border-color: var(--color-success); background-color: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); }
   .phone-text .phone-choice.is-right b { color: var(--color-success-text, var(--color-text)); }
-  .phone-text .phone-choice.is-wrong { border-color: var(--color-rose); background: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
+  .phone-text .phone-choice.is-wrong { border-color: var(--color-rose); background-color: color-mix(in srgb, var(--color-rose) 12%, var(--color-surface)); }
   .phone-text .phone-choice.is-wrong b { color: var(--color-text); }
   .phone-text .phone-choice[aria-disabled="true"]:not(.is-picked, .is-right) { opacity: .75; cursor: default; }
-  .phone-text .phone-choice.is-picked { animation: phone-vote .35s var(--ease-out); }
-  .phone-text .phone-choice.is-shaking { animation: phone-shake .5s var(--ease-out); }
+  .phone-text .phone-choice.is-picked { animation-name: phone-vote; animation-duration: .35s; animation-timing-function: var(--ease-out); }
+  .phone-text .phone-choice.is-shaking { animation-name: phone-shake; animation-duration: .5s; animation-timing-function: var(--ease-out); }
   @keyframes phone-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
   .phone-text .phone-vote-hint { margin: .2em 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
   .phone-text .rv-table { overflow-x: auto; margin: .6em 0 1em; }
@@ -6046,7 +6049,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 @media screen {
   .fx-poll.is-mine .poll-label::before { content: "\2713\00a0"; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the answer this device voted for) */
   .fx-poll.is-mine .poll-track { outline: 3px solid var(--color-accent); outline-offset: 3px; }
-  .fx-poll.is-mine[data-your-vote] .poll-label::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
+  .fx-poll.is-mine .poll-label[data-your-vote]::after { content: attr(data-your-vote); display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--color-accent-text, var(--color-accent)); }   /* (a phone lying down: the check says "Your vote" under the answer) */
 }
 @media (forced-colors: active) { .deck.is-phone-view:not(.is-editing) .controls .slide-counter { padding-inline: 12px; } .phone-text .phone-rotate, .deck.is-phone-view .fullscreen-hint.is-keys { border: 1px solid CanvasText; } }   /* (the rotate chip and the swipe pill keep an outline when the colours are forced: their tint is gone) */
 @media (prefers-reduced-motion: no-preference) {
@@ -6741,7 +6744,7 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .remote-page { background-color: var(--color-background); color: var(--color-text); }
 .remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
-.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
 .remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
 .remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
@@ -6751,7 +6754,9 @@ html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); } 
 .remote-page .remote-deck { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .remote-page .remote-lead { font-size: var(--fs-lg); line-height: 1.4; }
 .remote-page .remote-paste { display: block; }
-.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste summary::before { content: ""; flex: none; width: 8px; height: 8px; border-style: solid; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); transition: transform .15s; }   /* (the fold's marker: a chevron that turns down when it is open) */
+.remote-page .remote-paste[open] > summary::before { transform: rotate(45deg); }
 .remote-page .remote-paste[open] > :is(textarea, button) { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; }
 /* ===========================================================================
    11. REDUCED MOTION
@@ -10197,9 +10202,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <h2 class="reveal" style="--order:1" data-tr-nl="Wijs, teken, <span class='highlight'>zoom in</span>" data-tr-fr="Pointez, dessinez, <span class='highlight'>zoomez</span>">Point, draw, <span class="highlight">zoom in</span></h2>
       <div class="cards cols-4 draw-icons">
         <div class="card reveal" style="--order:2"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2"/></svg></div><b data-tr-nl="Telefoon als remote" data-tr-fr="Téléphone télécommande">Phone as remote</b><span data-tr-nl="Koppelen met een QR-code" data-tr-fr="Couplé par un code QR">Paired with a QR code</span></div>
-        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span class="on-keys" data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
-        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span class="on-keys" data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
-        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span class="on-keys" data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
+        <div class="card reveal" style="--order:3"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="3"/><path pathLength="1" d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/></svg></div><b data-tr-nl="Laserpunt" data-tr-fr="Pointeur laser">Laser pointer</b><span class="key-hint" data-tr-nl="Houd Ctrl ingedrukt" data-tr-fr="Maintenez Ctrl">Hold Ctrl</span></div>
+        <div class="card reveal" style="--order:4"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path pathLength="1" d="M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><b data-tr-nl="Pen en markeerstift" data-tr-fr="Stylo et surligneur">Pen and highlighter</b><span class="key-hint" data-tr-nl="Druk op D of H" data-tr-fr="Appuyez sur D ou H">Press D or H</span></div>
+        <div class="card reveal" style="--order:5"><div class="card-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle pathLength="1" cx="11" cy="11" r="7"/><path pathLength="1" d="M21 21l-5-5 M11 8v6 M8 11h6"/></svg></div><b data-tr-nl="Spotlicht en zoom" data-tr-fr="Projecteur et zoom">Spotlight and zoom</b><span class="key-hint" data-tr-nl="Druk op L of Z" data-tr-fr="Appuyez sur L ou Z">Press L or Z</span></div>
       </div>
     </div>
     <aside class="speaker-notes" data-tr-nl="<p>Alles wat je in de zaal nodig hebt, zonder extra software: je telefoon als afstandsbediening, een laserpunt, een pen en een spotlicht. Het publieksvenster toont het mee.</p><p>Houd Ctrl ingedrukt en beweeg de muis, druk dan op D en teken een lijn, en op L voor het spotlicht. Esc zet alles uit.</p>" data-tr-fr="<p>Tout ce qu’il faut dans la salle, sans autre logiciel : votre téléphone en télécommande, un pointeur laser, un stylo et un projecteur. La fenêtre du public les montre aussi.</p><p>Maintenez Ctrl et bougez la souris, appuyez ensuite sur D et tracez un trait, puis sur L pour le projecteur. Échap arrête tout.</p>"><p>All you need in the room, with no other software: your phone as a remote, a laser pointer, a pen and a spotlight. The audience window shows them too.</p><p>Hold Ctrl and move the mouse, then press D and draw a line, and L for the spotlight. Esc turns it off.</p></aside>
@@ -45712,6 +45717,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const label = button.querySelector('.presenter-tool-label');   // (the word under the icon)
       label.dataset.ui = this.on ? 'hold.buttonOn' : 'hold.button';
       label.textContent = ui(label.dataset.ui);
+      label.dataset.other = ui(this.on ? 'hold.button' : 'hold.buttonOn');   // (the other word, laid out unseen under this one by the CSS, so the button is as wide for both and Hold moves nothing)
       const input = panel.querySelector('.presenter-hold-message');
       input.closest('.presenter-hold-row').hidden = document.activeElement !== input;   // (only while a message is typed: Hold itself moves nothing, its chip in the time card shows the message and opens the field)
       const said = panel.querySelector('.presenter-hold-said');
@@ -50963,7 +50969,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const button = event.target.closest('button[data-ui-head]');
         if (button) { this.search(''); this.reveal(this.headOf(button.dataset.uiHead)); }
       });
-      byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)   // (a switch, choice or slider changed: the states and the chips follow)
+      byId('settingsSearch').addEventListener('focus', event => { if (!event.target.value.trim() && !event.target.classList.contains('is-fresh')) this.renderShortcuts(); });   // (a field the person went to, still empty: three places most talks start at)
       this.element.querySelector('.settings-now').addEventListener('click', event => {
         const chip = event.target.closest('button[data-jump]');
         if (chip) this.reveal(this.headOf(chip.dataset.jump));
@@ -57356,8 +57362,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!parent || !/^(b|strong)$/i.test(parent.localName) || [...parent.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) return true;
       return !this.cx.thisDevice && hint.matches('.on-touch');
     },
-    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
-    otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
+    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger; a key-hint ("Hold Ctrl", a plain line that the slide shows to everyone) is no use to a finger. */
+    otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys, .key-hint' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';
@@ -58587,7 +58593,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
       const lines = ['# ' + this.mdText(ui('notebook.docTitle', { title: shownTitle() })), '', this.mdText(this.madeText(date, list.length)), ''];
       list.forEach(item => {
-        lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
+        lines.push('## ' + (item.marked ? '★ ' : '') + this.mdText(this.label(item, true).replace(/\s+/g, ' ')), '', '[' + this.mdText(ui('notebook.docLink')) + '](' + this.link(item).replace(/[()]/g, bracket => bracket === '(' ? '%28' : '%29') + ')', '');
         if (item.note.trim()) lines.push(...item.note.trim().split(/\r?\n/).map(line => '> ' + this.mdText(line)), '');
       });
       return lines.join('\n');
@@ -58596,7 +58602,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     html(list) {
       const date = new Date().toLocaleDateString(document.documentElement.lang || undefined);
       const title = ui('notebook.docTitle', { title: shownTitle() });
-      const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
+      const body = list.map(item => '<section>\n<h2>' + (item.marked ? '<span aria-label="' + escapeHtml(ui('notebook.docBookmark')) + '">★</span> ' : '') + escapeHtml(this.label(item, true)) + '</h2>\n<p><a href="' + escapeHtml(this.link(item)) + '">' + escapeHtml(ui('notebook.docLink')) + '</a></p>\n' +
         (item.note.trim() ? '<blockquote>' + item.note.trim().split(/\r?\n/).map(line => escapeHtml(line)).join('<br>\n') + '</blockquote>\n' : '') + '</section>').join('\n');
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(title) + '</title>\n' +
         '<style>' + NOTEBOOK_PAGE_CSS + '</style>\n</head>\n<body>\n' +
@@ -58992,7 +58998,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Marks the quiz buttons: the one picked says right or wrong; the right answer is marked once the slide shows it (its click); one hint line fits. */
     paintQuiz(list, scene, quiz) {
       const picked = this.quizPicks && this.quizPicks.get(scene.dataset.name), mark = quiz.right.querySelector('.quiz-correct') || quiz.right;
-      const shown = !cueAccess.hidden(mark);   // (the right answer is on the slide now)
+      const due = Number(quiz.right.getAttribute('data-reveal-step')) || 0;   // (a right card held back for a click: shown only from that click, whatever its reveal effect shows before)
+      const shown = !cueAccess.hidden(mark) && state.step >= due;   // (the right answer is on the slide now)
       list.querySelectorAll('.phone-choice').forEach(button => {
         const index = Number(button.dataset.index), isRight = index === quiz.rightIndex, own = index === picked;
         const verdict = own ? (isRight ? 'right' : 'wrong') : isRight && shown ? 'right' : '';
@@ -59047,7 +59054,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A phone lying down: a tap on a row of an open poll adds a vote as before (the slide's own code does it); this says so: the row gets a check, a ring and a short pulse (is-mine, the last row tapped, kept over the effect's restarts), and the first time a line says a vote was added and a tap adds another. */
     tapFeedback(row) {
       const scene = row.closest('section.scene');
-      scene.querySelectorAll('.fx-poll').forEach(poll => { poll.classList.toggle('is-mine', poll === row); if (poll === row) poll.setAttribute('data-your-vote', ui('phone.yourVote')); else poll.removeAttribute('data-your-vote'); });
+      scene.querySelectorAll('.fx-poll').forEach(poll => { poll.classList.toggle('is-mine', poll === row); const label = poll.querySelector('.poll-label'); if (!label) return; if (poll === row) label.setAttribute('data-your-vote', ui('phone.yourVote')); else label.removeAttribute('data-your-vote'); });
       this.voteTick();
       if (!motion.reduced && row.animate) row.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
       if (!this.feltVote) { this.feltVote = true; showToast(ui('phone.voteAdded'), 'phone'); }
@@ -59081,7 +59088,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     markNumbered() {
       this.box.querySelectorAll('p.rv-pair').forEach(p => {
         const lead = p.firstElementChild, name = lead && lead.nextElementSibling;
-        if (lead && name && name.matches('b.rv-name') && /^\d{1,2}$/.test(lead.textContent.trim())) p.classList.add('phone-numbered');
+        if (lead && name && name.matches('b.rv-name') && /^\d{1,2}$/.test(lead.textContent.trim())) { p.classList.add('phone-numbered'); if (!name.nextElementSibling || name.nextElementSibling.localName !== 'br') name.after(document.createElement('br')); }   // (a real line break, so the words read "See it" then "layouts that move")
       });
     },
     /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */

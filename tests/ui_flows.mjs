@@ -674,6 +674,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const band = await evaluate(`(u => u.classList.contains('has-room') || u.classList.contains('is-compact') || u.getBoundingClientRect().height < 30)(document.querySelector('.presenter-upnext'))`);
       check(band, 'presenter fr 1366: Coming up is an empty band');
     }
+    // round 224 final: pressing Hold moves nothing (no tool button slides by a pixel, whatever the window's height): the whole toolbar and the cards, at two heights
+    for (const height of [520, 768]) {
+      if (!await presenterAt(1366, height, '')) { problems.push('presenter hold ' + height + ': the presenter view did not open'); continue; }
+      const everything = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-controls > *, .presenter-tools > *, .presenter-preview-box, .presenter-top, .presenter-nav > *')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [e.className.toString().replace(/ is-on| has-chip/g, ''), r.x, r.y, r.width, r.height].join(' '); }))`);
+      const resting = JSON.parse(await everything());
+      await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1000);
+      const holding = JSON.parse(await everything());
+      const moved = resting.filter((line, i) => line !== holding[i]);
+      check(resting.length > 6 && resting.length === holding.length && !moved.length, 'presenter hold ' + height + ': pressing Hold moved or resized ' + moved.slice(0, 3).join(' | '));
+    }
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
       const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];

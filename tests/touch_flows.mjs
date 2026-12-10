@@ -947,7 +947,7 @@ try {
       if (lying) {
         check(one.mine === '10000', `poll vote ${w}x${h}: the tapped row has no vote mark (${one.mine})`);
         check(/added/i.test(one.toast), `poll vote ${w}x${h}: no line says a vote was added (${one.toast})`);
-        check(await evaluate(`${rows}[0].getAttribute('data-your-vote') === 'Your vote'`), `poll vote ${w}x${h}: the tapped row does not say "Your vote"`);
+        check(await evaluate(`getComputedStyle(${rows}[0].querySelector('.poll-label'), '::after').content === '"Your vote"'`), `poll vote ${w}x${h}: the tapped row does not say "Your vote"`);
         const b = await place(1); await tap(b[0], b[1]);
         const two = await read();
         check(two.mine === '01000', `poll vote ${w}x${h}: the mark did not move to the row tapped last (${two.mine})`);
@@ -977,28 +977,49 @@ try {
     check(await evaluate(`document.querySelectorAll('.phone-choice.is-picked').length === 1`), 'quiz 224: a second tap changed the answer');
     await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
     check(await stepped() && await evaluate(`document.querySelector('.phone-choice[data-index="1"]').classList.contains('is-right')`), 'quiz 224: Next did not show the right answer on the slide and in the words');
+    // a quiz whose right answer carries no .quiz-correct mark: the words give nothing away until the click that shows it
+    {
+      const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+      const folder = mkdtempSync(join(tmpdir(), 'deck-nomark-')), unmarked = join(folder, 'NoMark.html');
+      try {
+        writeFileSync(unmarked, readFileSync(page, 'utf8').replace(/<small class="quiz-correct"[^>]*>[^<]*<\/small>/g, ''));
+        const before = page;
+        page = unmarked;
+        const opened = await device(390, 844, '#quiz');
+        page = before;
+        if (!opened) problems.push('quiz 224 (no mark): the copy did not start');
+        else {
+          await sleep(1500);
+          check(await evaluate(`!document.querySelector('.phone-choice.is-right') && !!document.querySelector('.phone-choice')`), 'quiz 224 (no mark): the right answer is given away before its click');
+          await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
+          check(await evaluate(`document.querySelector('.phone-choice[data-index="1"]')?.classList.contains('is-right')`), 'quiz 224 (no mark): Next did not mark the right answer');
+        }
+      } finally { rmSync(folder, { recursive: true, force: true }); }
+    }
     if (await device(195, 422, '#poll')) {
       await evaluate(`document.getElementById('btnNext').click(); 1`); await sleep(900);
       const bar = await evaluate(`['btnPrevious', 'btnNext', 'btnPhoneMore'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }).concat([getComputedStyle(document.getElementById('slideCounter')).display === 'none'])`);
       check(bar.every(Boolean), 'zoom 224: at 195 px the bar does not hold Back, Next and the menu inside the screen (and nothing else): ' + bar);
     }
     // a viewer's copy (no editor, no presenter view): the menu has My notes and Bookmark; the notebook is touch sized
-    const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+    const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
     let html = readFileSync(page, 'utf8');
     for (const kind of ['EDITOR', 'PRESENTER']) html = html.replace(new RegExp('/\\* ' + kind + '-ONLY-START[\\s\\S]*?' + kind + '-ONLY-END \\*/|<!-- ' + kind + '-ONLY-START -->[\\s\\S]*?<!-- ' + kind + '-ONLY-END -->', 'g'), '');
-    const viewer = join(mkdtempSync(join(tmpdir(), 'deck-viewer-')), 'Viewer.html');
+    const viewerFolder = mkdtempSync(join(tmpdir(), 'deck-viewer-')), viewer = join(viewerFolder, 'Viewer.html');
     writeFileSync(viewer, html);
     const before = page;
     page = viewer;
     const opened = await device(390, 844, '#numbers');
     page = before;
-    if (!opened) { problems.push('viewer 224: the copy did not start'); return; }
+    const dropViewer = () => { try { rmSync(viewerFolder, { recursive: true, force: true }); } catch (error) { /* a locked temp folder is left to the system */ } };
+    if (!opened) { dropViewer(); problems.push('viewer 224: the copy did not start'); return; }
     await evaluate(`document.getElementById('btnPhoneMore').click(); 1`); await sleep(400);
     check(await evaluate(`!!document.querySelector('.phone-menu [data-do="notes"]') && !!document.querySelector('.phone-menu [data-do="bookmark"]')`), 'viewer 224: the menu has no My notes or Bookmark this slide');
     await tapOn('.phone-menu [data-do="notes"]'); await sleep(600);
     const book = await evaluate(`({ title: document.querySelector('.notebook-here-title').textContent, resize: getComputedStyle(document.querySelector('.notebook-text')).resize, small: [...document.querySelectorAll('.notebook button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).length })`);
     check(/^This slide: 5\. The numbers$/.test(book.title), 'viewer 224: the notebook names the chapter, not the slide: ' + book.title);
     check(book.resize === 'none' && book.small === 0, 'viewer 224: the notebook has a resize grip or buttons under 44 px: ' + JSON.stringify(book));
+    dropViewer();
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));

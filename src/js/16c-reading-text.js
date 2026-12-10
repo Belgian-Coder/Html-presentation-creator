@@ -91,8 +91,8 @@
       if (!parent || !/^(b|strong)$/i.test(parent.localName) || [...parent.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) return true;
       return !this.cx.thisDevice && hint.matches('.on-touch');
     },
-    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger. */
-    otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys' : '.on-touch'); },
+    /** Only the line of this device is read, on any slide: the one for keys or the one for a finger; a key-hint ("Hold Ctrl", a plain line that the slide shows to everyone) is no use to a finger. */
+    otherDeviceLine(element) { const coarse = isTouchScreen(); return !!element.closest(coarse ? '.on-keys, .key-hint' : '.on-touch'); },
     /** The words of an element, spaces tidied (spaced: a word break between parts side by side and at a line break, for headings). */
     text(element, spaced) {
       if (!element) return '';

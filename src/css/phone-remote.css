@@ -77,7 +77,7 @@
 .remote-page { background-color: var(--color-background); color: var(--color-text); }
 .remote-page :is(button, select) { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page button:active { background-color: var(--color-surface-2, var(--color-line)); }
-.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.remote-page :is(button, select, textarea):focus-visible, .remote-page summary:focus-visible { outline-width: 2px; outline-style: solid; outline-color: var(--color-accent-text, var(--color-accent)); outline-offset: var(--focus-offset); }
 .remote-page :is(.remote-big, .remote-forward) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--on-accent); }
 .remote-page textarea { border-color: var(--color-line); background-color: var(--color-surface); }
 .remote-page :is(.remote-note, .remote-next, .remote-steps, .remote-status, .remote-head) { color: var(--color-text-muted); }
@@ -87,5 +87,7 @@
 .remote-page .remote-deck { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-text, var(--color-accent)); overflow-wrap: anywhere; }
 .remote-page .remote-lead { font-size: var(--fs-lg); line-height: 1.4; }
 .remote-page .remote-paste { display: block; }
-.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste summary { cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 48px; color: var(--color-text-muted); }
+.remote-page .remote-paste summary::before { content: ""; flex: none; width: 8px; height: 8px; border-style: solid; border-width: 0 2px 2px 0; border-color: currentColor; transform: rotate(-45deg); transition: transform .15s; }   /* (the fold's marker: a chevron that turns down when it is open) */
+.remote-page .remote-paste[open] > summary::before { transform: rotate(45deg); }
 .remote-page .remote-paste[open] > :is(textarea, button) { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; }
