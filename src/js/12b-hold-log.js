@@ -48,6 +48,8 @@
     /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
+      const row = input.closest('.presenter-hold-row'), controls = panel.querySelector('.presenter-controls');
+      if (controls && row.parentElement !== controls) controls.appendChild(row);   // (the field opens as a popover above the Hold button: nothing below it moves)
       input.value = this.message;
       input.addEventListener('input', () => { this.message = this.clean(input.value); });
       input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });

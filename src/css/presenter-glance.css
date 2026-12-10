@@ -29,9 +29,9 @@
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
-.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - 2 * 10px) / 3); }
+.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - (var(--upnext-n, 3) - 1) * 10px) / var(--upnext-n, 3)); }
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
-.presenter-upnext-row { display: flex; gap: 10px; }
+.presenter-upnext-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }

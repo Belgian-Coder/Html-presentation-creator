@@ -4501,6 +4501,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-next-row { position: relative; }
 .presenter-next-row > .presenter-states { grid-area: 1 / 1; position: relative; contain: size; align-self: stretch; z-index: 3; margin: 0; align-items: center; flex-wrap: nowrap; overflow: hidden; background: var(--color-presenter-background); pointer-events: none; }   /* (round 214: the states cover the "Next slide" line, not the picture of the next slide: the row keeps its height, nothing moves, what comes next stays in view) */
 .presenter-next-row > .presenter-states > * { pointer-events: auto; }
+@media (pointer: fine) and (min-width: 700px) and (min-height: 521px) { .presenter-next-row > .presenter-states { background: transparent; justify-content: flex-end; } .presenter-next-row.has-states .presenter-next-head { padding-right: min(var(--states-w, 0px), 60%); } .presenter-next-row.has-states .presenter-cue { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; text-overflow: ellipsis; } }   /* (a desktop window: the state chip (Rehearsing, Hold) sits at the right of the cue line, the click chip and the cue keep the rest; the phone's chip still covers the line) */
 .presenter-next-row > .presenter-states .presenter-state { max-height: 100%; box-sizing: border-box; background: color-mix(in srgb, var(--color-rose) 18%, var(--color-presenter-background)); box-shadow: var(--shadow-pop); }
 .presenter-next-row > .presenter-states .presenter-state:is([data-state="hold"], [data-state="offline"]) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-presenter-background)); }
 .presenter-state { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--color-rose) 16%, transparent); border: 1px solid color-mix(in srgb, var(--color-rose) 55%, transparent); font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
@@ -4561,7 +4562,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-tools > button.is-on, .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-accent-text, var(--color-accent)); }
 .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); color: var(--on-accent); }
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
-@media (pointer: fine) { @container pv-side (max-width: 380px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 36px; min-height: 40px; padding-inline: 3px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
+@media (pointer: fine) { @container pv-side (max-width: 450px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
 .presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
 .presenter-more-panel[hidden] { display: none; }
@@ -4806,6 +4807,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-cue { font-size: clamp(1.05rem, 1.7vh, 2rem); }
   .presenter-timer { font-size: clamp(1.1rem, 2.4vh, 2.8rem); }   /* (round 214: the elapsed time grows with the height) */
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
@@ -4822,6 +4824,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
 .deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .slide-grid { --slide-grid-columns: 3; gap: 10px; }   /* (a phone: three pictures a row, and a title of two lines, not four cut-off words) */
+  .slide-card-caption { font-size: var(--fs-sm); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
@@ -4948,6 +4952,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
 @media (max-height: 500px) and (min-width: 700px) {
+  .deck.is-presenter { --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .42)); --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }   /* (a smaller slide: the notes get the room, five lines and more) */
+  .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
+  .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */
@@ -5047,9 +5054,9 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-side > .presenter-upnext { flex: 1 1 0; min-height: 0; contain: size; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 2px 2px; }
 .presenter-upnext:not(.has-room, .is-compact) > *, .presenter-upnext.is-empty > * { display: none; }
 .presenter-upnext.is-compact .presenter-upnext-picture { display: none; }   /* (round 214: room for a line but not a picture: the three titles, not an empty band) */
-.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - 2 * 10px) / 3); }
+.presenter-upnext.is-compact .presenter-upnext-tile { width: calc((100% - (var(--upnext-n, 3) - 1) * 10px) / var(--upnext-n, 3)); }
 @media (min-height: 1100px) { .presenter-side > .presenter-upnext { justify-content: flex-start; } }   /* (a tall window: Coming up sits under the Speaker row; the spare room goes above the tools) */
-.presenter-upnext-row { display: flex; gap: 10px; }
+.presenter-upnext-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .presenter-upnext-tile { all: unset; cursor: pointer; display: grid; gap: 5px; width: var(--upnext-tile, 200px); min-width: 0; border-radius: var(--r-sm); }
 .presenter-upnext-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--color-background);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent), var(--shadow-pop); transition: var(--state-transition); }
@@ -5166,6 +5173,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .hold-clock { margin-top: 1cqmin; font-family: var(--font-mono); font-size: 2cqw; letter-spacing: .06em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .presenter-audience .hold-screen { position: absolute; z-index: auto; }   /* the presenter's "Audience sees" picture: the hold screen, small */
 .presenter-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.presenter-controls > .presenter-hold-row { position: absolute; right: 4px; bottom: calc(100% + 2px); z-index: 31; width: min(calc(100% - 8px), 360px); box-sizing: border-box; padding: 8px 10px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }   /* (a popover above the Hold button, like the More list) */
 .presenter-hold-row[hidden] { display: none; }   /* (while Hold is on, or while the message is typed first: js 12b audienceHold.render) */
 .presenter-hold-label { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--color-text-muted); }
 .presenter-hold-message { flex: 1 1 160px; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-md); font-weight: 400; padding: 5px 9px; border-radius: var(--r-sm); border: 1px solid color-mix(in srgb, var(--color-text) 32%, var(--color-line)); background: var(--color-background); color: var(--color-text); }   /* (a clear edge: it reads as a field, not as a line of text) */
@@ -5241,7 +5249,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* ==== The teleprompter (js 12c prompter): only the passage to say now, very large, white on black ==== */
 .prompter { --pt-scale: 1; --pt-margin: 6vw; position: absolute; inset: 0; z-index: 40; box-sizing: border-box; background: #000; color: #fff; font-family: var(--font-body); overflow: hidden; user-select: none; cursor: default; }
 .prompter [hidden] { display: none !important; }
-.pt-view { position: absolute; inset: 0 0 2.4rem 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 88%, #0000); }
+.pt-view { position: absolute; inset: 0 0 2.8rem 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 12%, #000 94%, #0000); mask-image: linear-gradient(#0000, #000 12%, #000 94%, #0000); }
 .pt-view.is-mirrored { transform: scaleX(-1); }
 .pt-body { box-sizing: border-box; padding: 38vh max(var(--pt-margin), 40px) 62vh; font-size: calc(var(--pt-scale) * 9vmin); line-height: 1.3; font-weight: 600; will-change: transform; }
 .pt-body p, .pt-body li { margin: 0 0 .6em; overflow-wrap: anywhere; }
@@ -5255,7 +5263,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .pt-flag { padding: .3vmin 1.4vmin; border: .3vmin solid #ffd84a; border-radius: var(--r-pill); color: #ffd84a; }
 .pt-flag-lost { border-color: #ff7b7b; color: #ff7b7b; }
 .prompter.is-paused .pt-body { opacity: .55; }
-.pt-help { position: absolute; left: 0; right: 0; bottom: 0; padding: .5rem 3vmin; background: #000; z-index: 2; font: clamp(.75rem, 1.6vmin, 1rem) var(--font-body); color: #a8a8a8; text-align: center; pointer-events: none; transition: opacity .6s; }   /* (a solid strip, 12 px at least: the text above never runs under it; it fades after 5 s, a key or a press brings it back) */
+.pt-help { position: absolute; left: 0; right: 0; bottom: 0; padding: .6rem 3vmin; background: #000; z-index: 2; font: clamp(.8125rem, 1.9vmin, 1.15rem) var(--font-body); color: #c4c4c4; text-align: center; pointer-events: none; transition: opacity .6s; }   /* (a solid strip, 12 px at least: the text above never runs under it; it fades after 5 s, a key or a press brings it back) */
 .prompter.is-help-gone .pt-help { opacity: 0; }
 .presenter-prompter-label { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .presenter-stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
@@ -5439,6 +5447,11 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* nothing from the presenter yet, or no log line yet: Coming up and History stay out of the way */
 .operator.is-waiting .op-next, .operator.no-log .op-log { display: none; }
 .operator.is-waiting .op-main { grid-template-columns: minmax(0, 1fr); }
+.operator.is-waiting :is(.op-where, .op-beep, .op-now > h2) { display: none; }   /* (not linked yet: no "Now showing –" and no beep switch, only the clock and what it waits for) */
+.operator.is-waiting .op-clock { margin-inline: auto; }
+.operator.is-waiting .op-now { display: grid; place-content: center; justify-items: center; text-align: center; gap: 2vmin; }
+.operator.is-waiting .op-quiet { max-width: 34em; }
+.operator.is-waiting .op-quiet::before { content: ""; display: block; width: clamp(56px, 14vmin, 140px); aspect-ratio: 1; margin: 0 auto 2.4vmin; background-color: var(--op-muted); opacity: .7; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; }   /* (an empty state: a signal icon over the short text) */
 .operator.no-log { grid-template-rows: auto minmax(0, 1fr); }
 .operator.no-log.is-cueless { grid-template-rows: auto auto minmax(0, 1fr); }
 @media (max-width: 700px) { .operator.no-log.is-cueless { grid-template-rows: none; } }
@@ -43327,6 +43340,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.lastKey = key;
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
+      const row = strip.parentElement;
+      if (row) row.classList.toggle('has-states', !!key);   // (css: the cue line leaves room for the chips)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];
@@ -43336,6 +43351,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           stop.setAttribute('aria-label', name === 'hold' ? stop.textContent : ui('states.stopTip', { what: ui('states.' + name) }));
         }
         if (on[name] && !first && !was.includes(name)) announce(ui('states.' + name), true);
+      });
+      if (row && key) requestAnimationFrame(() => {   // (the room the chips take at the right of the cue line)
+        const chips = [...strip.querySelectorAll('.presenter-state')].filter(item => !item.hidden);
+        row.style.setProperty('--states-w', chips.reduce((sum, item) => sum + item.offsetWidth, 0) + 6 * chips.length + 'px');
       });
     },
   };
@@ -43604,6 +43623,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /* ---- Coming up: the next three slides in the free room of the side column ---- */
   const upNextStrip = {
     COUNT: 3,
+    count: 3,           // the slides shown: three, four or five as the column is wide (fit)
     GAP: 10,
     cache: new Map(),   // still pictures by slide index (a text or picture change clears it)
     key: '',
@@ -43615,7 +43635,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     indexes() {
       const current = state.currentIndex, list = [];
       this.from = state.step < stepsOf(scenes[current]) ? current : nextSlideIndex(current);
-      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.COUNT; index = nextSlideIndex(index)) list.push(index);
+      for (let index = this.from < 0 ? -1 : nextSlideIndex(this.from); index >= 0 && list.length < this.count; index = nextSlideIndex(index)) list.push(index);
       return list;
     },
     /** Forgets the pictures (the slides' texts or pictures changed). */
@@ -43670,7 +43690,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Sizes the tiles to the room the column leaves (a ResizeObserver calls it): three in a row, as large as the height allows; hidden without room. */
     fit(panel, width, height) {
       const strip = panel.querySelector('.presenter-upnext'), chrome = 52;   // (the label and the captions)
-      const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
+      const columns = width >= 1000 ? 5 : width >= 800 ? 4 : this.COUNT;   // (a wide column of a large screen: more slides to a row)
+      const wide = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (columns - 1)) / columns);
+      const rows = height - 22 + this.GAP >= 2 * (wide * 9 / 16 + 26 + this.GAP) ? 2 : 1;   // (room for two rows of pictures: a tall screen shows twice the slides instead of empty space)
+      const count = columns * rows;
+      if (count !== this.count) { this.count = count; this.key = ''; this.render(panel); }
+      const tile = rows === 2 ? wide : Math.min(wide, (height - chrome) * 16 / 9);
+      strip.style.setProperty('--upnext-n', columns);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
       strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
@@ -43881,7 +43907,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (kind) drawers[kind].toggle();
       if (intoIt && drawer.classList.contains('is-open')) setTimeout(() => {
         this.sync(drawer);
-        const first = Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
+        const first = drawer.querySelector('.slide-card.is-current') || Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
         if (first) first.focus({ preventScroll: true });
       });
     },
@@ -43958,7 +43984,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The arrows, Home and End move between the pictures (never the slide the audience sees); Enter or Space on one goes there. */
     onKey(event) {
-      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -CONFIG.slideGrid.columns, ArrowDown: CONFIG.slideGrid.columns }[event.key];
+      const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(' ').length || CONFIG.slideGrid.columns;   // (the columns now: three on a phone)
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
       const press = event.key === 'Enter' || event.key === ' ';
       if (!step && !press && event.key !== 'Home' && event.key !== 'End') return;
       const cards = Array.from(presenter.panel.querySelectorAll('.slide-card')), at = cards.indexOf(event.target.closest('.slide-card'));
@@ -44986,6 +45013,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Presenter window: the message field (it can be typed before Hold, through More; a hold screen that is up gets the words on Enter or when the field is left, never letter by letter) and the button. */
     setUp(panel) {
       const input = panel.querySelector('.presenter-hold-message');
+      const row = input.closest('.presenter-hold-row'), controls = panel.querySelector('.presenter-controls');
+      if (controls && row.parentElement !== controls) controls.appendChild(row);   // (the field opens as a popover above the Hold button: nothing below it moves)
       input.value = this.message;
       input.addEventListener('input', () => { this.message = this.clean(input.value); });
       input.addEventListener('change', () => { if (this.on) sendToPeer('hold', this.payload()); });
@@ -57192,6 +57221,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       picture.className = 'rv-slide-stage';
       picture.appendChild(makeStillCopy(index, this.onLive(index) ? state.step : undefined));   // (following a talk: as far as the talk is, not the final state)
       figure.appendChild(picture);
+      runSafely('reading cover title', () => fitHeroTitles(picture));   // (a slide this window never showed has no fitted cover title: it would draw at its largest size)
       this.fitPicture();
     },
     /** Scales the slide's picture to its box (the box grows with a wide window). */

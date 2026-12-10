@@ -8,6 +8,8 @@
 /* the slide's "Swipe left to start" is for the audience: nothing in a preview can be swiped, at any size */
 .deck.is-presenter :is(#stage, .presenter-preview-stage) :is(.on-touch, .on-keys) { display: none; }
 @media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .slide-grid { --slide-grid-columns: 3; gap: 10px; }   /* (a phone: three pictures a row, and a title of two lines, not four cut-off words) */
+  .slide-card-caption { font-size: var(--fs-sm); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
   .deck.is-presenter { --pm-h: min(calc((100vw - 16px) * 9 / 16), 30vh); --pm-top: max(8px, env(safe-area-inset-top, 0px)); --pv-pad-x: 8px; --pv-pad-y: var(--pm-top); --pv-slide-h: var(--pm-h); --pv-slide-w: calc(100vw - 16px); overflow-x: hidden; }
   .deck.is-presenter .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 16px); }   /* (above the big Back and Next buttons) */
   .deck.is-presenter .presenter-view.is-small-preview { --pm-h: min(calc((100vw - 16px) * 9 / 16), 14vh); }   /* (the toggle next to A- A+) */
@@ -134,6 +136,9 @@
 
 /* a low window in the wide layout (a phone lying down, 844 x 390): Back / Next and the tools stay pinned at the bottom of the side column, the Next picture and the Set up card make room */
 @media (max-height: 500px) and (min-width: 700px) {
+  .deck.is-presenter { --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .42)); --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }   /* (a smaller slide: the notes get the room, five lines and more) */
+  .deck.is-presenter .presenter-upnext { display: none; }   /* (Coming up is the Next cue and the Slides list here: the room goes to the notes and the tools) */
+  .deck.is-presenter .presenter-notes { font-size: calc(1rem * var(--notes-scale, 1)); line-height: 1.35; }
   .deck.is-presenter .presenter-controls { position: sticky; bottom: 0; z-index: 2; background: var(--color-presenter-background); }
   .deck.is-presenter .presenter-next-row { flex: none; grid-template-rows: auto; }
   .deck.is-presenter .presenter-next-row > .presenter-states { position: static; margin-top: 2px; }   /* (no picture to float over: the states sit under the cue) */

@@ -123,6 +123,11 @@
 /* nothing from the presenter yet, or no log line yet: Coming up and History stay out of the way */
 .operator.is-waiting .op-next, .operator.no-log .op-log { display: none; }
 .operator.is-waiting .op-main { grid-template-columns: minmax(0, 1fr); }
+.operator.is-waiting :is(.op-where, .op-beep, .op-now > h2) { display: none; }   /* (not linked yet: no "Now showing –" and no beep switch, only the clock and what it waits for) */
+.operator.is-waiting .op-clock { margin-inline: auto; }
+.operator.is-waiting .op-now { display: grid; place-content: center; justify-items: center; text-align: center; gap: 2vmin; }
+.operator.is-waiting .op-quiet { max-width: 34em; }
+.operator.is-waiting .op-quiet::before { content: ""; display: block; width: clamp(56px, 14vmin, 140px); aspect-ratio: 1; margin: 0 auto 2.4vmin; background-color: var(--op-muted); opacity: .7; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat; }   /* (an empty state: a signal icon over the short text) */
 .operator.no-log { grid-template-rows: auto minmax(0, 1fr); }
 .operator.no-log.is-cueless { grid-template-rows: auto auto minmax(0, 1fr); }
 @media (max-width: 700px) { .operator.no-log.is-cueless { grid-template-rows: none; } }

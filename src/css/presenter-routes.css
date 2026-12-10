@@ -171,6 +171,7 @@
   .presenter-notes-label button { min-width: clamp(28px, 2.7vh, 44px); min-height: clamp(26px, 2.4vh, 40px); font-size: clamp(.8125rem, 1.2vh, 1.3rem); }
   .presenter-notes { font-size: calc(clamp(1.6rem, 2.1vh, 2.5rem) * var(--notes-scale, 1)); }
   .presenter-countdown { font-size: clamp(3.2rem, 4.4vh, 5rem); }
+  .presenter-cue { font-size: clamp(1.05rem, 1.7vh, 2rem); }
   .presenter-timer { font-size: clamp(1.1rem, 2.4vh, 2.8rem); }   /* (round 214: the elapsed time grows with the height) */
   .presenter-nav button { min-width: clamp(48px, 3.7vh, 68px); min-height: clamp(48px, 3.7vh, 68px); }
   .presenter-nav button .ic { width: clamp(22px, 1.8vh, 32px); height: clamp(22px, 1.8vh, 32px); }
