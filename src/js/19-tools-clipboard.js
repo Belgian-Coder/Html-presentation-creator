@@ -126,7 +126,7 @@
     pasteImageData(file, dataUrl) {
       editorCanvas.decodePicture(dataUrl).then(shown => shown && this.pasteChange(() => {   // (decoded first: its size is known when it is fitted on the slide; one it cannot show is not pasted)
         const assets = editor.modelAssets();
-        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-pasted');
+        const name = addAsset(assets, dataUrl, editor.selected.getAttribute('data-name') + '-' + (file.name && editorCanvas.altOfFile(file) ? file.name.replace(/\.[^.]+$/, '') : 'pasted'));   // (a dropped file keeps its name; a clipboard "image.png" stays "pasted")
         writeAssetsOf(editor.model, assets);
         const frame = document.createElement('div');
         frame.className = 'image-frame';

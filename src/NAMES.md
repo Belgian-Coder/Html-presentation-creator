@@ -106,7 +106,7 @@ Made by `python build.py --index`. Do not edit. Grep it for a name; do not read 
 - js/07-effect-settings.js: fxSetText, fxParts, fxPair, multiplesPair, fxWriteItems, fxFirstStep, fxNumberSteps, fxListSetting, fxTextSetting, fxAttributeSetting, fxAdjustSetting, fxClicksSetting, fxOptionalText, effectSettings, +6 more. Effects: pyramid
 - js/07-effect-settings-2.js: balanceItems, waterfallParse, whatIfStatements, whatIfSync, whatIfProblems, intervalLines, intervalParse
 - js/07-effect-settings-charts-3.js: chartRowParse, chartItems, chartClickSteps, chartRowsSetting, chartRevealSetting, radarQualities, chartNamesToAttributes
-- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_TWO_LINES_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, manyLines, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, fontWait, fontsStillComing, WORD_HEADS, WORD_FIT_FLOOR, +4 more
+- js/07-cover-title.js: HERO_TITLE_FLOOR, HERO_LONG_FLOOR, HERO_TWO_LINES_FLOOR, heroTitleRoom, heroTitleFits, fitHeroTitle, fillWordFits, manyLines, fitHeroTitleNow, heroTitleTooBig, loadThemeFonts, fontWait, fontsStillComing, WORD_HEADS, +5 more
 - js/08-navigation.js: screenReader, GLIDING_TRANSITIONS, CUBE_FACING, CLIP_TRANSITIONS, pairMorphItems, smartTransitionOf, calmTransitionOf, sharesHeader, eyebrowOf, keepsHeader, picksTransition, pickTransition, goToSlide, activateScene, +9 more
 - js/08-navigation-2.js: cinematicOpening, showRevealSteps, leaveScene, dropKeptZoom, cancelPendingReset, goNext, goBack, advanceWithinScene, stepBackWithinScene, goToStep, showCurrentStep, selfRunning, restartCurrentSlide, urlHashSet, +4 more
 - js/08-picture-popout.js: picturePopout
