@@ -41,6 +41,10 @@ def run_all(steps):
         print('--- %s: %s in %.1f s' % (name, 'ok' if code == 0 else 'FAILED (exit %d)' % code, seconds), flush=True)
         if code:
             print(output, flush=True)
+        else:
+            for line in output.splitlines():   # (a passing step still shows its WARN lines: a warning is never hidden)
+                if 'WARN' in line:
+                    print(line, flush=True)
     return all(code == 0 for _, code, _, _ in results)
 
 

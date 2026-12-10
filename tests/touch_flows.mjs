@@ -17,7 +17,7 @@ import { launch, openDeck, sleep } from '../.claude/skills/animated-presentation
 
 const here = dirname(fileURLToPath(import.meta.url));
 const page = resolve(process.argv[2] || join(here, '..', 'Presentation.html'));
-const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 10 });   // (14 flows: about 6 minutes alone, more under load)
+const { call, evaluate, waitFor, errors, close, key } = await launch({ width: 1366, height: 768, minutes: 10 });   // (the flows: about 2 minutes in four shards, about 7 alone, more under load)
 const problems = [], warnings = new Map();
 const CLOSE = '#btnCloseSettings';
 const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; this.results = []; } start() { if (this.started) throw new DOMException('started', 'InvalidStateError'); this.started = true; window.__recognition = this; } stop() { this.started = false; setTimeout(() => this.onend && this.onend(), 5); } abort() { this.stop(); } }
@@ -26,8 +26,10 @@ const FAKE_SPEECH = `(() => { class R { constructor() { this.started = false; th
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const shardAt = process.argv.indexOf('--shard'), shard = shardAt > 0 ? (([index, count]) => ({ index, count }))(process.argv[shardAt + 1].split('/').map(Number)) : null;
 /** Runs one part of the test when this shard has it (`--shard i/n`: the parts of group g go to shard g % n; without it all run); prints the part's seconds when TEST_LAPS is set. Parts are independent: each opens its own page. */
+let partsRun = 0;   // (the parts this run (or shard) ran: the summary line counts them)
 async function part(name, group, body) {
   if (shard && group % shard.count !== shard.index) return;
+  partsRun++;
   const began = Date.now();
   await body();
   if (process.env.TEST_LAPS) console.log(`LAP ${name}: ${((Date.now() - began) / 1000).toFixed(0)} s`);
@@ -421,19 +423,16 @@ try {
       'template-kanban': ['Doing\nReview with the team', 'Done\nWrite the outline'], 'template-balance': ['Pros: Easy to learn, Saves hours, Quick to set up'],
       'template-line-draw': ['Jan: 12', 'Mar: 31 (Launch)'], 'template-matrix': ['Quick wins\nIdea one'], 'template-uncertainty': ['Onboarding: 3.2 (1.8 to 4.6)'],
       'template-bubble': ['Nordics: Spend per customer (€) 140, Retention (%) 91, size 18'], 'template-heatmap': ['Busiest: week 8, day 3'], 'template-device': ['A phone and a laptop'], 'template-browser': ['example.com/launch'],
-      'template-performance-breakdown': ['Network (ms)\t'], 'template-notifications': ['Mail 9 min ago\nYour report is ready to read.'],
+      'template-performance-breakdown': ['Network (ms)\t'], 'template-notifications': ['Mail 9 min ago\n\nYour report is ready to read.'],
     };
-    const NOT_YET_RIGHT = new Set(['template-gauge', 'template-waffle', 'template-timer', 'template-notifications']);
     for (const [name, wanted] of Object.entries(WORDS)) {
       await goTo(name);
       const steps = await evaluate(`(window.__deckCue && window.__deckCue.live() || {}).steps || 0`);
       for (let k = 0; k < steps; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(300); }
       await settle(300);
       const words = await evaluate(`(document.querySelector('.phone-text') || { innerText: '' }).innerText`);
-      // (these four never ran before round 218, when the ?templates=1 address was fixed: their words are listed as WARN until the phone words and these expectations agree)
-      const report = (ok, text) => { if (ok) return; if (NOT_YET_RIGHT.has(name)) warnings.set(text, 1); else problems.push(text); };
-      for (const text of wanted) report(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
-      report(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
+      for (const text of wanted) check(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
+      check(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
     }
     // an interval chart without group rows: the rows stand side by side, none nested under the first
     await evaluate(`location.hash = 'template-uncertainty'; 1`); await sleep(1200);
@@ -506,6 +505,7 @@ try {
     const moved = await index();
     check(moved !== at && await evaluate(`history.length`) > before, 'phone hash: Next after a load at #name did not add a history entry (' + before + ' to ' + await evaluate(`history.length`) + ')');
     await tap(10, 100);
+    await waitFor(`${JSON.stringify(moved)} !== [...document.querySelectorAll('#stage > section.scene')].indexOf(document.querySelector('#stage > section.scene.is-active'))`, 3000);   // (a tap under load needs a moment)
     check(await index() !== moved, 'phone edge: a tap within 24 px of the left edge did not go back');
   }
   });
@@ -840,7 +840,7 @@ try {
 } finally {
   await close();
 }
-console.log(`touch_flows: 15 flows, ${problems.length} problems, ${warnings.size} warnings`);
+console.log(`touch_flows: ${partsRun} flows, ${problems.length} problems, ${warnings.size} warnings`);
 problems.forEach(p => console.log('  ' + p));
 [...warnings.keys()].forEach(w => console.log('  WARN ' + w));
 if (problems.length) process.exitCode = 1;

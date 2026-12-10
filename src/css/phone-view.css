@@ -16,8 +16,8 @@
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
-  .phone-text p.phone-stat { display: flex; align-items: baseline; gap: 14px; margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it) */
-  .phone-text p.phone-stat > b:first-child { display: block; flex: none; min-width: 2.4ch; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-stat { margin: .35em 0; }   /* (a stat: the number large on the left, its label beside it; inline, so the number and its label are one line of words) */
+  .phone-text p.phone-stat > b:first-child { display: inline-block; min-width: 2.4ch; margin-right: 14px; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text h3 { margin: 1.2em 0 .3em; font-size: var(--fs-lg); line-height: 1.3; }

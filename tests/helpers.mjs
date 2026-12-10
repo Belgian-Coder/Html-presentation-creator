@@ -20,14 +20,24 @@ function isWholeFunction(line) {
   return depth === 0;
 }
 
-/** An object that goes on in later parts (their header says `inside: const name = { ... }`): its text joined with those parts' lines. */
+/** The parts in the order of src/manifest.txt (the order of the built script); a part the manifest does not list goes last, by file name. */
+const manifestOrder = (() => {
+  const listed = readFileSync(join(JS, '..', 'manifest.txt'), 'utf8').split('\n').map(line => line.trim().replace(/^js\//, '')).filter(line => line.endsWith('.js'));
+  const rank = name => { const at = listed.indexOf(name); return at < 0 ? listed.length : at; };
+  return jsParts.slice().sort((a, b) => rank(a.name) - rank(b.name));
+})();
+
+/** An object that goes on in later parts (their header says `inside: const name = { ... }`): its text joined with those parts' lines, in manifest order; the part that says "the object ends here" is cut at the object's closing line (code after it is not the object's). */
 function withContinuation(name, part, first) {
   let text = first;
-  for (const next of jsParts.filter(candidate => candidate.name !== part)) {
+  for (const next of manifestOrder.filter(candidate => candidate.name !== part)) {
     const lines = next.text.split('\n');
     if (!lines.some(line => line.startsWith('//@ inside: const ' + name + ' = '))) continue;
-    text += '\n' + lines.filter(line => !line.startsWith('//@')).join('\n').replace(/\n+$/, '');
-    if (lines.some(line => /^\/\/@ inside:.*the object ends here/.test(line))) break;
+    const ends = lines.some(line => /^\/\/@ inside:.*the object ends here/.test(line));
+    let body = lines.filter(line => !line.startsWith('//@'));
+    if (ends) { const close = body.findIndex(line => /^ {2}\}\)?;\s*$/.test(line)); if (close >= 0) body = body.slice(0, close + 1); }
+    text += '\n' + body.join('\n').replace(/\n+$/, '');
+    if (ends) break;
   }
   return text;
 }

@@ -227,11 +227,11 @@
     },
     /** A short bold name that opens a line ("Notes And a timer: press P.") stands over its words like every other pair: the reading text finds some pairs, a card still moving or a line of its own is left as it was. */
     markPairs(fresh) {
-      this.box.querySelectorAll('p:not(.rv-pair)').forEach(p => {
+      this.box.querySelectorAll('p:not(.rv-pair, .rv-line)').forEach(p => {
         const lead = p.firstChild;
         if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
       });
-      this.box.querySelectorAll('p.rv-pair').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
+      this.box.querySelectorAll('p.rv-pair, p.rv-line').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
         const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
         if (!count) return;
         p.classList.add('phone-stat');
