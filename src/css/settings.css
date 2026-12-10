@@ -52,7 +52,7 @@
 .settings-card .settings-find-jump { display: none; }   /* (only the phone sheet folds its header: below) */
 /* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
-.settings-now:empty { display: none; }
+.settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
@@ -145,7 +145,7 @@
   .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
-  .settings-now { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
+  .settings-now, .settings-now:empty { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
   .settings-header > h2 { flex: 1; min-width: 0; }
   .settings-card.is-compact .settings-find-jump { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
   .settings-card.is-compact .settings-header > h2, .settings-card.is-compact .settings-search { display: none; }   /* (the list has scrolled: title and search fold away, the tabs stay; the magnifier brings the search back) */
@@ -159,7 +159,7 @@
 @media (max-height: 500px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: var(--fs-lg); }
-  .settings-now { display: none; }
+  .settings-now, .settings-now:empty { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
   .settings-card { overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the header, the search and the tabs scroll away with the page, so the cards get the whole height) */
   .settings-body { flex: none; min-height: auto; }

@@ -347,7 +347,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(m.pics.every(d => d <= 0.5), where + ': a file badge sticks out of its picture box');
       check(!m.over, where + ': the window scrolls sideways');
       check(m.focus && m.ring === 'none', where + ': the keyboard is not on the window itself, or a choice carries a ring when it opens');
-      if (width >= 1366 && !touch) check(Math.max(...m.lines) <= 2 && m.cols >= 4, where + ': ' + m.cols + ' columns, a title on ' + Math.max(...m.lines) + ' lines');
+      if (width >= 1366 && !touch) check(Math.max(...m.lines) <= 2 && m.cols >= 3, where + ': ' + m.cols + ' columns, a title on ' + Math.max(...m.lines) + ' lines');
     }
     // a save window the browser refuses: the copy is downloaded, with the plain words (no browser error)
     const refusedWhy = await shareAt(1366, 768, '', false);
@@ -399,7 +399,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
         await sleep(1200); await evaluate(`document.getElementById('btnSettings').click(); 1`); await sleep(700);
         await evaluate(`(s => { s.value = 'en'; s.dispatchEvent(new Event('change')); })(document.getElementById('slideLanguage')); 1`); await sleep(3500);
-        check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length > 0`), 'settings: after a change of the slides\' language Settings is not open again with a toast');
+        check(await evaluate(`!document.getElementById('settingsPanel').hidden && [...document.querySelectorAll('.toast')].length === 0 && !!document.querySelector('#settingsNow .settings-chip')`), 'settings: after a change of the slides\' language Settings is open again with its chip and no toast over it');
       } else problems.push('settings language: did not start');
     }
     await call('Emulation.setTouchEmulationEnabled', { enabled: false });

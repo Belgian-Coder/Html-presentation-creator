@@ -31,11 +31,20 @@
     queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
     allLanguages: false, // every caption language shown (off: nl, fr, en and the deck's own)
+    moreRegions: false,  // every region of a speech language shown (off: the one that fits this person's region)
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes); Show all languages adds de, es and it. */
     languages() {
       const more = this.allLanguages ? ['de', 'es', 'it'] : [];   // (the rest of the common languages, when asked for)
       return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code), more).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
+    },
+    /** The speech locales of a language: every region with More regions, else the one that fits the browser's own language (fr-BE for a French-speaking Belgian), else the first. */
+    regionsOf(code) {
+      const all = captionLocales(code);
+      if (this.moreRegions) return all;
+      const own = (navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : [navigator.language]).filter(Boolean).map(tag => String(tag).toLowerCase());
+      const fit = all.find(locale => own.includes(locale.toLowerCase()));
+      return [fit || all[0]];
     },
     /** The browser's name ("Chrome"), or "The browser". */
     browserName() { return aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser'); },
@@ -46,7 +55,7 @@
       if (!speech) rows.push({ id: 'speech', api: 'speech', apiName: Recognition ? 'SpeechRecognition' : '', subject: '', state: 'missing', noApi: !!Recognition });
       else {
         const locales = [];
-        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) captionLocales(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
+        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) this.regionsOf(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
         locales.forEach(locale => rows.push({ id: 'speech ' + locale, api: 'speech', apiName: speech.name, subject: locale, ask: () => speech.available(locale), start: () => speech.install(locale) }));
       }
       MODEL_APIS.slice(1).forEach(entry => {
@@ -96,6 +105,7 @@
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
           if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
+          if (event.target.closest('[data-models-regions]')) { this.moreRegions = !this.moreRegions; this.refresh(); return; }
           if (event.target.closest('[data-models-all]')) { this.allLanguages = !this.allLanguages; this.refresh(); return; }
           const group = event.target.closest('[data-models-group]');
           if (group) { this.downloadGroup(group.dataset.modelsGroup); return; }
@@ -167,11 +177,11 @@
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.hasAttribute('data-models-regions') ? '[data-models-regions]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button></div>';
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button> <button type="button" data-models-regions aria-pressed="' + this.moreRegions + '">' + escapeHtml(ui(this.moreRegions ? 'models.fewerRegions' : 'models.moreRegions')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
