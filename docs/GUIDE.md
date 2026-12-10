@@ -386,6 +386,8 @@ Press **E** (or click the pencil button). The editor changes the file itself. It
 
 The slides list and the panel hide at the edge. Point at their tab to open them. The pin button keeps one open.
 
+**Esc and an empty deck.** With nothing selected and no window open, Esc closes an editor you have not changed yet; after a change, press Esc twice (a hint says so). A file without slides shows "This deck has no slides" on the canvas with a **+ New slide** button. A very long cover title shrinks, down to 44 px, until all of it shows.
+
 | Tab | Use it for |
 |---|---|
 | Element | Settings of the selected element: size, colour, how it appears |

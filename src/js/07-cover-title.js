@@ -6,8 +6,9 @@
      (heroTitleRoom: the slide's height less its own top and bottom padding, a small margin and the height of what the
      cover holds besides the title, the eyebrow, tagline and byline, as they are now; at most 560 px), it takes two
      lines at most (down to 72 px for that) and no word runs wider than its column; a title too long for two lines
-     takes more, never below 96 px (a word still too long then breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
+     takes more, down to 96 px (then to 44 px when even that does not fit; a word still too long breaks). The size is a run-time --title-fit on the title: the editor never saves it. */
   const HERO_TITLE_FLOOR = 96;
+  const HERO_LONG_FLOOR = 44;   // (a title of several sentences: smaller still, so every word shows; Check my slides still flags one that does not fit even then)
   const HERO_TWO_LINES_FLOOR = 72;   // (to stay on two lines a title may go this small; one that needs more lines anyway stops at HERO_TITLE_FLOOR)
   /** The height (px) a cover title may take: the slide less its padding (64 + 84 px: the controls bar's room), 16 px and what else the cover holds (its own size does not change that). */
   function heroTitleRoom(title) {
@@ -59,7 +60,7 @@
       title.style.setProperty('--title-fit', Math.floor(low) + 'px');
     };
     if (!(room && sofar && manyLines.has(title))) largest(room ? HERO_TWO_LINES_FLOOR : HERO_TITLE_FLOOR, fits);   // (typing, the last full fit already went to more lines: two lines will not do now either)
-    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for two lines even small: the usual floor, on more lines)
+    if (room && !fits()) { manyLines.add(title); largest(HERO_TITLE_FLOOR, () => heroTitleFits(title, room, true)); if (!heroTitleFits(title, room, true)) largest(HERO_LONG_FLOOR, () => heroTitleFits(title, room, true)); } else manyLines.delete(title);   // (too long for two lines even small: the usual floor, on more lines; then lower still)
     if (title.scrollWidth > title.clientWidth + 1) title.style.setProperty('--title-wrap', 'anywhere');   // (a word too long even at the smallest size: it breaks)
   }
   /** True when a cover title (already fitted) is at the smallest size and still takes more room than the slide leaves it. */

@@ -1,5 +1,5 @@
 //@ Section 21: the audience window (?audience=1).
-//@ uses: deck, root, CONFIG, sync, stage, phoneView, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts)
+//@ uses: deck, root, CONFIG, sync, stage, phoneView, editorIsOpen, peerWindow, sendToPeer, presenter, DEFAULT_TITLE, PAGE_PARAMS, ui (from 02-state, 01-config, 05-sync, 10-timer, 04-texts, 03-helpers)
 //@ where: shared
   /* ===========================================================================
      21. AUDIENCE WINDOW (opened by the presenter view with ?audience=1)
@@ -149,7 +149,8 @@
   /** Scales the 1600 x 900 stage to fit its container (the window, or the presenter's main area). */
   function fitStageToWindow() {
     phoneView.check();   // (a phone held upright: the slide at the top, its words below)
-    deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
+    if (editorIsOpen()) return;   // (the editor draws its own slide: the hidden stage is fitted when the editor closes; two values on the deck made every step of a window drag style the whole page again, 3 s for 40 steps with 150 slides)
+    if (!deck.classList.contains('is-presenter')) deck.style.setProperty('--bar-fit', Math.max(.5, 1 - 84 / window.innerHeight));   // (a phone lying down: how far the slide shrinks while the bar shows, css/controls)
     const container = stage.parentElement;
     const width = container === deck ? (deck.classList.contains('has-transcript') ? deck.clientWidth : window.innerWidth) : container.clientWidth;   // (the transcript beside the slide takes room)
     const height = container === deck ? window.innerHeight : container.clientHeight;

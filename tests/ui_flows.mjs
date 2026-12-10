@@ -11,6 +11,7 @@
 //
 //   9. The presenter view at 1366x768 (round 210): in Dutch the tools and Back / Next share one row; Hold moves nothing (the next picture, the time card, the tools); Next is solid amber;
 //      the key list opens under the top bar; at 2560x1440 the chrome (top bar, notes buttons) is larger than at 1366.
+//  10. The presenter view opened and closed ten times leaves no elements off the page and no listeners behind (round 217).
 //   7. The editor's top bar at 1092x614 with a late on-device AI answer: the AI menu is there at once, nothing moves; Esc on the start screen leaves no ring.
 //
 //   node tests/ui_flows.mjs [Presentation.html]     exit 1 when a flow fails, 2 when the check could not run
@@ -471,6 +472,25 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
           await press('Home'); await sleep(2200);
           check(await paused(), 'presenter rehearsal: Home started the stopped clock again');
         } else problems.push('presenter rehearsal: no Rehearse button');
+      }
+
+      // round 217: opening and closing the presenter view ten times leaves no panel behind (elements off the page, listeners)
+      if (await presenterAt(1366, 768, '')) {
+        const memory = async () => {   // (taken with the view closed, and the list of elements the browser hands over is let go again: a held list keeps what was on the page alive)
+          await call('HeapProfiler.collectGarbage'); await sleep(250); await call('HeapProfiler.collectGarbage');
+          const proto = (await call('Runtime.evaluate', { expression: 'HTMLElement.prototype' })).result.result;
+          const found = (await call('Runtime.queryObjects', { prototypeObjectId: proto.objectId })).result.objects;
+          const counted = await call('Runtime.callFunctionOn', { objectId: found.objectId, functionDeclaration: 'function () { let n = 0; for (const e of this) { try { if (!e.isConnected) n++; } catch (x) { /* a prototype object */ } } return n; }', returnByValue: true });
+          await call('Runtime.releaseObject', { objectId: found.objectId });
+          return { detached: counted.result.result.value, listeners: (await call('Memory.getDOMCounters')).result.jsEventListeners };
+        };
+        const cycle = async () => { await press('Escape'); await sleep(500); await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(900); };
+        await cycle(); await cycle(); await press('Escape'); await sleep(500);   // (the first openings fill the caches that stay)
+        const first = await memory();
+        for (let i = 0; i < 10; i++) { await evaluate(`document.body.focus(); 1`); await press('p'); await sleep(900); await press('Escape'); await sleep(500); }
+        const last = await memory();
+        check(Number.isFinite(first.detached) && last.detached <= first.detached + 40, 'presenter leak: ' + (last.detached - first.detached) + ' more elements off the page after 10 more openings (' + JSON.stringify([first, last]) + ')');
+        check(last.listeners <= first.listeners + 60, 'presenter leak: ' + (last.listeners - first.listeners) + ' more listeners after 10 more openings');
       }
     }
 

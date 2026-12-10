@@ -213,15 +213,12 @@
         if (event.target.closest('[data-action="bold"], [data-action="accent"], [data-action="plain"]')) event.preventDefault();
       });
       editorElement.querySelector('.editor-panel-body').addEventListener('focusin', () => { this.recordedInput = null; });   // a new field: a new undo step
-      let fitAt = 0, fitTimer = 0, fitSize = '';   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
+      let fitAt = 0, fitTimer = 0;   // (a drag of the window edge: the slide is fitted at once, then at most every 100 ms, and not at all while the canvas area keeps its size)
       const refit = () => {
         fitTimer = 0;
-        if (!editor.isOpen()) return;
-        const area = this.stageElement.closest('.editor-canvas-scroll'), size = area ? area.offsetWidth + 'x' + area.offsetHeight : '';
-        if (size && size === fitSize) return;
-        fitSize = size;
+        if (!editor.isOpen() || !this.stageElement) return;
+        if (!this.refitIfResized()) return;
         fitAt = performance.now();
-        this.fit();
         if (!editor.element.querySelector('.editor-dialog').hidden) scaleThumbnails(editor.element.querySelector('.editor-template-grid'));
       };
       window.addEventListener('resize', () => {
