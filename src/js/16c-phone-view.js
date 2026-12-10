@@ -153,6 +153,7 @@
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
+      this.markProgress(scene);
       this.pollButtons(scene);
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
@@ -236,6 +237,19 @@
         const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
         lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
+      });
+    },
+    /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
+    markProgress(scene) {
+      scene.querySelectorAll('ul, ol').forEach(list => {
+        const items = Array.from(list.children).filter(item => item.matches('li[data-reveal-step]'));
+        if (items.length < 2 || items.length !== list.children.length || list.querySelector('[data-verdict]')) return;
+        const mine = Array.from(this.box.querySelectorAll('li')).filter(li => !li.closest('.phone-upcoming'));
+        items.forEach(item => {
+          const words = readingText.text(item).replace(/\s+/g, ' ').trim(), step = Number(item.getAttribute('data-reveal-step')) || 0;
+          const line = words && mine.find(li => !li.classList.contains('phone-done') && !li.classList.contains('phone-todo') && li.textContent.replace(/\s+/g, ' ').trim() === words);
+          if (line) line.classList.add(step <= state.step ? 'phone-done' : 'phone-todo');
+        });
       });
     },
     /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */

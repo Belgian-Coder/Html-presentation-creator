@@ -24,6 +24,11 @@
   .phone-text .phone-fact .phone-tag { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-myth .phone-struck { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--color-text-muted); }
   .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text :is(.phone-done, .phone-todo) { list-style: none; margin-left: -1.3em; padding-left: 1.3em; text-indent: -1.3em; }   /* (a list that comes line by line: a check on a line already shown, the line still to come dimmed) */
+  .phone-text :is(.phone-done, .phone-todo)::before { display: inline-block; width: 1.3em; text-indent: 0; }
+  .phone-text .phone-done::before { content: "\2713"; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-todo::before { content: "\2022"; color: var(--color-text-muted); }
+  .phone-text .phone-todo { opacity: .5; }
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
   .phone-text figure { margin: .8em 0; }

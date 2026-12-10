@@ -631,8 +631,12 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .scene [data-reveal-step][data-reveal-effect="strike"].is-revealed { background-size: 100% 4px; color: var(--color-text-muted); }
 /* a list point with its words in a span: the line crosses out the words only, not the bullet or the empty rest of the row */
 .scene li[data-reveal-step][data-reveal-effect="strike"]:has(> span) { background-image: none; }
-.scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; transition: background-size .5s var(--ease-out); }
+.scene li[data-reveal-step][data-reveal-effect="strike"] > span { background-image: linear-gradient(var(--color-rose), var(--color-rose)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .5s var(--ease-out); }
 .scene li[data-reveal-step][data-reveal-effect="strike"].is-revealed > span { background-size: 100% 4px; }
+/* a crossed-out line that wraps: the line is a block with the bullet inline and the words inline, so each wrapped line gets its own strike (a flex item would be one box, one stroke between the lines) */
+.big-list li[data-reveal-step][data-reveal-effect="strike"] { display: block; padding-left: 32px; text-indent: -32px; }
+.big-list li[data-reveal-step][data-reveal-effect="strike"]::before { display: inline-block; margin-right: 18px; text-indent: 0; vertical-align: baseline; }
+.big-list li[data-reveal-step][data-reveal-effect="strike"] > span { display: inline; text-indent: 0; }
 /* underline: an accent line draws in under it; shake (no shaking): an accent ring swells out from it once and fades, to point at it (both there before their click) */
 .scene [data-reveal-step][data-reveal-effect="underline"] { background-image: linear-gradient(var(--color-accent), var(--color-accent)); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% .12em; padding-bottom: .08em; transition: background-size .6s var(--ease-out); }
 .scene [data-reveal-step][data-reveal-effect="underline"].is-revealed { background-size: 100% .12em; }
@@ -3743,6 +3747,10 @@ html.calm-motion .fx-applause.is-measured :is(.applause-fill, .applause-peak) { 
 .scene[data-name="compare"] .compare-column ul { font-size: 2.8rem; gap: 20px; }
 .scene[data-name="myth-fact"] .big-list { --pic-list-size: 3.5rem; gap: 56px; }
 .scene[data-name="next"] .big-list { --pic-list-size: 3.8rem; gap: 72px; }
+.scene[data-name="agenda"] .agenda-item, .scene[data-name="process"] .process-steps li, .scene[data-name="in-the-room"] .cards .card { min-height: 330px; }   /* (round 216: a card row fills about a third of the slide, not a fifth) */
+.scene[data-name="process"] .process-steps { font-size: 2.1rem; }
+.scene[data-name="in-the-room"] .cards.cols-4 .card span { font-size: 2rem; }
+.scene[data-name="quiz"] .quiz-answers .card span { font-size: 3rem; }
 /* ===========================================================================
    7z. DESIGN PASS: the shared fine-tuning of type, depth and rhythm, in one place
    Tokens first (--card-shadow, --card-edge), then what reads as text, then numbers, then single layouts.
@@ -3819,7 +3827,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 /* the sankey's own labels: a thicker halo so the words stay clear where a band runs under them */
 .fx-sankey .lab.halo { stroke-width: 10px; }
 /* the label of a middle node sits in a pill (no band under its words, any theme) */
-.fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; }
+.fx-sankey .pill { fill: color-mix(in srgb, var(--color-background) 90%, var(--color-text)); stroke: var(--color-line); stroke-width: 1.5px; filter: drop-shadow(0 0 5px var(--color-background)) drop-shadow(0 0 3px var(--color-background)); }   /* (a page-colour halo: the ribbon behind it never touches the pill) */
 
 /* hero art. A title or chapter slide marked .hero-art gets a calm shape at its right edge, drawn by the theme (the first
    rules serve a theme of your own). It sits under the slide's content, in the last 340 px of the slide (from 1260 of 1600), right of the
@@ -3895,7 +3903,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
 @media print { .scene.hero-split::before { animation: none; filter: none !important; } }
 /* the demo's two drawn pictures are dark navy; on a light theme they are turned to a light version of themselves (the amber and
    teal stay amber and teal, darker), so no dark panel or grey veil sits on a pale slide. Only these two pictures: a picture of your own is never changed */
-:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1) sepia(.6) hue-rotate(-8deg); }
+:is(:root[data-theme="Light"], :root[data-theme="Studio"], :root[data-theme="Swiss"], :root[data-theme="Editorial"]) :is(img[data-asset="img/demo-local-ai.svg"], img[data-asset="img/demo-versions.svg"]) { filter: invert(1) hue-rotate(180deg) saturate(1.1); }
 /* ===========================================================================
    8. CONTROLS BAR (outside the stage, at the bottom of the window)
    Previous / Next buttons, one clickable segment per slide (chapter title on
@@ -5703,6 +5711,11 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-fact .phone-tag { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-myth .phone-struck { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--color-text-muted); }
   .phone-text li::marker { color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text :is(.phone-done, .phone-todo) { list-style: none; margin-left: -1.3em; padding-left: 1.3em; text-indent: -1.3em; }   /* (a list that comes line by line: a check on a line already shown, the line still to come dimmed) */
+  .phone-text :is(.phone-done, .phone-todo)::before { display: inline-block; width: 1.3em; text-indent: 0; }
+  .phone-text .phone-done::before { content: "\2713"; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text .phone-todo::before { content: "\2022"; color: var(--color-text-muted); }
+  .phone-text .phone-todo { opacity: .5; }
   .phone-text a { color: var(--color-accent-text, var(--color-accent)); }
   .phone-text img { display: none; }   /* (the picture is on the slide above; its description stays) */
   .phone-text figure { margin: .8em 0; }
@@ -9619,12 +9632,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       <div class="eyebrow reveal" style="--order:0" data-tr-nl="In dit ene bestand" data-tr-fr="Dans ce seul fichier">In this one file</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="De cijfers" data-tr-fr="Les chiffres">The numbers</h2>
       <div class="stats">
-        <div class="stat key-figure reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="97">97</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
+        <div class="stat reveal" style="--order:2"><div class="stat-value"><span class="count-up" data-to="97">97</span></div><div class="stat-label" data-tr-nl="layouts die bewegen" data-tr-fr="mises en page animées">layouts that move</div></div>
         <div class="stat reveal" style="--order:3"><div class="stat-value"><span class="count-up" data-to="10">10</span></div><div class="stat-label" data-tr-nl="thema’s, licht en donker" data-tr-fr="thèmes, clairs et sombres">themes, light and dark</div></div>
         <div class="stat reveal" style="--order:4"><div class="stat-value"><span class="count-up" data-to="8">8</span></div><div class="stat-label" data-tr-nl="extra vensters, zoals een teleprompter" data-tr-fr="fenêtres en plus, dont un prompteur">extra windows, such as a teleprompter</div></div>
         <div class="stat reveal" style="--order:5"><div class="stat-value"><span class="count-up" data-to="3">3</span></div><div class="stat-label" data-tr-nl="talen voor het publiek" data-tr-fr="langues pour le public">languages for the audience</div></div>
         <div class="stat reveal" style="--order:6"><div class="stat-value"><span class="count-up" data-to="0">0</span></div><div class="stat-label" data-tr-nl="dingen te installeren" data-tr-fr="choses à installer">things to install</div></div>
-        <div class="stat key-figure reveal" style="--order:7"><div class="stat-value"><span class="count-up" data-to="1">1</span></div><div class="stat-label" data-tr-nl="bestand om te delen" data-tr-fr="fichier à partager">file to share</div></div>
+        <div class="stat reveal" style="--order:7"><div class="stat-value"><span class="count-up" data-to="1">1</span></div><div class="stat-label" data-tr-nl="bestand om te delen" data-tr-fr="fichier à partager">file to share</div></div>
       </div>
       <div class="source-note reveal" style="--order:9" data-tr-nl="Bron: dit bestand, Presentation.html" data-tr-fr="Source : ce fichier, Presentation.html">Source: this file, Presentation.html</div>
     </div>
@@ -9773,7 +9786,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   <!-- ==================== TEMPLATE SLIDE 15 · coach ==================== -->
   <section class="scene" data-name="coach" data-title="Present it" data-tr-nl="Presenteer het" data-tr-fr="Présentez-le" data-estimate="40">
     <div class="content">
-      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presenter Coach · tijdens het oefenen" data-tr-fr="Presenter Coach · pendant la répétition">Presenter Coach · while you rehearse</div>
+      <div class="eyebrow reveal" style="--order:0" data-tr-nl="Presentatiecoach · tijdens het oefenen" data-tr-fr="Coach de présentation · pendant la répétition">Presenter Coach · while you rehearse</div>
       <h2 class="reveal" style="--order:1" data-tr-nl="Een coach die <span class='highlight'>meeluistert</span>" data-tr-fr="Un coach qui <span class='highlight'>écoute</span>">A coach that <span class="highlight">listens</span></h2>
       <div class="fx-checklist reveal" style="--order:2">
         <ul class="big-list" data-bullets="box">
@@ -57714,6 +57727,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.titleSlide(scene, more);
       this.markPairs(this.box.dataset.slide !== scene.dataset.name);
       this.markVerdicts();
+      this.markProgress(scene);
       this.pollButtons(scene);
       if (scene.querySelector(PHONE_PLAY_BESIDES_POLL) || (scene.querySelector('.fx-poll') && !this.box.querySelector('.phone-polls'))) this.box.insertAdjacentHTML('beforeend', '<p class="phone-rotate-row"><button type="button" class="phone-rotate"><span aria-hidden="true">\u21bb</span> ' + escapeHtml(ui('phone.rotateToPlay')) + '</button></p>');   // (the miniature's controls are too small for a finger: landscape shows them large)
       const next = nextSlideIndex(state.currentIndex);
@@ -57797,6 +57811,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
         lead.textContent = count[1] + '0' + (count[3] || '');
         requestAnimationFrame(step);
+      });
+    },
+    /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
+    markProgress(scene) {
+      scene.querySelectorAll('ul, ol').forEach(list => {
+        const items = Array.from(list.children).filter(item => item.matches('li[data-reveal-step]'));
+        if (items.length < 2 || items.length !== list.children.length || list.querySelector('[data-verdict]')) return;
+        const mine = Array.from(this.box.querySelectorAll('li')).filter(li => !li.closest('.phone-upcoming'));
+        items.forEach(item => {
+          const words = readingText.text(item).replace(/\s+/g, ' ').trim(), step = Number(item.getAttribute('data-reveal-step')) || 0;
+          const line = words && mine.find(li => !li.classList.contains('phone-done') && !li.classList.contains('phone-todo') && li.textContent.replace(/\s+/g, ' ').trim() === words);
+          if (line) line.classList.add(step <= state.step ? 'phone-done' : 'phone-todo');
+        });
       });
     },
     /** A list of crossed-out myths and their facts: a struck line with a small Myth tag, a Fact tag on the answer (the words a screen reader says stay). */
