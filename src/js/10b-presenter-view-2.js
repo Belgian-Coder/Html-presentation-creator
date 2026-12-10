@@ -104,13 +104,13 @@
   /** What is set before the talk (the talk version, the camera, the record question): shown until the first Next, then under More › Set up. */
   function presenterSetupHtml() {
     return (
-      '<div class="presenter-setup" role="group" data-ui-aria-label="setup.title">' +
+      '<div class="presenter-setup-slot"><div class="presenter-setup" role="group" data-ui-aria-label="setup.title">' +
         '<button type="button" class="presenter-setup-open" aria-expanded="false"><span data-ui="setup.title"></span><i class="presenter-setup-dot" hidden></i><span aria-hidden="true">›</span></button>' +   // (a phone: the box is this one line, a press opens it as a sheet)
         '<div class="presenter-setup-title" data-ui="setup.title"></div>' +
         '<label class="presenter-route" hidden><span data-ui="route.label"></span> <select></select></label>' +   // the talk version presented (section 10 talkRoutes)
         '<div class="rehearse-ask" role="group" data-ui-aria-label="rehearse.askText" hidden><span data-ui="rehearse.askText"></span><button type="button" class="rehearse-ask-yes" data-ui="rehearse.askYes"></button><button type="button" class="rehearse-ask-no" data-ui="rehearse.askNo"></button></div>' +   // (the question about recording runs: asked here, never as a toast over the notes)
         '<button type="button" class="presenter-setup-done" data-ui="setup.done" hidden></button>' +   // (the camera row goes before it: liveCamera.updateRow)
-      '</div>');
+      '</div></div>');   // (the slot keeps the closed row's place while the open box floats over the column: nothing under it moves)
   }
 
   /** The rows that open on demand: hold message, break, stage message, teleprompter, overlay, captions, and the cue light (the live screen row joins them). */
@@ -178,6 +178,7 @@
       '<span data-ui="' + label + '"></span>' + (key ? '<kbd aria-hidden="true">' + escapeHtml(keyLabel(KEYS[key][0])) + '</kbd>' : '') + '</button>';
     return (
       '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreButton">' +
+        '<span class="presenter-more-title" data-ui="presenter.moreButton" aria-hidden="true"></span>' +   // (a phone: the sheet's title, level with its close button)
         '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)
@@ -364,13 +365,21 @@
     presenterSetup.render(panel);
   }
 
+  /** The words over the slide while the audience screen is black or white; with no audience window (a phone or tablet that mirrors its own screen) they say "Screen", not "Audience screen". */
+  function presenterBlankLabels(panel) {
+    const solo = soloMirror(), main = panel.querySelector('.presenter-main');
+    const black = ui(solo ? (isTouchScreen() ? 'presenter.blankScreenSoloTouch' : 'presenter.blankScreenSolo') : (isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen')).replace(' · ', '\n');   // (two short lines, no separator)
+    const white = ui(solo ? 'presenter.whiteScreenSolo' : 'presenter.whiteScreen');
+    if (main.dataset.blankLabel !== black) main.dataset.blankLabel = black;
+    if (main.dataset.whiteLabel !== white) main.dataset.whiteLabel = white;
+  }
+
   /** Every interface text of the presenter view (again after a text was changed in the Texts drawer). */
   function translatePresenterView() {
     const panel = presenter.panel;
     if (!panel) return;
     applyInterfaceTexts(panel);
-    panel.querySelector('.presenter-main').dataset.blankLabel = ui(isTouchScreen() ? 'presenter.blankScreenTouch' : 'presenter.blankScreen').replace(' · ', '\n');   // (two short lines, no separator)
-    panel.querySelector('.presenter-main').dataset.whiteLabel = ui('presenter.whiteScreen');
+    presenterBlankLabels(panel);
     panel.querySelector('.presenter-keys').innerHTML = keyListHtml();
     presenterTimer.render();
     document.title = DEFAULT_TITLE + ' · ' + ui('presenter.windowTitle');

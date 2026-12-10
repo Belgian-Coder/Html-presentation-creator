@@ -145,9 +145,10 @@
           : { level: 'warn', text: ui('checks.audienceNotFullscreen'), tip: ui('checks.audienceNotFullscreenTip') });
       }
       if (typeof window.screen.isExtended === 'boolean' && !soloNoWindow) {   // Chrome and Edge know whether a second screen is connected
-        items.push(window.screen.isExtended
+        const screens = window.screen.isExtended
           ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
-          : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') });
+          : connection === 'connected' ? null : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') };   // (an audience window already answers on this one screen: the person chose it, nothing to warn about)
+        if (screens) items.push(screens);
       }
       if (navigator.wakeLock) {
         items.push(wakeLock && !wakeLock.released

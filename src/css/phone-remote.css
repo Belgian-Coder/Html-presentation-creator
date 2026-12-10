@@ -16,7 +16,9 @@
 .phone-remote-steps[hidden] { display: none; }
 .phone-remote-steps section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .phone-remote-steps h3 { margin: 0; font-size: 1.05rem; }
-.phone-remote-steps p, .phone-remote-foot p { margin: 0; color: var(--color-text-muted); font-size: var(--fs-md); }
+.phone-remote-steps :is(p, ol), .phone-remote-foot p { margin: 0; color: var(--color-text-muted); font-size: var(--fs-md); }
+.phone-remote-how { display: grid; gap: 6px; }
+.phone-remote-how ol { padding-left: 1.4em; display: grid; gap: 4px; }   /* (round 221: the three steps of a file on this computer are an ordered list, one action a line) */
 .phone-remote-qr { width: min(100%, 340px); align-self: center; }
 .phone-remote-qr svg { display: block; width: 100%; height: auto; border-radius: var(--r-sm); }
 .phone-remote-cycle { display: flex; align-items: center; justify-content: center; gap: 10px; }
