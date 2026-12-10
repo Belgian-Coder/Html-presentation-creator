@@ -14,6 +14,7 @@
   const presenter = {
     panel: null,              // the presenter view element while it is open
     refreshTimer: null,
+    cleanups: [],             // what a part registered on something that outlives the panel (a media query, the window): run when the view closes
   };
 
   /* ---- Timer: on slide 1 it waits for the first Next; can be paused and reset ---- */

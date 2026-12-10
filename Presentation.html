@@ -39613,6 +39613,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const presenter = {
     panel: null,              // the presenter view element while it is open
     refreshTimer: null,
+    cleanups: [],             // what a part registered on something that outlives the panel (a media query, the window): run when the view closes
   };
 
   /* ---- Timer: on slide 1 it waits for the first Next; can be paused and reset ---- */
@@ -42831,6 +42832,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     moveStage(deck, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
+    presenter.cleanups.splice(0).forEach(run => run());
+    upNextStrip.clear();
+    nextPreviewCache.clear();   // (the drawn pictures belong to the panel that is gone)
+    textEditor.release();
     deck.classList.remove('is-presenter');
     clearPace();
     document.title = DEFAULT_TITLE;
@@ -51445,6 +51450,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const search = this.container.querySelector('.texts-search').value.trim().toLowerCase();
       return this.renderedFor !== this.tab + '|' + (this.tab === 'slide' ? state.currentIndex : '') + '|' + search;
     },
+    /** Lets go of the drawer when the presenter view closes (a new view builds it again). */
+    release() { this.container = null; this.renderedFor = ''; },
     /** A text was changed elsewhere (another window, import, undo): draw again when next shown. */
     markOutOfDate() { this.renderedFor = ''; },
 
@@ -54117,18 +54124,24 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       select.addEventListener('pointerdown', () => { if (!this.named) this.list(true); }, { once: true });   // (opening the list asks once for the names)
       const test = box.querySelector('.mic-test');
       if (test) test.addEventListener('click', () => this.toggleTest(box));
+      this.dropGonePickers();
+      box.madeAt = Date.now();
       this.pickers.add(box);
       this.renderPicker(box);
       this.list();
       return box;
     },
-    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
-    renderPickers() {
+    /** Forgets the pickers whose window is gone (one seen on the page and now off it, or one never put on a page for 5 s): each open presenter view or dialog made one. */
+    dropGonePickers() {
       this.pickers.forEach(box => {
         if (box.isConnected) box.dataset.seen = '1';
-        else if (box.dataset.seen) { this.pickers.delete(box); return; }   // (its window is gone)
-        this.renderPicker(box);
+        else if (box.dataset.seen || Date.now() - box.madeAt > 5000) this.pickers.delete(box);
       });
+    },
+    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
+    renderPickers() {
+      this.dropGonePickers();
+      this.pickers.forEach(box => this.renderPicker(box));
     },
     /** Draws one microphone picker: the inputs of this computer with the chosen one selected. */
     renderPicker(box) {
@@ -55116,7 +55129,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); this.downloadAll(); });
       const stop = panel.querySelector('.presenter-captions-stop');
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
-      stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
+      const mic = microphone.picker(true);
+      stop.before(mic);   // (the microphone can be changed during the talk)
+      presenter.cleanups.push(() => microphone.pickers.delete(mic));
       const row = panel.querySelector('.presenter-captions-row');
       const label = row.querySelector('.presenter-prompter-label'), phoneLayout = matchMedia('(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)');
       const toggle = () => { row.classList.toggle('show-mic'); label.setAttribute('aria-expanded', String(row.classList.contains('show-mic'))); };
@@ -55128,6 +55143,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       label.addEventListener('click', toggle);   // (a phone: the microphone list is behind the label)
       label.addEventListener('keydown', event => { if (phoneLayout.matches && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(); } });
       phoneLayout.addEventListener('change', mark);
+      presenter.cleanups.push(() => phoneLayout.removeEventListener('change', mark));   // (the query outlives the panel)
       mark();
       this.renderPresenter();
     },

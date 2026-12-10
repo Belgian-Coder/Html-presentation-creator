@@ -166,18 +166,24 @@
       select.addEventListener('pointerdown', () => { if (!this.named) this.list(true); }, { once: true });   // (opening the list asks once for the names)
       const test = box.querySelector('.mic-test');
       if (test) test.addEventListener('click', () => this.toggleTest(box));
+      this.dropGonePickers();
+      box.madeAt = Date.now();
       this.pickers.add(box);
       this.renderPicker(box);
       this.list();
       return box;
     },
-    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
-    renderPickers() {
+    /** Forgets the pickers whose window is gone (one seen on the page and now off it, or one never put on a page for 5 s): each open presenter view or dialog made one. */
+    dropGonePickers() {
       this.pickers.forEach(box => {
         if (box.isConnected) box.dataset.seen = '1';
-        else if (box.dataset.seen) { this.pickers.delete(box); return; }   // (its window is gone)
-        this.renderPicker(box);
+        else if (box.dataset.seen || Date.now() - box.madeAt > 5000) this.pickers.delete(box);
       });
+    },
+    /** Draws every microphone picker again (a picker whose window is gone is dropped). */
+    renderPickers() {
+      this.dropGonePickers();
+      this.pickers.forEach(box => this.renderPicker(box));
     },
     /** Draws one microphone picker: the inputs of this computer with the chosen one selected. */
     renderPicker(box) {

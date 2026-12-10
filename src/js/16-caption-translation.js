@@ -404,7 +404,9 @@
       panel.querySelector('.presenter-captions-download').addEventListener('click', event => { event.currentTarget.blur(); this.downloadAll(); });
       const stop = panel.querySelector('.presenter-captions-stop');
       stop.addEventListener('click', event => { event.currentTarget.blur(); liveCaptions.stop(); });
-      stop.before(microphone.picker(true));   // (the microphone can be changed during the talk)
+      const mic = microphone.picker(true);
+      stop.before(mic);   // (the microphone can be changed during the talk)
+      presenter.cleanups.push(() => microphone.pickers.delete(mic));
       const row = panel.querySelector('.presenter-captions-row');
       const label = row.querySelector('.presenter-prompter-label'), phoneLayout = matchMedia('(max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px)');
       const toggle = () => { row.classList.toggle('show-mic'); label.setAttribute('aria-expanded', String(row.classList.contains('show-mic'))); };
@@ -416,6 +418,7 @@
       label.addEventListener('click', toggle);   // (a phone: the microphone list is behind the label)
       label.addEventListener('keydown', event => { if (phoneLayout.matches && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(); } });
       phoneLayout.addEventListener('change', mark);
+      presenter.cleanups.push(() => phoneLayout.removeEventListener('change', mark));   // (the query outlives the panel)
       mark();
       this.renderPresenter();
     },

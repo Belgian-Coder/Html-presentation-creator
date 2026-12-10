@@ -430,6 +430,10 @@
     moveStage(deck, presenter.panel);
     presenter.panel.remove();
     presenter.panel = null;
+    presenter.cleanups.splice(0).forEach(run => run());
+    upNextStrip.clear();
+    nextPreviewCache.clear();   // (the drawn pictures belong to the panel that is gone)
+    textEditor.release();
     deck.classList.remove('is-presenter');
     clearPace();
     document.title = DEFAULT_TITLE;

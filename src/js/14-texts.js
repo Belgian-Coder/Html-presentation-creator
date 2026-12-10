@@ -357,6 +357,8 @@
       const search = this.container.querySelector('.texts-search').value.trim().toLowerCase();
       return this.renderedFor !== this.tab + '|' + (this.tab === 'slide' ? state.currentIndex : '') + '|' + search;
     },
+    /** Lets go of the drawer when the presenter view closes (a new view builds it again). */
+    release() { this.container = null; this.renderedFor = ''; },
     /** A text was changed elsewhere (another window, import, undo): draw again when next shown. */
     markOutOfDate() { this.renderedFor = ''; },
 
