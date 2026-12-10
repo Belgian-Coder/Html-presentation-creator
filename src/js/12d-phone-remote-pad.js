@@ -43,7 +43,7 @@
           '<p class="remote-noscanner remote-note" data-ui="remote.phoneNoScanner" hidden></p>' +
           '<video class="remote-video" playsinline muted hidden></video>' +
           '<p class="remote-note" data-ui="remote.phoneHow"></p>' +
-          '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off"></textarea>' +
+          '<details class="remote-paste"><summary data-ui="remote.pasteLabel"></summary><textarea rows="3" spellcheck="false" autocomplete="off" data-ui-aria-label="remote.pasteLabel"></textarea>' +
           '<button class="remote-use" data-ui="remote.useCode"></button></details></section>' +
         '<section data-screen="answer"><h1 data-ui="remote.answerTitle"></h1><p data-ui="remote.answerHow"></p>' +
           '<div class="remote-qr"></div><p class="remote-count"></p>' +

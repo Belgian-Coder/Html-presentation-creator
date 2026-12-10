@@ -3,7 +3,7 @@
 //@ where: editor-only
   /* ---- French typography while typing ----
      In a French text the editor writes what French typesetting asks for, as you type: ’ for a ' after a letter, a narrow
-     no-break space (U+202F) before ; ? !, a no-break space (U+00A0) before : and inside « », one space where two were typed.
+     no-break space (U+202F) before ; ? ! :, a no-break space (U+00A0) inside « », one space where two were typed.
      Only a space you typed is changed (a time 12:30 or "Note:" without a space stays), and web addresses, e-mail addresses
      and code between backticks are left alone. Other languages are never touched. `deck.py validate` warns about the same. */
   const TYPOGRAPHY_KEPT = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|`[^`]*`/gu;
@@ -12,7 +12,7 @@
     return text
       .replace(/(\p{L})'/gu, '$1\u2019')
       .replace(/[ \u00a0\u202f]+([;?!])/g, '\u202f$1')
-      .replace(/[ \u00a0\u202f]+:/g, '\u00a0:')
+      .replace(/[ \u00a0\u202f]+:/g, '\u202f:')
       .replace(/«[ \u00a0\u202f]*/g, '«\u00a0')
       .replace(/(\S)[ \u00a0\u202f]*»/g, '$1\u00a0»')
       .replace(/[ \u00a0]{2,}/g, (run, at, whole) => (at + run.length === whole.length ? '\u00a0' : ' '));   // (at the very end a no-break space, which the browser keeps visible while you type)
@@ -40,7 +40,8 @@
     const selection = window.getSelection();
     if (!selection || !selection.isCollapsed || !selection.focusNode || selection.focusNode.nodeType !== 3) return;
     const node = selection.focusNode, at = selection.focusOffset, before = node.nodeValue.slice(0, at), after = node.nodeValue.slice(at);
-    const head = frenchTypography(before);
+    let head = frenchTypography(before);
+    if (/[\p{L}\p{N}]/u.test(event.data || '') && /[^\s«]\u00a0[\p{L}\p{N}]$/u.test(head)) head = head.slice(0, -2) + ' ' + head.slice(-1);   // (a no-break space left by two typed spaces becomes a plain space when a word goes on)
     if (head === before) return;
     node.nodeValue = head + after;
     selection.collapse(node, head.length);

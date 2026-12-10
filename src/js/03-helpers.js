@@ -104,7 +104,7 @@
     const heading = Array.from(scene.querySelectorAll('h1, h2')).find(element => !element.closest('.speaker-notes, .chart, table, nav, button, [data-fx-runtime], [hidden]'));
     const translated = heading && code ? heading.getAttribute('data-tr-' + code) : null;
     const words = translated ? Object.assign(document.createElement('template'), { innerHTML: translated }).content.textContent : heading ? heading.textContent : '';
-    return words.replace(/\s+/g, ' ').trim() || titleOf(scene);
+    return words.replace(/[ \t\r\n]+/g, ' ').trim() || titleOf(scene);
   }
   /** A slide's name for a screen reader: its own heading, then its chapter when that says something else ("The numbers, See it"), so the slides of one chapter differ. */
   function slideSpokenName(scene) {
@@ -193,9 +193,9 @@
 
   /** The title every output shows: the page title of its own (not the untouched default "Presentation"), else the first heading's words, else `fallback`. */
   function outputTitle(pageTitle, heading, fallback) {
-    const own = String(pageTitle || '').replace(/\s+/g, ' ').trim();
+    const own = String(pageTitle || '').replace(/[ \t\r\n]+/g, ' ').trim();
     if (own && own !== 'Presentation') return own;
-    return String(heading || '').replace(/\s+/g, ' ').trim() || fallback || '';
+    return String(heading || '').replace(/[ \t\r\n]+/g, ' ').trim() || fallback || '';
   }
 
   /** A short file-name stem that every system accepts: accents dropped, spaces and characters Windows forbids made dashes, at most `max` characters (cut at a dash), never a reserved name ("Café: Q1 / Q2" -> "Cafe-Q1-Q2"). */

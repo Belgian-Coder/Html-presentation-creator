@@ -1055,6 +1055,18 @@ try {
     }
   });
 
+  await part('swipe-hint', 3, async () => {
+  // ---- round 226: a viewer who swipes before the swipe hint is due never sees the hint pop up afterwards
+  if (!await device(390, 844)) { problems.push('swipe hint: the presentation did not start'); return; }
+  await evaluate(`localStorage.clear(); sessionStorage.clear(); 1`);
+  await call('Page.reload', {});
+  await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 30000);
+  await sleep(500);
+  await swipe(300, 400, 80, 400);
+  await sleep(1600);   // (the hint is due 1.8 s after the load and stays 3 s)
+  check(!await evaluate(`!!document.querySelector('.fullscreen-hint')`), 'swipe hint 226: the swipe hint showed after the viewer had already swiped');
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

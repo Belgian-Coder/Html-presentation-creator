@@ -15,6 +15,10 @@ test('outputTitle: the untouched default or no title: the first heading, else th
   assert.equal(outputTitle(null, undefined, ''), '');
 });
 
+test('outputTitle: French narrow and no-break spaces are kept (round 226)', () => {
+  assert.equal(outputTitle('', 'Quelle durée\u202f?  Oui\u00a0:  non', 'X'), 'Quelle durée\u202f? Oui\u00a0: non');
+});
+
 test('fileStem: accents, spaces and characters Windows forbids', () => {
   assert.equal(fileStem('Café: Q1 / Q2 "final"?'), 'Cafe-Q1-Q2-final');
   assert.equal(fileStem('Title of your talk'), 'Title-of-your-talk');

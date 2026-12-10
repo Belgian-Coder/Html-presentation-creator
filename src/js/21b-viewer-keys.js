@@ -85,7 +85,7 @@
     /** At start-up: the first-visit hint (a viewer's keys, or with the editor: E to edit, → to present). */
     start() {
       if (sync.isAudience || storage.read(CONFIG.storageKeys.keyHint) || new URLSearchParams(location.search).has('booth')) return;   // (a kiosk: no key hint)
-      setTimeout(() => this.showHint(), CONFIG.viewerHint.delayMs);
+      this.startTimer = setTimeout(() => { this.startTimer = null; this.showHint(); }, CONFIG.viewerHint.delayMs);
     },
     /** Shows a short key hint to a viewer that fades by itself. */
     showHint() {
@@ -118,6 +118,8 @@
     },
     /** Another slide is shown: a hint that waited tries again once the slide has come in. */
     onSlide() {
+      if (this.startTimer && isTouchScreen() && !this.firstSlideShown) this.firstSlideShown = true;   // (the slide start-up shows is no swipe)
+      else if (this.startTimer && isTouchScreen()) { clearTimeout(this.startTimer); this.startTimer = null; storage.write(CONFIG.storageKeys.keyHint, true); return; }   // (the first swipe came before the swipe hint: the viewer knows how to move)
       if (this.hintElement && isTouchScreen() && currentScene() && currentScene().querySelector(PHONE_PLAY)) { this.hintElement.remove(); this.hintElement = null; this.hintWaits = true; deck.classList.remove('has-key-hint'); }   // (a slide played by touch: the pill would sit on its controls)
       if (!this.hintWaits) return;
       this.hintWaits = false;

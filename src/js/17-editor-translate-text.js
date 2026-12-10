@@ -219,9 +219,18 @@
     if (!upper && isUpper && !/\p{Lu}/u.test(word.slice(1))) return translated.slice(0, to) + letter.toLowerCase() + translated.slice(to + 1);
     return translated;
   }
-  /** French spacing and apostrophes (frenchTypography) in the words of some HTML, never in its tags. */
+  /** French spacing and apostrophes (frenchTypography) in the words of some HTML, never in its tags and never inside code, keys, formulas or drawings. */
   function frenchTypographyHtml(html) {
-    return String(html).split(/(<[^>]*>)/).map(piece => (piece.startsWith('<') ? piece : frenchTypography(piece))).join('');
+    const SKIP = /^(code|kbd|samp|var|pre|math|svg|script|style)$/i;
+    let depth = 0;
+    return String(html).split(/(<[^>]*>)/).map(piece => {
+      if (piece.startsWith('<')) {
+        const tag = /^<(\/?)([a-zA-Z][\w-]*)/.exec(piece);
+        if (tag && SKIP.test(tag[2]) && !/\/>$/.test(piece)) depth = Math.max(0, depth + (tag[1] ? -1 : 1));
+        return piece;
+      }
+      return depth ? piece : frenchTypography(piece);
+    }).join('');
   }
 
   /** A short fingerprint of an original text: the same words, formatting, links and pictures give the same hash (spaces, &nbsp; and other attributes do not count).
