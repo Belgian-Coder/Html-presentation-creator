@@ -72,7 +72,7 @@
       if (kind) drawers[kind].toggle();
       if (intoIt && drawer.classList.contains('is-open')) setTimeout(() => {
         this.sync(drawer);
-        const first = Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
+        const first = drawer.querySelector('.slide-card.is-current') || Array.from(drawer.querySelectorAll('button, input, textarea, select')).find(item => item.getClientRects().length && !item.matches('.presenter-drawer-tab, .presenter-sheet-close'));
         if (first) first.focus({ preventScroll: true });
       });
     },
@@ -149,7 +149,8 @@
     },
     /** The arrows, Home and End move between the pictures (never the slide the audience sees); Enter or Space on one goes there. */
     onKey(event) {
-      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -CONFIG.slideGrid.columns, ArrowDown: CONFIG.slideGrid.columns }[event.key];
+      const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(' ').length || CONFIG.slideGrid.columns;   // (the columns now: three on a phone)
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
       const press = event.key === 'Enter' || event.key === ' ';
       if (!step && !press && event.key !== 'Home' && event.key !== 'End') return;
       const cards = Array.from(presenter.panel.querySelectorAll('.slide-card')), at = cards.indexOf(event.target.closest('.slide-card'));
