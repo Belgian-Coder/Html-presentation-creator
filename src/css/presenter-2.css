@@ -168,6 +168,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
+.connect-hub li.is-unavailable { opacity: .62; }   /* (the Second window on a single screen: greyed, its note says Needs a second screen) */
+.connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: var(--fs-base); }
 .connect-hub li[hidden] { display: none; }
@@ -179,7 +181,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
 .connect-mic .second-open-list { margin-top: 4px; }
-.connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-picker { grid-template-columns: minmax(0, 1fr); margin: 0; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
 .connect-group[hidden] { display: none; }
 .connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: var(--fs-base); padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */

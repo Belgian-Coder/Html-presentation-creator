@@ -206,7 +206,7 @@ The slide sits at the top left in its own 16:9 frame. Your notes fill the width 
 |---|---|
 | Screens, Window for screen sharing | Choose the screen of each window. A window with only the slide, for Teams or Zoom (left out on a touch screen) |
 | Audience window | Open the audience window. The button says **Show** when it is already open |
-| More windows | A closed group: Second audience window, Confidence monitor, Teleprompter, Reading view, Operator window, Broadcast overlay (left out on a phone or small tablet). **On** marks the open ones |
+| More windows | A closed group: Second audience window, Confidence monitor, Teleprompter, Reading view, Operator window, Broadcast overlay (the Second audience window is greyed on a phone or small tablet: it needs a second screen). **On** marks the open ones |
 | Phone as remote, Clicker, Devices | Pair a phone. Teach the page your clicker's buttons. Stream Deck and Logitech Spotlight |
 | Microphone, Live captions | The microphone for captions and recordings, with a test. **Live captions** opens their card in Settings |
 | Tech check | The last step: a pass or fail test before the talk |
@@ -347,7 +347,7 @@ Open each one from *More › Connect… › More windows*, or with its address. 
 - **Write cues.** In the editor, the Slide tab's **Production cues** takes one cue a line: `Sound: intro music | at click 2 | stand by 1 slide before`. After *Kind: text* write `at start`, `at click N` or `at end`. Then write `stand by N slides before`, `stand by N clicks before` or `no stand by`. The default is one click before.
 - **Cues in another language.** Add a part such as `nl = Geluid: zachte intromuziek` to a cue line. The operator window and the cue light then show it while the page is in that language.
 - **Open it.** *More › Connect… › More windows › Operator window*, *File › Windows › Operator window…*, or `?view=operator`. A dark window that follows you.
-- **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer.
+- **Stand by and Go.** A cue turns amber **Stand by** before its moment and green **Go** at the exact slide and click, each with **Ready** or **Done**. Space, Enter or A answer the most urgent one. Your presenter view shows a small light for the cue that needs an answer. The **Ready** and **Done** button spans the whole card. With **Beep on cues** on, a stand by or go also plays a tone, and a phone buzzes.
 - **No cues?** Then it shows the slide on show and the next one as pictures, beside a big clock.
 - **History.** It lists what comes next and a **History** with the time of every stand by, go and answer. **Copy the log** gives the show report.
 - **Private.** Cues are private like notes. Copies for the audience, for review, narrated copies and the show pack's talk file leave them out. The cue sheet lists them.

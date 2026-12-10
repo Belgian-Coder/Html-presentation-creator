@@ -5369,6 +5369,8 @@ html.calm-motion .hold-screen::before { animation: none; }
 @media (pointer: coarse) { .second-window button, .presenter-stage-row button { min-height: 44px; display: inline-flex; align-items: center; } }
 /* the Connect window (js 12e connectHub): groups of rows, each with a short note, an Open button and a mark while open or connected */
 .connect-hub .second-card { --card-width: 640px; }
+.connect-hub li.is-unavailable { opacity: .62; }   /* (the Second window on a single screen: greyed, its note says Needs a second screen) */
+.connect-hub li > button:disabled { opacity: .55; cursor: default; }
 .connect-group { display: grid; gap: 6px; }
 .connect-group h3 { margin: 0; font-size: var(--fs-base); }
 .connect-hub li[hidden] { display: none; }
@@ -5380,7 +5382,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .connect-on[hidden] { display: none; }
 .connect-hub li.is-on { border-color: var(--color-accent); }
 .connect-mic .second-open-list { margin-top: 4px; }
-.connect-mic .mic-picker { margin: 0; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
+.connect-mic .mic-picker { grid-template-columns: minmax(0, 1fr); margin: 0; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); }
 .connect-mic .mic-select { max-width: 100%; min-width: 0; }
 .connect-group[hidden] { display: none; }
 .connect-more > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: var(--fs-base); padding: 2px 0; list-style: none; }   /* More windows: a closed group, with a heading that looks like the others */
@@ -5415,6 +5417,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .tech-check button:disabled { opacity: .45; cursor: default; border-color: var(--color-line); }
 .tech-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tech-check-list li { display: grid; grid-template-columns: 18px auto 1fr; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); transition: var(--state-transition); }
+@media (max-height: 800px) { .tech-check-card { gap: 8px; padding-block: 14px; } .tech-check-list { gap: 4px; } }   /* (a 768-high window: the steps and the Run button fit without scrolling) */
 .tech-check-list li i { width: 18px; height: 18px; align-self: center; display: grid; place-items: center; color: var(--color-text-muted); }
 .tech-check-list li[data-status="wait"] i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .45; }
 .tech-check-list li i .ic { width: 20px; height: 20px; }
@@ -5480,12 +5483,13 @@ html.calm-motion .hold-screen::before { animation: none; }
 /* the operator window: always dark, so amber and green mean the same on every theme */
 .operator { --op-bg: #0b0f12; --op-fg: #f2f5f7; --op-muted: #9aa5ad; --op-line: #2b363d; --op-amber: #ffb300; --op-green: #2ecc71; --op-red: #ff6b6b;
   --op-card: #12191e; --op-radius: 1.8vmin;
-  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .8fr); gap: 2vmin; padding: 2.4vmin 3vmin;
+  position: absolute; inset: 0; z-index: 40; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .45fr); gap: 2vmin; padding: 2.4vmin 3vmin;
   background: radial-gradient(ellipse at 50% 0, #16212a, var(--op-bg) 60%); color: var(--op-fg); font-family: var(--font-body); overflow: hidden; user-select: none; }
 .operator [hidden] { display: none !important; }
 .operator h2 { margin: 0 0 1vmin; font: 700 clamp(.8rem, 1.9vmin, 1.2rem) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--op-muted); }
 .op-top { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 2.4vmin; padding: 1.4vmin 2.4vmin; border-radius: var(--op-radius); border: 1px solid var(--op-line); background: var(--op-card); }
 .op-where { display: grid; min-width: 0; margin-right: auto; }
+html.is-view-operator, html.is-view-reading { font-size: clamp(16px, calc(1.19vmin + 6.86px), 24px); }   /* (1366 x 768 as always; a big screen up to 1.5 times: all sizes of these two windows are in rem) */
 .op-where small { font: clamp(.75rem, 1.7vmin, 1rem) var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--op-muted); }
 .op-slide { font: 700 clamp(1.1rem, 3vmin, 2rem) var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-flag { padding: .3vmin 1.4vmin; border: 2px solid var(--op-red); border-radius: var(--r-pill); color: var(--op-red); font: 700 clamp(.8rem, 1.8vmin, 1.2rem) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -5525,7 +5529,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-now, .op-next { min-height: 0; overflow: auto; }
 .op-cards, .op-upcoming, .op-log-list { list-style: none; margin: 0; padding: 0; }
 .op-cards { display: grid; gap: 1.6vmin; }
-.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "word cue answer" "word place answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: var(--op-radius); border: 2px solid var(--op-line); background: var(--op-card); animation: ui-in var(--motion-base) var(--ease-out); }
+.op-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "word cue" "word place" "answer answer"; align-items: center; gap: .4vmin 2.4vmin; padding: 2vmin 2.4vmin; border-radius: var(--op-radius); border: 2px solid var(--op-line); background: var(--op-card); animation: ui-in var(--motion-base) var(--ease-out); }
 .op-card[data-state="standby"] { border-color: var(--op-amber); background: color-mix(in srgb, var(--op-amber) 14%, var(--op-card)); box-shadow: 0 0 1.6vmin color-mix(in srgb, var(--op-amber) 25%, transparent); }
 .op-card[data-state="go"] { border-color: var(--op-green); background: color-mix(in srgb, var(--op-green) 18%, var(--op-card)); box-shadow: 0 0 1.6vmin color-mix(in srgb, var(--op-green) 28%, transparent); }
 .op-card[data-acked="true"] { opacity: .78; }
@@ -5535,15 +5539,15 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-cue { grid-area: cue; font-size: clamp(1.2rem, 3.8vmin, 2.8rem); line-height: 1.15; overflow-wrap: anywhere; }
 .op-cue b { color: var(--op-fg); }
 .op-place { grid-area: place; font-size: clamp(.85rem, 1.9vmin, 1.25rem); color: var(--op-muted); }
-.op-answer { grid-area: answer; display: grid; justify-items: end; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
-.op-ack { all: unset; cursor: pointer; padding: 1.2vmin 3.4vmin; border-radius: var(--r-pill); font: 800 clamp(1rem, 2.8vmin, 2rem) var(--font-body); color: var(--op-bg); background: var(--op-fg); transition: var(--state-transition); }
+.op-answer { grid-area: answer; display: grid; justify-items: stretch; margin-top: 1vmin; gap: .6vmin; font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-muted); }
+.op-ack { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: grid; place-items: center; cursor: pointer; padding: 1.4vmin 3.4vmin; border-radius: var(--op-radius); font: 800 clamp(1.2rem, 3.8vmin, 2.8rem) var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--op-bg); background: var(--op-fg); transition: var(--state-transition); }
 .op-card[data-state="standby"] .op-ack { background: var(--op-amber); }
 .op-card[data-state="go"] .op-ack { background: var(--op-green); }
 .op-ack:hover:not(:disabled) { filter: brightness(1.12); }
 .op-ack:active:not(:disabled) { scale: var(--press-scale); }
 .op-ack:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .4vmin; }
 .op-ack:disabled { opacity: .5; cursor: default; }
-.op-acked { font-weight: 700; color: var(--op-green); }
+.op-acked { font-weight: 700; color: var(--op-green); text-align: center; }
 .op-card[data-state="standby"] .op-acked { color: var(--op-amber); }
 .op-quiet, .op-quiet-next, .op-log-empty { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: var(--op-muted); }
 .op-upcoming { display: grid; gap: 1vmin; }
@@ -5554,6 +5558,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-log-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
 .op-log-head h2 { margin: 0; }
 .op-copy { all: unset; cursor: pointer; min-height: 24px; min-width: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: .6vmin 2vmin; border-radius: var(--r-pill); border: 1px solid var(--op-line); font-size: clamp(.8rem, 1.8vmin, 1.2rem); color: var(--op-fg); transition: var(--state-transition); }
+@media (pointer: coarse) { .op-beep { min-height: 44px; } .op-copy { min-height: 44px; padding-inline: 3vmin; } }   /* (a finger: the switch's row and the copy button are 44 px tall) */
 .op-copy:hover { border-color: var(--op-fg); background: rgb(255 255 255 / .08); }
 .op-copy:focus-visible { outline: .4vmin solid var(--op-fg); outline-offset: .3vmin; }
 .op-log-list { overflow: auto; font: clamp(.85rem, 2vmin, 1.3rem) var(--font-mono); }
@@ -5564,7 +5569,7 @@ html.calm-motion .hold-screen::before { animation: none; }
 .op-log-list li[data-event="missed"] i { color: var(--op-red); }
 .op-log-list time { color: var(--op-muted); }
 .op-log-list b { font-weight: 700; }
-@media (max-width: 700px) { .operator { grid-template-rows: auto auto minmax(180px, 1fr); overflow-y: auto; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: start; } }
+@media (max-width: 700px) { .operator, .operator.no-log { grid-template-rows: none; grid-auto-rows: auto; overflow-y: auto; } .op-main { min-height: auto; } .op-log-list { max-height: 40vh; } .op-main { grid-template-columns: 1fr; } .op-now, .op-next { overflow: visible; } .op-card { grid-template-columns: 1fr; grid-template-areas: "word" "cue" "place" "answer"; } .op-answer { justify-items: stretch; } }
 /* the overlay window: only lower thirds on a transparent or key-colour background, inside the safe area (title safe: 5% from each edge) */
 html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page, transparent) !important; }
 .deck.is-extra-overlay { background: transparent; }
@@ -5820,7 +5825,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .phone-upcoming > li[data-step]::before { content: attr(data-step); font-family: var(--font-mono); font-size: .85em; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }   /* (the number the slide itself shows for that click, muted) */
   .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 58px; }   /* (the first-visit swipe pill floats above the bar: "Up next" keeps its own row below it, and the room for the pill is the line's own top padding, so the words stay clear of it and the box never scrolls for it; the row stays where it is when the pill goes) */
   @media (min-width: 601px) { .deck.is-phone-view.has-key-hint:not(.is-editing) > .phone-text .phone-next { padding-top: 72px; padding-bottom: 18px; } }   /* (a tablet: the box ends under the pill's top, so "Up next" stands above the pill with a gap) */
-  .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; }   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
+  .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] { top: auto; bottom: var(--cap-dock, 0px); translate: none; width: 100%; max-width: 100%; border-radius: 0; }   /* (a strip as wide as the phone: no word of the phone text shows beside it) */
+  .deck.is-phone-view:not(.is-editing) .live-captions[data-dock] .cap-tools { right: calc(12px / (var(--stage-scale, 1) * var(--bar-shrink, 1) * var(--touch-zoom, 1))); }   /* (the size buttons keep a thumb's room from the screen edge) */
+  .deck.is-phone-view.has-live-captions:not(.is-editing, .is-presenter) > .phone-text { padding-bottom: var(--cap-reserve, 28px); }   /* (--cap-reserve: the strip's height, set by liveCaptions.place; the words and Up next stay above it) */   /* (docked just above the Back / Next bar: its place is worked out in stage units by liveCaptions.place) */
   .phone-text .phone-start { margin: auto 0; text-align: center; font-size: 1.3em; color: var(--color-text-muted); }   /* (a title slide whose words hold only the start line: it stands in the middle of the free room above "Up next", the slide above stays where it is on every slide) */
   .phone-text .phone-rotate-row { margin: 1em 0 .6em; }
   .phone-text .phone-rotate-row + .phone-next { padding-top: calc(1.2em + 12px); }
@@ -13770,6 +13777,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "prompter.noNotes": "No notes for this slide.",
   "prompter.nothingHere": "Nothing to say at this click.",
   "prompter.help": "Space, Enter or PageDown: pause or resume · Up, Down: move · + and −: size · [ and ]: side margins · M: mirror · A: auto or manual speed · , and .: speed · Home: start over",
+  "prompter.helpTouch": "Tap anywhere to pause or resume",
   "cmd.showPack": "Save a show pack…",
   "cmd.showPackHint": "For someone who presents for you: talk, print copy and cue sheet",
   "editor.pack.title": "Save a show pack",
@@ -13981,7 +13989,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "remote.lostHint": "A reload or a locked screen ends the connection.",
   "remote.pairAgain": "Pair again",
   "tech.title": "Tech check",
-  "tech.note": "Press Run the check. Some steps ask you to do something. Open the audience window first (P) to test it too.",
+  "tech.note": "Press “Run the check”. Some steps ask you to do something. Open the audience window first (P) to test it too.",
   "tech.start": "Run the check",
   "tech.again": "Run again",
   "tech.skip": "Skip",
@@ -14147,6 +14155,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "connect.captionsLabel": "Live captions",
   "connect.captionsNote": "Your words as text on the slides, heard by this microphone",
   "connect.more.second": "In another language, or two side by side",
+  "connect.needsSecond": "Needs a second screen",
   "connect.more.confidence": "For the stage: next slide, time, messages",
   "connect.more.prompter": "What you say now, in very large type",
   "connect.more.reading": "The slide as large text, with live captions",
@@ -15726,6 +15735,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "notebook.bookmark": "Bookmark this slide",
   "notebook.list": "All bookmarks and notes",
   "notebook.none": "Nothing yet. Press R to bookmark a slide, or N to write a note.",
+  "notebook.noneTouch": "Nothing yet. Tap “Bookmark this slide”, or write a note in the field above.",
   "notebook.go": "Go to this slide",
   "notebook.edit": "Edit note",
   "notebook.remove": "Delete",
@@ -19053,12 +19063,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "projector.edgeMany": "{count} teksten dicht bij de rand",
 "projector.scoreHint": "De score telt tekstgrootte en contrast (met de verbleekte projector als die aan staat). Vervaging en de randen veranderen het voorbeeld en het aantal randen, niet de score.",
 "take.camera": "Camera",
-"take.cardNote": "Druk op Opname starten en kies dan Dit tabblad. Presenteer zoals altijd: Volgende, Terug, je clicker, je stem. Stop of Esc beëindigt de opname; er gaat niets verloren.",
+"take.cardNote": "Druk op “Opname starten” en kies dan “Dit tabblad”. Presenteer zoals altijd: Volgende, Terug, je clicker, je stem. Stop of Esc beëindigt de opname; er gaat niets verloren.",
 "take.start": "Opname starten",
 "take.closeTab": "Dit tabblad sluiten",
 "take.problemTitle": "Er wordt niets opgenomen",
-"take.denied": "De browser mocht dit tabblad niet delen. Druk op Opname starten en kies Dit tabblad.",
-"take.wrongSurface": "Alleen dit tabblad kan opgenomen worden: er werd een venster of een volledig scherm gekozen. Druk op Opname starten en kies Dit tabblad.",
+"take.denied": "De browser mocht dit tabblad niet delen. Druk op “Opname starten” en kies “Dit tabblad”.",
+"take.wrongSurface": "Alleen dit tabblad kan opgenomen worden: er werd een venster of een volledig scherm gekozen. Druk op “Opname starten” en kies “Dit tabblad”.",
 "take.failed": "De opname kon niet starten. De browser meldde: {error}",
 "take.unsupported": "Deze browser kan zijn eigen tabblad niet opnemen. Gebruik Chrome of Edge op een computer.",
 "take.noMic": "Geen microfoon: de opname heeft geen stem.",
@@ -19589,11 +19599,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.notice.serverBlockedDownload": "De spraakdienst van de browser is niet bereikbaar, al lijkt deze computer online. Een bedrijfsnetwerk of proxy kan hem blokkeren. De ondertitels proberen het vanzelf opnieuw; download {language} om spraak op deze computer te herkennen.",
 "download.progress": "Downloaden… {percent}%",
 "download.stalled": "Al een tijd geen voortgang. De browser downloadt dit zelf, via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren. Probeer een ander netwerk, vraag IT om de componentdownloads van de browser toe te laten, of open chrome://on-device-internals om de stand te zien. Druk dan op Opnieuw proberen.",
-"download.failedClick": "De browser heeft een klik nodig om deze download te starten. Druk op Opnieuw proberen.",
+"download.failedClick": "De browser heeft een klik nodig om deze download te starten. Druk op “Opnieuw proberen”.",
 "download.failedSpace": "Te weinig vrije schijfruimte voor deze download. Maak ruimte vrij en druk dan op Opnieuw proberen.",
 "download.failedNetwork": "De download is mislukt. De browser downloadt via zijn eigen verbinding: een bedrijfsnetwerk of proxy kan dat blokkeren. Probeer een ander netwerk of vraag IT om de componentdownloads van de browser toe te laten, en druk dan op Opnieuw proberen.",
 "download.failedBusy": "De browser kon deze download nog niet starten, vaak omdat er nog een andere download bezig is. Wacht even en druk dan op Opnieuw proberen.",
-"download.failedOther": "De download is mislukt ({reason}). Druk op Opnieuw proberen. Lukt het blijvend niet, open dan chrome://on-device-internals om te zien waarom.",
+"download.failedOther": "De download is mislukt ({reason}). Druk op “Opnieuw proberen”. Lukt het blijvend niet, open dan chrome://on-device-internals om te zien waarom.",
 "download.retry": "Opnieuw proberen",
 "download.retryName": "Opnieuw proberen: {name} downloaden",
 "download.now": "Downloaden",
@@ -19869,6 +19879,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "notebook.bookmark": "Bladwijzer op deze dia",
 "notebook.list": "Alle bladwijzers en notities",
 "notebook.none": "Nog niets. Druk op R voor een bladwijzer, of op N om een notitie te schrijven.",
+"notebook.noneTouch": "Nog niets. Tik op “Bladwijzer op deze dia”, of schrijf een notitie in het veld hierboven.",
 "notebook.go": "Naar deze dia",
 "notebook.edit": "Notitie bewerken",
 "notebook.remove": "Verwijderen",
@@ -20489,6 +20500,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "prompter.button": "Teleprompter…",
 "prompter.close": "Teleprompter sluiten",
 "prompter.help": "Spatie, Enter of PageDown: pauzeren of verdergaan · Omhoog, Omlaag: verschuiven · + en −: grootte · [ en ]: zijmarges · M: spiegelen · A: automatische of manuele snelheid · , en .: snelheid · Home: opnieuw beginnen",
+"prompter.helpTouch": "Tik ergens om te pauzeren of verder te gaan",
 "prompter.lost": "Verbinding verbroken",
 "prompter.mirrored": "Gespiegeld",
 "prompter.noNotes": "Geen notities bij deze dia.",
@@ -20741,7 +20753,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "tech.heading": "Techniekcheck",
 "tech.logLine": "Techniekcheck: {passed} van {total} geslaagd",
 "tech.needsAudience": "Niet getest: deze stap heeft een werkend publieksvenster nodig.",
-"tech.note": "Druk op De controle starten. Sommige stappen vragen je iets te doen. Open eerst het publieksvenster (P) om dat ook te testen.",
+"tech.note": "Druk op “De controle starten”. Sommige stappen vragen je iets te doen. Open eerst het publieksvenster (P) om dat ook te testen.",
 "tech.open": "De techniekcheck openen…",
 "tech.projectorFull": "volledig scherm",
 "tech.projectorNotFull": "nog niet volledig scherm",
@@ -20859,7 +20871,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.noRealizedTimes": "Nog geen afgewerkte dia’s van minstens {seconds} s.",
 "toast.notAnImage": "Dat is geen afbeeldingsbestand. Gebruik een .jpg-, .png-, .webp-, .gif- of .svg-bestand.",
 "toast.oneScreenOnly": "Maar één scherm gevonden. Sluit de projector aan en probeer opnieuw.",
-"toast.popupBlocked": "De browser hield het publieksvenster tegen. Druk op Publieksvenster openen, of sta pop-ups toe voor dit bestand.",
+"toast.popupBlocked": "De browser hield het publieksvenster tegen. Druk op “Publieksvenster openen”, of sta pop-ups toe voor dit bestand.",
 "toast.presenterInPreview": "Dit is een voorbeeldtabblad. De presentatorweergave opent in het eigen tabblad van de presentatie.",
 "toast.presenterInPreviewButton": "Presenteren met presentatorweergave",
 "toast.presenterNeedsFile": "De presentatorweergave opent vanuit het presentatiebestand zelf (een bestand of webpagina in Chrome of Edge). Open dat bestand en druk op P.",
@@ -20921,8 +20933,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.connecting": "Verbinden met de telefoon…",
 "remote.connected": "De telefoon is verbonden.",
 "remote.connectedToast": "Telefoon als afstandsbediening verbonden",
-"remote.disconnected": "De telefoon is losgekoppeld. Druk op Nieuwe code om opnieuw te koppelen.",
-"remote.lost": "De verbinding met de telefoon is weg. Druk op Nieuwe code en scan hem opnieuw met de telefoon.",
+"remote.disconnected": "De telefoon is losgekoppeld. Druk op “Nieuwe code” om opnieuw te koppelen.",
+"remote.lost": "De verbinding met de telefoon is weg. Druk op “Nieuwe code” en scan hem opnieuw met de telefoon.",
 "remote.lostToast": "Telefoon als afstandsbediening losgekoppeld: koppel opnieuw in Instellingen › Schermen en apparaten › Telefoon als afstandsbediening",
 "remote.unstable": "De verbinding is onstabiel: houd beide apparaten op het wifi.",
 "remote.noRoute": "De telefoon en deze computer bereiken elkaar niet. Beide moeten op hetzelfde wifi zitten; gast- en bedrijfsnetwerken blokkeren dit vaak. Probeer de hotspot van de telefoon, dan Nieuwe code.",
@@ -20930,10 +20942,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.noWebrtc": "Deze browser kan geen rechtstreekse verbinding maken (WebRTC). Gebruik Chrome, Edge of Safari.",
 "remote.noCamera": "De camera kon niet starten. Sta de camera toe, of typ de code.",
 "remote.tooLarge": "De koppelcode is te groot voor de QR-codes (te veel netwerkverbindingen). Zet vpn of virtuele netwerkadapters uit en druk op Nieuwe code.",
-"remote.failed": "Koppelen is mislukt. Druk op Nieuwe code om het opnieuw te proberen.",
+"remote.failed": "Koppelen is mislukt. Druk op “Nieuwe code” om het opnieuw te proberen.",
 "remote.badCode": "Die code is niet goed gelezen. Controleer hem en probeer opnieuw.",
 "remote.ownCode": "Dat is de eigen code van de laptop: de telefoon moet die lezen.",
-"remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op Nieuwe code en begin opnieuw.",
+"remote.otherCode": "Die code hoort bij een andere koppeling. Druk op de laptop op “Nieuwe code” en begin opnieuw.",
 "remote.phoneTitle": "Telefoon als afstandsbediening",
 "remote.phoneHow": "Open op de laptop Instellingen › Schermen en apparaten › Telefoon als afstandsbediening › Een telefoon koppelen (of Meer › Verbinden… › Telefoon als afstandsbediening in de presentatorweergave). Scan dan hier de code.",
 "settings.navDevices": "Schermen en apparaten",
@@ -20955,6 +20967,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "connect.captionsLabel": "Live ondertitels",
 "connect.captionsNote": "Je woorden als tekst op de dia’s, gehoord via deze microfoon",
 "connect.more.second": "In een andere taal, of twee naast elkaar",
+"connect.needsSecond": "Heeft een tweede scherm nodig",
 "connect.more.confidence": "Voor het podium: volgende dia, tijd, berichten",
 "connect.more.prompter": "Wat je nu zegt, in heel grote letters",
 "connect.more.reading": "De dia als grote tekst, met live ondertitels",
@@ -21150,12 +21163,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "projector.edgeMany": "{count} textes près du bord",
 "projector.scoreHint": "La note compte la taille et le contraste du texte (avec le projecteur délavé s’il est activé). Le flou et les bords changent l’aperçu et le nombre de bords, pas la note.",
 "take.camera": "Caméra",
-"take.cardNote": "Appuyez sur Démarrer l’enregistrement, puis choisissez Cet onglet. Présentez comme d’habitude : Suivante, Précédente, votre télécommande, votre voix. Arrêter ou Échap termine la prise ; rien n’est perdu.",
+"take.cardNote": "Appuyez sur « Démarrer l’enregistrement », puis choisissez « Cet onglet ». Présentez comme d’habitude : Suivante, Précédente, votre télécommande, votre voix. Arrêter ou Échap termine la prise ; rien n’est perdu.",
 "take.start": "Démarrer l’enregistrement",
 "take.closeTab": "Fermer cet onglet",
 "take.problemTitle": "Rien n’est enregistré",
-"take.denied": "Le navigateur n’a pas été autorisé à partager cet onglet. Appuyez sur Démarrer l’enregistrement et choisissez Cet onglet.",
-"take.wrongSurface": "Seul cet onglet peut être enregistré : une fenêtre ou un écran entier a été choisi. Appuyez sur Démarrer l’enregistrement et choisissez Cet onglet.",
+"take.denied": "Le navigateur n’a pas été autorisé à partager cet onglet. Appuyez sur « Démarrer l’enregistrement » et choisissez « Cet onglet ».",
+"take.wrongSurface": "Seul cet onglet peut être enregistré : une fenêtre ou un écran entier a été choisi. Appuyez sur « Démarrer l’enregistrement » et choisissez « Cet onglet ».",
 "take.failed": "L’enregistrement n’a pas pu démarrer. Le navigateur a dit : {error}",
 "take.unsupported": "Ce navigateur ne peut pas enregistrer son propre onglet. Utilisez Chrome ou Edge sur un ordinateur.",
 "take.noMic": "Pas de micro : la prise est enregistrée sans votre voix.",
@@ -21686,11 +21699,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "captions.notice.serverBlockedDownload": "Le service vocal du navigateur est injoignable, bien que cet ordinateur semble en ligne. Un réseau d’entreprise ou un proxy peut le bloquer. Les sous-titres réessaient d’eux-mêmes ; téléchargez {language} pour reconnaître la voix sur cet ordinateur.",
 "download.progress": "Téléchargement… {percent} %",
 "download.stalled": "Aucun progrès depuis un moment. Le navigateur télécharge cela lui-même, par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer. Essayez un autre réseau, demandez au service informatique d’autoriser les téléchargements de composants du navigateur, ou ouvrez chrome://on-device-internals pour voir l’état. Appuyez ensuite sur Réessayer.",
-"download.failedClick": "Le navigateur a besoin d’un clic pour lancer ce téléchargement. Appuyez sur Réessayer.",
+"download.failedClick": "Le navigateur a besoin d’un clic pour lancer ce téléchargement. Appuyez sur « Réessayer ».",
 "download.failedSpace": "Pas assez d’espace disque libre pour ce téléchargement. Libérez de l’espace, puis appuyez sur Réessayer.",
 "download.failedNetwork": "Le téléchargement a échoué. Le navigateur télécharge par sa propre connexion : un réseau d’entreprise ou un proxy peut le bloquer. Essayez un autre réseau ou demandez au service informatique d’autoriser les téléchargements de composants du navigateur, puis appuyez sur Réessayer.",
 "download.failedBusy": "Le navigateur n’a pas encore pu lancer ce téléchargement, souvent parce qu’un autre téléchargement est en cours. Patientez un instant, puis appuyez sur Réessayer.",
-"download.failedOther": "Le téléchargement a échoué ({reason}). Appuyez sur Réessayer. Si l’échec persiste, ouvrez chrome://on-device-internals pour voir pourquoi.",
+"download.failedOther": "Le téléchargement a échoué ({reason}). Appuyez sur « Réessayer ». Si l’échec persiste, ouvrez chrome://on-device-internals pour voir pourquoi.",
 "download.retry": "Réessayer",
 "download.retryName": "Réessayer : télécharger {name}",
 "download.now": "Télécharger",
@@ -21966,6 +21979,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "notebook.bookmark": "Mettre un signet sur cette diapositive",
 "notebook.list": "Tous les signets et notes",
 "notebook.none": "Rien pour l’instant. Appuyez sur R pour un signet, ou sur N pour écrire une note.",
+"notebook.noneTouch": "Rien pour l’instant. Touchez « Mettre un signet sur cette diapositive », ou écrivez une note dans le champ ci-dessus.",
 "notebook.go": "Aller à cette diapositive",
 "notebook.edit": "Modifier la note",
 "notebook.remove": "Supprimer",
@@ -22586,6 +22600,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "prompter.button": "Téléprompteur…",
 "prompter.close": "Fermer le téléprompteur",
 "prompter.help": "Espace, Entrée ou Pg suiv : pause ou reprise · Haut, Bas : déplacer · + et − : taille · [ et ] : marges latérales · M : miroir · A : vitesse auto ou manuelle · , et . : vitesse · Origine : recommencer",
+"prompter.helpTouch": "Touchez l’écran pour mettre en pause ou reprendre",
 "prompter.lost": "Connexion perdue",
 "prompter.mirrored": "En miroir",
 "prompter.noNotes": "Pas de notes pour cette diapositive.",
@@ -22838,7 +22853,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "tech.heading": "Vérification technique",
 "tech.logLine": "Vérification technique : {passed} sur {total} réussies",
 "tech.needsAudience": "Non testé : cette étape demande une fenêtre du public qui fonctionne.",
-"tech.note": "Appuyez sur Lancer la vérification. Certaines étapes vous demandent de faire quelque chose. Ouvrez d’abord la fenêtre du public (P) pour la tester aussi.",
+"tech.note": "Appuyez sur « Lancer la vérification ». Certaines étapes vous demandent de faire quelque chose. Ouvrez d’abord la fenêtre du public (P) pour la tester aussi.",
 "tech.open": "Ouvrir la vérification technique…",
 "tech.projectorFull": "en plein écran",
 "tech.projectorNotFull": "pas encore en plein écran",
@@ -22956,7 +22971,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "toast.noRealizedTimes": "Pas encore de diapositive terminée d’au moins {seconds} s.",
 "toast.notAnImage": "Ce n’est pas un fichier image. Utilisez un fichier .jpg, .png, .webp, .gif ou .svg.",
 "toast.oneScreenOnly": "Un seul écran trouvé. Branchez le projecteur, puis réessayez.",
-"toast.popupBlocked": "Le navigateur a bloqué la fenêtre du public. Appuyez sur Ouvrir la fenêtre du public, ou autorisez les fenêtres pop-up pour ce fichier.",
+"toast.popupBlocked": "Le navigateur a bloqué la fenêtre du public. Appuyez sur « Ouvrir la fenêtre du public », ou autorisez les fenêtres pop-up pour ce fichier.",
 "toast.presenterInPreview": "Ceci est un onglet d’aperçu. La vue présentateur s’ouvre dans l’onglet propre à la présentation.",
 "toast.presenterInPreviewButton": "Présenter avec la vue présentateur",
 "toast.presenterNeedsFile": "La vue présentateur s’ouvre depuis le fichier de la présentation lui-même (un fichier ou une page web dans Chrome ou Edge). Ouvrez ce fichier et appuyez sur P.",
@@ -23018,8 +23033,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.connecting": "Connexion au téléphone…",
 "remote.connected": "Le téléphone est connecté.",
 "remote.connectedToast": "Télécommande téléphone connectée",
-"remote.disconnected": "Le téléphone est déconnecté. Appuyez sur Nouveau code pour l’associer à nouveau.",
-"remote.lost": "La connexion au téléphone est perdue. Appuyez sur Nouveau code et scannez-le à nouveau avec le téléphone.",
+"remote.disconnected": "Le téléphone est déconnecté. Appuyez sur « Nouveau code » pour l’associer à nouveau.",
+"remote.lost": "La connexion au téléphone est perdue. Appuyez sur « Nouveau code » et scannez-le à nouveau avec le téléphone.",
 "remote.lostToast": "Télécommande téléphone déconnectée : associez-la à nouveau dans Réglages › Écrans et appareils › Téléphone comme télécommande",
 "remote.unstable": "La connexion est instable : gardez les deux appareils sur le Wi-Fi.",
 "remote.noRoute": "Le téléphone et cet ordinateur ne se joignent pas. Les deux doivent être sur le même Wi-Fi ; les réseaux invités et d’entreprise le bloquent souvent. Essayez le point d’accès du téléphone, puis Nouveau code.",
@@ -23027,10 +23042,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "remote.noWebrtc": "Ce navigateur ne peut pas établir de connexion directe (WebRTC). Utilisez Chrome, Edge ou Safari.",
 "remote.noCamera": "La caméra n’a pas pu démarrer. Autorisez la caméra, ou tapez le code.",
 "remote.tooLarge": "Le code d’association est trop grand pour les QR codes (trop de connexions réseau). Désactivez le VPN ou les cartes réseau virtuelles et appuyez sur Nouveau code.",
-"remote.failed": "L’association a échoué. Appuyez sur Nouveau code pour réessayer.",
+"remote.failed": "L’association a échoué. Appuyez sur « Nouveau code » pour réessayer.",
 "remote.badCode": "Ce code n’a pas été bien lu. Vérifiez-le et réessayez.",
 "remote.ownCode": "C’est le code de l’ordinateur lui-même : c’est le téléphone qui doit le lire.",
-"remote.otherCode": "Ce code appartient à une autre association. Appuyez sur Nouveau code sur l’ordinateur et recommencez.",
+"remote.otherCode": "Ce code appartient à une autre association. Appuyez sur « Nouveau code » sur l’ordinateur et recommencez.",
 "remote.phoneTitle": "Téléphone comme télécommande",
 "remote.phoneHow": "Sur l’ordinateur, ouvrez Réglages › Écrans et appareils › Téléphone comme télécommande › Associer un téléphone (ou Plus › Connecter… › Téléphone comme télécommande dans la vue présentateur). Scannez ensuite son code ici.",
 "settings.navDevices": "Écrans et appareils",
@@ -23052,6 +23067,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "connect.captionsLabel": "Sous-titres en direct",
 "connect.captionsNote": "Vos paroles en texte sur les diapositives, captées par ce micro",
 "connect.more.second": "Dans une autre langue, ou deux côte à côte",
+"connect.needsSecond": "Nécessite un deuxième écran",
 "connect.more.confidence": "Pour la scène : diapositive suivante, heure, messages",
 "connect.more.prompter": "Ce que vous dites maintenant, en très gros caractères",
 "connect.more.reading": "La diapositive en grand texte, avec les sous-titres en direct",
@@ -39962,7 +39978,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Shows the tip over `button` (above it, kept inside the window). */
     show(button) {
-      if (!button.isConnected || button.hidden || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
+      if (!button.isConnected || button.hidden || deck.classList.contains('is-booth') || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'control-tip';
@@ -45975,6 +45991,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
+      root.classList.add('is-view-' + sync.view);   // (the page itself knows which window it is: the operator and reading windows scale their rem with the screen)
+      if (!sync.kind.audience) { stage.inert = true; stage.setAttribute('aria-hidden', 'true'); stage.removeAttribute('role'); }   // (a window that does not show the slides: the hidden stage is neither read nor the main landmark)
       if (sync.kind.title) document.title = DEFAULT_TITLE + ' · ' + ui(sync.kind.title);
       if (sync.kind.setUp) sync.kind.setUp();   // (the reading view sets itself up, section 16c)
     },
@@ -46103,7 +46121,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
-        '<div class="conf-main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
+        '<div class="conf-main" role="main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
         '<div class="conf-next">' +
           '<div class="conf-next-text"><div class="conf-label"><span data-ui="presenter.nextLabel"></span><span class="conf-clicks" hidden></span></div><div class="conf-cue"></div></div>' +
           '<div class="conf-next-thumb still-slide"></div>' +
@@ -46209,7 +46227,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     refreshNext(box, index, scene) {
       const stepsToCome = stepsLeft();
       const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
-      const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
+      const nextOnly = !isLastClick && !stepsToCome && !agenda.cue() && nextSlideIndex(index) >= 0;   // (no click left: the label says Next, the line only names the slide, no "goes to")
+      const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextOnly ? slideNumberText(nextSlideIndex(index)) + '. ' + slideHeadingOf(scenes[nextSlideIndex(index)]) : (nextClickCue() || ui('cue.goesOn')));
       this.put('cue', cue + '|' + stepsToCome + '|' + isLastClick, () => {
         box.querySelector('.conf-cue').textContent = cue;
         const badge = box.querySelector('.conf-clicks');
@@ -46309,10 +46328,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const box = this.box = document.createElement('div');
       box.className = 'prompter';
       box.innerHTML =
-        '<div class="pt-view"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
+        '<div class="pt-view" role="main"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
         '<div class="pt-top"><span class="pt-where"></span><span class="pt-flag pt-flag-paused" role="status" hidden data-ui="prompter.paused"></span>' +
           '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span>' + audienceFlag.html('pt-flag') + '<span class="pt-pace"></span></div>' +
-        '<div class="pt-help" data-ui="prompter.help"></div>';
+        '<div class="pt-help" data-ui="' + (isTouchScreen() ? 'prompter.helpTouch' : 'prompter.help') + '"></div>';   // (a finger has no keys: one line, tap)
       deck.appendChild(box);
       applyInterfaceTexts(box);
       this.view = box.querySelector('.pt-view');
@@ -46796,6 +46815,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
           if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
+            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(newest.event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too)
           this.heard = newest.n;
         }
       });
@@ -49016,7 +49036,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   /* ---- Connect (presenter More › Connect…, Settings › Screens and devices › Connect, the editor's File › Windows › Connect…) ----
      One window for everything that links the talk to the room. Each row opens the dialog that already does the work (Screens, Phone
      as remote, Devices, Clicker, Tech check: closing it comes back here) or opens the window itself; the microphone choice sits in the
-     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the Second window and the broadcast overlay are left out (the other windows stay in the folded More windows), and on
+     window. The six extra windows fold into More windows. On a phone or small tablet (soloScreen) the Second window is greyed with "Needs a second screen" (the other windows stay in the folded More windows), and on
      a touch screen the rows for a computer (Screens, screen sharing, Devices) too. Closing gives the keyboard back to where it opened from. */
   const connectHub = {
     dialog: null,
@@ -49136,15 +49156,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     render() {
       if (!this.dialog || (!this.isOpen() && this.lastKey)) return;
       const solo = soloScreen(), touch = solo || matchMedia('(hover: none) and (pointer: coarse)').matches;
-      const states = this.rows().map(item => [item, !!(item.on && item.on()), (solo && (item.id === 'second' || item.id === 'overlay')) || (touch && !!item.desk)]);
-      const key = states.map(([item, on, hidden]) => item.id + (on ? '+' : '') + (hidden ? '-' : '')).join(' ');
+      const states = this.rows().map(item => [item, !!(item.on && item.on()), (touch && !!item.desk), solo && item.id === 'second']);   // (on a single screen the Second window stays in the list, greyed with its reason; the overlay needs no second screen: it is a window for a video mixer)
+      const key = states.map(([item, on, hidden, needs]) => item.id + (on ? '+' : '') + (hidden ? '-' : '') + (needs ? '!' : '')).join(' ');
       if (key === this.lastKey) return;
       this.lastKey = key;
-      states.forEach(([item, on, hidden]) => {
+      states.forEach(([item, on, hidden, needs]) => {
         const li = this.dialog.querySelector('[data-connect="' + item.id + '"]');
         li.hidden = hidden;
         li.classList.toggle('is-on', on);
         li.querySelector('.connect-on').hidden = !on;
+        if (item.id === 'second') {   // (single screen: the button is off and the note says why)
+          li.classList.toggle('is-unavailable', needs);
+          li.querySelector('button').disabled = needs;
+          li.querySelector('small').setAttribute('data-ui', needs ? 'connect.needsSecond' : item.note);
+          li.querySelector('small').textContent = ui(needs ? 'connect.needsSecond' : item.note);
+        }
         if (item.on) { const button = li.querySelector('button'); button.dataset.ui = on ? 'connect.show' : 'connect.go'; button.textContent = ui(button.dataset.ui); }
       });
       this.dialog.querySelectorAll('.connect-group').forEach(group => { if (group.querySelector('[data-connect]')) group.hidden = !group.querySelector('[data-connect]:not([hidden])'); });   // (a group with no row left: no heading)
@@ -50412,6 +50438,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.returnFocus = this.afterClose = null;
       if (after) after();
       else focusReturn.restore(target);
+      controlTips.hide();   // (the focus came back to the gear by a key: no tip of it over the progress dots)
     },
 
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
@@ -52633,6 +52660,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.startedAt = performance.now();
       deck.classList.add('is-booth');
       settingsPanel.close();
+      controlTips.hide();   // (the bar is hidden in booth mode: no tip stays on)
       this.renderKiosk();
       if (!this.kiosk) showToast(ui('toast.boothStarted'));   // (a kiosk opened with ?booth=: no message to visitors at every restart)
       this.planNext();
@@ -55353,6 +55381,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         bar.classList.add('is-measuring');
         const tall = bar.offsetHeight, limit = 0.22 * window.innerHeight / scale;
         if (tall > limit && tall > 0) bar.style.setProperty('--cap-zoom', String(Math.max(0.3, parseFloat(bar.style.getPropertyValue('--cap-zoom')) * limit / tall)));
+        const words = deck.querySelector(':scope > .phone-text');
+        deck.style.setProperty('--cap-reserve', Math.max(28, Math.ceil((words ? words.getBoundingClientRect().bottom : window.innerHeight - 72) - (window.innerHeight - 96 - Math.min(tall, limit) * scale) + 8)) + 'px');   // (the phone words keep clear above the strip: the room it takes at its tallest)
         bar.classList.remove('is-measuring');
       } else delete bar.dataset.dock;
       if (!docked && !/^band/.test(spot)) {   // (over the slide: at most 40% of its height, so the big sizes never hide the picture; the size buttons go under the box when there is no room above it)
@@ -58238,7 +58268,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const marked = !!here && here.marked;   // (a quiet toggle: "☆ Bookmark this slide", pressed "★ Bookmarked")
       mark.setAttribute('aria-pressed', String(marked));
       mark.innerHTML = '<span aria-hidden="true">' + (marked ? '★' : '☆') + '</span> ' + escapeHtml(ui(marked ? 'readview.bookmarked' : 'notebook.bookmark'));
-      element.querySelector('.notebook-none').hidden = list.length > 0;
+      const none = element.querySelector('.notebook-none');
+      none.hidden = list.length > 0;
+      const noneKey = isTouchScreen() ? 'notebook.noneTouch' : 'notebook.none';   // (a finger has no R or N key)
+      if (none.getAttribute('data-ui') !== noneKey || !none.textContent) { none.setAttribute('data-ui', noneKey); none.textContent = ui(noneKey); }
       element.querySelector('.notebook-md').disabled = element.querySelector('.notebook-html').disabled = !list.length;
       element.querySelector('.notebook-items').replaceChildren(...list.map(item => {
         const row = document.createElement('li');

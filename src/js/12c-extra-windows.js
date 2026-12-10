@@ -335,6 +335,8 @@
     /** Start-up of an extra window (this page was opened with ?view=): its look and its parts. */
     setUp() {
       deck.classList.add('is-extra', 'is-extra-' + sync.view);
+      root.classList.add('is-view-' + sync.view);   // (the page itself knows which window it is: the operator and reading windows scale their rem with the screen)
+      if (!sync.kind.audience) { stage.inert = true; stage.setAttribute('aria-hidden', 'true'); stage.removeAttribute('role'); }   // (a window that does not show the slides: the hidden stage is neither read nor the main landmark)
       if (sync.kind.title) document.title = DEFAULT_TITLE + ' · ' + ui(sync.kind.title);
       if (sync.kind.setUp) sync.kind.setUp();   // (the reading view sets itself up, section 16c)
     },

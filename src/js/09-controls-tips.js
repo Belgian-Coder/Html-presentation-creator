@@ -25,7 +25,7 @@
     },
     /** Shows the tip over `button` (above it, kept inside the window). */
     show(button) {
-      if (!button.isConnected || button.hidden || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
+      if (!button.isConnected || button.hidden || deck.classList.contains('is-booth') || !button.closest('.controls') || this.overChapters) return;   // (a slide's card over the chapter bar is up: one tip at a time)
       if (!this.element) {
         this.element = document.createElement('div');
         this.element.className = 'control-tip';

@@ -1,5 +1,5 @@
 //@ Section 12c: confidence monitor and teleprompter windows.
-//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
+//@ uses: ui, slideHeadingOf, titleOf, presenter, deck, applyInterfaceTexts, peerWindow, sendToPeer, root, isDarkColor, currentScene, state, reducedMotionQuery, isTouchScreen (from 04-texts, 10-timer, 02-state, 05-sync, 13-themes, 03-helpers)
 //@ where: presenter-only
   /* ---- What the audience sees, as one small flag: on hold, white or black (confidence monitor, teleprompter, operator window) ---- */
   const audienceFlag = {
@@ -39,7 +39,7 @@
           '<div class="conf-clock"><div class="conf-left"><b>--:--</b><small></small></div><div class="conf-elapsed"><b>00:00</b><small data-ui="conf.elapsed"></small></div></div>' +
         '</div>' +
         '<div class="conf-message" role="status" aria-live="assertive" hidden></div>' +
-        '<div class="conf-main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
+        '<div class="conf-main" role="main"><div class="conf-chapter" hidden></div><h1 class="conf-title"></h1><div class="conf-notes" hidden></div></div>' +
         '<div class="conf-next">' +
           '<div class="conf-next-text"><div class="conf-label"><span data-ui="presenter.nextLabel"></span><span class="conf-clicks" hidden></span></div><div class="conf-cue"></div></div>' +
           '<div class="conf-next-thumb still-slide"></div>' +
@@ -145,7 +145,8 @@
     refreshNext(box, index, scene) {
       const stepsToCome = stepsLeft();
       const isLastClick = nextSlideIndex(index) < 0 && !stepsToCome;
-      const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextClickCue() || ui('cue.goesOn'));
+      const nextOnly = !isLastClick && !stepsToCome && !agenda.cue() && nextSlideIndex(index) >= 0;   // (no click left: the label says Next, the line only names the slide, no "goes to")
+      const cue = isLastClick ? ui(isBackupSlide(index) ? 'presenter.lastBackupSlide' : 'presenter.lastSlide') : (nextOnly ? slideNumberText(nextSlideIndex(index)) + '. ' + slideHeadingOf(scenes[nextSlideIndex(index)]) : (nextClickCue() || ui('cue.goesOn')));
       this.put('cue', cue + '|' + stepsToCome + '|' + isLastClick, () => {
         box.querySelector('.conf-cue').textContent = cue;
         const badge = box.querySelector('.conf-clicks');
@@ -245,10 +246,10 @@
       const box = this.box = document.createElement('div');
       box.className = 'prompter';
       box.innerHTML =
-        '<div class="pt-view"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
+        '<div class="pt-view" role="main"><div class="pt-body"></div></div><div class="pt-line" aria-hidden="true"></div>' +
         '<div class="pt-top"><span class="pt-where"></span><span class="pt-flag pt-flag-paused" role="status" hidden data-ui="prompter.paused"></span>' +
           '<span class="pt-flag pt-flag-lost" role="status" hidden data-ui="prompter.lost"></span>' + audienceFlag.html('pt-flag') + '<span class="pt-pace"></span></div>' +
-        '<div class="pt-help" data-ui="prompter.help"></div>';
+        '<div class="pt-help" data-ui="' + (isTouchScreen() ? 'prompter.helpTouch' : 'prompter.help') + '"></div>';   // (a finger has no keys: one line, tap)
       deck.appendChild(box);
       applyInterfaceTexts(box);
       this.view = box.querySelector('.pt-view');

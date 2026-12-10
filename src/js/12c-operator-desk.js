@@ -1,5 +1,5 @@
 //@ Section 12c: operatorDesk, the production cues at the desk and the operator window.
-//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
+//@ uses: DECK_ID, deck, productionCues, talkRoutes, runSkips, isBackupSlide, isSkipped, scenes, stepsOf, sync, slideHeadingOf, titleOf, nextSlideIndex, makeStillCopy, CONFIG, isTouchScreen (from 02-state, 10-speakers-cues, 10-talk-routes, 03-helpers, 05-sync)
 //@ where: presenter-only
   /* ---- Production cues at the desk (`productionCues` in section 10 says what the file means) ----
      The presenting window works out, at every slide and click, which cues wait, stand by (amber), go (green) or are done. A cue
@@ -299,6 +299,7 @@
         if (!this.primed) { this.primed = true; this.heard = newest ? newest.n : 0; }   // (what was there when the window opened makes no sound)
         else if (newest && newest.n > this.heard) {   // (a new stand by or go: a sound when Beep is ticked)
           if (this.settings.beep && (newest.event === 'standby' || newest.event === 'go')) { playTone(newest.event === 'go' ? 880 : 520, .22, .15); if (newest.event === 'go') setTimeout(() => playTone(880, .22, .15), 300); }
+            if (isTouchScreen() && navigator.vibrate) navigator.vibrate(newest.event === 'go' ? [220, 90, 220] : 220);   // (a phone used as the operator's desk buzzes too)
           this.heard = newest.n;
         }
       });

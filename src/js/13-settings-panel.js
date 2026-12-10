@@ -131,6 +131,7 @@
       this.returnFocus = this.afterClose = null;
       if (after) after();
       else focusReturn.restore(target);
+      controlTips.hide();   // (the focus came back to the gear by a key: no tip of it over the progress dots)
     },
 
     /** Closes the panel for a window of its own (`run` opens it); when that window closes, the panel opens again at button `id` (like Connect). */
