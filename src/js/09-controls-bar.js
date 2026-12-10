@@ -34,7 +34,7 @@
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
     chapterBar.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event);
+      if (event.pointerType === 'touch' && (deck.classList.contains('is-phone-view') || chapterBar.classList.contains('is-dense'))) phoneScrub.begin(event);   // (the phone view's bar, and any dense strip under a finger: one scrub area with a bubble)
       else if (event.pointerType === 'mouse' && event.button === 0 && chapterBar.classList.contains('is-dense')) { try { chapterBar.setPointerCapture(event.pointerId); } catch (problem) { /* (no capture: a click still goes to the nearest segment) */ } }   // (a long talk: the mouse drags along the bar, the card follows, the release goes there)
     });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)

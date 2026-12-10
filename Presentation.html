@@ -4010,6 +4010,7 @@ h3, .card b, .agenda-item b, .process-steps b, .tagline, .roadmap b, .stat .stat
   .controls button.slide-counter { min-width: 9ch; }   /* (room for "121 / 121": the bar never moves between 2 and 3 digits, and `all: unset` of the buttons keeps no nowrap from the class above) */
   .controls .chapter-bar { height: 44px; touch-action: none; cursor: pointer; }
   .controls .chapter-bar button { pointer-events: none; }   /* (the strip is one scrub area for a finger: a segment narrower than a finger is never the target; the bar's own click goes to the nearest one) */
+  .controls .chapter-bar.is-dense { pointer-events: auto; }   /* (a finger scrubs the dense strip, as in the phone view: a tap goes to the slide under it, a drag shows the bubble; round 222, the review and audience copies' progress dots were 5 px wide boxes) */
 }
 /* a slide number being typed (9, then Enter; js 9 slideNumberEntry): a small label at the top */
 .slide-number-hint { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 18px; z-index: 40; padding: 6px 16px; border-radius: var(--r-pill); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; box-shadow: var(--shadow-pop); pointer-events: none; animation: ui-in var(--motion-base) var(--ease-out); }
@@ -16205,7 +16206,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "phone.fact": "Fact",
   "phone.clickOf": "click {n} of {total}",
   "phone.rotateToPlay": "Turn your screen sideways to play",
-  "phone.tapStart": "Tap to start",
+  "phone.tapStart": "Swipe left to start",
   "phone.more": "More",
   "phone.allSlides": "All slides",
   "phone.upNext": "Up next: {title}",
@@ -19860,7 +19861,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Feit",
 "phone.clickOf": "klik {n} van {total}",
 "phone.rotateToPlay": "Draai je scherm zijwaarts om te spelen",
-"phone.tapStart": "Tik om te starten",
+"phone.tapStart": "Veeg naar links om te starten",
 "phone.more": "Meer",
 "phone.allSlides": "Alle dia’s",
 "phone.upNext": "Hierna: {title}",
@@ -21947,7 +21948,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "phone.fact": "Réalité",
 "phone.clickOf": "clic {n} sur {total}",
 "phone.rotateToPlay": "Tournez votre écran sur le côté pour jouer",
-"phone.tapStart": "Touchez pour commencer",
+"phone.tapStart": "Balayez vers la gauche pour commencer",
 "phone.more": "Plus",
 "phone.allSlides": "Toutes les diapositives",
 "phone.upNext": "Ensuite : {title}",
@@ -38235,7 +38236,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     chapterBar.appendChild(paceMarker);
     chapterBar.addEventListener('keydown', onChapterBarKey);
     chapterBar.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' && deck.classList.contains('is-phone-view')) phoneScrub.begin(event);
+      if (event.pointerType === 'touch' && (deck.classList.contains('is-phone-view') || chapterBar.classList.contains('is-dense'))) phoneScrub.begin(event);   // (the phone view's bar, and any dense strip under a finger: one scrub area with a bubble)
       else if (event.pointerType === 'mouse' && event.button === 0 && chapterBar.classList.contains('is-dense')) { try { chapterBar.setPointerCapture(event.pointerId); } catch (problem) { /* (no capture: a click still goes to the nearest segment) */ } }   // (a long talk: the mouse drags along the bar, the card follows, the release goes there)
     });
     chapterBar.addEventListener('pointermove', event => {   // a finger dragged along the bar goes slide by slide (a segment alone is narrower than a finger)
