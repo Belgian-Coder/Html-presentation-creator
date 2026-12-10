@@ -1,5 +1,5 @@
 //@ Section 20e: editorHelp, the keyboard shortcuts sheet, the What's new card and the "what is this" pop-ups of the panel.
-//@ uses: editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
+//@ uses: toastCentre, editor, editorCommands, editorTour, keyListHtml, applyInterfaceTexts, uiIcon, fadeOut, showToast, runSafely, escapeHtml, keycapsHtml, keyWords, IS_MAC (from 17-editor-core, 20c-commands-menus, 20c-editor-commands-2, 11-presenter-drawers, 04-texts, 03b-icons, 03c-interface, 03-helpers)
 //@ where: editor-only
   /* ===========================================================================
      20e. HELP AND LEARNING (editorHelp; css/13 "Help and learning")
@@ -74,6 +74,12 @@
       card.querySelector('.help-new-all').addEventListener('click', event => { card.classList.add('is-all'); event.currentTarget.hidden = true; });   // (the top three first; the rest on request)
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
+      toastCentre.avoid = toast => {   // (a message that would sit over the card stands above it: the card's last line stays readable)
+        const shown = editor.element && editor.element.querySelector('.help-new:not(.is-leaving)');
+        if (!shown) return;
+        const message = toast.getBoundingClientRect(), box = shown.getBoundingClientRect();
+        if (message.right > box.left && message.left < box.right && message.bottom > box.top) toast.style.bottom = Math.ceil(innerHeight - box.top + 10) + 'px';
+      };
       editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }

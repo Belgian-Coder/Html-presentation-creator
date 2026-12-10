@@ -97,7 +97,7 @@
   function dropToasts() {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
-  const toastCentre = { at: '' };   // (where the editor wants messages centred, e.g. "640px": written on each message, never on the deck)
+  const toastCentre = { at: '', avoid: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; and a function that lifts a message off a card it would cover)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     dropToasts();
@@ -123,6 +123,7 @@
     if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
     const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
     if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
+    if (toastCentre.avoid) toastCentre.avoid(toast);
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)

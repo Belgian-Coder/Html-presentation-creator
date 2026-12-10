@@ -24153,7 +24153,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function dropToasts() {
     deck.querySelectorAll('.toast').forEach(old => { if (old.stopToast) old.stopToast(); old.remove(); });   // (its timer and watch end with it)
   }
-  const toastCentre = { at: '' };   // (where the editor wants messages centred, e.g. "640px": written on each message, never on the deck)
+  const toastCentre = { at: '', avoid: null };   // (the editor: where it wants messages centred, e.g. "640px", written on each message and never on the deck; and a function that lifts a message off a card it would cover)
   /** A short message at the bottom of the page (one at a time), with an optional icon and action button. */
   function showToast(message, icon, action) {
     dropToasts();
@@ -24179,6 +24179,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (toastCentre.at) toast.style.setProperty('--canvas-mid', toastCentre.at);   // (the editor: over the slide area, css 13)
     const upNext = deck.classList.contains('is-phone-view') && !action ? deck.querySelector('.phone-text .phone-next') : null;   // (a phone: the message stands above the "Up next" line, never over it)
     if (upNext) { const at = upNext.getBoundingClientRect(); if (at.height && at.top > 0 && at.top < innerHeight) toast.style.bottom = Math.ceil(innerHeight - at.top + 6) + 'px'; }
+    if (toastCentre.avoid) toastCentre.avoid(toast);
     announce(action ? toastButtonText(message, action.label) : message, true);   // (a button is said, and how to reach it: Alt+T)
     // the time it shows counts only while it can be seen: a window (a dialog, Settings) open over the page holds it back, hidden, until it closes;
     // a message with a button also waits while the pointer or the keyboard is on it (its countdown line, css 8, pauses with it)
@@ -62926,7 +62927,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!this.element.querySelector('.editor-dialog').hidden) return;
       this.onCanvasKey(event, active, withModifier, key);
     },
-    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, a second Esc closes the editor. */
+    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, Esc closes an editor with no changes, else a second Esc does. */
     onEscapeKey(active, typing, escapeArmed) {
       if (editorTools.pickingColour) return;   // it cancelled the colour picker
       if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
@@ -62944,7 +62945,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-      else if (escapeArmed) this.askToClose();
+      else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
@@ -92604,6 +92605,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       card.querySelector('.help-new-all').addEventListener('click', event => { card.classList.add('is-all'); event.currentTarget.hidden = true; });   // (the top three first; the rest on request)
       card.querySelector('.help-new-tour').addEventListener('click', () => { fadeOut(card); editorTour.start(); });
       card.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); this.closeNew(); } });
+      toastCentre.avoid = toast => {   // (a message that would sit over the card stands above it: the card's last line stays readable)
+        const shown = editor.element && editor.element.querySelector('.help-new:not(.is-leaving)');
+        if (!shown) return;
+        const message = toast.getBoundingClientRect(), box = shown.getBoundingClientRect();
+        if (message.right > box.left && message.left < box.right && message.bottom > box.top) toast.style.bottom = Math.ceil(innerHeight - box.top + 10) + 'px';
+      };
       editor.element.appendChild(card);   // (placed over the slide area by its grid cell, css: the panel stays in view, and the slide's keys stay the slide's)
       if (asked) card.querySelector('.help-new-ok').focus({ preventScroll: true });
       try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* it may show again next time */ }

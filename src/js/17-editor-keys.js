@@ -61,7 +61,7 @@
       if (!this.element.querySelector('.editor-dialog').hidden) return;
       this.onCanvasKey(event, active, withModifier, key);
     },
-    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, a second Esc closes the editor. */
+    /** Esc: closes the innermost thing open (a menu, a window, a drawer, the playing, the typing, the selection); with nothing left, Esc closes an editor with no changes, else a second Esc does. */
     onEscapeKey(active, typing, escapeArmed) {
       if (editorTools.pickingColour) return;   // it cancelled the colour picker
       if (typing && active.closest('.editor-panel-body') && (editorTools.playStep >= 0 || editorMotion.playhead !== null)) active.blur();   // its value goes in before the panel is drawn again
@@ -79,7 +79,7 @@
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
-      else if (escapeArmed) this.askToClose();
+      else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
       else if (!isTouchScreen()) { this.escapeAt = Date.now(); showToast(ui('editor.escapeAgain')); }   // (one Esc too many never closes the editor by surprise; a touch screen has no Esc to ask for: nothing is shown, nothing is armed)
     },
     /** The keys for the slide and its elements, when no field has the keyboard and no window is open: the right-click menu, typing in a text, delete, turn, nudge, Page Up and Down. */
