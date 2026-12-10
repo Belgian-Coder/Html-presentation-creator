@@ -53,6 +53,7 @@ css/editor-panels-2.css
 css/editor-code-textbar.css
 css/editor-element.css
 css/editor-touch.css
+css/editor-touch-2.css
 css/editor-video-export.css
 css/editor-take.css
 css/editor-outline-view.css
@@ -214,6 +215,8 @@ js/17-editor-slides.js
 js/17-editor-screen.js
 js/17-editor-slides-2.js
 js/17-editor-panel.js
+js/17-editor-templates-dialog.js
+js/17-editor-panel-tabs.js
 js/17-editor-panel-2.js
 js/17-editor-keys.js
 js/17-editor-layouts.js

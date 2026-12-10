@@ -1,5 +1,5 @@
 //@ Section 17: editor methods for the panel's section folds, the transition tiles, the Slide tab, the themes gallery and panel changes, second half of 17-editor-panel.
-//@ inside: const editor = { ... } (from 17-editor-panel)
+//@ inside: const editor = { ... } (from 17-editor-panel-tabs)
 //@ uses: editor, escapeHtml, editorTools, editorCanvas, deck, editorLayers, showToast, scenes, internetBadge, settingsPanel, whenIdle, fitHeroTitles, scaleThumbnailsNow (from 17-editor-core, 03-helpers, 19-tools-animations-2, 18-editor-canvas, 02-state, 20-editor-extras, 03c-interface, 13-settings-panel, 07-cover-title, 17-editor-layouts)
 //@ where: editor-only
     /** A click on a section's heading: folds or opens it, and remembers that. */
