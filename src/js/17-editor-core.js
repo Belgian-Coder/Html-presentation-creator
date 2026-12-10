@@ -38,7 +38,7 @@
   }
   /** Lets the browser do other work (a click, a frame) before going on: a task of its own for what follows. */
   function pauseTask() { return window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)); }
-  /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
+  /** The Edit button was approached (prepareEditorOnApproach, section 23): in a free moment the file is read for the editor
       (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
   function prepareEditorSoon() {
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
@@ -408,7 +408,7 @@
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
-    /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
+    /** The file read for the editor ahead, in a free moment once the Edit button is approached (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
       this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)

@@ -317,11 +317,15 @@
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();
-    const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
-    if (!active || active === document.body || !active.getClientRects().length) {
-      const next = Array.from(presenter.panel.querySelectorAll('.presenter-nav-next, .presenter-phone-next')).find(button => button.getClientRects().length);
-      if (next) next.focus({ preventScroll: true });
-    }
+    const panel = presenter.panel;
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // (after the first drawn frame: asking whether a button shows would lay the page out inside the click, 30 ms)
+      if (presenter.panel !== panel) return;
+      const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
+      if (!active || active === document.body || !active.getClientRects().length) {
+        const next = Array.from(panel.querySelectorAll('.presenter-nav-next, .presenter-phone-next')).find(button => button.getClientRects().length);
+        if (next) next.focus({ preventScroll: true });
+      }
+    }));
   }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */

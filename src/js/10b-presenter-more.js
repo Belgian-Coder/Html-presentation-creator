@@ -7,7 +7,7 @@
   const phoneNav = {
     /** Wires the preview size for a new presenter view. */
     setUp(panel) {
-      this.applyPreview(panel);
+      this.applyPreview(panel, true);   // (the slide is fitted once, at the end of buildPresenterPanel: a second layout pass here cost 50 ms)
       this.lastHtml = '';
     },
     /** True when the presenter chose the smaller slide on a phone (kept in this browser). */
@@ -18,7 +18,7 @@
       this.applyPreview(presenter.panel);
     },
     /** The panel's class, the button's words, and the slide fitted to its new room. */
-    applyPreview(panel) {
+    applyPreview(panel, later) {
       if (!panel) return;
       const small = this.isSmall();
       panel.classList.toggle('is-small-preview', small);
@@ -26,7 +26,7 @@
       button.setAttribute('aria-pressed', String(small));
       button.title = ui(small ? 'presenter.previewBig' : 'presenter.previewSmall');
       button.setAttribute('aria-label', button.title);
-      fitStageToWindow();
+      if (!later) fitStageToWindow();
     },
     /** The audience output now: null (none open) or { level: 'ok' | 'warn' | 'bad', text }. */
     output() {

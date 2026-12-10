@@ -36,7 +36,7 @@
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
     overlayLabelMs: 5000,                             // the broadcast overlay window names itself this long when it opens (it is blank until a lower third comes)
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12, chapterSlice: 40 },   // chapterSlice: chapter rows built per frame after the presenter view opens; placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -67,8 +67,7 @@
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
-      prepareAfterMs: 0,                              // ... in the first free moment after that
+      prepareAfterMs: 0,                              // the editor's copy of the file is made in the first free moment after the Edit button was approached (prepareEditorOnApproach), so E opens it at once
       listPicturesFirst: 4,                           // the slide list builds the pictures of this many lines before and after the open slide at once, the rest as they come into view or in free moments (a new list lays out every line once: few pictures keep the editor's opening short)
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"

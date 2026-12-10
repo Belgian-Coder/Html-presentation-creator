@@ -337,7 +337,7 @@
     },
     /** Put it on a new slide: a block that made the slide too full goes to a copy of the slide right after it, which keeps
         only the heading and that block (only the block itself when it sits in a group); the new slide opens. One undo step. */
-    moveToNewSlide(block) {
+    moveToNewSlide(block, quiet) {   // (`quiet`: a chart that moved is selected, its numbers do not open)
       if (!block.closest('.content > *')) return;
       editorCanvas.finishTyping();
       editor.nextLabel = ui('cmd.overflowNewSlide');
@@ -367,7 +367,7 @@
       editor.select(second);
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('numbers at once', () => {   // (a chart that moved: its numbers open right away)
         const data = editorCanvas.scene && second && editorCanvas.scene.dataset.name === second.getAttribute('data-name') && editorCanvas.scene.querySelector(':scope > .content .chart');
-        if (data && block.matches('.chart')) editorCanvas.openNumbers(data);
+        if (data && block.matches('.chart')) { if (quiet) editorCanvas.selectElement(data); else editorCanvas.openNumbers(data); }
       })));
       requestAnimationFrame(() => requestAnimationFrame(() => {   // (the new slide shows in the slide list, with a short pulse)
         const line = editor.element && editor.element.querySelector('.editor-slide-list > li.is-selected');

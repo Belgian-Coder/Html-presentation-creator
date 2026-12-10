@@ -17225,6 +17225,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.pastedTableChart": "Show as chart",
   "editor.tableAsChart": "Show as a chart",
   "editor.tableAsChartLabel": "Show a table as a chart",
+  "editor.pastedTableCut": "Pasted the first {shown} of {total} rows as a table (a table holds up to {shown}). Undo to paste plain text.",
+  "editor.tableAsChartUnits": "The columns use different units, so the chart shows {name} only. Make a second chart for the rest.",
+  "editor.pastedRowsCut": "Only the first {shown} of {total} rows were pasted.",
   "editor.tableAsChartNone": "This table has no numbers to chart.",
   "editor.tableAsChartCut": "The chart shows {shown} of the table's {total} rows: a chart holds up to {shown} bars. Delete rows you do not need, or split the table.",
   "editor.pastedList": "Pasted as a list, one point per line. Undo for nothing.",
@@ -17812,6 +17815,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.printLines": "Print a handout with writing lines…",
   "editor.statusWords": "{count} words",
   "editor.statusWordsOne": "1 word",
+  "editor.statusTable": "Table · {what}",
+  "editor.statusChart": "Chart · {what}",
+  "editor.statusRows": "{count} rows",
+  "editor.statusRowOne": "1 row",
+  "editor.statusBars": "{count} bars",
+  "editor.statusBarOne": "1 bar",
+  "editor.statusValues": "{count} values",
+  "editor.statusValueOne": "1 value",
   "editor.clickAgainToType": "Click again to type",
   "editor.statusWordsAll": "{count} words on all slides (without the speaker notes)",
   "editor.tableStyle": "Table style",
@@ -23293,7 +23304,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       riseMs: 350,                                    // a count starts this long after its card starts to rise in
     },
     overlayLabelMs: 5000,                             // the broadcast overlay window names itself this long when it opens (it is blank until a lower third comes)
-    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12 },   // placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
+    presenter: { refreshMs: 500, connectTimeoutMs: 4000, placeSaveMs: 4000, placeMaxAgeMs: 1800000, qaMaxResults: 12, chapterSlice: 40 },   // chapterSlice: chapter rows built per frame after the presenter view opens; placeSaveMs: how often the talk's place is kept for a reload (talkResume); placeMaxAgeMs: an older place (half an hour) is not used; qaMaxResults: matches the private search (Ctrl+F) lists
     checks: {                                         // the check row at the bottom of the presenter view
       pingEveryMs: 1000,                              // the presenter asks the audience window "are you there?" this often
       notRespondingAfterMs: 4000,                     // no answer for this long: "not responding"
@@ -23324,8 +23335,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       draftMaxMs: 3000,
       draftForceMs: 10000,                            // ... but never later than this after the first change of a stretch of editing
       draftIdleMs: 2000,                              // ... and written in a free moment of the page, at the latest this long after that
-      prepareStillMs: 4000,                           // the editor's copy of the file is made once the slides stood still this long (prepareEditorWhenStill), so E opens it at once
-      prepareAfterMs: 0,                              // ... in the first free moment after that
+      prepareAfterMs: 0,                              // the editor's copy of the file is made in the first free moment after the Edit button was approached (prepareEditorOnApproach), so E opens it at once
       listPicturesFirst: 4,                           // the slide list builds the pictures of this many lines before and after the open slide at once, the rest as they come into view or in free moments (a new list lays out every line once: few pictures keep the editor's opening short)
       saveLockGiveUpMs: 60000,                        // a cancelled save whose close() and abort() both hang: the file lock is let go after this long (and an error shown)
       saveStallMs: 15000,                             // a save write that has not finished after this long shows "Still saving… Cancel"
@@ -42270,17 +42280,19 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const spentMs = paceTracker.spentOn(index);
       const isPast = index !== state.currentIndex && spentMs > 0;   // a slide already shown (also after going Back)
       const isOverTime = !isBackupSlide(index) && spentMs > estimateMs + CONFIG.pace.slideMarginMs;   // backup slides have no plan
-      const row = chapterRows[index];
-      const tabIndex = index === state.currentIndex ? 0 : -1;
-      if (row.tabIndex !== tabIndex) row.tabIndex = tabIndex;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
-      const time = row.querySelector('.chapter-time'), timeText = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
-      if (time.textContent !== timeText) time.textContent = timeText;   // (written only when it changes: a rewrite lays the whole list out again, 150 rows at every click)
-      time.classList.toggle('is-on-time', isPast && !isOverTime);
-      time.classList.toggle('is-over-time', (isPast || index === state.currentIndex) && isOverTime);
-      const rowTitle = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
-        (spentMs > 0 ? ' · ' + ui('chapters.took', { time: formatMinutesSeconds(spentMs / 1000) }) : '');
-      if (row.title !== rowTitle) row.title = rowTitle;
-      if (index === state.currentIndex) row.style.setProperty('--slide-progress', estimateMs ? clamp(spentMs / estimateMs, 0, 1) : 1);
+      const row = chapterRows[index];   // (not there yet while the list is still being filled: fillChapterList)
+      if (row) {
+        const tabIndex = index === state.currentIndex ? 0 : -1;
+        if (row.tabIndex !== tabIndex) row.tabIndex = tabIndex;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
+        const time = row.querySelector('.chapter-time'), timeText = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
+        if (time.textContent !== timeText) time.textContent = timeText;   // (written only when it changes: a rewrite lays the whole list out again, 150 rows at every click)
+        time.classList.toggle('is-on-time', isPast && !isOverTime);
+        time.classList.toggle('is-over-time', (isPast || index === state.currentIndex) && isOverTime);
+        const rowTitle = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
+          (spentMs > 0 ? ' · ' + ui('chapters.took', { time: formatMinutesSeconds(spentMs / 1000) }) : '');
+        if (row.title !== rowTitle) row.title = rowTitle;
+        if (index === state.currentIndex) row.style.setProperty('--slide-progress', estimateMs ? clamp(spentMs / estimateMs, 0, 1) : 1);
+      }
       const segment = barButtons[index];
       if (!segment) return;   // backup slides have no segment in the bottom bar
       segment.style.setProperty('--estimate-weight', Math.max(1, timePlan.seconds[index]));
@@ -42766,11 +42778,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     }
     if (presenter.panel) { updatePresenterView(); return; }
     buildPresenterPanel();
-    const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
-    if (!active || active === document.body || !active.getClientRects().length) {
-      const next = Array.from(presenter.panel.querySelectorAll('.presenter-nav-next, .presenter-phone-next')).find(button => button.getClientRects().length);
-      if (next) next.focus({ preventScroll: true });
-    }
+    const panel = presenter.panel;
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // (after the first drawn frame: asking whether a button shows would lay the page out inside the click, 30 ms)
+      if (presenter.panel !== panel) return;
+      const active = document.activeElement;   // (the button or key that opened it is gone: the keyboard lands on Next, whose Space and Enter still go on, WCAG 2.4.3)
+      if (!active || active === document.body || !active.getClientRects().length) {
+        const next = Array.from(panel.querySelectorAll('.presenter-nav-next, .presenter-phone-next')).find(button => button.getClientRects().length);
+        if (next) next.focus({ preventScroll: true });
+      }
+    }));
   }
 
   /** True on a phone or small tablet while no audience window was ever opened: the screen itself is what the audience sees (mirrored or shared). */
@@ -42798,9 +42814,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
-    fillChapterList(panel);
+    fillChapterList(panel, () => { reorderChapterList(); updatePresenterView(); });   // (in slices after the first frame; the talk versions' order and the times follow)
     panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
-    reorderChapterList();
     textEditor.build(panel.querySelector('.texts-editor'));
 
     presenterTimer.init();
@@ -43029,36 +43044,46 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
       updatePace), backup slides under their own heading, arrow keys along it. */
-  function fillChapterList(panel) {
+  function fillChapterList(panel, done) {
     const chapterList = panel.querySelector('.presenter-chapters');
-    let chapterHead = null;
-    scenes.forEach((scene, index) => {
-      if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
-        chapterHead = document.createElement('div');
-        chapterHead.className = 'presenter-chapter-head';
-        chapterHead.dataset.first = index;
-        chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
-        chapterList.appendChild(chapterHead);
+    let chapterHead = null, filled = 0;
+    const addRows = to => {
+      for (; filled < to; filled++) {
+        const index = filled, scene = scenes[index];
+        if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
+          chapterHead = document.createElement('div');
+          chapterHead.className = 'presenter-chapter-head';
+          chapterHead.dataset.first = index;
+          chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+          chapterList.appendChild(chapterHead);
+        }
+        if (index < mainSlideCount) chapterHead.dataset.last = index;
+        if (index === mainSlideCount) {   // backup slides get their own heading
+          const heading = document.createElement('div');
+          heading.className = 'presenter-chapters-heading';
+          heading.dataset.ui = 'slides.backupHeading';
+          heading.textContent = ui('slides.backupHeading');
+          chapterList.appendChild(heading);
+        }
+        const button = document.createElement('button');
+        button.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b><span class="chapter-title"></span><span class="chapter-time"></span>';
+        button.classList.toggle('is-backup', isBackupSlide(index));
+        button.addEventListener('click', () => {
+          button.blur();
+          chapterDrawer.close();   // a chosen chapter closes the drawer
+          goToSlide(index);
+        });
+        chapterList.appendChild(button);
       }
-      if (index < mainSlideCount) chapterHead.dataset.last = index;
-      if (index === mainSlideCount) {   // backup slides get their own heading
-        const heading = document.createElement('div');
-        heading.className = 'presenter-chapters-heading';
-        heading.dataset.ui = 'slides.backupHeading';
-        heading.textContent = ui('slides.backupHeading');
-        chapterList.appendChild(heading);
-      }
-      const button = document.createElement('button');
-      button.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b><span class="chapter-title"></span><span class="chapter-time"></span>';
-      button.classList.toggle('is-backup', isBackupSlide(index));
-      button.addEventListener('click', () => {
-        button.blur();
-        chapterDrawer.close();   // a chosen chapter closes the drawer
-        goToSlide(index);
-      });
-      chapterList.appendChild(button);
-    });
-    updateChapterListTitles();
+    };
+    const step = () => {   // (the rows come in slices after the first drawn frame: 150 rows built at the click took 40 ms of the 100 the view needed to open)
+      if (presenter.panel !== panel) return;
+      addRows(Math.min(scenes.length, filled + CONFIG.presenter.chapterSlice));
+      if (filled < scenes.length) { requestAnimationFrame(step); return; }
+      updateChapterListTitles();
+      done();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(step));
     chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
       if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
       const rows = chapterListButtons().filter(row => row.getClientRects().length).sort((a, b) => (parseFloat(a.style.order) || 0) - (parseFloat(b.style.order) || 0)), at = rows.indexOf(event.target.closest('button'));
@@ -43244,7 +43269,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   const phoneNav = {
     /** Wires the preview size for a new presenter view. */
     setUp(panel) {
-      this.applyPreview(panel);
+      this.applyPreview(panel, true);   // (the slide is fitted once, at the end of buildPresenterPanel: a second layout pass here cost 50 ms)
       this.lastHtml = '';
     },
     /** True when the presenter chose the smaller slide on a phone (kept in this browser). */
@@ -43255,7 +43280,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.applyPreview(presenter.panel);
     },
     /** The panel's class, the button's words, and the slide fitted to its new room. */
-    applyPreview(panel) {
+    applyPreview(panel, later) {
       if (!panel) return;
       const small = this.isSmall();
       panel.classList.toggle('is-small-preview', small);
@@ -43263,7 +43288,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       button.setAttribute('aria-pressed', String(small));
       button.title = ui(small ? 'presenter.previewBig' : 'presenter.previewSmall');
       button.setAttribute('aria-label', button.title);
-      fitStageToWindow();
+      if (!later) fitStageToWindow();
     },
     /** The audience output now: null (none open) or { level: 'ok' | 'warn' | 'bad', text }. */
     output() {
@@ -59297,14 +59322,25 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
       const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
+      const cache = this.thumbCache || (this.thumbCache = new Map());   // (a kept version never changes: its picture is made once, and copied at every later opening; each parse of a big file took 50 ms)
       for (let index = 0; index < entries.length; index++) {
+        const box = rows[index].querySelector('.editor-thumb'), stage = box.querySelector('.editor-thumb-stage'), key = entries[index].id + '@' + entries[index].at, made = cache.get(key);   // (an "opened" copy keeps its id and is written again, with a new time)
+        if (made) {
+          stage.appendChild(made.picture.cloneNode(true));
+          this.paintTheme(box, made.theme);
+          continue;
+        }
         const html = await this.load(entries[index]);
         if (!list.isConnected) return;   // the window was closed or opened again
         runSafely('version picture', () => {
           const other = html && new DOMParser().parseFromString(html, 'text/html');   // (an inert document)
           const scene = other && other.querySelector('#stage > section.scene');
-          if (scene) rows[index].querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, readAssetsOf(other)));
-          if (scene) this.paintTheme(rows[index].querySelector('.editor-thumb'), this.themeOf(other));   // (in that version's own theme)
+          if (!scene) return;
+          const picture = editorCanvas.stillCopyOf(scene, readAssetsOf(other)), theme = this.themeOf(other);
+          stage.appendChild(picture);
+          this.paintTheme(box, theme);   // (in that version's own theme)
+          if (cache.size >= 40) cache.delete(cache.keys().next().value);
+          cache.set(key, { picture: picture.cloneNode(true), theme });
         });
       }
     },
@@ -60078,7 +60114,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   }
   /** Lets the browser do other work (a click, a frame) before going on: a task of its own for what follows. */
   function pauseTask() { return window.scheduler && typeof scheduler.yield === 'function' ? scheduler.yield() : new Promise(done => setTimeout(done, 0)); }
-  /** Start-up of a copy with the editor: some seconds after the first slide, in a free moment, the file is read for the editor
+  /** The Edit button was approached (prepareEditorOnApproach, section 23): in a free moment the file is read for the editor
       (editor.prepare). Not in a window that cannot edit (audience or extra window, preview copy) and not while presenting. */
   function prepareEditorSoon() {
     if (sync.isAudience || sync.view || deck.hasAttribute('data-preview-copy')) return;
@@ -60448,7 +60484,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       livePages.start();
       this.declinedDrafts = drafts.slice(1).map(old => ({ key: old.key, at: old.draft.at }));   // (older than the draft taken: they go with the next draft this page writes, unless their tab wrote again)
     },
-    /** The file read for the editor ahead, in a free moment after start-up (prepareEditorSoon): E then opens without that wait. */
+    /** The file read for the editor ahead, in a free moment once the Edit button is approached (prepareEditorSoon): E then opens without that wait. */
     prepare() {
       if (this.model || this.preparedModel || this.modelLoading || deck.classList.contains('is-editing')) return;
       this.preparedModel = parseOriginalInSteps();   // (a promise: short tasks, so a click meanwhile does not wait)
@@ -74012,17 +74048,17 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       return height < own * 0.9 - 2;
     },
     /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
-    offerRoom(block) {
+    offerRoom(block, note, quiet) {   // (`note`: words said first, such as what Show as chart left out; `quiet`: its numbers do not open)
       if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
       if (block.matches('.image-frame, .image-placeholder') || block.querySelector('.image-placeholder')) return;   // (an empty picture is small until its file is chosen: no room question, and it is never moved away by itself)
       const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
       const needsHeight = block.matches('figure, table, .chart, [class*="fx-"], .image-frame') || !!block.querySelector('figure, table, .chart, .image-frame');
       if (!((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
-      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
+      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found, quiet); };
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
       const moved = editor.history[editor.history.length - 1];
-      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
+      if (editor.selected && editor.selected.dataset.name !== name) showToast((note ? note + ' ' : '') + ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
@@ -83007,7 +83043,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Put it on a new slide: a block that made the slide too full goes to a copy of the slide right after it, which keeps
         only the heading and that block (only the block itself when it sits in a group); the new slide opens. One undo step. */
-    moveToNewSlide(block) {
+    moveToNewSlide(block, quiet) {   // (`quiet`: a chart that moved is selected, its numbers do not open)
       if (!block.closest('.content > *')) return;
       editorCanvas.finishTyping();
       editor.nextLabel = ui('cmd.overflowNewSlide');
@@ -83037,7 +83073,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editor.select(second);
       requestAnimationFrame(() => requestAnimationFrame(() => runSafely('numbers at once', () => {   // (a chart that moved: its numbers open right away)
         const data = editorCanvas.scene && second && editorCanvas.scene.dataset.name === second.getAttribute('data-name') && editorCanvas.scene.querySelector(':scope > .content .chart');
-        if (data && block.matches('.chart')) editorCanvas.openNumbers(data);
+        if (data && block.matches('.chart')) { if (quiet) editorCanvas.selectElement(data); else editorCanvas.openNumbers(data); }
       })));
       requestAnimationFrame(() => requestAnimationFrame(() => {   // (the new slide shows in the slide list, with a short pulse)
         const line = editor.element && editor.element.querySelector('.editor-slide-list > li.is-selected');
@@ -84694,15 +84730,30 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.group = blocks.length > 1 ? blocks : [];   // a pasted group stays selected together
       });
     },
+    pastedTotals: new WeakMap(),   // (a pasted table -> the rows its source had, when more than it kept)
     /** A paste as one undo step named "Paste": what came in stays selected and the Element tab shows its settings. */
     /** Turns a table into a chart (one undo step): its first column names the bars, the number columns (up to 4) are the series. A table with no numbers stays. */
     tableAsChart(table) {
       if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
       const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
-      const width = Math.min(Math.max(...rows.map(row => row.length)), 5), numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
-      const hasHeader = !numeric(rows[0]), head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows, body = data.slice(0, CONFIG.editor.chartTableRows);   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
-      if (!body.some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      let width = Math.min(Math.max(...rows.map(row => row.length)), 5);
+      const numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
+      const hasHeader = !numeric(rows[0]);
+      let head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows;   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
+      if (!data.slice(0, CONFIG.editor.chartTableRows).some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      const unitOf = column => { const cell = data.map(row => row[column] || '').find(text => parseWrittenNumber(text).ok); return cell ? cell.replace(/[\d.,'\s\u00a0\u202f+\-\u2010-\u2013\u2212]+/g, ' ').trim().toLowerCase() : ''; };   // ("€ 1.234,50" is "€", "4,5 %" is "%")
+      const units = Array.from({ length: width - 1 }, (unused, c) => unitOf(c + 1)).filter(Boolean);
+      let first = '';
+      if (width > 2 && new Set(units).size > 1) {   // (euros and percentages on one axis: the percentages would vanish; the first number column is charted alone)
+        const column = Array.from({ length: width - 1 }, (unused, c) => c + 1).find(c => data.some(row => parseWrittenNumber(row[c] || '').ok)) || 1;
+        first = head[column] || ui('chart.seriesName', { n: 1 });
+        rows.forEach((row, n) => { rows[n] = [row[0], row[column] || '']; });
+        head = hasHeader ? rows[0] : [];
+        data = hasHeader ? rows.slice(1) : rows;
+        width = 2;
+      }
+      const body = data.slice(0, CONFIG.editor.chartTableRows);
       const text = width > 2 ? '| ' + Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '\u2013') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
         : body.map(row => (row[0] || '\u2013') + ': ' + (row[1] || '0')).join('\n');
       editor.nextLabel = ui('editor.tableAsChartLabel');
@@ -84722,7 +84773,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           this.group = [];
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
-      if (data.length > body.length) showToast(ui('editor.tableAsChartCut', { shown: body.length, total: data.length }));   // (a chart holds a few bars: say how many rows of the table it shows)
+      const total = Math.max(data.length, this.pastedTotals.get(table) || 0), notes = [];   // (a table pasted with more rows than it kept: the real total of the source)
+      if (total > body.length) notes.push(ui('editor.tableAsChartCut', { shown: body.length, total }));   // (a chart holds a few bars: say how many rows of the table it shows)
+      if (first) notes.push(ui('editor.tableAsChartUnits', { name: first }));
+      if (notes.length) showToast(notes.join(' '));
+      const made = editorCanvas.selected;
+      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => editorCanvas.offerRoom(made, notes.join(' '), true))));   // (a slide with no room left made it a thin strip: the message offers a slide of its own)
     },
     pasteChange(work) {
       editor.nextLabel = ui('cmd.paste');
@@ -84898,7 +84954,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else {
           const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
           this.pastedTable = pasted;   // (a slide that is too full after the paste offers the chart too: js 20c checkOverflow)
-          showToast(ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
+          const cut = tabbed && pasted && pasted.matches('table') ? rows.length - 1 - pasted.querySelectorAll('tbody tr').length : 0;
+          if (cut > 0) this.pastedTotals.set(pasted, rows.length - 1);   // (more rows than the table keeps: said now, and by Show as chart later)
+          showToast(cut > 0 ? ui('editor.pastedTableCut', { shown: rows.length - 1 - cut, total: rows.length - 1 }) : ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
         }
         return;
       }
@@ -90910,6 +90968,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
       if (chip.textContent !== text) chip.textContent = text;
     },
+    /** A selected table or chart as "Table · 31 rows" or "Chart · 12 bars" (its cells go in the tooltip); null for anything else. */
+    statusKindOf(element) {
+      const isChart = element.matches('.chart');
+      if (!isChart && !element.matches('table')) return null;
+      const rows = Array.from(element.querySelectorAll('tr')), cells = rows.map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim()).join(' ')).filter(Boolean);
+      const head = rows[0] && rows[0].querySelector('th') && !rows[0].querySelector('td') ? 1 : 0;   // (a heading row is no row of data)
+      const count = Math.max(0, rows.length - head), bars = /^(bar|hbar|stacked|hstacked)$/.test(element.getAttribute('data-chart') || 'bar');
+      const noun = isChart ? (bars ? (count === 1 ? 'editor.statusBarOne' : 'editor.statusBars') : (count === 1 ? 'editor.statusValueOne' : 'editor.statusValues')) : (count === 1 ? 'editor.statusRowOne' : 'editor.statusRows');
+      return { text: ui(isChart ? 'editor.statusChart' : 'editor.statusTable', { what: ui(noun, { count }) }), title: cells.join(' / ').slice(0, 300) };
+    },
     /** The status bar: slide number, words and what is selected (its place and size). */
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
@@ -90932,7 +91000,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!status) return;
       const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
       if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
-      const name = editorTools.labelOf(selected);
+      const kind = this.statusKindOf(selected);   // (a table or a chart: its size, never its cells; the cells are in the tooltip)
+      const name = kind ? kind.text : editorTools.labelOf(selected);
+      if (status.title !== (kind ? kind.title : '')) status.title = kind ? kind.title : '';
       if (editorCanvas.isFree(selected)) {
         const value = key => Math.round(editorCanvas.freeValue(selected, key));
         const angle = Math.round(parseFloat(selected.style.rotate) || 0);
@@ -91578,7 +91648,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const path = inserted && scene.contains(inserted) && inserted.closest('.content > *') ? editorCanvas.pathOf(inserted) : null;   // (found again at the click: the canvas may be drawn anew by then)
         const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
         const pasted = editorTools.pastedTable && scene.contains(editorTools.pastedTable) ? editorTools.pastedTable : null;   // (a table just pasted: Show as chart stays on offer, a chart is smaller)
-        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
+        const total = pasted ? editorTools.pastedTotals.get(pasted) : 0;   // (a table with more rows than it kept: this message would cover the paste message that said so)
+        showToast((total ? ui('editor.pastedRowsCut', { shown: pasted.querySelectorAll('tbody tr').length, total }) + ' ' : '') + ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
       }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;
@@ -98226,20 +98297,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
-    if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
+    if (hasEditor()) prepareEditorOnApproach();   // the editor's copy of the file, made when the Edit button is approached (17)
   }
 
-  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs with the controls bar hidden
-      and Settings closed: its 0.3 s of work never meets a Next, nor a click on a button (the bar shows while the pointer moves). */
-  function prepareEditorWhenStill() {
-    let place = '';
-    const check = () => {
-      const calm = deck.classList.contains('is-idle') && !settingsPanel.isOpen();
-      const now = calm ? state.currentIndex + ':' + state.step : '';
-      if (now && now === place) prepareEditorSoon();
-      else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
-    };
-    check();
+  /** Starts prepareEditorSoon (17) when the pointer, the keyboard or a finger comes to the Edit button: the editor's copy of the file
+      (20 000 nodes, a second document) is not kept from the start of every talk, and E still opens at once after the 0.3 s of the approach. */
+  function prepareEditorOnApproach() {
+    const button = document.getElementById('btnEditor');
+    if (!button) return;
+    const prepare = () => { ['pointerenter', 'focus', 'touchstart', 'pointerdown'].forEach(type => button.removeEventListener(type, prepare)); prepareEditorSoon(); };
+    ['pointerenter', 'focus', 'touchstart', 'pointerdown'].forEach(type => button.addEventListener(type, prepare, { passive: true }));
   }
 
   init();

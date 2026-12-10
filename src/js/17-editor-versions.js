@@ -315,14 +315,25 @@
     /** The first slide of each version as a still picture, one after the other (each file is read and parsed in turn). */
     async fillThumbnails(list, entries) {
       const rows = Array.from(list.querySelectorAll('.editor-version'));   // (a heading between the groups is no row)
+      const cache = this.thumbCache || (this.thumbCache = new Map());   // (a kept version never changes: its picture is made once, and copied at every later opening; each parse of a big file took 50 ms)
       for (let index = 0; index < entries.length; index++) {
+        const box = rows[index].querySelector('.editor-thumb'), stage = box.querySelector('.editor-thumb-stage'), key = entries[index].id + '@' + entries[index].at, made = cache.get(key);   // (an "opened" copy keeps its id and is written again, with a new time)
+        if (made) {
+          stage.appendChild(made.picture.cloneNode(true));
+          this.paintTheme(box, made.theme);
+          continue;
+        }
         const html = await this.load(entries[index]);
         if (!list.isConnected) return;   // the window was closed or opened again
         runSafely('version picture', () => {
           const other = html && new DOMParser().parseFromString(html, 'text/html');   // (an inert document)
           const scene = other && other.querySelector('#stage > section.scene');
-          if (scene) rows[index].querySelector('.editor-thumb-stage').appendChild(editorCanvas.stillCopyOf(scene, readAssetsOf(other)));
-          if (scene) this.paintTheme(rows[index].querySelector('.editor-thumb'), this.themeOf(other));   // (in that version's own theme)
+          if (!scene) return;
+          const picture = editorCanvas.stillCopyOf(scene, readAssetsOf(other)), theme = this.themeOf(other);
+          stage.appendChild(picture);
+          this.paintTheme(box, theme);   // (in that version's own theme)
+          if (cache.size >= 40) cache.delete(cache.keys().next().value);
+          cache.set(key, { picture: picture.cloneNode(true), theme });
         });
       }
     },

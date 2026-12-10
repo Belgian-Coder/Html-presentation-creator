@@ -14,9 +14,8 @@
     qaPreview.setUp(panel);   // the private Q&A search and preview over the slide (section 11b)
     applyPresenterTexts();
 
-    fillChapterList(panel);
+    fillChapterList(panel, () => { reorderChapterList(); updatePresenterView(); });   // (in slices after the first frame; the talk versions' order and the times follow)
     panel.querySelector('.presenter-route select').addEventListener('change', event => { talkRoutes.choose(event.target.value); event.target.blur(); });   // (the keys go to the slides again)
-    reorderChapterList();
     textEditor.build(panel.querySelector('.texts-editor'));
 
     presenterTimer.init();
@@ -245,36 +244,46 @@
 
   /** Fills the presenter view's chapter list: a button per slide under a heading per chapter (its name, and its used and planned time:
       updatePace), backup slides under their own heading, arrow keys along it. */
-  function fillChapterList(panel) {
+  function fillChapterList(panel, done) {
     const chapterList = panel.querySelector('.presenter-chapters');
-    let chapterHead = null;
-    scenes.forEach((scene, index) => {
-      if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
-        chapterHead = document.createElement('div');
-        chapterHead.className = 'presenter-chapter-head';
-        chapterHead.dataset.first = index;
-        chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
-        chapterList.appendChild(chapterHead);
+    let chapterHead = null, filled = 0;
+    const addRows = to => {
+      for (; filled < to; filled++) {
+        const index = filled, scene = scenes[index];
+        if (index < mainSlideCount && (!chapterHead || titleOf(scene) !== titleOf(scenes[index - 1]))) {   // (a chapter: the slides in a row with the same title)
+          chapterHead = document.createElement('div');
+          chapterHead.className = 'presenter-chapter-head';
+          chapterHead.dataset.first = index;
+          chapterHead.innerHTML = '<span class="chapter-name"></span><span class="chapter-sum"></span>';
+          chapterList.appendChild(chapterHead);
+        }
+        if (index < mainSlideCount) chapterHead.dataset.last = index;
+        if (index === mainSlideCount) {   // backup slides get their own heading
+          const heading = document.createElement('div');
+          heading.className = 'presenter-chapters-heading';
+          heading.dataset.ui = 'slides.backupHeading';
+          heading.textContent = ui('slides.backupHeading');
+          chapterList.appendChild(heading);
+        }
+        const button = document.createElement('button');
+        button.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b><span class="chapter-title"></span><span class="chapter-time"></span>';
+        button.classList.toggle('is-backup', isBackupSlide(index));
+        button.addEventListener('click', () => {
+          button.blur();
+          chapterDrawer.close();   // a chosen chapter closes the drawer
+          goToSlide(index);
+        });
+        chapterList.appendChild(button);
       }
-      if (index < mainSlideCount) chapterHead.dataset.last = index;
-      if (index === mainSlideCount) {   // backup slides get their own heading
-        const heading = document.createElement('div');
-        heading.className = 'presenter-chapters-heading';
-        heading.dataset.ui = 'slides.backupHeading';
-        heading.textContent = ui('slides.backupHeading');
-        chapterList.appendChild(heading);
-      }
-      const button = document.createElement('button');
-      button.innerHTML = '<b>' + escapeHtml(slideNumberText(index)) + '</b><span class="chapter-title"></span><span class="chapter-time"></span>';
-      button.classList.toggle('is-backup', isBackupSlide(index));
-      button.addEventListener('click', () => {
-        button.blur();
-        chapterDrawer.close();   // a chosen chapter closes the drawer
-        goToSlide(index);
-      });
-      chapterList.appendChild(button);
-    });
-    updateChapterListTitles();
+    };
+    const step = () => {   // (the rows come in slices after the first drawn frame: 150 rows built at the click took 40 ms of the 100 the view needed to open)
+      if (presenter.panel !== panel) return;
+      addRows(Math.min(scenes.length, filled + CONFIG.presenter.chapterSlice));
+      if (filled < scenes.length) { requestAnimationFrame(step); return; }
+      updateChapterListTitles();
+      done();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(step));
     chapterList.addEventListener('keydown', event => {   // ↑ ↓ Home End go along the chapters (the slide keys do not also fire)
       if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) || !event.target.closest('button')) return;
       const rows = chapterListButtons().filter(row => row.getClientRects().length).sort((a, b) => (parseFloat(a.style.order) || 0) - (parseFloat(b.style.order) || 0)), at = rows.indexOf(event.target.closest('button'));
