@@ -17,6 +17,8 @@
         if (tab.dataset.tab === this.panelTab) body.setAttribute('aria-label', tab.querySelector('.tab-label').textContent);   // (the panel is named by its tab)
         tab.tabIndex = tab.dataset.tab === this.panelTab ? 0 : -1;   // one Tab stop for the tabs; ← → go between them
       });
+      const head = this.element.querySelector('.editor-panel .editor-dock-head > b'), selectedTab = this.element.querySelector('.editor-tabs .is-selected .tab-label');
+      if (head && selectedTab) head.dataset.tabName = selectedTab.textContent;   // (the header says which tab is open: "Properties · Slide")
       this.placeTabLine();
       if (this.panelTab === 'element') body.innerHTML = editorCanvas.elementPanelHtml();
       else if (this.panelTab === 'animations') body.innerHTML = editorTools.animationsPanelHtml();

@@ -218,3 +218,6 @@
 .editor .editor-slide-actions .editor-icon-strip > button { grid-column: span 3; }   /* (seven buttons, always 4 + 3: each row fills the list's width evenly, at any list width) */
 .editor .editor-slide-actions .editor-icon-strip > button:nth-child(n+5) { grid-column: span 4; }
 .editor .editor-slide-actions .editor-icon-strip > button { border: 1px solid var(--color-line) !important; border-radius: var(--r-sm) !important; min-width: 34px; }
+.editor-panel .editor-dock-head > b[data-tab-name]::after { content: " · " attr(data-tab-name); }
+.editor-statusbar .status-time { border: 0; background: color-mix(in srgb, var(--color-text) 8%, transparent); border-radius: var(--r-pill); padding: 1px 8px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.editor-statusbar .status-time.is-over { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); }

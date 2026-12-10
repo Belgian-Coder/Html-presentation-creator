@@ -125,4 +125,5 @@
 .editor.is-compact .editor-statusbar .status-overflow { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor.is-touch .editor-menu > .sheet-handle { height: 36px; }
 .editor.is-touch .editor-menu > .sheet-handle::before { top: 13px; }
+.editor.is-narrow .editor-form-switch { border: 1px solid var(--color-line); }   /* (a phone: the switch back to the slide is a visible button) */
 /* EDITOR-ONLY-END */

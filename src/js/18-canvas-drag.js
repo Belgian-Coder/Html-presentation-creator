@@ -7,7 +7,10 @@
       event.preventDefault();
       const together = mode === 'move' && this.movesAsGroup() && !editorMotion.records(mode) ? this.groupLayoutMembers() : [];   // several selected: the layout ones are placed freely first
       const freeFirst = mode === 'resize' && dir && dir.length === 2 && this.canFreeResize(this.selected);   // a picture in the layout, by a corner
-      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) return false;
+      if ((!this.isFree(this.selected) && !together.includes(this.selected) && !freeFirst) || editorLayers.refuses([this.selected])) {
+        if (mode === 'move' && event.pointerType === 'touch' && !editorLayers.refuses([this.selected]) && this.layoutHintFor !== this.selected) { this.layoutHintFor = this.selected; showToast(ui('editor.touchLayoutHint')); }   // (a finger on a part of the layout: say why it stays, once per part)
+        return false;
+      }
       if (editorMotion.records(mode) && editorTools.group.length > 1) { showToast(ui('editor.recordOneElement')); return false; }   // Record: one element at a time
       editor.element.classList.add('is-dragging-handle');   // the selection bar hides meanwhile (section 20c)
       const connected = this.selected.getAttribute('data-connect');   // a connected arrow moved by hand: an ordinary arrow from now on (not on a click without a move)
