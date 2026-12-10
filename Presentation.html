@@ -6003,6 +6003,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-nav.is-searching button.is-attention::after { display: none; }   /* (while searching, one dot per page: the search's) */
 .settings-card .settings-nav button > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }   /* (a long Dutch or French page name takes two lines in the side list; the tab strips below keep one) */
 .settings-nav-dot, .settings-card .settings-nav button.is-attention::after { flex: none; }
+@media (min-width: 761px) { .settings-card .settings-nav button > :is(.settings-nav-dot), .settings-card .settings-nav button.is-attention::after { position: absolute; right: 8px; top: calc(50% - 3.5px); margin: 0; } }   /* (the side list: a dot never takes room from the page name, so a match or an attention dot never makes "Screens and devices" wrap and the list jump; round 222) */
 .settings-sections { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 12px 2px; scroll-behavior: smooth; mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }   /* (12 px fade at both edges: scrolled content never ends in a hard cut under the search box) */
 @media (prefers-reduced-motion: reduce) { html:not(.force-motion) .settings-sections { scroll-behavior: auto; } }
 /* a page: its cards one under the other; while searching every page shows, under its name */
@@ -6056,9 +6057,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav { scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
   .settings-nav > button { scroll-snap-align: center; }   /* (the tab you are on rests in the middle: a snap to the start would undo fitNavStrip) */
-  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 92px), transparent calc(100% - 6px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
-  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
-  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 92px), transparent calc(100% - 6px)); }
+  .settings-nav.has-more { mask-image: linear-gradient(to right, #000 calc(100% - 70px), transparent calc(100% - 22px)); }   /* (a page cut at the edge: the strip fades out well before it, so no half letter shows, and scrolls) */
+  .settings-nav.has-less { mask-image: linear-gradient(to left, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
+  .settings-nav.has-more.has-less { mask-image: linear-gradient(to right, transparent 6px, #000 92px, #000 calc(100% - 70px), transparent calc(100% - 22px)); }
   .settings-card .settings-nav button { flex: none; padding: 4px 10px; }
   .settings-card .settings-nav button > span { white-space: nowrap; }
   .settings-card .settings-nav .ic { display: none; }
@@ -6125,6 +6126,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-fold[open] > summary { margin-bottom: 8px; }
 /* the theme tiles, the colour swatches and the time table */
 .theme-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(112px, calc(50% - 5px)), calc((100% - 40px) / 5)), 1fr)); gap: 10px; }   /* (two tiles a row on a phone; never more than five a row, so ten themes fill two rows) */
+#themePane { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* (the ten themes: five a row above 600 px, two below, never one tile alone in a row; round 222) */
+@media (max-width: 600px) { #themePane { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .theme-current { flex: 1; color: var(--color-text-muted); }
 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--r-md); background: var(--color-surface); transition: var(--state-transition); }
@@ -50211,6 +50214,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (rest) return rest;
     return settingsMatch(query, label + ' ' + title + ' ' + text) ? 1 : 0;
   }
+  /** The units of a settings page (a card, or a fold of cards) in the order a search shows them: best fit first, a fold after the cards named as well (a fold counts 1.5 less), else the page order (round 222: "caption" showed the fold "More caption settings" above the Live captions card). Each unit: { score, index, fold }; returns the units, sorted. */
+  function settingsRank(units) {
+    return units.slice().sort((a, b) => ((b.score - (b.fold ? 1.5 : 0)) - (a.score - (a.fold ? 1.5 : 0))) || (a.index - b.index));
+  }
   const settingsPanel = {
     element: byId('settingsPanel'),
     colorRows: [],        // { token, chip, hex, badge, against, min }
@@ -50258,6 +50265,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.element.hidden = true;
       authorWindow.close(this);
       this.stopThemePreview();
+      this.dropUndoToasts();   // (the Undo messages of Settings go with it)
       if (editorIsOpen()) editor.closeThemeStep();
       clicker.cancel();   // (set-up or test of a clicker stops with the panel: no key press is held back from the talk)
       const target = toSlides ? null : this.returnFocus, after = toSlides ? null : this.afterClose;
@@ -50741,11 +50749,16 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         score.set(card, searching && !card.classList.contains('is-filtered-out') ? settingsScore(query, { label: head ? head.textContent : '', text: this.cardText(card) }) : 0);
       });
       this.element.querySelectorAll('#settingsSections .settings-page').forEach(page => {
-        const own = Array.from(page.children).filter(child => child.matches('section'));
-        const sorted = own.slice().sort((a, b) => (score.get(b) - score.get(a)) || (a.dataset.pageIndex - b.dataset.pageIndex));
-        if (sorted.every((card, i) => card === own[i])) return;
+        const own = Array.from(page.children).filter(child => child.matches('section, details.settings-more'));   // (a fold of cards is one unit; it comes after the cards named as well)
+        const units = own.map(unit => {
+          const inside = unit.matches('section') ? [unit] : Array.from(unit.querySelectorAll('section'));
+          if (!unit.dataset.pageIndex) unit.dataset.pageIndex = String(Math.min(...inside.map(card => Number(card.dataset.pageIndex)).concat(1e6)));
+          return { unit, score: Math.max(0, ...inside.map(card => score.get(card) || 0)), index: Number(unit.dataset.pageIndex), fold: searching && !unit.matches('section') };
+        });
+        const sorted = settingsRank(units).map(item => item.unit);
+        if (sorted.every((unit, i) => unit === own[i])) return;
         const foot = page.querySelector(':scope > .settings-page-foot');
-        sorted.forEach(card => page.insertBefore(card, foot));
+        sorted.forEach(unit => page.insertBefore(unit, foot));
       });
       // (round 213: the pages follow too, the one holding the best fit first, so a card that only holds the word in its hint never stands above a card named for it on another page)
       const list = byId('settingsSections'), pages = Array.from(list.querySelectorAll(':scope > .settings-page'));
@@ -50826,6 +50839,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         this.render();
         updatePresenterView();
       } });
+      this.markUndoToast();
     },
     /** Reset everything kept in this browser: after a yes, the theme and colours, the slide times, the spotlight and the changed texts go back to the file. */
     resetBrowser() {
@@ -50861,7 +50875,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A message with Undo: `undo` puts the change back (it may wait for something), then the panel is drawn again. */
     undoToast(message, undo) {
       showToast(message, undefined, { label: ui('toast.themeUndo'), run: () => { this.undoing = true; Promise.resolve(runSafely('settings undo', undo)).finally(() => { this.undoing = false; this.redraw(); }); } });
+      this.markUndoToast();
     },
+    /** The message just shown belongs to Settings: it goes when Settings closes (its Undo works while the panel is open; round 222: it stayed 5 s over the progress line and Coming up). */
+    markUndoToast() { deck.querySelectorAll('.toast').forEach(toast => { toast.dataset.settingsUndo = '1'; }); },
+    /** Takes the Undo messages of Settings away (the panel closed). */
+    dropUndoToasts() { clearTimeout(this.colourUndoTimer); deck.querySelectorAll('.toast[data-settings-undo]').forEach(toast => { if (toast.stopToast) toast.stopToast(); toast.remove(); }); },
     /** The controls whose change gets an Undo message: switches, sliders, choices and number or time fields of the cards (not the search, a choice that reloads
         the page, nor the lists drawn by other parts: rehearsals, models, devices). */
     undoable(control) {
