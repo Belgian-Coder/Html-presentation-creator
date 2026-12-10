@@ -45,7 +45,7 @@
       const seen = new Set();
       return data.filter(entry => entry && typeof entry.code === 'string' && this.PATTERN.test(entry.code.toLowerCase())).map(entry => {
         const code = entry.code.toLowerCase();
-        return { code, name: String(entry.name || '').replace(/\s+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code };
+        return { code, name: String(entry.name || '').replace(/[ \t\r\n]+/g, ' ').trim().slice(0, 40) || LANGUAGE_NAMES[code] || code };
       }).filter(entry => !seen.has(entry.code) && seen.add(entry.code));
     },
     /** The languages of this page besides the original: [{ code, name }]. */
@@ -83,7 +83,7 @@
       if (element.matches('td[data-note]')) { element.setAttribute('data-note', value); return; }
       element.innerHTML = value;
       // a title read out as one word (aria-label on "IDEA"): its label follows the words
-      if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
+      if (element.matches('h1[aria-label], h2[aria-label]') && !element.hasAttribute('data-edit-attr') && element.textContent.trim()) element.setAttribute('aria-label', element.textContent.replace(/[ \t\r\n]+/g, ' ').trim());
     },
     /** Every element of `container` (and the container itself) that has a translation in `code` shows it.
         mark: each translated part also says its language (lang="nl"), so a screen reader speaks it in that language. */

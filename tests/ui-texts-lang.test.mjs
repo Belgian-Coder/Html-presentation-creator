@@ -46,3 +46,22 @@ test('French puts a narrow no-break space (U+202F) before : ; ? ! and a no-break
   const plain = Object.entries(languages.fr).filter(([, text]) => / [:;?!»]|« /.test(text)).map(([key]) => key);
   assert.deepEqual(plain, []);
 });
+
+// The keys the page uses outside the editor (the editor is English by design): found as ui('key'), authorUi('key') or data-ui*="key" in every part of src/manifest.txt, with the EDITOR-ONLY blocks cut out.
+function audienceKeys() {
+  const root = join(DATA, '..');
+  const parts = readFileSync(join(root, 'manifest.txt'), 'utf8').split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#') && /\.(js|html)$/.test(line) && !line.startsWith('slides/'));
+  const keys = new Set();
+  let all = '';
+  for (const part of parts) { try { all += readFileSync(join(root, part), 'utf8') + '\n'; } catch { /* a part that is not there */ } }
+  const text = all.replace(/EDITOR-ONLY-START[\s\S]*?EDITOR-ONLY-END/g, '');   // (the blocks run over several parts, so the parts are joined first, as the build does)
+  for (const match of text.matchAll(/\b(?:ui|authorUi)\(\s*'([a-zA-Z][\w]*\.[\w.]+)'/g)) keys.add(match[1]);
+  for (const match of text.matchAll(/\bdata-ui(?:-[a-z-]+)?="([a-zA-Z][\w]*\.[\w.]+)"/g)) keys.add(match[1]);
+  return [...keys].filter(key => Object.hasOwn(english, key)).sort();
+}
+
+test('every interface key used outside the editor has a Dutch and a French text', () => {
+  const keys = audienceKeys();
+  assert.ok(keys.length > 500, 'found ' + keys.length + ' keys');
+  for (const code of ['nl', 'fr']) assert.deepEqual(keys.filter(key => !Object.hasOwn(languages[code], key)), [], code);
+});

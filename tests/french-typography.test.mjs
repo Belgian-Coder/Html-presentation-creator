@@ -6,12 +6,12 @@ import { load } from './helpers.mjs';
 const { frenchTypography } = load(['TYPOGRAPHY_KEPT', 'frenchTypographyPiece', 'frenchTypography']);
 const NNBSP = ' ', NBSP = ' ';
 
-test('frenchTypography: apostrophe, narrow space before ; ? !, no-break space before : and inside « »', () => {
+test('frenchTypography: apostrophe, narrow space before ; ? !, narrow no-break space before : and no-break space inside « »', () => {
   assert.equal(frenchTypography("moins d'erreurs"), 'moins d’erreurs');
   assert.equal(frenchTypography('Vraiment ?'), 'Vraiment' + NNBSP + '?');
   assert.equal(frenchTypography('Oui !'), 'Oui' + NNBSP + '!');
   assert.equal(frenchTypography('un ; deux'), 'un' + NNBSP + '; deux');
-  assert.equal(frenchTypography('Coût moyen : 18 400 €'), 'Coût moyen' + NBSP + ': 18 400 €');
+  assert.equal(frenchTypography('Coût moyen : 18 400 €'), 'Coût moyen' + NNBSP + ': 18 400 €');
   assert.equal(frenchTypography('« Bonjour »'), '«' + NBSP + 'Bonjour' + NBSP + '»');
   assert.equal(frenchTypography('«Bonjour»'), '«' + NBSP + 'Bonjour' + NBSP + '»');
   assert.equal(frenchTypography('deux  espaces'), 'deux espaces');
@@ -31,4 +31,9 @@ test('frenchTypography: it can run again and again (typing calls it after every 
   let typed = '';
   for (const letter of "Qu'en pensez-vous ?") typed = frenchTypography(typed + letter);
   assert.equal(typed, 'Qu’en pensez-vous' + NNBSP + '?');
+});
+
+test('frenchTypography: a narrow space before a colon stays narrow (round 226)', () => {
+  assert.equal(frenchTypography('Note' + NNBSP + ': rien'), 'Note' + NNBSP + ': rien');
+  assert.equal(frenchTypography('Note' + NBSP + ': rien'), 'Note' + NNBSP + ': rien');
 });
