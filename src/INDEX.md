@@ -225,7 +225,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/16b-custom-code.js, 133 lines: Section 16b: customCode (your own JavaScript through hooks)
 - js/16c-reading-text.js, 282 lines: Section 16c: readingText, one slide as reading text (the reading view and the editor's Save a reading version)
 - js/16c-reading-tables.js, 208 lines: Section 16c: readingText methods for tables, effects, charts and polls (second half of 16c-reading-text)
-- js/16c-reading-view.js, 347 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
+- js/16c-reading-view.js, 348 lines: Section 16c: readingView, the ?view=reading window (follows the talk, size and colours, pause following)
 - js/16c-read-aloud.js, 277 lines: Section 16c: speech (the browser's own voices, speechSynthesis), readAloud (Read aloud of the slide or of the reading view, sentence by sentence) and their pure helpers
 - js/16c-notebook.js, 229 lines: Section 16c: audienceNotebook, a viewer's bookmarks and private notes, exported as Markdown or HTML
 - js/16c-phone-view.js, 288 lines: Section 16c: phoneView, a phone held upright: the slide full width at the top, its words below in large text, a slim bar
