@@ -134,7 +134,7 @@
 
     /** The layouts of + New slide for the guide: [{ name, category, keywords }] (their data-category and data-keywords). */
     layoutInfo() {
-      return editor.templateScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' ') })).filter(item => item.name);
+      return editor.layoutScenes().map(scene => ({ name: String(scene.getAttribute('data-name') || '').replace(/^template-/, ''), category: scene.getAttribute('data-category') || '', keywords: String(scene.getAttribute('data-keywords') || '').split(/\s+/).slice(0, 6).join(' ') })).filter(item => item.name);
     },
     /** The language to write in: its code, and whether the model takes it (else it is asked in English and told the language). */
     async languageOf() {

@@ -1,6 +1,6 @@
 //@ Section 17: editor methods for the + New slide window (layout tiles, category tabs) and the editor's shared window.
 //@ inside: const editor = { ... } (from 17-editor-panel)
-//@ uses: editor, escapeHtml, deck (from 17-editor-core, 03-helpers, 02-state)
+//@ uses: editor, escapeHtml, deck, LEGACY_CATEGORY, SAMPLE_DATA_LAYOUTS (from 17-editor-core, 03-helpers, 02-state, 17-editor-layouts)
 //@ where: editor-only
     /** The + New slide window (or Change layout): the layouts by category, with search, favourites and a moving preview. */
     openTemplateDialog(changing) {
@@ -12,10 +12,10 @@
       dialog.querySelector('.editor-dialog-card').classList.add('is-layouts-card');   // (a big screen: a wider window, more tiles a row)
       const pictures = new Map();   // layout button -> what its picture is made from, until it is built
       const lang = editorLanguages.originalCode(), translated = this.sampleWords().languages.includes(lang.split('-')[0]);
-      const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.templateScenes().map(layout => {
+      const layouts = [[this.blankSlide(), '', ui('editor.blankSlide'), 'basics']].concat(this.layoutScenes().map(layout => {
         const scene = translated ? layout.cloneNode(true) : layout;   // (a French or Dutch deck: the tile shows the example words of the slide it adds)
         if (translated) this.translateSamples(scene, lang);
-        return [scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()), scene.getAttribute('data-category') || 'mine'];
+        return [scene, scene.getAttribute('data-name'), (scene.getAttribute('data-title') || '').replace(/^Template: /, '').replace(/^./, letter => letter.toUpperCase()), LEGACY_CATEGORY[scene.getAttribute('data-category')] || scene.getAttribute('data-category') || 'mine'];
       }));
       // one tile a layout: the layout itself is the Add button (its picture and name); ▶ Preview and ☆ Favourite are
       // buttons of their own beside it, over the picture's corners, each with its own name (layoutFinder, layoutPreview).
@@ -25,7 +25,7 @@
       grid.innerHTML = layouts.map(([, name, label, category]) => {
         const preview = escapeHtml(ui('editor.layoutPreviewTooltip', { name: label }));
         return '<div class="layout-tile"><button data-action="add-template" data-template="' + escapeHtml(name) + '" data-category="' + escapeHtml(category) + '" aria-label="' + escapeHtml(ui(changing ? 'editor.layoutUseNamed' : 'editor.layoutAddNamed', { name: label })) + '">' +   // (not the words of its picture)
-          '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span>' + escapeHtml(label) + '</span>' + pill + '</button>' +
+          '<div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div>' + layoutGlyphHtml(name) + '</div><span' + (SAMPLE_DATA_LAYOUTS.has(name.replace(/^template-/, '')) ? ' data-sample="' + escapeHtml(ui('editor.layoutSampleData')) + '"' : '') + '>' + escapeHtml(label) + '</span>' + pill + '</button>' +
           '<div class="layout-tile-tools"><button type="button" class="layout-preview-pill" aria-pressed="false" aria-label="' + preview + '" title="' + preview + '">' + play + '</button></div></div>';
       }).join('');
       Array.from(grid.children).forEach((tile, index) => {

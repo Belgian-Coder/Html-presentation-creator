@@ -1,6 +1,6 @@
 # Make and give a talk: the guide
 
-`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 97 layouts, a presenter view, an editor and 10 themes. It works offline.
+`Presentation.html` is a whole presentation tool in one file. It opens on a 15-minute demo of 26 slides in English, Dutch and French, and holds 99 layouts, a presenter view, an editor and 10 themes. It works offline.
 
 Each entry says what a feature is, where to find it, its key (if there is one) and one tip.
 
@@ -520,8 +520,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 **In the slide list.** Click a slide and press **Delete** to remove it (**Undo** is in the message). Right-click a slide for *Duplicate*, *Skip this slide* and *Delete*.
 
-**+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 96 templates (97 layouts with the empty slide).
-- **Tabs.** *Basics*, *Text*, *Numbers and charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
+**+ New slide** (left, under the slide list, or **Ctrl+M**) opens the layouts: an empty slide or one of 98 templates (99 layouts with the empty slide).
+- **Tabs.** *Basics*, *Text*, *Big numbers*, *Charts*, *Diagrams*, *Compare*, *Pictures and mock-ups*, *Audience*, *Special effects*, and your own *My layouts*. *All* shows every one. On a narrow screen a **Show** list replaces the row of tabs.
 - **Pictures.** They are in the deck's own theme. A layout of words only (empty, chapter page, quote, question, break, big number) carries a small sign of what it is.
 - **Buttons.** Each layout has **+ Add**, **▶ Preview** and **☆**. Nothing plays until you press **▶ Preview**: then its picture plays live (with reduced motion it shows the end state). **■ Stop** ends it.
 
@@ -557,23 +557,25 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 
 ![The Effect section of a selected poll](editor-effect-settings.png)
 
-### The 97 layouts
+### The 99 layouts
 
 **Basics** (10, plus Empty slide). Empty slide. Title slide. Hero split. Section divider. Title and bullet points. Bullet points, one per click. Cards. Clickable agenda. Backup slide. Team. Thank you. *Hero split* puts a big title beside a soft half of colour made from the theme’s own colours; it follows every theme.
 
-**Text** (10). Quote. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
+**Text** (11). Quote. Quote with portrait. Click effects. Kinetic text. Decode headline. Split-flap board. Marker phrases. Swap a word. Gradient fill word. Word cloud. Terminal.
 
-**Numbers and charts** (28). Numbers. One big number. Formula. Chart. Table. Odometer. Donut chart. Race over the years. Waffle chart. Gauge. Line that draws itself. Conversion funnel. Calendar heatmap. Map with pins. Equation. Waterfall chart. Small multiples. What-if slider. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
+**Big numbers** (11). Numbers. One big number. Formula. Table. Odometer. Donut chart. Waffle chart. Gauge. Conversion funnel. Equation. What-if slider.
+
+**Charts** (17). Chart. Race over the years. Line that draws itself. Calendar heatmap. Map with pins. Waterfall chart. Small multiples. Uncertainty chart. Benchmark. Trends. Stacked. Radar chart. Slope chart. Dumbbell chart. Bubble chart. Performance breakdown. Score breakdown.
 
 **Diagrams** (14). Steps, one per click. Roadmap. Mind map. Org chart. Venn diagram. Cycle. Pyramid. Iceberg. 2x2 matrix. Kanban board. Orbit. Constellation. Sankey flow. Decision tree.
 
-**Compare** (6). Before and after. Before/after slider. Balance scale. Versus. Plans, one recommended. Ranking ladder.
+**Compare** (7). Before and after columns. Before/after slider. Feature table with ticks. Balance scale. Versus. Plans, one recommended. Ranking ladder.
 
-**Pictures and mock-ups** (10). Image and text. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera (the camera is asked only when you press its *Turn on camera* button).
+**Pictures and mock-ups** (11). Image and text. Full-bleed photo with a caption. Video. Phone and laptop. Browser window. Chat conversation. Notifications. Code diff. Photo pile. Live demo. Camera (the camera is asked only when you press its *Turn on camera* button).
 
 **Audience** (11). Question, answer on a click. Multiple-choice quiz. QR code. Break. Exercise countdown. Spin the wheel. Scratch card. Poll results. Emoji reactions. Checklist. Applause meter.
 
-**Special effects** (7). Morph (before). Morph (after). Particle headline. Parallax scene. Rotating cube. Zoom into a detail. Fireworks finale.
+**Special effects** (6). Morph between slides (one tile; it adds the two slides). Particle headline. Parallax scene. Rotating cube. Zoom into a detail. Fireworks finale.
 
 | Agenda | Chart |
 |---|---|
@@ -584,6 +586,10 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 | ![Image layout](template-image.png) | ![Process layout](template-process.png) |
 
 Tips for single layouts:
+
+- **Rows of items.** Cards, numbers and agenda items choose their columns by how many there are: up to 3 side by side, then 4 or 5 in a row, then two rows. A fourth item never wraps alone. *Per row* in the Element tab still decides when you set it. The text and the cards grow when there are few of them, so a layout fills its slide.
+- **Numbers that count themselves.** The agenda's 01, 02, 03 and the quiz's A, B, C come from the order of the items (they are empty marks in the file): copy or move an item and the numbers follow. Older files keep the numbers they have.
+- **Sample data.** A layout with made-up names or figures (a team, a chart, a table) shows a small *Sample data* tag in + New slide. Type over the examples.
 
 - **Cover.** The big title gets smaller by itself when it is long, so the tagline and your name keep their room. It stays on two lines at most, with lines of even length.
 - **Highlighted words.** The highlighted words of a heading get one light sweep as the heading lands (not with reduced motion).

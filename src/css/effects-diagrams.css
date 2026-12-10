@@ -4,9 +4,9 @@
 /* ---- fx-equation: tiles slide together, the signs pop, the result lands with a flash ---- */
 .fx-equation { list-style: none; margin: 0; padding: 0; width: 1280px; display: grid; grid-auto-columns: minmax(0, max-content); justify-content: center; align-items: stretch; column-gap: 14px; }
 /* (every tile as tall as the tallest and at least 300px wide, so the sum reads as one row; balanced lines) */
-.fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; display: grid; place-items: center; min-width: 300px; max-width: 380px; padding: 34px 30px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+.fx-equation li { grid-row: 1; position: relative; box-sizing: border-box; display: grid; place-items: center; min-width: 300px; max-width: 380px; padding: 54px 30px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
   border-radius: calc(20px * var(--radius-scale)); background: var(--color-surface); border: 2px solid var(--color-line); box-shadow: 0 12px 26px rgb(0 0 0 / .25);
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(var(--label-size), calc(var(--eq-room, 320px) / (var(--eq-word, 6) * .62)), var(--eq-size, 2.6rem)); line-height: 1.15; color: var(--color-text); }
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(var(--label-size), calc(var(--eq-room, 320px) / (var(--eq-word, 6) * .62)), var(--eq-size, 3.2rem)); line-height: 1.15; color: var(--color-text); }
 /* (a sum of 4 or more tiles: narrower tiles so the row still fits the 1280px column; past 5 tiles (more than the layout is made for) a compact row:
    small tiles and signs. --eq-room is a tile's inner width, --eq-word its longest word (js build): a long word makes the text smaller, so it does not break) */
 .fx-equation li:first-of-type:nth-last-of-type(n+4), .fx-equation li:first-of-type:nth-last-of-type(n+4) ~ li { min-width: 0; max-width: 250px; padding: 28px 22px; --eq-size: 2.2rem; --eq-room: 206px; }

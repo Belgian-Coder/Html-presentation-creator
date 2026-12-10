@@ -246,7 +246,9 @@
       return block ? Array.from(block.content.querySelectorAll('section.scene')) : [];
     },
     /** How many layouts + New slide offers: its "All" count (the layouts and the blank slide), also said by the welcome tips and the tour. */
-    layoutCount() { return this.templateScenes().length + 1; },
+    layoutCount() { return this.layoutScenes().length + 1; },
+    /** The layouts that have a tile in + New slide: all but the second slide of a pair (data-pair-of: the morph's "after"; the first slide adds both). */
+    layoutScenes() { return this.templateScenes().filter(scene => !scene.hasAttribute('data-pair-of')); },
     /** The pictures and videos of the model (the ASSETS block). */
     modelAssets() { return readAssetsOf(this.model); },
     /** The animations of the model (the ANIMATIONS block): { name: definition }. */

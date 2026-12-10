@@ -68,6 +68,7 @@
       scene.removeAttribute('data-blank-layout');   // (the empty slide's mark: it only lets it join the chapter)
       scene.removeAttribute('data-category');   // (only the layouts in + New slide have one)
       scene.removeAttribute('data-keywords');   // (the search words of + New slide: layoutFinder)
+      scene.removeAttribute('data-then'); scene.removeAttribute('data-pair-of');   // (a pair of layouts: the first adds both)
       scene.classList.remove('is-active');
       // templates sit 2 spaces deeper in the file: the copy gets the indentation of a slide
       const walker = this.model.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
@@ -244,10 +245,10 @@
         editorLanguages.addToNotes(notes, unplaced);
       }
     },
-    /** Adds a slide made from `source` after the open one (one undo step) and opens it. */
-    addSlide(source) {
+    /** Adds a slide made from `source` after the open one (one undo step; `then`: the second slide of a pair of layouts, after it) and opens it. */
+    addSlide(source, then) {
       let added = null;
-      this.edit(() => { added = this.insertSlide(source, this.selected); }, { render: false });
+      this.edit(() => { added = this.insertSlide(source, this.selected); if (then) this.insertSlide(then, added); }, { render: false });   // (then: the second slide of a pair, the morph's "after", right behind it)
       this.stepAt(added);
       this.select(added);
       this.closeDialog();

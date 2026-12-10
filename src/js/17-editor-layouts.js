@@ -6,7 +6,11 @@
 
   /** Every small slide picture in `container` scaled to the width of its box. */
   /** The categories of the layouts in + New slide, in their order (data-category on a template; none: mine). */
-  const TEMPLATE_CATEGORIES = ['basics', 'text', 'numbers', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
+  const TEMPLATE_CATEGORIES = ['basics', 'text', 'bignumbers', 'charts', 'diagrams', 'compare', 'media', 'audience', 'special', 'mine'];
+  /** A layout saved before round 223 with the old category: the tab it belongs to now. */
+  const LEGACY_CATEGORY = { numbers: 'bignumbers' };
+  /** The layouts whose example words are made-up data (names, figures, places): their tile says Sample data, so nobody takes it for a template of words. */
+  const SAMPLE_DATA_LAYOUTS = new Set('team org-tree thanks chart table benchmark trends race-years stacked performance-breakdown score-breakdown map-pins waterfall radar slope dumbbell bubble small-multiples sankey heatmap line-draw funnel donut poll plans ranking chat notifications code-diff terminal what-if uncertainty'.split(' '));
   /** + New slide: the layouts that are only words get a sign of what they are on their picture, so they are told apart at a glance (an icon name, or one character). */
   const LAYOUT_GLYPHS = { '': 'plus', 'template-section': 'bookmark', 'template-quote': '“', 'template-question': '?', 'template-break': 'clock', 'template-big-number': '%' };
   /** The sign of a layout as HTML ('' when it has a picture of its own). */

@@ -159,13 +159,13 @@
 .fx-emoji-rain .rain-layer span { position: absolute; bottom: 0; line-height: 1; will-change: transform, opacity; opacity: 0; }
 
 /* ---- fx-checklist: a checklist that ticks itself, with a sparkle and a progress bar on top ---- */
-.fx-checklist { display: flex; flex-direction: column; gap: 34px; }
+.fx-checklist { display: flex; flex-direction: column; gap: 44px; }
 .fx-checklist .cl-meter { order: -1; display: flex; align-items: center; gap: 22px; }
-.fx-checklist .cl-track { flex: 1; height: 16px; overflow: hidden; border-radius: 999px; background: var(--color-line); }
+.fx-checklist .cl-track { flex: 1; height: 20px; overflow: hidden; border-radius: 999px; background: var(--color-line); }
 .fx-checklist .cl-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-teal), var(--color-accent)); transition: width .7s var(--ease-out); }
-.fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
+.fx-checklist .cl-count { min-width: 4.5em; text-align: right; font-family: var(--font-mono); font-size: 1.9rem; color: var(--color-text-muted); }
 .fx-checklist .cl-meter[data-complete] .cl-count { color: var(--color-accent); }
-.fx-checklist .big-list > li { position: relative; font-size: var(--pic-list-size, 2.6rem); }
+.fx-checklist .big-list > li { position: relative; font-size: var(--pic-list-size, 3.2rem); }
 /* (the box about 0.9em of the point, so it reads at the size of the words; the tick a heavy glyph that fills it) */
 .fx-checklist .big-list > li::before { font-size: .72em; font-weight: 900; border-width: .16em; transform: translateY(.04em); }
 /* the little sparkle: six dots fly out from the box */

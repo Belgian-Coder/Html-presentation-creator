@@ -170,6 +170,7 @@
 /* a layout of words only carries a sign of what it is (js 17 layoutGlyphHtml), in the theme's accent, in the empty lower right of its picture */
 .layout-glyph { position: absolute; right: 6%; bottom: 9%; width: 21%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); pointer-events: none; }
 .layout-glyph svg { width: 52%; height: 52%; }
+.layout-tile > button > span[data-sample]::after { content: attr(data-sample); display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; line-height: 1.6; vertical-align: 1px; color: var(--color-text-muted); border-width: 1px; border-style: solid; border-color: var(--color-line); }   /* (round 223: Sample data after the name of a layout whose words are made-up names and figures to type over; the label is not part of the name, so the search ignores it) */
 .layout-glyph text { fill: currentColor; font: 700 26px/1 var(--font-display); }
 .is-previewing .layout-glyph { display: none; }
 .layout-tile.is-enter-pick > button[data-action="add-template"] { outline: 2px solid var(--color-accent); outline-offset: 2px; }   /* (the layout Enter adds while searching) */
