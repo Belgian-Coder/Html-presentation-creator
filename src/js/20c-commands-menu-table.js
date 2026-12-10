@@ -42,7 +42,7 @@
       ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'view-outline', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
-      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
+      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */

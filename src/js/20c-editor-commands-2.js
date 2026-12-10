@@ -16,7 +16,7 @@
     'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
-    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', 'view-outline': 'list', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
+    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', 'view-outline': 'list', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', focus: 'eye', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
     shortcuts: 'keyboard', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'star', 'tips-again': 'info',
   };
   /** The commands that need the internet (a Needs internet mark in the menus, js 03c): id -> 'always' or 'first' (only the first download). */

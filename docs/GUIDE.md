@@ -486,6 +486,8 @@ The slides list and the panel hide at the edge. Point at their tab to open them.
 - **Fast.** Cards fill in as you scroll, so long decks stay fast.
 - **Editing.** Points have ↑ ↓ × and **+ Add point** (on a phone one **⋯** button opens them). **Find** lights the matches in the fields too. **Edit on slide** (the switch at the bottom) shows the slide itself. Every change is a normal change, so Undo works.
 
+**Focus mode.** *View › Focus mode* (or **Ctrl+Shift+F**) hides the bars, the slide list, the panel and the status bar, so only the slide stays, with a small bar to go to the previous or next slide, fit the slide, or leave. **Esc** also leaves it. On a tablet lying down the slide strip starts switched off (the **Strip** button brings it back) and is hidden while the slide list is open.
+
 **Outline view.** *View › More views › Outline view* (or **Ctrl+K**, *outline*) shows every slide's title and its points as one text. Type to change them; **Enter** adds a point, **Tab** and **Shift+Tab** change its level, **Alt+↑ ↓** or the grip move a slide or a point, and a point moved up to the top level starts a new slide. A new point under a point that comes on a click comes one click later. Pasted Markdown keeps its levels: `#` lines start slides, `-` lines are points, and indented `-` lines are sub-points. The slides follow after a short pause, one undo step per burst of typing; pictures, cards, charts and other parts stay as they are and show as small chips. **Esc** goes back to the slide.
 
 **Editing on a tablet or phone.** **Slides** and **Properties** slide the slide list and settings in. **⋯** holds the menus, *Find* and *Close*.

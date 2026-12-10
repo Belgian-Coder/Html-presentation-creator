@@ -9553,6 +9553,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
+.editor.drawer-left-open.has-bottom .editor-bottom { visibility: hidden; }   /* (the slide list is open: the row of slides is the same list again) */
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
@@ -9652,6 +9653,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
+/* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
+.editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
+.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline) { display: none !important; }
+.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .6; transition: opacity var(--motion-quick) var(--ease-out); }
+.editor .editor-focus-bar:is(:hover, :focus-within) { opacity: 1; }
+.editor .editor-focus-bar[hidden] { display: none; }
+.editor .editor-focus-bar button { min-height: 32px; min-width: 32px; border-radius: var(--r-pill); display: inline-grid; place-items: center; }
+.editor .editor-focus-bar button:disabled { opacity: .4; cursor: default; }
+.editor .editor-focus-bar .focus-slide { padding: 0 8px; font-size: var(--fs-sm); color: var(--color-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.editor .editor-focus-bar .focus-leave { padding: 0 12px; }
+.editor.is-touch .editor-focus-bar button { min-height: 44px; min-width: 44px; }
+.editor.is-touch .editor-focus-bar { opacity: 1; }
 /* ==== Export as video: the tab that records itself (the card is the narrated Start card's look) ==== */
 .deck.is-video-export .controls { opacity: 0 !important; pointer-events: none !important; }
 .deck.is-video-recording { cursor: none; }
@@ -15737,6 +15750,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "cmd.pinLeft": "Always show the slide list",
   "cmd.pinRight": "Always show the settings panel",
   "cmd.fullscreen": "Full screen",
+  "cmd.focus": "Focus mode",
+  "editor.focusOn": "Focus mode: only the slide. Esc brings the panels back.",
+  "editor.focusBar": "Focus mode",
+  "editor.focusBack": "Previous slide",
+  "editor.focusNext": "Next slide",
+  "editor.focusFit": "Fit the slide",
+  "editor.focusLeave": "Leave focus",
+  "editor.key_focus": "Ctrl+Shift+F",
+  "editor.key_focusText": "Focus mode: only the slide and a small bar (Esc leaves it)",
   "cmd.slideUp": "Move the slide up",
   "cmd.slideDown": "Move the slide down",
   "cmd.lineUpLeft": "Line up: left",
@@ -19232,6 +19254,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 <script type="application/json" id="deckUiTextsLang">
 {
 "nl": {
+"cmd.focus": "Focusmodus",
+"editor.focusOn": "Focusmodus: alleen de dia. Met Esc zie je de panelen weer.",
+"editor.focusBar": "Focusmodus",
+"editor.focusBack": "Vorige dia",
+"editor.focusNext": "Volgende dia",
+"editor.focusFit": "Dia passend maken",
+"editor.focusLeave": "Focus verlaten",
+"editor.key_focus": "Ctrl+Shift+F",
+"editor.key_focusText": "Focusmodus: alleen de dia en een kleine balk (Esc sluit af)",
 "ui.language": "nl",
 "ui.labelSep": ": ",
 "editor.savedToDownloads": "Bewaard in je map Downloads: {file}.",
@@ -21341,6 +21372,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "editor.langMenuUi": "De menu’s en knoppen van de editor blijven in het Engels; deze lijst is de taal van de dia’s."
 },
 "fr": {
+"cmd.focus": "Mode focus",
+"editor.focusOn": "Mode focus : seulement la diapositive. Échap ramène les panneaux.",
+"editor.focusBar": "Mode focus",
+"editor.focusBack": "Diapositive précédente",
+"editor.focusNext": "Diapositive suivante",
+"editor.focusFit": "Ajuster la diapositive",
+"editor.focusLeave": "Quitter le focus",
+"editor.key_focus": "Ctrl+Maj+F",
+"editor.key_focusText": "Mode focus : seulement la diapositive et une petite barre (Échap pour quitter)",
 "ui.language": "fr",
 "ui.labelSep": " : ",
 "editor.savedToDownloads": "Enregistré dans votre dossier Téléchargements : {file}.",
@@ -64188,6 +64228,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (editorLayers.onHistoryKey(event)) return;   // so has the History list (section 20)
       if (editorOutline.on && editorOutline.onKey(event)) return;   // the Outline view: Esc, undo and its own keys (17-editor-outline-view)
       if (this.element.querySelector('.editor-dialog').hidden && editorTools.onZoomKey(event)) return;
+      if (withModifier && key === 'f' && event.shiftKey && !event.altKey && this.element.querySelector('.editor-dialog').hidden) { event.preventDefault(); editorFocus.toggle(); return; }   // Ctrl+Shift+F: Focus mode (section 20f)
       if (withModifier && key === 'p' && !event.altKey && !event.shiftKey) { event.preventDefault(); this.exportPdf(); return; }   // Ctrl+P: the slides, not the editor screen
       if (withModifier && key === 's') {
         event.preventDefault();
@@ -64224,6 +64265,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else if (editorTools.playStep >= 0) editorTools.stopPlaying();
       else if (typing) { if (active.matches('[data-tool-field="newTextStyle"]')) active.value = ''; active.blur(); this.focusRegion(0, true); }   // Esc in the style name: no style
       else if (editorCanvas.selected) editorCanvas.selectElement(null);
+      else if (editorFocus.isOn()) editorFocus.set(false);   // Focus mode: Esc brings the panels back (before Esc closes the editor)
       else if (this.slidePicks) { this.slidePicks = null; this.renderSlideList(); this.renderPanel(); }   // (picked slides: Esc ends the picking first)
       else if (editorHelp.closeNew()) { /* the What's new card (last: a dialog, typing or a menu go first) */ }
       else if (escapeArmed || (!this.dirty && !isTouchScreen())) this.askToClose();   // (nothing changed yet: there is nothing to lose, so the first Esc closes it)
@@ -90512,7 +90554,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       ['menu.subSpread', ['spread-across', 'spread-down', 'same-width', 'same-height', 'arrange-grid']], 'flip-x', 'flip-y', '-', 'free', 'lock']],
     ['view', 'menu.view', [{ heading: 'menu.secZoom' }, 'zoom-in', 'zoom-out', 'zoom-fit', ['menu.subMoreView', ['zoom-selection', 'view-form', 'view-outline', 'language-next']],
       { heading: 'menu.secCanvas' }, 'grid', 'snap', ['menu.subGuides', ['guide-x', 'guide-y']],
-      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'fullscreen']],
+      { heading: 'menu.secPanels' }, 'timeline', 'pin-left', 'pin-right', 'tips', ['menu.subTabs', ['tab-layers', 'tab-deck', 'tab-code']], '-', 'focus', 'fullscreen']],
     ['help', 'menu.help', ['shortcuts', 'find', 'pen-help', '-', 'welcome', 'whats-new', 'tips-again']],
   ];
   /** The commands whose hint shows as a second line under their name (File › Share and export: who each copy is for). */
@@ -90610,7 +90652,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     'slide-up': 'arrowUp', 'slide-down': 'arrowDown', 'slide-move-to': 'move', overview: 'deck', 'slide-time': 'clock', narration: 'mic', rehearsals: 'timer', 'slide-skip': 'eyeOff', translations: 'globe', 'language-add': 'globe', 'tab-slide': 'slide',
     'animate-quick': 'animations', 'draw-path': 'spline', 'morph-pair': 'repeat', 'copy-appear': 'copy', 'paste-appear': 'clipboard', 'play-slide': 'play', record: 'mic', 'tab-animations': 'animations',
     group: 'layers', ungroup: 'layers', 'to-front': 'toFront', 'layer-forward': 'forward', 'layer-back': 'backward', 'to-back': 'toBack', 'flip-x': 'flipX', 'flip-y': 'flipY', free: 'move', lock: 'lock',
-    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', 'view-outline': 'list', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
+    'zoom-in': 'plus', 'zoom-out': 'minus', 'zoom-fit': 'fullscreen', 'view-form': 'text', 'view-outline': 'list', grid: 'grid', snap: 'snap', 'guide-x': 'guideV', 'guide-y': 'guideH', timeline: 'timeline', 'pin-left': 'panel', 'pin-right': 'panel', tips: 'info', focus: 'eye', 'tab-layers': 'layers', 'tab-deck': 'deck', 'tab-code': 'code', fullscreen: 'fullscreen',
     shortcuts: 'keyboard', 'pen-help': 'pen', welcome: 'info', 'whats-new': 'star', 'tips-again': 'info',
   };
   /** The commands that need the internet (a Needs internet mark in the menus, js 03c): id -> 'always' or 'first' (only the first download). */
@@ -91161,6 +91203,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         find: ['find', 'cmd.find', 'Ctrl+K', () => this.openPalette()],
         'pin-left': ['pin-left', 'cmd.pinLeft', '', () => this.pin('left')],
         'pin-right': ['pin-right', 'cmd.pinRight', '', () => this.pin('right')],
+        focus: ['focus', 'cmd.focus', 'Ctrl+Shift+F', () => editorFocus.toggle()],
         timeline: ['timeline', 'cmd.timeline', 'T', () => editorTimeline.toggle()],
         fullscreen: ['fullscreen', 'cmd.fullscreen', 'F11', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})],
       };
@@ -91175,7 +91218,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** A switch's state (✓ in the menu), or undefined for an action. */
     checked(id) {
-      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
+      return { tips: this.tipsShown(), timeline: editorTimeline.open, grid: editorLayers.grid, snap: editorLayers.snapping, 'pin-left': this.layout.left, 'pin-right': this.layout.right, fullscreen: !!document.fullscreenElement, focus: editorFocus.isOn(), 'view-form': editorForm.on, 'view-outline': editorOutline.on }[id];
     },
     /** One row of a menu (the MENUS table): '-' a line, { heading: key } a heading, [key, rows] a submenu that folds open under its row, else a command id. */
     menuRowHtml(row) {
@@ -94055,7 +94098,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     ['editor.keysEveryday', ['ctrlS', 'ctrlShiftS', 'ctrlZ', 'ctrlY', 'ctrlC', 'ctrlX', 'ctrlV', 'ctrlD', 'delete', 'enter', 'f2', 'escape', 'ctrlK', 'ctrlF', 'f7', 'question']],
     ['editor.keysText', ['ctrlShiftSize', 'ctrlShiftAlign']],
     ['editor.keysArrange', ['tab', 'altUp', 'shiftClick', 'arrows', 'ctrlUpDown', 'altDrag', 'ctrlDrag', 'shiftCorner', 'ctrlResize', 'shiftRotate', 'altTurn', 'altHover', 'ctrlAltCV', 'frontBack', 'ctrlG', 'rightClick', 'doubleClick']],
-    ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'timeline', 'f5']],
+    ['editor.keysSlides', ['pages', 'ctrlM', 'ctrlShiftD', 'overview', 'zoom', 'zoomSelection', 'space', 'grid', 'timeline', 'focus', 'f5']],
     ['editor.keysKeyboard', ['f6', 'f10', 'shiftF10']],
   ];
   /** What's new: [icon, title, text] (interface texts "editor.new<Name>" and "editor.new<Name>Text"). */
@@ -95716,7 +95759,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     pending: new Map(),   // a picture's button -> its model slide, until the picture is built
     watch: null,
     /** True unless the row of slides was turned off (remembered in this browser). */
-    wanted() { try { return localStorage.getItem(this.key) !== 'off'; } catch (error) { return true; } },
+    wanted() {
+      let kept = null;
+      try { kept = localStorage.getItem(this.key); } catch (error) { kept = null; }
+      if (kept) return kept !== 'off';
+      return !(window.innerWidth > window.innerHeight && window.innerHeight < 820);   // (nothing chosen yet: a tablet lying down keeps the room for the slide, the Strip button brings the row)
+    },
     /** True while the row of slides shows under the slide. */
     active() { return !!editor.element && editor.element.classList.contains('has-bottom'); },
     /** Called with the layout: the classes, and the slide, the row and the bar find their places when they change. */
@@ -96012,6 +96060,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.classList.toggle('drawer-right-open', beside);
       element.style.setProperty('--sheet-cover', cover + 'px');
       element.classList.toggle('sheet-open', sheetOpen);
+      element.classList.toggle('drawer-left-open', this.compact && open('left'));   // (the slide list open: the row of slides under the slide would show them twice)
       element.classList.toggle('has-drawer', this.compact && (open('left') || (!this.sheet && !beside && open('right'))));
       ['left', 'right'].forEach(side => { const dock = editorCommands.dockOf(side); if (dock) dock.inert = this.isFolded(side) && !open(side); });   // (a closed drawer off the screen: no Tab stops, nothing for a screen reader)
       const slides = element.querySelector('.editor-compact-slides'), panel = element.querySelector('.editor-compact-panel');
@@ -96759,6 +96808,64 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         current.scrolled += list[side] - was;
         step();
       }, 30);
+    },
+  };
+  /* Focus mode: the class `is-focus` on the editor hides the top bar, both docks, the strip, the timeline and the status bar (CSS, section 13);
+     the slide takes the room. The bar (made once, at the first use) holds Back, the slide number, Next, Fit and Leave. Nothing is saved. */
+  const editorFocus = {
+    on: false,
+    bar: null,
+    /** Focus mode on or off, the other way round than now. */
+    toggle() { this.set(!this.on); },
+    /** True while the editor shows only the slide. */
+    isOn() { return this.on && !!editor.element && editor.element.classList.contains('is-focus'); },
+    /** Turns Focus mode on or off: closes a drawer and a menu first, then the slide is fitted to the room. */
+    set(on) {
+      if (!editor.element || on === this.on || (on && !editor.isOpen())) return;
+      this.on = on;
+      if (on) { editorCommands.closeMenu(); editorCommands.closeDock('left'); editorCommands.closeDock('right'); }
+      const element = editor.element;
+      element.classList.toggle('is-focus', on);
+      if (on) this.show(); else if (this.bar) this.bar.hidden = true;
+      requestAnimationFrame(() => runSafely('focus mode', () => { if (!editor.isOpen()) return; editorCommands.applyLayout(); if (editorCanvas.stageElement) editorCanvas.fit(); editorCommands.placeBar(); this.update(); }));
+      if (on) showToast(ui('editor.focusOn'));
+    },
+    /** The floating bar: made at the first use, shown, its slide number written. */
+    show() {
+      if (!this.bar) {
+        const bar = this.bar = document.createElement('div');
+        bar.className = 'editor-focus-bar';
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('data-ui-aria-label', 'editor.focusBar');
+        bar.innerHTML = '<button type="button" data-focus="back" data-ui-title="editor.focusBack" data-ui-aria-label="editor.focusBack">' + uiIcon('back') + '</button>' +
+          '<span class="focus-slide" aria-live="polite"></span>' +
+          '<button type="button" data-focus="next" data-ui-title="editor.focusNext" data-ui-aria-label="editor.focusNext">' + uiIcon('next') + '</button>' +
+          '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fullscreen') + '</button>' +
+          '<button type="button" data-focus="leave" class="focus-leave"><span data-ui="editor.focusLeave"></span></button>';
+        editor.element.appendChild(bar);
+        applyEditorTexts(bar);
+        bar.addEventListener('click', event => {
+          const button = event.target.closest('[data-focus]');
+          if (!button) return;
+          const action = button.dataset.focus, list = editor.modelScenes(), at = list.indexOf(editor.selected);
+          if (action === 'leave') this.set(false);
+          else if (action === 'fit') { if (editorCanvas.stageElement) editorCanvas.fit(); }
+          else { const scene = list[at + (action === 'next' ? 1 : -1)]; if (scene) editor.select(scene); }
+        });
+        const slide = editor.element.querySelector('.status-slide');   // (the status bar already follows every change of slide: its words are the bar's)
+        if (slide && typeof MutationObserver === 'function') new MutationObserver(() => this.update()).observe(slide, { childList: true, subtree: true });
+        new MutationObserver(() => { if (editor.element.hidden && this.on) this.set(false); }).observe(editor.element, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      this.bar.hidden = false;
+      this.update();
+    },
+    /** The slide number in the bar, and Back and Next dimmed at the ends. */
+    update() {
+      if (!this.bar || !this.on) return;
+      const list = editor.modelScenes(), at = list.indexOf(editor.selected);
+      this.bar.querySelector('.focus-slide').textContent = at >= 0 ? ui('editor.statusSlide', { number: at + 1, count: list.length }) : '';
+      this.bar.querySelector('[data-focus="back"]').disabled = at <= 0;
+      this.bar.querySelector('[data-focus="next"]').disabled = at < 0 || at >= list.length - 1;
     },
   };
   /* ===========================================================================

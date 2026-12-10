@@ -1022,6 +1022,34 @@ try {
     dropViewer();
   });
 
+  await part('editor225', 1, async () => {
+    // ---- 18. Round 225: a tablet lying down starts with no strip (the slide gets the room) and an open slide list never shows the strip beside it; a tap on the lower line of a two-line heading selects it
+    const openEditor = async (w, h) => {
+      if (!await device(w, h)) { problems.push(`editor 225 ${w}: the presentation did not start`); return false; }
+      await evaluate(`try { localStorage.removeItem('presentation-editor.strip'); } catch (e) {} document.getElementById('btnEditor').click(); 1`);
+      if (!await waitFor(`!!document.querySelector('.editor-canvas')`, 10000)) { problems.push(`editor 225 ${w}: the editor did not open`); return false; }
+      await sleep(1500);
+      await evaluate(`document.querySelector('[class*=welcome] [aria-label*=lose]')?.click(); document.querySelector('.coach-hide')?.click(); 1`); await sleep(800);
+      return true;
+    };
+    if (await openEditor(1024, 768)) {
+      const room = await evaluate(`({ strip: !!document.querySelector('.editor.has-bottom'), can: !!document.querySelector('.editor.can-bottom') })`);
+      check(room.can && !room.strip, 'editor 225: a tablet lying down starts with the slide strip on: ' + JSON.stringify(room));
+      await tapOn('.editor-strip-toggle'); await sleep(600);
+      await tapOn('.editor-compact-slides'); await sleep(700);
+      const both = await evaluate(`(b => !!b && getComputedStyle(b).visibility !== 'hidden' && b.getClientRects().length > 0)(document.querySelector('.editor-bottom'))`);
+      check(!both, 'editor 225: the slide strip shows beside the open slide list (the slides twice)');
+    }
+    if (await openEditor(768, 1024)) {
+      const lines = await evaluate(`(h => { if (!h) return null; const r = h.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * 0.85 }; })(document.querySelector('.editor-canvas section.scene h1'))`);
+      if (!lines) problems.push('editor 225: no heading on the first slide');
+      else {
+        await tap(lines.x, lines.y); await sleep(600);
+        check(await evaluate(`!!document.querySelector('.editor-canvas h1.is-editor-selected')`), 'editor 225: a tap on the lower line of the heading did not select it');
+      }
+    }
+  });
+
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
 } finally {
   await close();

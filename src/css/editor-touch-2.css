@@ -5,6 +5,7 @@
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
 .editor.has-bottom .editor-bottom { display: grid !important; grid-row: 3; grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--color-line); background: var(--color-presenter-background); z-index: 5; }
+.editor.drawer-left-open.has-bottom .editor-bottom { visibility: hidden; }   /* (the slide list is open: the row of slides is the same list again) */
 .editor.has-keyboard .editor-bottom, .editor.is-typing .editor-bottom, .editor.is-form-view .editor-bottom { display: none !important; }
 .editor.has-bottom:not(.right-unpinned) .editor-bottom { grid-column: 1 / 3; }   /* (the properties docked beside the slide keep their whole height) */
 .editor-bottom-bar { display: flex; align-items: center; min-height: 56px; min-width: 0; padding: 4px 8px; box-sizing: border-box; }
@@ -104,3 +105,15 @@
 .editor.is-touch .editor-selection.can-reorder:not(.is-free) .editor-move { left: calc(-8px - var(--handle) * 1.6); top: 50%; bottom: auto; width: calc(var(--handle) * 1.6); height: calc(var(--handle) * 2.4); margin: calc(var(--handle) * -1.2) 0 0; }
 .editor.is-touch .editor-selection.can-reorder:is(.is-near-left, .is-tight-left):not(.is-free) .editor-move { left: 0; top: calc(-8px - var(--handle) * 1.25); width: calc(var(--handle) * 3); height: calc(var(--handle) * 1.25); margin: 0; }
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
+/* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
+.editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
+.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline) { display: none !important; }
+.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .6; transition: opacity var(--motion-quick) var(--ease-out); }
+.editor .editor-focus-bar:is(:hover, :focus-within) { opacity: 1; }
+.editor .editor-focus-bar[hidden] { display: none; }
+.editor .editor-focus-bar button { min-height: 32px; min-width: 32px; border-radius: var(--r-pill); display: inline-grid; place-items: center; }
+.editor .editor-focus-bar button:disabled { opacity: .4; cursor: default; }
+.editor .editor-focus-bar .focus-slide { padding: 0 8px; font-size: var(--fs-sm); color: var(--color-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.editor .editor-focus-bar .focus-leave { padding: 0 12px; }
+.editor.is-touch .editor-focus-bar button { min-height: 44px; min-width: 44px; }
+.editor.is-touch .editor-focus-bar { opacity: 1; }

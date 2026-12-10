@@ -9,7 +9,7 @@ import { load, plain, jsParts } from './helpers.mjs';
 const tables = load(['COMMANDS', 'MENUS', 'MENU_ONLY', 'COMMAND_WORDS']);
 const ids = tables.COMMANDS.map(row => row[0]);
 const known = new Set([...ids, ...tables.MENU_ONLY.map(row => row[0]),
-  'find', 'pin-left', 'pin-right', 'timeline', 'fullscreen']);   // (editorCommands.commandById makes these five itself)
+  'find', 'pin-left', 'pin-right', 'timeline', 'fullscreen', 'focus']);   // (editorCommands.commandById makes these six itself)
 /** Every command id and submenu label key in a menu's rows. */
 function menuIds(rows, out = []) {
   rows.forEach(row => { if (Array.isArray(row)) menuIds(row[1], out); else if (typeof row === 'string' && row !== '-') out.push(row); });
