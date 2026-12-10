@@ -94,7 +94,7 @@
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices is-many" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length === 2 ? 'is-two' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
@@ -104,7 +104,7 @@
       element.className = 'share-card';
       element.dataset.card = card.id;
       element.style.setProperty('--n', n);
-      element.innerHTML = '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
+      element.innerHTML = (n ? '' : '<span class="share-top">' + escapeHtml(ui('share.mostPeople')) + '</span>') + '<div class="share-head"><span class="share-ic">' + uiIcon(card.icon) + '</span><h3>' + escapeHtml(ui('share.' + card.id + '.name')) + '</h3>' +
         '<span class="share-pic is-' + card.pic + '" aria-hidden="true"><i></i><i></i><i></i><b>' + card.badge + '</b></span></div>' +
         '<p class="share-text">' + escapeHtml(ui('share.' + card.id + '.text')) + '</p>' + choices + language + '<ul class="share-facts"></ul>' + this.lastHtml(card) +
         '<div class="share-actions"><button type="button"' + (n ? '' : ' class="is-primary"') + ' data-go="1" aria-label="' + escapeHtml(ui(card.go || 'share.save').replace(/\u2026$/, '') + ' \u2013 ' + ui('share.' + card.id + '.name')) + '">' + escapeHtml(ui(card.go || 'share.save')) + '</button>' + more + '</div>';

@@ -58,10 +58,11 @@
     /** Under the transition tile: its speed, a preview, and the deck-wide actions. */
     transitionControlsHtml(scene) {
       return this.field('editor.transitionSpeed', '<select data-slide-field="transitionSpeed">' + ['slow', '', 'fast'].map(value => '<option value="' + value + '"' + (value === (scene.getAttribute('data-transition-speed') || '') ? ' selected' : '') + '>' + escapeHtml(ui('editor.transitionSpeed_' + (value || 'normal'))) + '</option>').join('') + '</select>') +
+        '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button></div>' +
+        '<details class="editor-more-text" data-more="slideTransition"><summary>' + escapeHtml(ui('editor.moreTransitionOptions')) + '</summary>' +   // (the expert switches: a first-time author sees the speed and the preview only)
         '<label class="editor-check"><input type="checkbox" data-slide-field="opening"' + (scene.getAttribute('data-opening') === 'cinematic' ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.openingCinematic')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-deck-field="smartTransitions"' + (this.model.getElementById('deck').hasAttribute('data-smart-transitions') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.smartTransitions')) + '</span></label>' +
-        '<div class="editor-buttons"><button type="button" data-action="preview-transition" data-ui="editor.previewTransition" data-ui-title="editor.previewTransitionTooltip"></button>' +
-        '<button data-action="transition-all" title="' + escapeHtml(ui('editor.transitionAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTransitionPicked', { count: this.pickedSlides().length }) : ui('editor.sameTransitionAll')) + '</button></div>';
+        '<div class="editor-buttons"><button data-action="transition-all" title="' + escapeHtml(ui('editor.transitionAllTooltip')) + '">' + escapeHtml(this.pickedSlides() ? ui('editor.sameTransitionPicked', { count: this.pickedSlides().length }) : ui('editor.sameTransitionAll')) + '</button></div></details>';
     },
     /** The slide's own picture goes into the layout tile (after the panel is drawn). */
     mountLookPicture(body) {
@@ -80,17 +81,20 @@
     slidePanelHtml() {
       const scene = this.selected;
       if (!scene) return '';
-      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(editorLanguages.titleOf(scene)) + '">') +
+      const titled = editorLanguages.titleOf(scene), lang = this.model.documentElement.getAttribute('lang');
+      const placeholder = [ui('editor.newTitle'), ui('editor.blankTitle'), this.sampleWord('New presentation', lang)].includes(titled.trim()) || this.layoutNames(lang).includes(titled.trim().toLowerCase());   // (still the layout's or the new talk's name: the field shows the slide's own heading, as the slide list does)
+      return this.field('editor.slideTitle', '<input data-slide-field="title" value="' + escapeHtml(placeholder && editorLanguages.headingOf(scene) || titled) + '">') +
         this.field('editor.slideName', '<input data-slide-field="name" value="' + escapeHtml(scene.getAttribute('data-name') || '') + '">', ui('editor.slideNameNote')) +
         this.slideLookHtml(scene) +
         // In the talk
         '<h4 data-ui="editor.sectionSlideTalk"></h4>' +
         this.field('editor.slideNotes', '<textarea rows="8" data-slide-field="notes">' + escapeHtml(this.notesToText(scene)) + '</textarea>', ui('editor.slideNotesNote')) +
+        '<details class="editor-more-text" data-more="slideTalk"' + (['data-skip', 'data-backup', 'data-speaker', 'data-cues'].some(name => scene.hasAttribute(name)) || scene.hasAttribute('data-routes') ? ' open' : '') + '><summary>' + escapeHtml(ui('editor.moreSlideOptions')) + '</summary>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="skip"' + (scene.hasAttribute('data-skip') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideSkip')) + '</span></label>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="backup"' + (scene.hasAttribute('data-backup') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.slideBackup')) + '</span></label>' +
         editorRoutes.slideRowHtml(scene) +   // In versions: ☑ 10 min ☐ Workshop
         editorSpeakers.fieldHtml(scene) +    // Speaker of this chapter
-        editorCues.fieldHtml(scene) +        // Production cues of this slide and the role of its speaker
+        editorCues.fieldHtml(scene) + '</details>' +        // Production cues of this slide and the role of its speaker
         // Layout: what the slide shows besides its own content
         '<h4 data-ui="editor.sectionSlideLayout"></h4>' +
         '<label class="editor-check"><input type="checkbox" data-slide-field="noFooter"' + (scene.hasAttribute('data-no-footer') ? ' checked' : '') + '><span>' + escapeHtml(ui('editor.noFooterHere')) + '</span></label>' +

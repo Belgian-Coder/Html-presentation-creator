@@ -1,6 +1,6 @@
 //@ Section 17: editor methods continued: sample words in the starter's language, New presentation, New here, Play from here, Export as PDF and the cue sheet.
 //@ inside: const editor = { ... } (from 17-editor-new)
-//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings (from 04-texts, 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
+//@ uses: giveNewDeckId, packedJsonNow, editor, showToast, editorCanvas, editorTools, editorRoutes, presenterView, hasPresenterView, placeSlide, themeLibrary, CONFIG, uiIcon, escapeHtml, scaleThumbnails, colorSettings, editorHelp, editorFirstRun (from 04-texts, 17-editor-core, 03c-interface, 18-editor-canvas, 19-tools-animations-2, 17-editor-routes, 10b-presenter-more, 03-helpers, 13-copy-policy, 13-themes, 01-config, 03b-icons, 17-editor-layouts)
 //@ where: editor-only
     /** The SAMPLE WORDS block: { languages: ['fr', 'nl'], words: { 'English text': ['texte', 'tekst'] } }, read once per block. */
     sampleWords() {
@@ -72,11 +72,13 @@
       const count = this.modelScenes().length, slides = this.startSlides(this.model, starterId);
       const card = (kind, icon, title, note) => '<button type="button" class="new-how-card new-' + kind + '" aria-describedby="new' + kind + 'Note">' + uiIcon(icon) + '<b>' + escapeHtml(ui(title)) + '</b><small id="new' + kind + 'Note">' + escapeHtml(note) + '</small></button>';
       const cards = [card('file', 'filePlus', 'editor.newAsFile', ui('editor.newAsFileInfo')), card('here', 'rotateCcw', 'editor.newHere', ui('editor.newHowIntro' + (starterId ? '' : 'Blank') + (count === 1 ? 'One' : ''), { count }))];
-      if (!this.newFromWelcome) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file)
+      const first = this.modelScenes()[0], eyebrow = first && first.querySelector('.eyebrow'), isDemo = !!eyebrow && /^HTML presentation creator/i.test(eyebrow.textContent.trim());   // (the shipped demo: nothing of it is worth keeping beside the new talk)
+      if (!this.newFromWelcome || isDemo) cards.reverse();   // (the first card is the main one: a new file from the welcome tile, else this file; the demo is always started over in this file)
       grid.innerHTML = '<div class="new-how"><button type="button" class="new-how-back">' + uiIcon('back') + '<span></span></button><div class="new-how-pick"><div class="editor-thumb still-slide"><div class="editor-thumb-stage"></div></div><div class="new-how-name"><b></b><small></small></div>' +
         this.field('editor.newTalkMinutes', '<input type="number" min="1" max="600" step="1" class="new-minutes" value="' + (this.starterMinutes(starterId) || '') + '">', ui('editor.newTalkMinutesNote')) + '</div>' +
         '<div class="new-how-cards">' + cards.join('') + '</div></div>';
       grid.querySelector('.new-how-card').classList.add('is-primary');
+      if (isDemo) grid.querySelector('.new-how-card.new-file').classList.add('is-quiet');   // (a quiet second choice)
       if (!starterId) grid.querySelector('.new-minutes').closest('.editor-field').remove();   // (one blank slide: no times to spread over a talk length)
       grid.querySelector('.new-how-name b').textContent = this.starterText(starterId ? 'editor.starter.' + starterId : 'editor.starterBlank');   // (in the language chosen for the slides, as on its tile)
       grid.querySelector('.new-how-name small').textContent = starterId ? this.starterText('editor.starterInfo', { count: slides.length, minutes: this.starterMinutes(starterId) }) : this.starterText('editor.starterBlankInfo');
@@ -106,6 +108,7 @@
     /** Start fresh in this file: every slide is replaced by the starter's (and the theme chosen is used); one undo step. */
     newHere(starterId, themeName, minutes) {
       this.closeDialog();
+      editorHelp.closeNew();   // (the What's new card never stays over a new talk and its message)
       editorCanvas.finishTyping();
       const slides = this.startSlides(this.model, starterId, minutes);
       const stageModel = this.model.getElementById('stage');
@@ -128,6 +131,7 @@
       } finally { this.nextLabel = null; this.nextThemeChange = false; }
       this.select(this.modelScenes()[0]);
       this.undoToast(ui('editor.newHereDone'));   // (its Undo takes back this step only: never a later one)
+      editorFirstRun.start();   // (the First steps pill beside Save, until Share it or Hide)
     },
     /** The new deck `doc` is written in the language chosen in the New presentation window (<html lang>) and has no translations yet (the old deck's languages stay with its slides). */
     useStarterLang(doc) {

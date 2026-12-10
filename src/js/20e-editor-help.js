@@ -95,10 +95,11 @@
     },
     /** The editor has opened: the start screen is on for a new user (they need no news); else the card shows once per update (not over an empty deck: its card says what to do first). */
     onOpen() {
-      let seen = true;
-      try { seen = localStorage.getItem(WHATS_NEW_KEY) === WHATS_NEW_VERSION; } catch (e) { /* no storage: never by itself */ }
+      let seen = true, first = false;
+      try { const kept = localStorage.getItem(WHATS_NEW_KEY); seen = kept === WHATS_NEW_VERSION; first = kept === null; } catch (e) { /* no storage: never by itself */ }
+      if (first) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }   // (a first visit: nothing is new yet)
       if (editorWelcome.layer) { try { localStorage.setItem(WHATS_NEW_KEY, WHATS_NEW_VERSION); } catch (e) { /* no storage */ } return; }
-      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach && editor.modelScenes().length) runSafely('whats new', () => this.whatsNew()); }, 1400);
+      if (!seen) setTimeout(() => { if (editor.isOpen() && !editorTour.layer && !editorWelcome.coach && editor.modelScenes().length && !editor.history.length && !deck.querySelector('.toast')) runSafely('whats new', () => this.whatsNew()); }, 1400);
     },
 
     /* ======== WHAT IS THIS ======== */
