@@ -8471,7 +8471,7 @@ html.is-reopening { background: var(--color-presenter-background); }
 .editor-quickbar :is([data-action="delete"], [data-action="group-delete"]):hover:not([disabled]) { background: color-mix(in srgb, var(--color-rose) 24%, transparent); color: var(--color-rose); }
 .quickbar-gap { width: 1px; height: 16px; margin: 0 4px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
 .editor-quickbar.is-faded { pointer-events: none; }
-.editor-menu.is-more-below { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }   /* (a scrolling menu fades out at the bottom while there is more below) */
+.editor-menu.is-more-below::after { content: ''; position: sticky; bottom: -6px; display: block; height: 28px; margin: -28px -6px -6px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--color-elevated)); }   /* (a scrolling menu fades out at the bottom while there is more below: a gradient laid over it, never a mask that lets the buttons show through) */
 /* The gallery pane (section 20, editorGallery): animations, slide transitions, text styles and themes. A tile is a small
    demo over its name: it lifts with a glow under the pointer, and the current choice has a ring and a tick. */
 .editor-gallery-menu { width: 520px; max-width: calc(100vw - 16px); }
@@ -9569,7 +9569,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 /* a finger has no tooltip: the open Properties tab shows its name beside its icon; with 600 px or more every tab does */
 .editor.is-touch .editor-tabs button.is-selected { flex: 0 0 auto; }
 .editor.is-touch .editor-tabs button.is-selected .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; }
-@media (min-width: 600px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }
+@media (min-width: 600px) and (max-width: 899px), (min-width: 2000px) { .editor.is-touch .editor-tabs button { flex: 1 1 auto; } .editor.is-touch .editor-tabs .tab-label { max-width: 8em; opacity: 1; margin-left: 5px; } }   /* (in the docked panel of a laptop only the open tab names itself: seven names do not fit 300 to 420 px, they were cut mid-letter) */
 /* ==== Upright tablet (js 20f editorFilmstrip): the room under the slide holds the selection's bar and a row of slides ==== */
 .editor-bottom, .editor-strip-toggle { display: none !important; }
 .editor.can-bottom .editor-strip-toggle { display: inline-flex !important; }
@@ -19187,6 +19187,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.previewTransitionTooltip": "Play how this slide comes on after the slide before it (a click ends it)",
   "editor.historyTooltip": "History: the last changes; click one to go back to just before it",
   "editor.historyChange": "Change",
+  "editor.historyChangeLayout": "Change layout",
   "editor.historyTyping": "Typing",
   "editor.historyMove": "Move",
   "editor.historyResize": "Resize",
@@ -25207,6 +25208,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      <script id="deckUiTextsLang">): they are used when the slides are shown in
      that language (<html lang>, set by section 4b); a key without one is English.
      =========================================================================== */
+  /** The keys of the editor's own words: English while the editor is open. */
+  const EDITOR_TEXT_KEY = /^(cmd|editor|menu)\./;
   const interfaceTexts = {
     fromFile: null,         // the table in the file
     changed: null,          // texts changed in this browser (key -> text), read once and kept
@@ -25253,7 +25256,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     template(key) {
       const changed = this.overrides();
       if (hasOwn(changed, key) && typeof changed[key] === 'string') return changed[key];
-      const own = this.translated();
+      const own = EDITOR_TEXT_KEY.test(key) && editorIsOpen() ? null : this.translated();   // (the editor is English: its own texts are never the slides' language, even where the table has one)
       if (own && hasOwn(own, key) && typeof own[key] === 'string') return own[key];
       const table = this.file();
       if (hasOwn(table, key)) return table[key];
@@ -29257,8 +29260,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       span.setAttribute('aria-hidden', 'true');
       return span;
     };
-    element.splitLabel = !element.hasAttribute('aria-label');   // our own label: removed again by unsplitText
-    if (element.splitLabel) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
+    if (!element.hasAttribute('aria-label')) { element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim()); element.setAttribute('data-split-label', ''); }   // our own label (marked, so a copy knows it too): removed again by unsplitText
     // the text pieces, and a counted number as one piece (it counts inside its part, so it rises with its words)
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: node =>
       (node.nodeType === Node.ELEMENT_NODE ? (node.matches('.count-up') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) : node.parentElement.closest('.count-up') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
@@ -29351,7 +29353,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         parts.forEach(piece => piece.remove());
       });
       element.splitParts = null;
-      if (element.splitLabel) element.removeAttribute('aria-label');
+      dropSplitLabel(element);
       return;
     }
     // a copy (cloned: without the kept nodes): its parts become plain text again
@@ -29359,7 +29361,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     element.querySelectorAll('.split-word').forEach(word => word.replaceWith(word.textContent));
     element.querySelectorAll('.split-part').forEach(piece => piece.replaceWith(...piece.childNodes));   // (a counted number in a part stays itself)
     element.normalize();
-    if (element.hasAttribute('data-split')) element.removeAttribute('aria-label');
+    dropSplitLabel(element);
+  }
+  /** Takes away the aria-label the split put there itself (marked data-split-label); a label the author wrote stays. */
+  function dropSplitLabel(element) {
+    if (!element.hasAttribute('data-split-label')) return;
+    element.removeAttribute('aria-label');
+    element.removeAttribute('data-split-label');
   }
 
   /* ---- A footer on every slide (data-footer on the deck: "number", "text" or "both"; data-footer-text) ----
@@ -39175,7 +39183,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** The lines of the slide on screen that its click shows (a line drawn on a later click waits for it). */
     shown() { return (this.strokes.get(state.currentIndex) || []).filter(line => line.step <= state.step); },
     /** The lines of every slide by slide name (the editor's Keep drawings in the file). */
-    byName() { return new Map(Array.from(this.strokes, ([index, lines]) => [scenes[index].dataset.name, lines])); },
+    byName() { return new Map(Array.from(this.strokes).filter(([index]) => scenes[index]).map(([index, lines]) => [scenes[index].dataset.name, lines])); },
     /** Where a pointer event is on the stage, in stage pixels (to a tenth). */
     point(event) {
       const box = stage.getBoundingClientRect();
@@ -39185,7 +39193,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** Starts a line where the pen or highlighter touches. */
     start(event) {
       if (event.pointerType === 'pen') this.penAt = event.timeStamp;
-      if (!this.mode) return;
+      if (!this.mode || !scenes[state.currentIndex]) return;   // (a talk with no slides: nothing to draw on)
       event.preventDefault();
       if (!inkTakes(event, this.pointer, this.penAt)) return;
       this.pointer = event.pointerId;
@@ -39254,7 +39262,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Keeps the lines of slide `index` in this browser (the presenting window only: the audience window gets them from it). */
     keep(index) {
-      if (sync.isAudience) return;
+      if (sync.isAudience || !scenes[index]) return;
       const name = scenes[index].dataset.name, lines = this.strokes.get(index);
       this.store().then(db => db && idbRun(db, 'slides', 'readwrite', store => (lines ? store.put(lines, name) : store.delete(name)))).catch(() => {});
     },
@@ -39400,11 +39408,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
     after: new WeakMap(),     // window -> what runs when it closes, instead of the keyboard going back (the Connect window opens again)
+    escapes: new WeakMap(),   // window -> its onEscape (the document-level keys use it when the keyboard is not inside)
+    open: [],                 // the windows shown now, the newest last
     pending: null,            // { run, at }: given to the next window that opens within 2 s (thenReturn)
     /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
+      if (onEscape) this.escapes.set(element, onEscape);
       element.addEventListener('keydown', event => {
         if (event.key === 'Tab') trapTab(element, event);
         if (!onEscape) return;
@@ -39422,8 +39433,20 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
         behind.forEach(node => { node.inert = true; });
         this.behind.set(element, behind);
+        this.open.push(element);
       }
       if (focus) focus.focus({ preventScroll: true });
+    },
+    /** Keys pressed while the keyboard is outside the newest window (on the page): Tab comes back in, Esc closes it, the slides' keys wait. */
+    onDocumentKey(event) {
+      this.open = this.open.filter(element => element.isConnected && !element.hidden);
+      const top = this.open[this.open.length - 1];
+      if (!top || top.contains(event.target) || event.target.closest('[aria-modal="true"], .settings-panel, .editor-tour, dialog[open]')) return;
+      if (event.key === 'Tab') { trapTab(top, event); return; }
+      const onEscape = this.escapes.get(top);
+      if (!onEscape) return;
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
     },
     /** Closes a modal window and gives the page and the keyboard back. */
     hide(element) {
@@ -39431,6 +39454,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       element.hidden = true;
       (this.behind.get(element) || []).forEach(node => { node.inert = false; });
       this.behind.delete(element);
+      this.open = this.open.filter(item => item !== element);
       const back = this.returns.get(element), after = this.after.get(element);
       this.returns.delete(element);
       this.after.delete(element);
@@ -39446,6 +39470,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       return pending && performance.now() - pending.at < 2000 ? pending.run : null;
     },
   };
+
+  document.addEventListener('keydown', event => modalWindow.onDocumentKey(event), true);
 
   /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
      editor; opened while presenting, they speak the slides' language. ---- */
@@ -59375,9 +59401,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   }
   /** What a draft holds, in one line: the first slide's title and the number of slides ('' when it cannot be told). */
   async function draftSummary(draft) {
-    const text = await draftText(draft), slides = (text.match(/<section\b[^>]*\bclass="[^"]*\bscene\b[^>]*>/g) || []).filter(tag => !/\bdata-name="template-/.test(tag));   // (the layouts are no slides)
-    const first = /\bdata-title="([^"]*)"/.exec(slides[0] || '');
-    const title = first ? first[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim().slice(0, 60) : '';
+    const doc = new DOMParser().parseFromString(await draftText(draft), 'text/html');   // (a real reading: a "<section class=scene" in a comment or a string is no slide)
+    const slides = Array.from(doc.querySelectorAll('#stage > section.scene')).filter(scene => !/^template-/.test(scene.getAttribute('data-name') || ''));   // (the layouts are no slides)
+    const title = slides.length ? (slides[0].getAttribute('data-title') || '').trim().slice(0, 60) : '';
     return slides.length ? ui(title ? 'editor.draftWhat' : 'editor.draftWhatNoTitle', { title, count: slides.length }) : '';
   }
   /** The one question about unsaved work: its time and how many older drafts there are. Resolves 'restore', 'later' or 'discard'. */
@@ -61040,6 +61066,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!this.element) return;
       editorTour.end();
       editorWelcome.onClose();
+      editorTools.stopPlaying();   // (a ▶ Play on the canvas ends: no media keeps sounding, the run-time animation style goes)
+      editorEffects.endPreview();   // (so does an effect's preview box)
       this.escapeAt = 0;
       this.closeDialog();
       if (editorCommands.spell) editorCommands.stopSpelling();
@@ -61057,6 +61085,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
+      editorTouch.onClose();   // (the touch wording, the toast room and the history step of a sheet go with the editor)
       slideComponents.resume();   // (a theme picked in the editor: the slide on screen fits its cover title now, the others in free moments)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
@@ -62490,11 +62519,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.layoutChange = false;
       if (!old) return;
       let made = null, pictured = 0, unplaced = [];
-      this.edit(() => {
-        ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
-        placeSlide(old.parentNode, made, old.nextSibling);
-        this.detachSlide(old);   // (the old slide goes, with its banner comment)
-      }, { render: false });
+      this.nextLabel = ui('editor.historyChangeLayout');
+      try {
+        this.edit(() => {
+          ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
+          placeSlide(old.parentNode, made, old.nextSibling);
+          this.detachSlide(old);   // (the old slide goes, with its banner comment)
+        }, { render: false });
+      } finally { this.nextLabel = null; }
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
@@ -62517,12 +62549,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
       const pieces = scene => this.layoutPieces(scene);
+      let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       const made = this.insertSlide(source, old, true);
       if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
       // the title, the small label, then the texts in order
       const oldHeading = heading(old), newHeading = heading(made);
       if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+      else if (oldHeading && oldHeading.textContent.trim() && !finish && pieces(made).length) titleAsText = oldHeading;   // (a layout with no title place, as Quote: the title takes the first text place, the card labels follow)
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
       else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
       const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
@@ -62531,7 +62565,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
       // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
       // fewer: the rest keep their example), so one point's words never become the next point's line
-      const from = this.layoutGroups(pieces(old)), to = this.layoutGroups(pieces(made)), used = new Set();
+      const from = (titleAsText ? [{ key: titleAsText, parts: [titleAsText] }] : []).concat(this.layoutGroups(pieces(old))), to = this.layoutGroups(pieces(made)), used = new Set();
       from.slice(0, to.length).forEach((group, at) => {
         const spots = to[at].parts, buckets = [];
         group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
@@ -62633,6 +62667,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const canvasScene = editorCanvas.scene;
       const title = canvasScene && (canvasScene.querySelector('h1[contenteditable="true"], h2[contenteditable="true"], :is(h1, h2) [contenteditable="true"]') || canvasScene.querySelector('[contenteditable="true"]'));   // (the title, else the slide's first text)
       if (!title || editorForm.on || this.element.querySelector('.editor-dialog:not([hidden])')) { if (!title) this.element.querySelector('.editor-slide-list > li.is-selected')?.focus({ preventScroll: true }); return; }
+      if (editorCanvas.selected !== title) editorCanvas.selectElement(title);   // (the panel shows the title's tab, not the empty state)
       title.focus({ preventScroll: true });
       const range = document.createRange();
       range.selectNodeContents(title);
@@ -62751,6 +62786,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     build() {
       const element = this.element = document.createElement('div');
       element.className = 'editor';
+      element.setAttribute('lang', 'en');   // (the editor speaks English whatever the slides' language: a screen reader reads it with an English voice)
       element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button>' +
@@ -63687,6 +63723,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      editorTour.end();   // (the tour ends when a window opens: two backdrops never stack)
       editorHelp.closeNew();   // (so does the What's new card)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)
@@ -74830,6 +74867,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       // a count-up as its end number: not one that is counting or rolling (odometer strips) while the canvas plays or is paused
       copy.querySelectorAll('.count-up').forEach(number => { const end = parseFloat(number.dataset.to); if (Number.isFinite(end)) number.textContent = countUpText(number, end); });
       copy.querySelectorAll('[data-split]').forEach(element => unsplitText(element));   // text by word: the plain text (section 7)
+      copy.querySelectorAll('[data-draw] [style*="--draw-length"]').forEach(part => { part.style.removeProperty('--draw-length'); if (part.getAttribute('style') === '') part.removeAttribute('style'); });   // (a shape that draws itself: its measured line lengths are run-time only, section 7)
       copy.querySelectorAll('.qr-code').forEach(element => { element.innerHTML = ''; });
       copy.querySelectorAll(':scope > style[data-element-css]').forEach(block => { if (!copy.querySelector('[data-css="' + CSS.escape(block.getAttribute('data-element-css')) + '"]')) block.remove(); });   // its element is gone (section 20e)
       copy.querySelectorAll('[data-asset]').forEach(element => element.removeAttribute('src'));
@@ -90727,6 +90765,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const walk = items => items.forEach(row => { if (Array.isArray(row)) walk(row[1]); else if (typeof row === 'string' && row !== '-' && !MENU_OF[row]) MENU_OF[row] = menuId; });
     walk(rows);
   });
+  /** Commands that only Share and export, the palette or a key reach: filed where a person looks for them (else they would all sit under Edit). */
+  ['export-carousel', 'export-clean', 'export-no-presenter', 'export-pdf', 'export-pptx', 'export-slides-only', 'export-transcript', 'export-video', 'narrated-copy', 'print-cues', 'print-handout', 'print-lines',
+    'reading-version', 'record-take', 'review-copy', 'save-one-language', 'save-pictures', 'show-pack', 'transcripts'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'file'; });
+  ['crop-image', 'replace-image', 'replace-logo'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'format'; });
+  ['slide-in-versions', 'transition-all'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'slide'; });
+  ['stagger'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'animate'; });
+  ['tab-slide'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'view'; });
+  ['play', 'caption-bigger', 'caption-smaller'].forEach(id => { if (!MENU_OF[id]) MENU_OF[id] = 'view'; });   // (presenting and the live captions are about how the talk is seen)
   /** One icon per command (UI_ICONS name) for the menus and "find an action"; a command without one gets the icon of its group. */
   const COMMAND_ICONS = {
     'share-export': 'send', save: 'save', 'save-as': 'download', new: 'plus', versions: 'history', 'review-copy': 'users', 'export-clean': 'send', 'export-no-presenter': 'package', 'export-slides-only': 'slide', 'show-pack': 'package', 'narrated-copy': 'mic', 'save-one-language': 'globe',
@@ -90830,6 +90876,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     start() {
       if (!editor.element) return;
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      if (editor.element.classList.contains('has-dialog')) editor.closeDialog();   // (a window and the tour never stack)
       this.end();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour';
@@ -94385,7 +94432,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!seen && !begun) this.open();
     },
     /** The start screen (also Help › Welcome). */
-    open() {
+    open() { inEnglish(() => this.openEnglish()); },
+    /** The start screen's words in English (the author's tool, like the rest of the editor), whichever language the slides are in. */
+    openEnglish() {
       this.onClose();
       const layer = this.layer = document.createElement('div');
       layer.className = 'editor-tour editor-welcome';
@@ -96284,6 +96333,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (editor.element.querySelector('.editor-dialog').hidden) return false;
       editor.closeDialog();
       return true;
+    },
+    /** The editor closed: the touch wording of the texts, the toast room and the sheet's history step end with it. */
+    onClose() {
+      interfaceTexts.adapt = null;
+      const deckElement = document.getElementById('deck');
+      if (deckElement) deckElement.style.removeProperty('--toast-room');
+      if (this.backEntry) { this.backEntry = false; if (history.state && history.state.sheet) { this.ownBack = true; history.back(); } }
     },
     /** A sheet opened or closed: while one is open the page has one history step of its own, so the back button closes the sheet. */
     sheetsChanged() {

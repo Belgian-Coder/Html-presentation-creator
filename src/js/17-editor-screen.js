@@ -7,6 +7,7 @@
     build() {
       const element = this.element = document.createElement('div');
       element.className = 'editor';
+      element.setAttribute('lang', 'en');   // (the editor speaks English whatever the slides' language: a screen reader reads it with an English voice)
       element.innerHTML = this.topBarHtml() + this.docksHtml() + this.timelineHtml() + this.bottomHtml() +
         '<div class="editor-dialog" aria-labelledby="editorDialogTitle" hidden><div class="editor-dialog-card"><div class="editor-dialog-head"><span class="editor-dialog-icon" aria-hidden="true" hidden></span><h2 id="editorDialogTitle" data-ui="editor.chooseTemplate"></h2>' +
           '<button data-action="close-dialog" class="is-close" data-ui-aria-label="editor.cancel" data-ui-title="editor.cancel">' + uiIcon('close') + '</button>' +

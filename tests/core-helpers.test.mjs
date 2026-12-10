@@ -39,9 +39,9 @@ test('deckLanguages.find: exact, any case, a region of a listed language; never 
 });
 
 /** ui() with a file table, a translation, this browser's changes, and a touch screen or not. */
-function texts({ touch = false, file = {}, translated = null, changed = {} } = {}) {
+function texts({ touch = false, file = {}, translated = null, changed = {}, editorOpen = false } = {}) {
   const blocks = { deckUiTexts: JSON.stringify(file), deckUiTextsLang: JSON.stringify(translated ? { nl: translated } : {}) };
-  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
+  return load(['hasOwn', 'parseJsonOr', ...DATA_BLOCK_PIECES, 'EDITOR_TEXT_KEY', 'interfaceTexts', 'SHORTCUT_HINT', 'KEYLESS_SCREEN', 'ui', 'inEnglish', 'editorUi'], {
     byId: id => ({ textContent: blocks[id] }),
     document: { getElementById: id => ({ textContent: blocks[id] }) },
     root: { getAttribute: () => (translated ? 'nl' : 'en') },
@@ -49,6 +49,7 @@ function texts({ touch = false, file = {}, translated = null, changed = {} } = {
     CONFIG: { storageKeys: { interfaceTexts: 'texts' } },
     matchMedia: () => ({ matches: touch }),
     console: { warn() {} },
+    editorIsOpen: () => editorOpen,
   });
 }
 
@@ -246,4 +247,12 @@ test('fileSizeText: one size text (1024 bytes to the KB, one decimal under 10 KB
   assert.equal(fileSizeText(2662), (2.6).toLocaleString() + ' KB');
   assert.equal(fileSizeText(35000), '34 KB');
   assert.equal(fileSizeText(1468006), (1.4).toLocaleString() + ' MB');
+});
+
+test('the open editor reads its own keys (cmd., editor., menu.) in English, the others in the slides\' language', () => {
+  const file = { 'cmd.focus': 'Focus mode', 'fx.more': 'More' }, translated = { 'cmd.focus': 'Focusmodus', 'fx.more': 'Meer' };
+  assert.equal(texts({ file, translated }).ui('cmd.focus'), 'Focusmodus');
+  const open = texts({ file, translated, editorOpen: true }).ui;
+  assert.equal(open('cmd.focus'), 'Focus mode');
+  assert.equal(open('fx.more'), 'Meer');
 });

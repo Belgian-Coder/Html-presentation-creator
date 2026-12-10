@@ -55,11 +55,14 @@
     returns: new WeakMap(),   // window -> the control the keyboard goes back to
     behind: new WeakMap(),    // window -> what it made inert
     after: new WeakMap(),     // window -> what runs when it closes, instead of the keyboard going back (the Connect window opens again)
+    escapes: new WeakMap(),   // window -> its onEscape (the document-level keys use it when the keyboard is not inside)
+    open: [],                 // the windows shown now, the newest last
     pending: null,            // { run, at }: given to the next window that opens within 2 s (thenReturn)
     /** Makes an element a modal window: Tab stays inside, Esc calls onEscape. */
     wire(element, onEscape) {
       element.setAttribute('role', 'dialog');
       element.setAttribute('aria-modal', 'true');
+      if (onEscape) this.escapes.set(element, onEscape);
       element.addEventListener('keydown', event => {
         if (event.key === 'Tab') trapTab(element, event);
         if (!onEscape) return;
@@ -77,8 +80,20 @@
         const behind = Array.from(element.parentNode.children).filter(node => node !== element && !node.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName));
         behind.forEach(node => { node.inert = true; });
         this.behind.set(element, behind);
+        this.open.push(element);
       }
       if (focus) focus.focus({ preventScroll: true });
+    },
+    /** Keys pressed while the keyboard is outside the newest window (on the page): Tab comes back in, Esc closes it, the slides' keys wait. */
+    onDocumentKey(event) {
+      this.open = this.open.filter(element => element.isConnected && !element.hidden);
+      const top = this.open[this.open.length - 1];
+      if (!top || top.contains(event.target) || event.target.closest('[aria-modal="true"], .settings-panel, .editor-tour, dialog[open]')) return;
+      if (event.key === 'Tab') { trapTab(top, event); return; }
+      const onEscape = this.escapes.get(top);
+      if (!onEscape) return;
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); onEscape(); }
     },
     /** Closes a modal window and gives the page and the keyboard back. */
     hide(element) {
@@ -86,6 +101,7 @@
       element.hidden = true;
       (this.behind.get(element) || []).forEach(node => { node.inert = false; });
       this.behind.delete(element);
+      this.open = this.open.filter(item => item !== element);
       const back = this.returns.get(element), after = this.after.get(element);
       this.returns.delete(element);
       this.after.delete(element);
@@ -101,6 +117,8 @@
       return pending && performance.now() - pending.at < 2000 ? pending.run : null;
     },
   };
+
+  document.addEventListener('keydown', event => modalWindow.onDocumentKey(event), true);
 
   /* ---- Settings, Tech check and Connect opened from the editor are the author's tools: English while open, like the
      editor; opened while presenting, they speak the slides' language. ---- */

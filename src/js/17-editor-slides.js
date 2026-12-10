@@ -122,11 +122,14 @@
       this.layoutChange = false;
       if (!old) return;
       let made = null, pictured = 0, unplaced = [];
-      this.edit(() => {
-        ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
-        placeSlide(old.parentNode, made, old.nextSibling);
-        this.detachSlide(old);   // (the old slide goes, with its banner comment)
-      }, { render: false });
+      this.nextLabel = ui('editor.historyChangeLayout');
+      try {
+        this.edit(() => {
+          ({ made, pictured, unplaced } = this.remakeSlide(old, source, finish));
+          placeSlide(old.parentNode, made, old.nextSibling);
+          this.detachSlide(old);   // (the old slide goes, with its banner comment)
+        }, { render: false });
+      } finally { this.nextLabel = null; }
       this.select(made);
       this.closeDialog();
       showToast(ui(unplaced.length ? (pictured ? (unplaced.length === 1 ? 'editor.layoutChangedNotesPicturesOne' : 'editor.layoutChangedNotesPictures') : (unplaced.length === 1 ? 'editor.layoutChangedNotesOne' : 'editor.layoutChangedNotes')) : (pictured ? 'editor.layoutChangedPictures' : 'editor.layoutChanged'), { count: unplaced.length }));
@@ -149,12 +152,14 @@
       const content = scene => this.layoutContent(scene);
       const heading = scene => content(scene).querySelector('h1, h2');
       const pieces = scene => this.layoutPieces(scene);
+      let titleAsText = null;
       const unplaced = [];   // words of the old slide with no place in the new layout: they go into its speaker notes
       const made = this.insertSlide(source, old, true);
       if (finish) made.querySelectorAll('.stat-value > small').forEach(unit => unit.remove());   // (a design idea writes its own units: the layout's example unit takes no point's words)
       // the title, the small label, then the texts in order
       const oldHeading = heading(old), newHeading = heading(made);
       if (oldHeading && newHeading) { newHeading.innerHTML = oldHeading.innerHTML; editorLanguages.carry(oldHeading, newHeading); editorTools.unmarkSample(newHeading); }
+      else if (oldHeading && oldHeading.textContent.trim() && !finish && pieces(made).length) titleAsText = oldHeading;   // (a layout with no title place, as Quote: the title takes the first text place, the card labels follow)
       else if (oldHeading && oldHeading.textContent.trim()) unplaced.push(oldHeading);
       else if (newHeading && !oldHeading && finish) newHeading.remove();   // (a design idea for a slide without a title, e.g. a quote: no example title in its place)
       const oldLabel = content(old).querySelector('.eyebrow'), newLabel = content(made).querySelector('.eyebrow');
@@ -163,7 +168,7 @@
       else if (oldLabel && oldLabel.textContent.trim()) unplaced.push(oldLabel);
       // texts go point by point: the parts of old point n fill the parts of new point n (more old parts: they join its last part;
       // fewer: the rest keep their example), so one point's words never become the next point's line
-      const from = this.layoutGroups(pieces(old)), to = this.layoutGroups(pieces(made)), used = new Set();
+      const from = (titleAsText ? [{ key: titleAsText, parts: [titleAsText] }] : []).concat(this.layoutGroups(pieces(old))), to = this.layoutGroups(pieces(made)), used = new Set();
       from.slice(0, to.length).forEach((group, at) => {
         const spots = to[at].parts, buckets = [];
         group.parts.forEach((source, k) => { const index = Math.min(k, spots.length - 1); (buckets[index] = buckets[index] || []).push(source); });
@@ -265,6 +270,7 @@
       const canvasScene = editorCanvas.scene;
       const title = canvasScene && (canvasScene.querySelector('h1[contenteditable="true"], h2[contenteditable="true"], :is(h1, h2) [contenteditable="true"]') || canvasScene.querySelector('[contenteditable="true"]'));   // (the title, else the slide's first text)
       if (!title || editorForm.on || this.element.querySelector('.editor-dialog:not([hidden])')) { if (!title) this.element.querySelector('.editor-slide-list > li.is-selected')?.focus({ preventScroll: true }); return; }
+      if (editorCanvas.selected !== title) editorCanvas.selectElement(title);   // (the panel shows the title's tab, not the empty state)
       title.focus({ preventScroll: true });
       const range = document.createRange();
       range.selectNodeContents(title);

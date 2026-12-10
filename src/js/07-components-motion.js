@@ -175,8 +175,7 @@
       span.setAttribute('aria-hidden', 'true');
       return span;
     };
-    element.splitLabel = !element.hasAttribute('aria-label');   // our own label: removed again by unsplitText
-    if (element.splitLabel) element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim());
+    if (!element.hasAttribute('aria-label')) { element.setAttribute('aria-label', element.textContent.replace(/\s+/g, ' ').trim()); element.setAttribute('data-split-label', ''); }   // our own label (marked, so a copy knows it too): removed again by unsplitText
     // the text pieces, and a counted number as one piece (it counts inside its part, so it rises with its words)
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: node =>
       (node.nodeType === Node.ELEMENT_NODE ? (node.matches('.count-up') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) : node.parentElement.closest('.count-up') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
@@ -269,7 +268,7 @@
         parts.forEach(piece => piece.remove());
       });
       element.splitParts = null;
-      if (element.splitLabel) element.removeAttribute('aria-label');
+      dropSplitLabel(element);
       return;
     }
     // a copy (cloned: without the kept nodes): its parts become plain text again
@@ -277,7 +276,13 @@
     element.querySelectorAll('.split-word').forEach(word => word.replaceWith(word.textContent));
     element.querySelectorAll('.split-part').forEach(piece => piece.replaceWith(...piece.childNodes));   // (a counted number in a part stays itself)
     element.normalize();
-    if (element.hasAttribute('data-split')) element.removeAttribute('aria-label');
+    dropSplitLabel(element);
+  }
+  /** Takes away the aria-label the split put there itself (marked data-split-label); a label the author wrote stays. */
+  function dropSplitLabel(element) {
+    if (!element.hasAttribute('data-split-label')) return;
+    element.removeAttribute('aria-label');
+    element.removeAttribute('data-split-label');
   }
 
   /* ---- A footer on every slide (data-footer on the deck: "number", "text" or "both"; data-footer-text) ----

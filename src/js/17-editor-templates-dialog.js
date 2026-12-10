@@ -139,6 +139,7 @@
         the rest of the editor takes no clicks or Tab meanwhile. */
     openDialog(title, options) {
       editorWelcome.endCoach();   // (a coach mark sits above every window)
+      editorTour.end();   // (the tour ends when a window opens: two backdrops never stack)
       editorHelp.closeNew();   // (so does the What's new card)
       editorNarration.replaced();   // (a recording in the Narration window ends when another window takes its place)
       layoutPreview.stop();   // (a layout's live preview ends with the window's old content)

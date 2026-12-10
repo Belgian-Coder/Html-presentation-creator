@@ -887,6 +887,40 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(!(await peeking()).moving, 'wow 225: leaving the tile did not stop the peek');
     });
 
+    await part('editor226', 2, async () => {
+    // ---- round 226 editor: the editor speaks English whatever the slides' language; a tour and a window never stack; Tab and Esc work with the keyboard on the page; ▶ Play ends with the editor
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href + '?lang=nl' });
+    if (!await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) { problems.push('editor 226: did not start'); return; }
+    await sleep(1500);
+    await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1500);
+    await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(800);
+    check(await evaluate(`document.querySelector('.editor [data-welcome-close]')?.getAttribute('aria-label') === 'Close (Esc)' || !document.querySelector('.editor-welcome')`), 'editor 226: the start screen speaks Dutch in a Dutch deck');
+    await evaluate(`document.querySelector('[data-welcome-close]')?.click(); 1`); await sleep(600);
+    check(await evaluate(`document.querySelector('.editor').getAttribute('lang') === 'en'`), 'editor 226: the editor has no lang="en" in a Dutch deck');
+    await evaluate(`document.querySelector('#editorMenu-view').click(); 1`); await sleep(500);
+    check(await evaluate(`[...document.querySelectorAll('.editor-menu:not([hidden]) button')].some(b => /^Focus mode/.test(b.textContent))`), 'editor 226: the View menu says Focusmodus in a Dutch deck (the editor is English)');
+    await press('Escape'); await sleep(400);
+    // a window takes the place of the tour: the two never stack
+    await evaluate(`document.querySelector('#editorMenu-help').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('.help-new-tour, [data-command="welcome"]')?.click(); 1`); await sleep(500);
+    await evaluate(`(b => b && b.click())(document.querySelector('.welcome-tour')); 1`); await sleep(700);
+    const tourUp = await evaluate(`!!document.querySelector('.editor-tour:not(.editor-welcome)')`);
+    await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
+    check(!await evaluate(`!!document.querySelector('.editor-tour')`) || !tourUp, 'editor 226: the tour stays under a window that opened');
+    // the keyboard on the page, not in the window: Tab comes back into it
+    await evaluate(`document.activeElement && document.activeElement.blur(); 1`);
+    await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await sleep(300);
+    check(await evaluate(`!!document.activeElement && !!document.activeElement.closest('.editor-dialog')`), 'editor 226: Tab with the keyboard on the page did not come into the open window');
+    await evaluate(`document.querySelector('.editor-dialog [data-action="close-dialog"]').click(); 1`); await sleep(500);
+    // ▶ Play ends when the editor closes: no run-time style is left on the page
+    await evaluate(`document.querySelector('#editorMenu-animate').click(); 1`); await sleep(400);
+    await evaluate(`document.querySelector('[data-command="play-slide"]')?.click(); 1`); await sleep(1500);
+    const playing = await evaluate(`!!document.getElementById('editorAnimationStyles')`);
+    await evaluate(`document.querySelector('.editor [data-action="close"]').click(); 1`); await sleep(1200);
+    check(playing && !await evaluate(`!!document.getElementById('editorAnimationStyles')`), 'editor 226: ▶ Play left its run-time style on the page after the editor closed (playing: ' + playing + ')');
+    });
+
     if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
   }
 } finally {

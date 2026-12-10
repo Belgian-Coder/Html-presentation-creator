@@ -355,6 +355,8 @@
       if (!this.element) return;
       editorTour.end();
       editorWelcome.onClose();
+      editorTools.stopPlaying();   // (a ▶ Play on the canvas ends: no media keeps sounding, the run-time animation style goes)
+      editorEffects.endPreview();   // (so does an effect's preview box)
       this.escapeAt = 0;
       this.closeDialog();
       if (editorCommands.spell) editorCommands.stopSpelling();
@@ -372,6 +374,7 @@
       stage.inert = false;
       const at = editedName ? scenes.findIndex(scene => scene.getAttribute('data-name') === editedName) : -1;
       if (at >= 0 && at !== state.currentIndex) goToSlide(at);   // (the talk opens on the slide you were editing)
+      editorTouch.onClose();   // (the touch wording, the toast room and the history step of a sheet go with the editor)
       slideComponents.resume();   // (a theme picked in the editor: the slide on screen fits its cover title now, the others in free moments)
       focusReturn.restore(this.returnFocus);   // the control that opened the editor, or the slides
       this.returnFocus = null;
