@@ -51,7 +51,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - css/controls-tips.css, 10 lines: Section 8: the quick tip over a button of the controls bar (js 09-controls-tips controlTips): its name and its key as a keycap
 - css/talk-end-card.css, 19 lines: Section 8: the end card of a copy for viewing (js 08-talk-end talkEnd.cardElement): under the closing grid, Start over, Print / PDF and Reading view; the presenter's key hint under it
 - css/review-narrated.css, 256 lines: Section 8: review copy bar, narrated play, lesson checkpoints and transcript
-- css/presenter.css [presenter], 233 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
+- css/presenter.css [presenter], 236 lines: Section 9: presenter view: panel, talk versions. Opens the PRESENTER-ONLY block (the END mark is in presenter-2.css)
 - css/presenter-routes.css [presenter], 193 lines: Section 9: presenter view, second part: talk versions (route picker), the slides and texts drawers, reduced motion
 - css/presenter-phone-qa.css [presenter], 232 lines: Section 9: presenter view on a phone or a portrait tablet, and the private Q&A preview. Whole file is PRESENTER-ONLY (the START mark is in presenter.css)
 - css/presenter-glance.css [presenter], 115 lines: Section 9: presenter view at a glance (js 10b-presenter-glance): the chapter time bar of the time card, the Coming up filmstrip, the talk's time per chapter when it ended. Inside the PRESENTER-ONLY block
@@ -166,7 +166,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/09-controls-input.js, 472 lines: Section 9: keyboard and presenter remotes (KEYS, handleKeyDown), clicker set-up; key gating by window kind. Touch is in 09-controls-touch.js
 - js/09-controls-touch.js, 206 lines: Section 9: touch on the slide (swipe, tap, pinch and move), set up by setUpTouch
 - js/09-controls-tips.js, 72 lines: Section 9: controlTips, the quick tip over a button of the controls bar: its name and its key as a keycap ("Presenter view  P")
-- js/10-timer.js, 269 lines: Section 10: presenter timer, time plan, pace tracker, addNode
+- js/10-timer.js, 280 lines: Section 10: presenter timer, time plan, pace tracker, addNode
 - js/10-rehearsals.js, 305 lines: Section 10: rehearsals (kept runs): recording, the report view, average times as the plan
 - js/10-rehearsal-view.js, 265 lines: Section 10: rehearsals methods that draw the report view (second half of 10-rehearsals)
 - js/10-timer-rehearsal-audio.js, 473 lines: Section 10: rehearsalAudio, the voice recorded during a rehearsal (IndexedDB, player)
@@ -175,7 +175,7 @@ Each line: the symbol that owns the work, its main callers, and the test that ca
 - js/10-speakers-cues.js, 179 lines: Section 10: speakers of the chapters, production cues, the cue sheet rows and table
 - js/10-stills-print.js, 185 lines: Section 10: slide numbers, still copies (makeStillCopy), cue parity, printSlides
 - js/10-presenter-bridges.js, 73 lines: Section 10: the bridges to the presenter view (each asks hasPresenterView()), so a copy without it still works
-- js/10b-presenter-view.js [presenter], 224 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
+- js/10b-presenter-view.js [presenter], 227 lines: Section 10b: the presenter view (press P): pace, cue sheet, notes, panel build. Opens the PRESENTER-ONLY block (to 12c)
 - js/10b-presenter-preview.js [presenter], 342 lines: Section 10b: next-slide preview, notes, countdown and showPresenterView (continues the PRESENTER-ONLY block)
 - js/10b-presenter-view-2.js [presenter], 465 lines: Section 10b: buildPresenterPanel, askToRecordRuns, hide and move the presenter view (continues the PRESENTER-ONLY block)
 - js/10b-presenter-more.js [presenter], 355 lines: Section 10b: phone presenter extras, the More list, speaker panel, timeRecovery, presenterView

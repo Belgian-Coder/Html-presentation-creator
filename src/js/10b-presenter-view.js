@@ -29,7 +29,10 @@
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
-    panel.querySelector('.presenter-pace').innerHTML = text;
+    const paceLine = panel.querySelector('.presenter-pace');
+    paceLine.innerHTML = text;
+    paceLine.classList.toggle('is-waiting', presenterTimer.waitingForFirstAdvance);   // (before the start the line stays on one row, so Start moves nothing under it)
+    if (presenterTimer.waitingForFirstAdvance) paceLine.title = paceLine.textContent; else paceLine.removeAttribute('title');
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;
 

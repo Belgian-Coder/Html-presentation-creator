@@ -4595,6 +4595,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-timer { cursor: pointer; color: var(--color-text); }
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-pace { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
+.presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
 .presenter-pace span { opacity: .7; align-self: flex-start; }   /* (a long line wraps in its own words: the dot stays at the end of the first part, never alone on a line) */
@@ -4694,7 +4696,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 /* the set-up box (js 10b presenterSetup): until the first Next, or from More › Set up */
 .presenter-setup-slot { display: contents; }
 @media (min-width: 700px) and (min-height: 521px) and (not ((orientation: portrait) and (pointer: coarse) and (max-width: 1100px))) {
-  .presenter-setup-slot.is-open { display: block; position: relative; min-height: 34px; z-index: 30; }
+  .presenter-setup-slot { display: block; position: relative; min-height: 34px; }   /* (round 225: the row keeps its height when the box goes away at the first Next, Start or Rehearse: nothing under it moves) */
+  .presenter-setup-slot.is-open { z-index: 30; }
   .presenter-setup-slot.is-open > .presenter-setup.is-open { position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; background: var(--color-presenter-background); border-style: solid; box-shadow: var(--shadow-pop); }
 }   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
@@ -40362,10 +40365,21 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       transcriptKeeper.talkStarted();   // (Keep a transcript: the captions listen from the talk's start)
       this.render();
     },
+    /** Gives the Start / Pause / Resume button the room of its longest word, so Start moves nothing beside it. */
+    sizeButton(button) {
+      const style = getComputedStyle(button), spare = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+      let widest = 0;
+      ['presenter.start', 'presenter.pause', 'presenter.resume'].forEach(key => { button.textContent = ui(key); widest = Math.max(widest, button.getBoundingClientRect().width - spare); });
+      button.style.minWidth = ((widest + (style.boxSizing === 'border-box' ? spare : 0)) / parseFloat(style.fontSize)).toFixed(2) + 'em';
+      button.style.textAlign = 'center';
+      button.dataset.sized = '1';
+    },
     /** Pause button text and timer colour. */
     render() {
       if (!presenter.panel) return;
-      presenter.panel.querySelector('.presenter-pause').textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
+      const button = presenter.panel.querySelector('.presenter-pause');
+      if (!button.dataset.sized && button.offsetParent) this.sizeButton(button);
+      button.textContent = this.paused ? ui(this.elapsedMs() ? 'presenter.resume' : 'presenter.start') : ui('presenter.pause');   // (not started yet: Start)
       presenter.panel.querySelector('.presenter-timer').classList.toggle('is-paused', this.paused);
     },
   };
@@ -42585,7 +42599,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
-    panel.querySelector('.presenter-pace').innerHTML = text;
+    const paceLine = panel.querySelector('.presenter-pace');
+    paceLine.innerHTML = text;
+    paceLine.classList.toggle('is-waiting', presenterTimer.waitingForFirstAdvance);   // (before the start the line stays on one row, so Start moves nothing under it)
+    if (presenterTimer.waitingForFirstAdvance) paceLine.title = paceLine.textContent; else paceLine.removeAttribute('title');
     updateCountdown(panel);
     deck.dataset.pace = presenterTimer.waitingForFirstAdvance ? 'on-time' : status;
 

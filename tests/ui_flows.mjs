@@ -675,14 +675,27 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       check(band, 'presenter fr 1366: Coming up is an empty band');
     }
     // round 224 final: pressing Hold moves nothing (no tool button slides by a pixel, whatever the window's height): the whole toolbar and the cards, at two heights
-    for (const height of [520, 768]) {
-      if (!await presenterAt(1366, height, '')) { problems.push('presenter hold ' + height + ': the presenter view did not open'); continue; }
-      const everything = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-controls > *, .presenter-tools > *, .presenter-preview-box, .presenter-top, .presenter-nav > *')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [e.className.toString().replace(/ is-on| has-chip/g, ''), r.x, r.y, r.width, r.height].join(' '); }))`);
-      const resting = JSON.parse(await everything());
+    // round 225: EVERY visible element of the presenter view (not only the toolbar) keeps its rect when Hold or Start is pressed, at four window sizes; the live-state chips themselves are the one thing that may appear
+    const everyRect = () => evaluate(`JSON.stringify([...document.querySelectorAll('.presenter-view *')].filter(e => e.getClientRects().length && !(e.closest('.presenter-time-sub') && !e.matches('.presenter-time-sub')) && !(e.closest('.scene') && !e.matches('.scene')) && !e.closest('.presenter-setup-slot, .presenter-states, .presenter-tool-chip, .toast, .presenter-countdown, .presenter-clock, .presenter-pace, .presenter-time-bar, .presenter-elapsed')).map((e, i) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className.toString().split(' ')[0], Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }))`);
+    for (const [width, height] of [[1366, 520], [1366, 768], [1920, 1080], [768, 1024]]) {
+      if (!await presenterAt(width, height, '')) { problems.push('presenter hold ' + width + 'x' + height + ': the presenter view did not open'); continue; }
+      const resting = JSON.parse(await everyRect());
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1000);
-      const holding = JSON.parse(await everything());
-      const moved = resting.filter((line, i) => line !== holding[i]);
-      check(resting.length > 6 && resting.length === holding.length && !moved.length, 'presenter hold ' + height + ': pressing Hold moved or resized ' + moved.slice(0, 3).join(' | '));
+      const holding = JSON.parse(await everyRect());
+      const moved = resting.map((line, i) => line === holding[i] ? '' : line + ' -> ' + holding[i].split(' ').slice(1).join(' ')).filter(Boolean);
+      check(resting.length > 20 && resting.length === holding.length && !moved.length, 'presenter hold ' + width + 'x' + height + ': pressing Hold moved or resized ' + resting.length + '/' + holding.length + ' ' + moved.slice(0, 4).join(' | '));
+    }
+    // round 225: starting the timer takes the Set up row away, and nothing else of the presenter view moves by a pixel
+    for (const [width, height] of [[1366, 768], [1920, 1080], [768, 1024]]) {
+      await evaluate(`Storage.prototype.setItem = () => {}; localStorage.clear(); sessionStorage.clear(); 1`);   // (a fresh clock: the page must not write the running one back as it unloads)
+     
+      if (!await presenterAt(width, height, '')) { problems.push('presenter start ' + width + 'x' + height + ': the presenter view did not open'); continue; }
+      const resting = JSON.parse(await everyRect());
+      const rowShown = await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`);
+      await evaluate(`document.querySelector('.presenter-pause').click(); 1`); await sleep(900);
+      const running = JSON.parse(await everyRect());
+      const moved = resting.filter(line => !running.includes(line) && !/presenter-setup/.test(line)).concat(running.filter(line => !resting.includes(line)).map(line => 'NEW ' + line));
+      check(rowShown && !await evaluate(`!!document.querySelector('.presenter-setup:not([hidden])')`) && !moved.length, 'presenter start ' + width + 'x' + height + ': Start moved or resized ' + moved.slice(0, 4).join(' | ') + (rowShown ? '' : ' (the Set up row was not shown at rest)') + ' AFTER ' + running.filter(l => /presenter-top|time-sub|rows|speaker|setup-slot/.test(l)).join(' | '));
     }
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
@@ -705,7 +718,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
         const big = await evaluate(`[...document.querySelectorAll('.presenter-head > button, .presenter-notes-label button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height))`);
         check(Math.min(...big) > Math.min(...small), 'presenter 2560x1440: the top bar and notes buttons are no larger than at 1366 (' + Math.min(...big) + ' against ' + Math.min(...small) + ' px high)');
         // round 214: the empty band between the Speaker row and Coming up stays small at 2560x1440
-        const gap = await evaluate(`(r => r.up.top - r.speaker.bottom)({ up: document.querySelector('.presenter-upnext-row').getBoundingClientRect(), speaker: document.querySelector('.presenter-speaker, .presenter-speakers, .presenter-speaker-row').getBoundingClientRect() })`);
+        const gap = await evaluate(`(up => { let before = up.closest('.presenter-upnext').previousElementSibling; while (before && !before.getClientRects().length) before = before.previousElementSibling; return up.getBoundingClientRect().top - before.getBoundingClientRect().bottom; })(document.querySelector('.presenter-upnext-row'))`);   // (from the last row shown above Coming up: the Speaker row, or the checks row when it is there)
         check(gap < 80, 'presenter 2560x1440: ' + Math.round(gap) + ' px of empty room between the Speaker row and Coming up (80 at most)');
       }
       await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
