@@ -427,6 +427,16 @@
       const text = ui('editor.statusTime', { used: formatMinutesSeconds(used), limit: limit + ':00' });
       if (chip.textContent !== text) chip.textContent = text;
     },
+    /** A selected table or chart as "Table · 31 rows" or "Chart · 12 bars" (its cells go in the tooltip); null for anything else. */
+    statusKindOf(element) {
+      const isChart = element.matches('.chart');
+      if (!isChart && !element.matches('table')) return null;
+      const rows = Array.from(element.querySelectorAll('tr')), cells = rows.map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim()).join(' ')).filter(Boolean);
+      const head = rows[0] && rows[0].querySelector('th') && !rows[0].querySelector('td') ? 1 : 0;   // (a heading row is no row of data)
+      const count = Math.max(0, rows.length - head), bars = /^(bar|hbar|stacked|hstacked)$/.test(element.getAttribute('data-chart') || 'bar');
+      const noun = isChart ? (bars ? (count === 1 ? 'editor.statusBarOne' : 'editor.statusBars') : (count === 1 ? 'editor.statusValueOne' : 'editor.statusValues')) : (count === 1 ? 'editor.statusRowOne' : 'editor.statusRows');
+      return { text: ui(isChart ? 'editor.statusChart' : 'editor.statusTable', { what: ui(noun, { count }) }), title: cells.join(' / ').slice(0, 300) };
+    },
     /** The status bar: slide number, words and what is selected (its place and size). */
     updateStatus(typing) {   // `typing`: words were typed; whether they overflow the slide is looked at with the pause (drawSelection)
       const element = editor.element;
@@ -449,7 +459,9 @@
       if (!status) return;
       const show = text => setPlainText(status, text);   // (in place: X and Y change at every arrow press, and a replaced text restyles the whole editor)
       if (!selected || !editorCanvas.scene || !editorCanvas.scene.contains(selected)) { show(''); return; }
-      const name = editorTools.labelOf(selected);
+      const kind = this.statusKindOf(selected);   // (a table or a chart: its size, never its cells; the cells are in the tooltip)
+      const name = kind ? kind.text : editorTools.labelOf(selected);
+      if (status.title !== (kind ? kind.title : '')) status.title = kind ? kind.title : '';
       if (editorCanvas.isFree(selected)) {
         const value = key => Math.round(editorCanvas.freeValue(selected, key));
         const angle = Math.round(parseFloat(selected.style.rotate) || 0);

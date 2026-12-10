@@ -110,15 +110,30 @@
         this.group = blocks.length > 1 ? blocks : [];   // a pasted group stays selected together
       });
     },
+    pastedTotals: new WeakMap(),   // (a pasted table -> the rows its source had, when more than it kept)
     /** A paste as one undo step named "Paste": what came in stays selected and the Element tab shows its settings. */
     /** Turns a table into a chart (one undo step): its first column names the bars, the number columns (up to 4) are the series. A table with no numbers stays. */
     tableAsChart(table) {
       if (!table || !editorCanvas.scene || !editorCanvas.scene.contains(table)) return;
       const rows = Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.textContent.replace(/\s+/g, ' ').trim())).filter(row => row.length > 1);
       if (rows.length < 2) { showToast(ui('editor.tableAsChartNone')); return; }
-      const width = Math.min(Math.max(...rows.map(row => row.length)), 5), numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
-      const hasHeader = !numeric(rows[0]), head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows, body = data.slice(0, CONFIG.editor.chartTableRows);   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
-      if (!body.some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      let width = Math.min(Math.max(...rows.map(row => row.length)), 5);
+      const numeric = row => row.slice(1, width).some(cell => parseWrittenNumber(cell).ok);
+      const hasHeader = !numeric(rows[0]);
+      let head = hasHeader ? rows[0] : [], data = hasHeader ? rows.slice(1) : rows;   // (a first row with no number in it names the series; one with numbers is a bar like the rest)
+      if (!data.slice(0, CONFIG.editor.chartTableRows).some(numeric)) { showToast(ui('editor.tableAsChartNone')); return; }
+      const unitOf = column => { const cell = data.map(row => row[column] || '').find(text => parseWrittenNumber(text).ok); return cell ? cell.replace(/[\d.,'\s\u00a0\u202f+\-\u2010-\u2013\u2212]+/g, ' ').trim().toLowerCase() : ''; };   // ("€ 1.234,50" is "€", "4,5 %" is "%")
+      const units = Array.from({ length: width - 1 }, (unused, c) => unitOf(c + 1)).filter(Boolean);
+      let first = '';
+      if (width > 2 && new Set(units).size > 1) {   // (euros and percentages on one axis: the percentages would vanish; the first number column is charted alone)
+        const column = Array.from({ length: width - 1 }, (unused, c) => c + 1).find(c => data.some(row => parseWrittenNumber(row[c] || '').ok)) || 1;
+        first = head[column] || ui('chart.seriesName', { n: 1 });
+        rows.forEach((row, n) => { rows[n] = [row[0], row[column] || '']; });
+        head = hasHeader ? rows[0] : [];
+        data = hasHeader ? rows.slice(1) : rows;
+        width = 2;
+      }
+      const body = data.slice(0, CONFIG.editor.chartTableRows);
       const text = width > 2 ? '| ' + Array.from({ length: width - 1 }, (unused, c) => head[c + 1] || ui('chart.seriesName', { n: c + 1 })).join(' | ') + '\n' + body.map(row => (row[0] || '\u2013') + ' | ' + Array.from({ length: width - 1 }, (unused, c) => row[c + 1] || '0').join(' | ')).join('\n')
         : body.map(row => (row[0] || '\u2013') + ': ' + (row[1] || '0')).join('\n');
       editor.nextLabel = ui('editor.tableAsChartLabel');
@@ -138,7 +153,12 @@
           this.group = [];
         }, { rerender: true });
       } finally { editor.nextLabel = null; }
-      if (data.length > body.length) showToast(ui('editor.tableAsChartCut', { shown: body.length, total: data.length }));   // (a chart holds a few bars: say how many rows of the table it shows)
+      const total = Math.max(data.length, this.pastedTotals.get(table) || 0), notes = [];   // (a table pasted with more rows than it kept: the real total of the source)
+      if (total > body.length) notes.push(ui('editor.tableAsChartCut', { shown: body.length, total }));   // (a chart holds a few bars: say how many rows of the table it shows)
+      if (first) notes.push(ui('editor.tableAsChartUnits', { name: first }));
+      if (notes.length) showToast(notes.join(' '));
+      const made = editorCanvas.selected;
+      requestAnimationFrame(() => requestAnimationFrame(() => runSafely('room', () => editorCanvas.offerRoom(made, notes.join(' '), true))));   // (a slide with no room left made it a thin strip: the message offers a slide of its own)
     },
     pasteChange(work) {
       editor.nextLabel = ui('cmd.paste');
@@ -314,7 +334,9 @@
         else {
           const pasted = editorCanvas.selected;   // (the new table: the message offers it as a chart)
           this.pastedTable = pasted;   // (a slide that is too full after the paste offers the chart too: js 20c checkOverflow)
-          showToast(ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
+          const cut = tabbed && pasted && pasted.matches('table') ? rows.length - 1 - pasted.querySelectorAll('tbody tr').length : 0;
+          if (cut > 0) this.pastedTotals.set(pasted, rows.length - 1);   // (more rows than the table keeps: said now, and by Show as chart later)
+          showToast(cut > 0 ? ui('editor.pastedTableCut', { shown: rows.length - 1 - cut, total: rows.length - 1 }) : ui('editor.pastedTable'), undefined, { label: ui('editor.pastedTableChart'), run: () => this.tableAsChart(pasted) });
         }
         return;
       }

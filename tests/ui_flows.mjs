@@ -506,10 +506,16 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
       const toast = await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.innerText).join(' / ')`);
       check(/Show as chart/.test(toast), 'pasted table: Show as chart is gone from the message when the slide is too full (' + toast.slice(0, 120) + ')');
       await evaluate(`(t => { t.click(); return 1; })(document.querySelector('.editor-canvas table.data-table td'))`); await sleep(700);
+      const tableStatus = await evaluate(`(e => e ? e.textContent : null)(document.querySelector('.status-selection'))`);
+      check(/^Table · 15 rows$/.test(tableStatus || ''), 'status bar: a selected table says "Table · 15 rows", not its cells (' + tableStatus + ')');
       await evaluate(`(b => { if (b) b.click(); return 1; })(document.querySelector('[data-action="table-as-chart"]'))`); await sleep(1500);
       const chart = await evaluate(`(c => c ? { caption: !!c.querySelector('figcaption'), rows: c.querySelectorAll('table tr').length, head: c.querySelector('table tr').innerText.replace(/\\s+/g, '|') } : null)(document.querySelector('.editor-canvas .chart'))`);
       check(!!chart && !chart.caption && chart.rows === 13 && /Growth/.test(chart.head), 'table as chart: expected no caption, the header row kept and 12 bars (' + JSON.stringify(chart) + ')');
       check(/12 of the table's 15 rows/.test(await evaluate(`[...document.querySelectorAll('.toast')].map(e => e.innerText).join(' / ')`)), 'table as chart: no message says 12 of 15 rows are shown');
+      const chartBox = await evaluate(`(c => { if (!c) return null; const r = c.getBoundingClientRect(), s = c.closest('section.scene').getBoundingClientRect(); return { h: Math.round(r.height), slide: Math.round(s.height), inside: r.bottom <= s.bottom + 1 }; })(document.querySelector('.editor-canvas .chart'))`);
+      check(!!chartBox && chartBox.h >= chartBox.slide * 0.2 && chartBox.inside, 'table as chart: the chart is a thin strip or outside the slide (' + JSON.stringify(chartBox) + ')');
+      const chartStatus = await evaluate(`(e => e ? e.textContent : null)(document.querySelector('.status-selection'))`);
+      check(/^Chart · 12 bars$/.test(chartStatus || ''), 'status bar: a selected chart says "Chart · 12 bars" (' + chartStatus + ')');
     } else problems.push('editor 1600: a new talk did not open');
     });
 

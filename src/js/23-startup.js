@@ -187,20 +187,16 @@
     try { sessionStorage.removeItem(SESSION_KEYS.heldImports); } catch (e) { /* no session storage */ }   // (files held over a Save's reload that did not come back from one)
     if (hasEditor()) offerEarlierDrafts();
     settingsPanel.warmUp();
-    if (hasEditor()) prepareEditorWhenStill();   // the editor's copy of the file, made ahead in a free moment (17)
+    if (hasEditor()) prepareEditorOnApproach();   // the editor's copy of the file, made when the Edit button is approached (17)
   }
 
-  /** Starts prepareEditorSoon (17) once the slides have stood still for CONFIG.editor.prepareStillMs with the controls bar hidden
-      and Settings closed: its 0.3 s of work never meets a Next, nor a click on a button (the bar shows while the pointer moves). */
-  function prepareEditorWhenStill() {
-    let place = '';
-    const check = () => {
-      const calm = deck.classList.contains('is-idle') && !settingsPanel.isOpen();
-      const now = calm ? state.currentIndex + ':' + state.step : '';
-      if (now && now === place) prepareEditorSoon();
-      else { place = now; setTimeout(check, CONFIG.editor.prepareStillMs); }
-    };
-    check();
+  /** Starts prepareEditorSoon (17) when the pointer, the keyboard or a finger comes to the Edit button: the editor's copy of the file
+      (20 000 nodes, a second document) is not kept from the start of every talk, and E still opens at once after the 0.3 s of the approach. */
+  function prepareEditorOnApproach() {
+    const button = document.getElementById('btnEditor');
+    if (!button) return;
+    const prepare = () => { ['pointerenter', 'focus', 'touchstart', 'pointerdown'].forEach(type => button.removeEventListener(type, prepare)); prepareEditorSoon(); };
+    ['pointerenter', 'focus', 'touchstart', 'pointerdown'].forEach(type => button.addEventListener(type, prepare, { passive: true }));
   }
 
   init();

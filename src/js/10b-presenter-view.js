@@ -40,17 +40,19 @@
       const spentMs = paceTracker.spentOn(index);
       const isPast = index !== state.currentIndex && spentMs > 0;   // a slide already shown (also after going Back)
       const isOverTime = !isBackupSlide(index) && spentMs > estimateMs + CONFIG.pace.slideMarginMs;   // backup slides have no plan
-      const row = chapterRows[index];
-      const tabIndex = index === state.currentIndex ? 0 : -1;
-      if (row.tabIndex !== tabIndex) row.tabIndex = tabIndex;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
-      const time = row.querySelector('.chapter-time'), timeText = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
-      if (time.textContent !== timeText) time.textContent = timeText;   // (written only when it changes: a rewrite lays the whole list out again, 150 rows at every click)
-      time.classList.toggle('is-on-time', isPast && !isOverTime);
-      time.classList.toggle('is-over-time', (isPast || index === state.currentIndex) && isOverTime);
-      const rowTitle = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
-        (spentMs > 0 ? ' · ' + ui('chapters.took', { time: formatMinutesSeconds(spentMs / 1000) }) : '');
-      if (row.title !== rowTitle) row.title = rowTitle;
-      if (index === state.currentIndex) row.style.setProperty('--slide-progress', estimateMs ? clamp(spentMs / estimateMs, 0, 1) : 1);
+      const row = chapterRows[index];   // (not there yet while the list is still being filled: fillChapterList)
+      if (row) {
+        const tabIndex = index === state.currentIndex ? 0 : -1;
+        if (row.tabIndex !== tabIndex) row.tabIndex = tabIndex;   // (one Tab stop for the list: the current chapter; the arrow keys go along it)
+        const time = row.querySelector('.chapter-time'), timeText = formatMinutesSeconds((isPast ? spentMs : estimateMs) / 1000);
+        if (time.textContent !== timeText) time.textContent = timeText;   // (written only when it changes: a rewrite lays the whole list out again, 150 rows at every click)
+        time.classList.toggle('is-on-time', isPast && !isOverTime);
+        time.classList.toggle('is-over-time', (isPast || index === state.currentIndex) && isOverTime);
+        const rowTitle = ui('chapters.planned', { time: formatMinutesSeconds(estimateMs / 1000) }) +
+          (spentMs > 0 ? ' · ' + ui('chapters.took', { time: formatMinutesSeconds(spentMs / 1000) }) : '');
+        if (row.title !== rowTitle) row.title = rowTitle;
+        if (index === state.currentIndex) row.style.setProperty('--slide-progress', estimateMs ? clamp(spentMs / estimateMs, 0, 1) : 1);
+      }
       const segment = barButtons[index];
       if (!segment) return;   // backup slides have no segment in the bottom bar
       segment.style.setProperty('--estimate-weight', Math.max(1, timePlan.seconds[index]));

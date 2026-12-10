@@ -144,17 +144,17 @@
       return height < own * 0.9 - 2;
     },
     /** A new block the layout squeezed to a thin strip (a chart or a table on a full slide): a message offers a slide of its own for it. */
-    offerRoom(block) {
+    offerRoom(block, note, quiet) {   // (`note`: words said first, such as what Show as chart left out; `quiet`: its numbers do not open)
       if (!block || !block.isConnected || !this.scene || !this.scene.contains(block) || this.isFree(block) || !block.closest('.content > *') || this.contentOverflows()) return;
       if (block.matches('.image-frame, .image-placeholder') || block.querySelector('.image-placeholder')) return;   // (an empty picture is small until its file is chosen: no room question, and it is never moved away by itself)
       const high = block.getBoundingClientRect().height, slide = this.scene.getBoundingClientRect().height;
       const needsHeight = block.matches('figure, table, .chart, [class*="fx-"], .image-frame') || !!block.querySelector('figure, table, .chart, .image-frame');
       if (!((needsHeight && high < slide * 0.2) || this.squeezed(block))) return;
       const path = this.pathOf(block), name = this.scene.dataset.name;
-      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found); };
+      const move = () => { const found = this.scene && this.scene.dataset.name === name && this.elementAtPath(path); if (found) editorTools.moveToNewSlide(found, quiet); };
       move();   // (a slide with little room left: the block goes to a slide of its own at once)
       const moved = editor.history[editor.history.length - 1];
-      if (editor.selected && editor.selected.dataset.name !== name) showToast(ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
+      if (editor.selected && editor.selected.dataset.name !== name) showToast((note ? note + ' ' : '') + ui('cmd.squeezedMoved'), null, { label: ui('cmd.squeezedKeep'), run: () => { if (editor.history[editor.history.length - 1] === moved) editor.undo(); } });   // (Keep on this slide: one undo step back, only while the move is still the last step: a later edit stays)
     },
     /** A freely placed picture: at most half the slide's height (a tall photo gets narrower), fully on the slide (`place`: moved to the
         empty part by placeFree); over the slide's text, a message says how to get it out of the way. */
