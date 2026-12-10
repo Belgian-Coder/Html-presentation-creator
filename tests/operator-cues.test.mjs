@@ -93,10 +93,33 @@ test('broadcastOverlay.linesFor: the speaker and role, the chapter alone, or a t
 
 test('productionCues.parse: a "nl = Kind: text" part gives the cue in the page language, and is no problem', () => {
   const text = 'Sound: soft music | at start | nl = Geluid: zachte muziek | fr = Son : musique douce';
-  const nl = load(['productionCues'], { deckLanguages: { code: 'nl' } }).productionCues.parse(text)[0];
+  const nl = load(['productionCues'], { deckLanguages: { code: 'nl', list: () => [{ code: 'nl' }, { code: 'fr' }] } }).productionCues.parse(text)[0];
   assert.deepEqual([nl.kind, nl.text, nl.problems.length], ['Geluid', 'zachte muziek', 0]);
-  const fr = load(['productionCues'], { deckLanguages: { code: 'fr' } }).productionCues.parse(text)[0];
+  const fr = load(['productionCues'], { deckLanguages: { code: 'fr', list: () => [{ code: 'nl' }, { code: 'fr' }] } }).productionCues.parse(text)[0];
   assert.deepEqual([fr.kind, fr.text], ['Son', 'musique douce']);
-  const en = load(['productionCues'], { deckLanguages: { code: '' } }).productionCues.parse(text)[0];
+  const en = load(['productionCues'], { deckLanguages: { code: '', originalCode: 'en', list: () => [{ code: 'nl' }, { code: 'fr' }] } }).productionCues.parse(text)[0];
   assert.deepEqual([en.kind, en.text, en.problems.length], ['Sound', 'soft music', 0]);
+});
+
+test('productionCues.parse: "nl = words" without a Kind keeps the kind; an unknown code is a problem', () => {
+  const deckLanguages = { code: 'nl', originalCode: 'en', list: () => [{ code: 'nl' }, { code: 'fr' }] };
+  const cue = load(['productionCues'], { deckLanguages }).productionCues.parse('Sound: soft music | nl = zachte muziek | fr = musique | xx = nope | nll = typo')[0];
+  assert.deepEqual([cue.kind, cue.text], ['Sound', 'zachte muziek']);
+  assert.equal(cue.problems.map(problem => problem.part).join(','), 'xx = nope,nll = typo');
+  assert.equal(cue.problems[0].key, 'cues.problemUnknown');
+});
+
+test('productionCues.label: French puts a narrow no-break space before the colon', () => {
+  const fr = load(['productionCues'], { deckLanguages: { code: 'fr', originalCode: 'en' } }).productionCues;
+  assert.equal(fr.label({ kind: 'Son', text: 'musique de fin' }), 'Son : musique de fin');
+  const en = load(['productionCues'], { deckLanguages: { code: '', originalCode: 'en' } }).productionCues;
+  assert.equal(en.label({ kind: 'Sound', text: 'end music' }), 'Sound: end music');
+});
+
+test('productionCues.bake: the cue of the saved language first, every "xx = ..." part out', () => {
+  const { productionCues } = load(['productionCues'], { deckLanguages: { code: '', originalCode: 'en' } });
+  const text = 'Sound: soft music | at click 2 | nl = Geluid: zachte muziek | fr = Son : musique\nLights: dim | fr = Lumière : tamisée';
+  assert.equal(productionCues.bake(text, 'nl'), 'Geluid: zachte muziek | at click 2\nLights: dim');
+  assert.equal(productionCues.bake(text, 'fr'), 'Son : musique | at click 2\nLumière : tamisée');
+  assert.equal(productionCues.bake(text, ''), 'Sound: soft music | at click 2\nLights: dim');
 });

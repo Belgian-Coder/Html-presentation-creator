@@ -4474,10 +4474,10 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
-.presenter-top { position: relative; display: grid; gap: 4px; padding: 10px 14px 14px; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.presenter-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px 14px; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-surface); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 /* the time bar along the bottom of the card: one segment per chapter (css/presenter-glance) */
-.presenter-time-main { display: flex; align-items: center; gap: 12px; }
-.presenter-countdown { font-size: 2.7rem; line-height: 1.05; font-weight: 700; color: var(--pace-color, var(--color-text)); white-space: nowrap; transition: color var(--duration-medium) var(--ease-out); }
+.presenter-time-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }   /* (a long language line wraps instead of being cut at the card's edge) */
+.presenter-countdown { font-size: 2.7rem; line-height: 1.05; font-weight: 700; color: var(--pace-color, var(--color-text)); transition: color var(--duration-medium) var(--ease-out); }
 .presenter-countdown small { font-size: .42em; font-weight: 500; color: var(--color-text-muted); margin-left: 6px; }
 .presenter-countdown small:first-child { margin: 0 6px 0 0; }   /* (a language that puts the word first: "nog 14:30") */
 .presenter-countdown.is-over-time { color: var(--color-rose); }
@@ -39665,6 +39665,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Sets the timer back to zero and starts a new run. */
     reset() {
+      this.resumeOnAdvance = false;
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
       logPresenterEvent('timer', 'reset');   // (the presenter view's log)
@@ -39674,7 +39675,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The first move past the first slide starts a timer that waits for it. */
     onSlideChange(index) {
-      if (this.resumeOnAdvance) { this.resumeOnAdvance = false; if (this.paused) this.togglePause(); return; }   // (a clock the rehearsal stopped runs again at the first Next after it)
+      if (this.resumeOnAdvance && index !== firstSlideOfTalk() && !isBackupSlide(index)) { this.resumeOnAdvance = false; if (this.paused) this.togglePause(); return; }   // (a clock the rehearsal stopped runs again at the first Next after it)
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
       this.waitingForFirstAdvance = false;
       this.paused = false;
@@ -41520,6 +41521,18 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      data-cues. data-speaker-roles on #deck ({"Anna": "Head of product"}) gives the speakers' roles to the overlay. This only reads. */
   const productionCues = {
     LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
+    /** The codes a "xx = ..." part may use: the page's language, the original and the listed ones. */
+    knownLanguages() { return [deckLanguages.code, deckLanguages.originalCode].concat(deckLanguages.list ? deckLanguages.list().map(entry => entry.code) : []).filter(Boolean).map(code => String(code).toLowerCase()); },
+    /** The text of data-cues for a file of one language: each line's "code = Kind: text" part for `code` comes first, every "xx = ..." part is dropped. */
+    bake(text, code) {
+      const mark = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i;
+      return String(text || '').split(/\r?\n/).map(line => {
+        const parts = line.split('|').map(part => part.trim());
+        const own = code && parts.slice(1).map(part => mark.exec(part)).find(found => found && found[1].toLowerCase() === String(code).toLowerCase());
+        const rest = parts.slice(1).filter(part => !mark.test(part));
+        return [own ? own[2].trim() : parts[0]].concat(rest).join(' | ');
+      }).join('\n');
+    },
     /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */
     parse(text) {
       return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
@@ -41537,7 +41550,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           else if ((match = /^at\s+click\s+(\d{1,3})$/i.exec(part))) cue.click = Number(match[1]);
           else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
           else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
-          else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) { const words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]); if (match[1].toLowerCase() === deckLanguages.code.toLowerCase() && words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } }   // ("nl = Geluid: zachte muziek": the cue in the language the page shows)
+          else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
+            const lang = match[1].toLowerCase(), words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]);
+            if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
+            else if (lang === String(deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
+          }
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
         return cue;
@@ -41548,7 +41565,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** True when a slide of the page has cues. */
     any() { return scenes.some(scene => scene.hasAttribute('data-cues')); },
     /** The cue as words: "Sound: intro music". */
-    label(cue) { return cue.kind + (cue.text ? ': ' + cue.text : ''); },
+    label(cue) { return cue.kind + (cue.text ? (/^fr/i.test(deckLanguages.code || deckLanguages.originalCode || '') ? '\u202f: ' : ': ') + cue.text : ''); },
     /** When it goes and when the operator stands by, in words: "at click 2 · stand by 1 slide before". */
     timing(cue) {
       const when = cue.click === 'start' ? ui('cues.timeStart') : cue.click === 'end' ? ui('cues.timeEnd') : ui('cues.timeClick', { n: cue.click });
@@ -61552,7 +61569,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         'export-no-presenter': () => this.exportWithout({ presenter: true }),
         'export-slides-only': () => exportScope.open(),   // Save a copy with the slides only…: which slides first
         'add-template': () => {
-          const source = button.dataset.template === '' ? this.blankSlide() : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
+          const source = button.dataset.template === '' ? this.blankSlide(true) : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ New slide › Recent)
           if (source && this.layoutChange) glide(() => this.changeLayout(source));   // Change layout…: this slide in that layout
           else if (source) this.addSlide(source);
@@ -61971,13 +61988,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /* ---- Add a slide: a template, or an empty slide ---- */
     /** An empty slide (a small label and a title), its words in the deck's language (the SAMPLE WORDS block). */
-    blankSlide() {
+    blankSlide(joinsChapter) {
       const lang = editorLanguages.originalCode(), word = key => { const english = editorUi(key); return escapeHtml(this.sampleWord(english, lang) || english); };
       const template = this.model.createElement('template');
       template.innerHTML = '<section class="scene" data-name="slide" data-blank-layout="" data-title="' + word('editor.blankTitle') + '" data-estimate="40">\n' +
         '      <div class="content">\n        <div class="eyebrow reveal" style="--order:0">' + word('editor.blankEyebrow') + '</div>\n' +
         '        <h2 class="reveal" style="--order:1">' + word('editor.blankHeading') + '</h2>\n      </div>\n    </section>';
-      return template.content.firstElementChild;
+      const scene = template.content.firstElementChild;
+      if (!joinsChapter) scene.removeAttribute('data-blank-layout');   // (only + New slide lets it join the chapter around it; an import falls back to it without the mark)
+      return scene;
     },
     /** Slide › More ways to add › Slides from another presentation… (also the Slide menu, Ctrl+K): another file made with this
         program (its .html) is read here, in this browser; its slides show as pictures, you click the ones you want, and
@@ -67668,6 +67687,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         deckLanguages.showIn(copy.getElementById('stage'), code);
         deckLanguages.showNarration(copy.getElementById('stage'), code, original);   // (this language's narration, else the original's, marked)
       }
+      copy.getElementById('stage').querySelectorAll('[data-cues]').forEach(scene => scene.setAttribute('data-cues', productionCues.bake(scene.getAttribute('data-cues'), shown ? code : '')));   // (the cues in this language first, the other languages' parts out)
       const strip = root => root.querySelectorAll('*').forEach(element => Array.from(element.attributes).forEach(attribute => { if (/^data-tr-|^data-trans-state$/.test(attribute.name) || NARRATION_LANGUAGE.test(attribute.name)) element.removeAttribute(attribute.name); }));
       strip(copy);
       // the layouts of + New slide (<template>) and the masters of the reusable blocks (JSON) carry translations too: written in, then taken out

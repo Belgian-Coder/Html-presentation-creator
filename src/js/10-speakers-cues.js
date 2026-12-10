@@ -80,6 +80,18 @@
      data-cues. data-speaker-roles on #deck ({"Anna": "Head of product"}) gives the speakers' roles to the overlay. This only reads. */
   const productionCues = {
     LOWER_THIRD: /^(lower[ -]?third|overlay)$/i,
+    /** The codes a "xx = ..." part may use: the page's language, the original and the listed ones. */
+    knownLanguages() { return [deckLanguages.code, deckLanguages.originalCode].concat(deckLanguages.list ? deckLanguages.list().map(entry => entry.code) : []).filter(Boolean).map(code => String(code).toLowerCase()); },
+    /** The text of data-cues for a file of one language: each line's "code = Kind: text" part for `code` comes first, every "xx = ..." part is dropped. */
+    bake(text, code) {
+      const mark = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i;
+      return String(text || '').split(/\r?\n/).map(line => {
+        const parts = line.split('|').map(part => part.trim());
+        const own = code && parts.slice(1).map(part => mark.exec(part)).find(found => found && found[1].toLowerCase() === String(code).toLowerCase());
+        const rest = parts.slice(1).filter(part => !mark.test(part));
+        return [own ? own[2].trim() : parts[0]].concat(rest).join(' | ');
+      }).join('\n');
+    },
     /** The cues of a text, one a line: { raw, kind, text, click ('start', a number or 'end'), standN, standUnit ('click' or 'slide'), overlay (a lower third), problems: [{ key, part }] }. */
     parse(text) {
       return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(raw => {
@@ -97,7 +109,11 @@
           else if ((match = /^at\s+click\s+(\d{1,3})$/i.exec(part))) cue.click = Number(match[1]);
           else if (/^no\s+stand[ -]?by$/i.test(part)) cue.standN = 0;
           else if ((match = /^stand[ -]?by\s+(\d{1,2})\s+(slide|click|step)s?(?:\s+before)?$/i.exec(part))) { cue.standN = Number(match[1]); cue.standUnit = match[2].toLowerCase() === 'slide' ? 'slide' : 'click'; }
-          else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) { const words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]); if (match[1].toLowerCase() === deckLanguages.code.toLowerCase() && words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } }   // ("nl = Geluid: zachte muziek": the cue in the language the page shows)
+          else if ((match = /^([a-z]{2,3}(?:-[a-z0-9]+)?)\s*=\s*(.+)$/i.exec(part))) {   // ("nl = Geluid: zachte muziek": the cue in the language the page shows; without "Kind:" the words are the text)
+            const lang = match[1].toLowerCase(), words = /^([^:]{1,24}):\s*(.*)$/.exec(match[2]);
+            if (!this.knownLanguages().includes(lang)) cue.problems.push({ key: 'cues.problemUnknown', part });
+            else if (lang === String(deckLanguages.code).toLowerCase()) { if (words) { cue.kind = words[1].trim() || cue.kind; cue.text = words[2].trim(); } else cue.text = match[2].trim(); }
+          }
           else if (part) cue.problems.push({ key: 'cues.problemUnknown', part });
         });
         return cue;
@@ -108,7 +124,7 @@
     /** True when a slide of the page has cues. */
     any() { return scenes.some(scene => scene.hasAttribute('data-cues')); },
     /** The cue as words: "Sound: intro music". */
-    label(cue) { return cue.kind + (cue.text ? ': ' + cue.text : ''); },
+    label(cue) { return cue.kind + (cue.text ? (/^fr/i.test(deckLanguages.code || deckLanguages.originalCode || '') ? '\u202f: ' : ': ') + cue.text : ''); },
     /** When it goes and when the operator stands by, in words: "at click 2 · stand by 1 slide before". */
     timing(cue) {
       const when = cue.click === 'start' ? ui('cues.timeStart') : cue.click === 'end' ? ui('cues.timeEnd') : ui('cues.timeClick', { n: cue.click });

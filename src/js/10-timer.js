@@ -66,6 +66,7 @@
     },
     /** Sets the timer back to zero and starts a new run. */
     reset() {
+      this.resumeOnAdvance = false;
       this.accumulatedMs = 0;
       this.startedAt = Date.now();
       logPresenterEvent('timer', 'reset');   // (the presenter view's log)
@@ -75,7 +76,7 @@
     },
     /** The first move past the first slide starts a timer that waits for it. */
     onSlideChange(index) {
-      if (this.resumeOnAdvance) { this.resumeOnAdvance = false; if (this.paused) this.togglePause(); return; }   // (a clock the rehearsal stopped runs again at the first Next after it)
+      if (this.resumeOnAdvance && index !== firstSlideOfTalk() && !isBackupSlide(index)) { this.resumeOnAdvance = false; if (this.paused) this.togglePause(); return; }   // (a clock the rehearsal stopped runs again at the first Next after it)
       if (!this.waitingForFirstAdvance || index === firstSlideOfTalk() || isBackupSlide(index)) return;   // a look at a backup slide does not start the talk
       this.waitingForFirstAdvance = false;
       this.paused = false;
