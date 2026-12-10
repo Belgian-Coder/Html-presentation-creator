@@ -45,6 +45,7 @@
       editorComments.markTab(this.element);   // the open comments counted on their tab
       if (this.panelTab === 'comments') editorComments.afterRender(body);
       this.restoreFocus(body, focusBefore);
+      if (this.panelTab === 'element') editorCanvas.takeNumberFocus(body);   // (a click on a number: the Counts up to field gets the cursor)
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
       if (editorOutline.on) runSafely('outline view', () => editorOutline.follow());   // so does the Outline view (17-editor-outline-view)
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)

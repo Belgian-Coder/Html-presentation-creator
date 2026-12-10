@@ -1,6 +1,6 @@
 //@ Section 18: editorCanvas methods for the Element tab's buttons (runAction), chart colours, keyframes and text formatting.
 //@ inside: const editorCanvas = { ... } (from 18-canvas-element-animations)
-//@ uses: editorEffects, editor, ui, editorGrid, editorTools, showToast, editorLayers, editorCanvas, CONFIG, editorCommands, editorCaptions, captionEditor, animationName, hasOwn, runSafely, chartSeriesShown, escapeHtml, chartResolve, chartColour, chartHeaderRow, chartRowsOf, chartCleanColour, sortedKeyframes, clamp (from 18-canvas-effects, 17-editor-core, 04-texts, 19c-grid, 19-tools-animations-2, 03c-interface, 20-editor-extras, 18-editor-canvas, 01-config, 20c-commands-menus, 17-editor-captions, 07-components-motion, 03-helpers, 07-components-charts-4, 07-fx-charts-3, 07-components-charts)
+//@ uses: editorEffects, editor, ui, editorGrid, editorTools, showToast, editorLayers, editorCanvas, CONFIG, editorCommands, editorCaptions, captionEditor, animationName, hasOwn, runSafely, chartSeriesShown, escapeHtml, chartResolve, chartColour, chartHeaderRow, chartRowsOf, chartCleanColour, sortedKeyframes, clamp, revealStepOf (from 18-canvas-effects, 17-editor-core, 04-texts, 19c-grid, 19-tools-animations-2, 03c-interface, 20-editor-extras, 18-editor-canvas, 01-config, 20c-commands-menus, 17-editor-captions, 07-components-motion, 03-helpers, 07-components-charts-4, 07-fx-charts-3, 07-components-charts)
 //@ where: editor-only
     /* ---- Buttons of the Element tab ---- */
     /** Click `next` and every later click move one up (what shows on them, played media and note lines): room for a new click. */
@@ -40,10 +40,10 @@
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
         'table-rows-sequence': () => this.tableRowsAppear('sequence'), 'table-rows-clicks': () => this.tableRowsAppear('clicks'), 'table-rows-plain': () => this.tableRowsAppear('plain'),
         'auto-height': () => { if (element) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
-        up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
-        down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
-        duplicate: () => this.duplicateSelected(element),
-        delete: () => this.deleteSelected(element),
+        up: () => { const unit = this.repeatUnitOf(element), before = this.previousBlock(unit); if (before) this.change(() => before.before(unit)); },
+        down: () => { const unit = this.repeatUnitOf(element), after = this.nextBlock(unit); if (after) this.change(() => after.after(unit)); },
+        duplicate: () => this.duplicateSelected(this.repeatUnitOf(element)),
+        delete: () => this.deleteSelected(this.repeatUnitOf(element)),
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
@@ -83,6 +83,8 @@
       this.change(() => {
         const copy = editorCanvas.freshCopy(element);
         this.placeBlock(copy, element);
+        const clickStep = this.isFree(element) ? 0 : revealStepOf(element);
+        if (clickStep && Array.from(element.parentElement.children).filter(item => revealStepOf(item) === clickStep).length <= 2) { this.makeRoomForClick(clickStep + 1); copy.setAttribute('data-reveal-step', clickStep + 1); }   // (a point of a click-by-click list: the copy comes on the next click)
         // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
         const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
         const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;

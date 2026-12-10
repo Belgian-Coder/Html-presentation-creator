@@ -16,8 +16,8 @@
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
-  .phone-text p.phone-stat { --stat-w: calc(var(--stat-n, 2) * 1.25rem + 14px); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
-  .phone-text p.phone-stat > b:first-child { display: inline-block; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-stat { --stat-w: calc(var(--stat-px, var(--stat-n, 2) * 1.25rem + 14px - var(--stat-sp, .29rem)) + var(--stat-sp, .29rem)); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
+  .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -77,6 +77,9 @@
   .phone-text .rv-table-caption { margin: .6em 0 0; font-weight: 600; }   /* (the table's title stands outside the scrolling box: the edge fades never touch it) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .35em; text-align: left; vertical-align: top; }
+  .phone-text table.is-tight :is(th, td) { padding: .22em .26em; }   /* (a wide table made smaller to fit: tighter cells) */
+  .phone-text table.is-wrapping :is(th, td) { white-space: normal; }   /* (the widest tables: the cells wrap their words) */
+  .phone-text table.is-breaking :is(th, td) { overflow-wrap: anywhere; }   /* (and when a single word is too wide: it breaks) */
   .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }

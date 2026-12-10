@@ -64,6 +64,8 @@
 .data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
 @media (max-width: 600px) { .data-grid input { min-width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
 .data-grid td.data-flag input { width: auto; min-width: 0; accent-color: var(--color-accent); }
+.editor .editor-field > .editor-number-preview { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* under the Counts up to field: Shown as 98.5% */
+.editor .editor-field > .editor-number-preview:empty { display: none; }
 .editor .editor-field > .editor-grid-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px; }   /* under a list field: Edit as a grid… */
 .editor-grid-open .ic { width: 1.1em; height: 1.1em; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

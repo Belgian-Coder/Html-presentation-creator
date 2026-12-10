@@ -726,6 +726,10 @@ Tips for single layouts:
 - Back, thumbnails and less motion show each step at once. Layout: *Line that draws itself*, then add the steps.
 
 **Numbers that count up.** *Insert › Blocks › Insert numbers that count up* adds cards with rolling numbers. Select one to set the number it counts to, where it starts, the counting time, the **Thousands separator** and the way it counts. A big number shrinks to fit its card.
+
+Click a counting number and the **Counts up to** field in the Element tab has the cursor, with a line *Shown as 98.5%* under it that follows what you type (a unit such as % is kept). Press **Enter** to apply. **Duplicate**, **Delete**, **Move up** and **Move down** on the text of a point, a number card or a card act on the whole point or card, not on the text inside it.
+
+**Layout tip.** After **+ New slide** with a layout that has repeated items (points, cards, numbers), a small chip at the top of the slide says what works there: **Enter** adds a point, **Ctrl+D** adds a card or number, drag to reorder, click a number to change it. It shows once for each layout, goes away by itself or with its ×, and is never part of a saved copy.
 - **Type on the slide.** Double-click the number to type a new one right there. Enter (or a click elsewhere) keeps it, Esc leaves it as it was. The "%" or unit beside it is never typed over. The prices of the *Plans* layout work the same way: the currency is the number's unit, so "490 €" typed over a price never removes *per month*.
 - **Words with the number.** "1,2 Md €" keeps 1,2 as the number and puts " Md €" in the text after it. A "%" or "€" alone stays with the number.
 - **Per language.** Numbers are written the way the language on show writes them: "1.234,5", "€ 1.234,50" and "38,4%" in Dutch; "1 234,5", "1 245 300 €" and "38,4 %" in French (French groups thousands from four digits: "1 200"); "1,234.5", "€1,234.50" and "38.4%" in English. The Thousands separator *As the slide language writes it* is the default; any other choice is kept in every language. Chart labels and the rolling odometer follow the same rules, and chart row names can be translated.

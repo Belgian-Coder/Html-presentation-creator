@@ -89,6 +89,7 @@
       }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
+      if (block && block.matches('.count-up') && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && !typingHere) this.focusNumberField(block);
       if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
         event.preventDefault();
         this.blurTypingIn(this.scene);
@@ -97,6 +98,22 @@
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** A counting number clicked: its "Counts up to" field in the Element tab gets the cursor, its words selected, so typing a new number applies with Enter (the panel draws it, then takeNumberFocus runs; a closed panel keeps the focus on the slide). */
+    focusNumberField(number) {
+      this.numberFocus = { number, until: Date.now() + 1500 };
+      editor.redrawSoon(['panel']);
+    },
+    /** Called when the panel was drawn: the field a click on a number asked the cursor for gets it (once). */
+    takeNumberFocus(body) {
+      const wanted = this.numberFocus;
+      if (!wanted) return;
+      if (Date.now() > wanted.until || this.selected !== wanted.number) { this.numberFocus = null; return; }
+      const field = editorTouch.panelHidden() ? null : body.querySelector('[data-element-field="countUp"]');
+      if (!field) return;
+      this.numberFocus = null;
+      field.focus({ preventScroll: true });
+      field.select();
     },
     /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
     typingInPress(event) {
@@ -194,11 +211,30 @@
     itemOf(text) {
       for (let node = text.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
         if (node.matches('table, thead, tbody, tfoot, tr, .content, [data-group], .is-free, .speaker-notes')) return null;
-        if (node.querySelectorAll('[contenteditable="true"]').length < 2) continue;
-        const alike = Array.from(node.parentElement.children).filter(other => other.tagName === node.tagName && other.classList[0] === node.classList[0]);
-        return alike.length > 1 ? node : null;
+        if (node.querySelectorAll(this.textParts).length < 2) continue;
+        return this.hasAlikeSibling(node) ? node : null;
       }
       return null;
+    },
+    /** What counts as a text of an item: a text you type in, or a counting number. */
+    textParts: '[contenteditable="true"], .count-up',
+    /** True when `node` has a sibling of the same tag and first class (a row, tile or card of a repeated set). */
+    hasAlikeSibling(node) {
+      return !!node.parentElement && Array.from(node.parentElement.children).some(other => other !== node && other.tagName === node.tagName && other.classList[0] === node.classList[0]);
+    },
+    /** What Duplicate, Delete, Move up and Move down act on: a text or counting number that is the only content of a repeated row, tile or card
+        (a point's words, a stat's number) stands for that row; a text in an item with several texts stands for the item; anything else is itself. */
+    repeatUnitOf(element) {
+      if (!element || !element.matches || !(element.isContentEditable || element.matches('.count-up'))) return element;
+      const item = this.itemOf(element);
+      if (item) return item;
+      if (this.hasAlikeSibling(element)) return element;
+      const own = element.querySelectorAll(this.textParts).length + (element.matches(this.textParts) ? 1 : 0);
+      for (let node = element.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
+        if (node.matches('table, thead, tbody, tfoot, tr, td, th, .content, [data-group], .is-free, .speaker-notes') || node.querySelectorAll(this.textParts).length > own) return element;
+        if (this.hasAlikeSibling(node)) return node;
+      }
+      return element;
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
     dataOf(target, doubleClick) {

@@ -204,6 +204,7 @@
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
+        this.fitTable(wrap);
         this.fadeEdges(wrap);
       });
       this.bindNumbers();
@@ -348,20 +349,35 @@
         if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
       });
       this.box.querySelectorAll('p.rv-pair, p.rv-line').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
-        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
+        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(?:([.,])(\d{1,2}))?(%|k|M|\u00d7|x)?(?:\s\p{L}{1,12})?$/u.exec(written);
         if (!count) return;
         p.classList.add('phone-stat');
-        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
-        const to = Number(count[2]);
+        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view') || lead.children.length) return;   // (a number with its unit in a small part ("3 days") is shown as it stands)
+        const decimals = count[4] ? count[4].length : 0, to = Number(count[2] + (decimals ? '.' + count[4] : '')), tail = written.slice(count[1].length + count[2].length + (decimals ? 1 + decimals : 0));
+        const shown = value => count[1] + (decimals ? value.toFixed(decimals).replace('.', count[3]) : String(Math.round(value))) + tail;
         let start = 0;
         lead.setAttribute('aria-label', written);
         lead.setAttribute('role', 'text');
-        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
-        lead.textContent = count[1] + '0' + (count[3] || '');
+        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = shown(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        lead.textContent = shown(0);
         requestAnimationFrame(step);
       });
       const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
-      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number: every label starts in the same column, and one that wraps stays beside its number)
+      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
+      const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
+      this.box.style.setProperty('--stat-px', widest ? widest + 'px' : '');   // (and measured: every label starts in the same column, one that wraps stays beside its number, a number never breaks ("72" over "%"))
+    },
+    /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */
+    statWidth(lead) {
+      const probe = lead.cloneNode(true);
+      probe.removeAttribute('aria-label');
+      probe.removeAttribute('role');
+      if (lead.hasAttribute('aria-label')) probe.textContent = lead.getAttribute('aria-label');   // (the end value of a number that is still counting)
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;';
+      lead.parentElement.prepend(probe);   // (first, so the stat's own rules style it)
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width ? Math.ceil(width) + 2 : 0;
     },
     /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
     markProgress(scene) {
@@ -394,6 +410,20 @@
       });
     },
     /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll); a table opens at its first column. */
+    /** A table of words in the phone panel gets a smaller font (down to .68 em) until all its columns fit the panel's width. */
+    fitTable(wrap) {
+      const table = wrap.querySelector('table');
+      if (!table || !wrap.clientWidth) return;
+      for (const size of [.9, .82, .74, .68]) {   // (smaller words until every column is in view; a table that still does not fit scrolls, with its edge fading)
+        table.style.fontSize = size + 'em';
+        table.classList.toggle('is-tight', size < .9);
+        if (wrap.scrollWidth <= wrap.clientWidth + 1) break;
+      }
+      if (table.style.fontSize === '.9em') table.style.removeProperty('font-size');
+      table.classList.toggle('is-wrapping', wrap.scrollWidth > wrap.clientWidth + 1);   // (still too wide at the smallest size: the cells may break their words)
+      if (table.classList.contains('is-wrapping')) { table.style.fontSize = '.8em'; table.classList.toggle('is-breaking', wrap.scrollWidth > wrap.clientWidth + 1); }
+    },
+    /** The edges of a table that scrolls sideways: a soft fade where more columns are hidden. */
     fadeEdges(wrap) {
       const paint = () => {
         const room = wrap.scrollWidth - wrap.clientWidth;

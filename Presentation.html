@@ -5795,8 +5795,8 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
     color: var(--color-text); font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.6; user-select: text; -webkit-user-select: text; }
   .phone-text > * { flex: none; animation: ui-in var(--motion-base) var(--ease-out) both; --ui-shift: 6px; }
   .phone-text p.rv-pair > b:first-child, .phone-text p.rv-pair > b.rv-name { display: block; }   /* (a name over its words: "Slides" and "That move, offline." never run together) */
-  .phone-text p.phone-stat { --stat-w: calc(var(--stat-n, 2) * 1.25rem + 14px); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
-  .phone-text p.phone-stat > b:first-child { display: inline-block; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
+  .phone-text p.phone-stat { --stat-w: calc(var(--stat-px, var(--stat-n, 2) * 1.25rem + 14px - var(--stat-sp, .29rem)) + var(--stat-sp, .29rem)); margin: .35em 0; padding-left: var(--stat-w); text-indent: calc(-1 * var(--stat-w)); }   /* (a stat: the number large on the left, its label beside it; a hanging indent, so a label that wraps stays beside the number and the words stay one line of text) */
+  .phone-text p.phone-stat > b:first-child { display: inline-block; white-space: nowrap; width: calc(var(--stat-w) - var(--stat-sp, .29rem)); text-indent: 0; font-family: var(--font-display, var(--font-body)); font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-accent-text, var(--color-accent)); }
   .phone-text .phone-eyebrow { margin: 0 0 .3em; font-size: var(--fs-sm); letter-spacing: .02em; color: var(--color-text-muted); }
   .phone-text h2 { margin: 0 0 .5em; font-family: var(--font-display, var(--font-body)); font-size: 1.45rem; line-height: 1.25; text-wrap: balance; }
   .phone-text.is-chapter .phone-eyebrow { margin: .2em 0 0; font-family: var(--font-display, var(--font-body)); font-size: 4rem; line-height: 1; font-weight: 700; color: var(--color-accent-text, var(--color-accent)); }   /* (the chapter number, large) */
@@ -5856,6 +5856,9 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .phone-text .rv-table-caption { margin: .6em 0 0; font-weight: 600; }   /* (the table's title stands outside the scrolling box: the edge fades never touch it) */
   .phone-text table { border-collapse: collapse; width: 100%; font-size: .9em; font-variant-numeric: tabular-nums; }
   .phone-text :is(th, td) { border: 1px solid var(--color-line); padding: .3em .35em; text-align: left; vertical-align: top; }
+  .phone-text table.is-tight :is(th, td) { padding: .22em .26em; }   /* (a wide table made smaller to fit: tighter cells) */
+  .phone-text table.is-wrapping :is(th, td) { white-space: normal; }   /* (the widest tables: the cells wrap their words) */
+  .phone-text table.is-breaking :is(th, td) { overflow-wrap: anywhere; }   /* (and when a single word is too wide: it breaks) */
   .phone-text td { white-space: nowrap; }   /* (a number and its unit never part: 140 over ms) */
   .phone-text caption { text-align: left; font-weight: 600; padding-bottom: .3em; }
   .phone-text blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid var(--color-accent); }
@@ -7293,6 +7296,11 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-version-pin-form { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .editor-version-pin-form input { flex: 1 1 180px; min-width: 0; font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--r-sm); padding: 5px 8px; }
 
+/* Layout tip: a chip at the top of the canvas after + New slide (js 20e editorLayoutChip) */
+.editor-layout-chip { position: absolute; z-index: 30; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 4px 4px 4px 14px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface); box-shadow: var(--shadow-pop); font-size: var(--fs-sm); color: var(--color-text); animation: ui-in var(--motion-base) var(--ease-out); }
+.editor-layout-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .editor-layout-chip button { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; }
+.editor .editor-layout-chip button .ic { width: 14px; height: 14px; }
 /* First steps: a pill beside the save state, in the status bar, for a new talk (js 20e editorFirstRun) */
 .editor-firstrun { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 0 10px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-text) 6%, transparent); font-size: var(--fs-sm); white-space: nowrap; }
 .firstrun-step { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); }
@@ -7370,6 +7378,8 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .data-grid th.data-flag, .data-grid td.data-flag { width: 5.5em; text-align: center; }
 @media (max-width: 600px) { .data-grid input { min-width: 7em; } .data-grid th.data-flag, .data-grid td.data-flag { width: 4.5em; } }
 .data-grid td.data-flag input { width: auto; min-width: 0; accent-color: var(--color-accent); }
+.editor .editor-field > .editor-number-preview { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--color-text-muted); }   /* under the Counts up to field: Shown as 98.5% */
+.editor .editor-field > .editor-number-preview:empty { display: none; }
 .editor .editor-field > .editor-grid-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin-top: 6px; }   /* under a list field: Edit as a grid… */
 .editor-grid-open .ic { width: 1.1em; height: 1.1em; }
 .data-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -15248,6 +15258,14 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "editor.onClick": "On click {number}",
   "editor.sectionNumber": "Number",
   "editor.numberValue": "Counts up to",
+  "editor.numberShown": "Shown as {text}",
+  "editor.chipEnter": "Enter adds a point",
+  "editor.chipDuplicate": "{key} adds one more",
+  "editor.chipDuplicateTouch": "Duplicate adds one more",
+  "editor.chipNumberTouch": "tap a number to change it",
+  "editor.chipReorder": "drag to reorder",
+  "editor.chipNumber": "click a number to change it",
+  "editor.chipHide": "Hide this tip",
   "editor.numberNote": "Use a point for decimals: 52.5. Or double-click the number on the slide and type it there.",
   "editor.numberNoteComma": "Use a comma for decimals: 52,5. Or double-click the number on the slide and type it there.",
   "editor.sectionChart": "Chart",
@@ -58546,6 +58564,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.box.querySelectorAll('.rv-table').forEach(wrap => {
         const caption = wrap.querySelector('caption');
         if (caption) { wrap.insertAdjacentHTML('beforebegin', '<p class="rv-table-caption"></p>'); wrap.previousElementSibling.textContent = caption.textContent; wrap.querySelector('table').setAttribute('aria-label', caption.textContent); caption.remove(); }   // (the title outside the scrolling box: the fades never cover it)
+        this.fitTable(wrap);
         this.fadeEdges(wrap);
       });
       this.bindNumbers();
@@ -58690,20 +58709,35 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (lead && lead.nodeType === Node.ELEMENT_NODE && /^(B|STRONG)$/.test(lead.tagName) && lead.textContent.trim().length <= 40 && p.textContent.trim().length > lead.textContent.trim().length && p.textContent.length <= 160) p.classList.add('rv-pair');
       });
       this.box.querySelectorAll('p.rv-pair, p.rv-line').forEach(p => {   // (a number and its label: one row, the number large; it counts up when the slide has just come)
-        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(%|k|M|\u00d7|x)?$/.exec(written);
+        const lead = p.firstElementChild, written = lead && lead.textContent.trim(), count = written && /^([+\u2212$\u20ac\u00a3]?)(0|[1-9]\d{0,5})(?:([.,])(\d{1,2}))?(%|k|M|\u00d7|x)?(?:\s\p{L}{1,12})?$/u.exec(written);
         if (!count) return;
         p.classList.add('phone-stat');
-        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view')) return;
-        const to = Number(count[2]);
+        if (!fresh || motion.reduced || !deck.classList.contains('is-phone-view') || lead.children.length) return;   // (a number with its unit in a small part ("3 days") is shown as it stands)
+        const decimals = count[4] ? count[4].length : 0, to = Number(count[2] + (decimals ? '.' + count[4] : '')), tail = written.slice(count[1].length + count[2].length + (decimals ? 1 + decimals : 0));
+        const shown = value => count[1] + (decimals ? value.toFixed(decimals).replace('.', count[3]) : String(Math.round(value))) + tail;
         let start = 0;
         lead.setAttribute('aria-label', written);
         lead.setAttribute('role', 'text');
-        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = count[1] + Math.round(to * (1 - Math.pow(1 - k, 3))) + (count[3] || ''); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
-        lead.textContent = count[1] + '0' + (count[3] || '');
+        const step = now => { if (!start) start = now; const k = Math.min(1, (now - start) / 700); lead.textContent = shown(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && lead.isConnected) requestAnimationFrame(step); };
+        lead.textContent = shown(0);
         requestAnimationFrame(step);
       });
       const stats = [...this.box.querySelectorAll('.phone-stat > b:first-child')];
-      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number: every label starts in the same column, and one that wraps stays beside its number)
+      this.box.style.setProperty('--stat-n', stats.length ? String(Math.max(2, ...stats.map(lead => (lead.getAttribute('aria-label') || lead.textContent).trim().length))) : '');   // (the width of the widest number, counted in characters: used until it is measured)
+      const widest = Math.max(0, ...stats.map(lead => this.statWidth(lead)));
+      this.box.style.setProperty('--stat-px', widest ? widest + 'px' : '');   // (and measured: every label starts in the same column, one that wraps stays beside its number, a number never breaks ("72" over "%"))
+    },
+    /** The width in px the number of a stat needs in its final words ("72%" while it still counts from "0%"); 0 when the words are not on screen. */
+    statWidth(lead) {
+      const probe = lead.cloneNode(true);
+      probe.removeAttribute('aria-label');
+      probe.removeAttribute('role');
+      if (lead.hasAttribute('aria-label')) probe.textContent = lead.getAttribute('aria-label');   // (the end value of a number that is still counting)
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;';
+      lead.parentElement.prepend(probe);   // (first, so the stat's own rules style it)
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width ? Math.ceil(width) + 2 : 0;
     },
     /** A list that comes line by line (coach ticks, a checklist, a showcase): a line already shown leads with a check, a line still to come is dimmed; the lines are matched by their words, so a line a click took away is simply not found. */
     markProgress(scene) {
@@ -58736,6 +58770,20 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       });
     },
     /** A table wider than the screen: a fade on the edge where more columns lie (kept by a scroll); a table opens at its first column. */
+    /** A table of words in the phone panel gets a smaller font (down to .68 em) until all its columns fit the panel's width. */
+    fitTable(wrap) {
+      const table = wrap.querySelector('table');
+      if (!table || !wrap.clientWidth) return;
+      for (const size of [.9, .82, .74, .68]) {   // (smaller words until every column is in view; a table that still does not fit scrolls, with its edge fading)
+        table.style.fontSize = size + 'em';
+        table.classList.toggle('is-tight', size < .9);
+        if (wrap.scrollWidth <= wrap.clientWidth + 1) break;
+      }
+      if (table.style.fontSize === '.9em') table.style.removeProperty('font-size');
+      table.classList.toggle('is-wrapping', wrap.scrollWidth > wrap.clientWidth + 1);   // (still too wide at the smallest size: the cells may break their words)
+      if (table.classList.contains('is-wrapping')) { table.style.fontSize = '.8em'; table.classList.toggle('is-breaking', wrap.scrollWidth > wrap.clientWidth + 1); }
+    },
+    /** The edges of a table that scrolls sideways: a soft fade where more columns are hidden. */
     fadeEdges(wrap) {
       const paint = () => {
         const room = wrap.scrollWidth - wrap.clientWidth;
@@ -61857,6 +61905,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /* ---- Slides ---- */
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
+      editorLayoutChip.hide();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
@@ -62105,6 +62154,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
+      if (source) editorLayoutChip.show(added, source.getAttribute('data-name'));   // (a layout with repeated items: what Enter, Ctrl+D and a drag do there, once)
     },
     /** After + New slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
     welcomeNewSlide(scene) {
@@ -62856,12 +62906,12 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const all = Array.from(body.querySelectorAll(PANEL_FOCUSABLE));
       const attributes = Array.from(active.attributes).filter(attribute => /^data-(?!ui|unit|kind)/.test(attribute.name)).map(attribute => [attribute.name, attribute.value]);
       const alike = element => element.tagName === active.tagName && attributes.every(([name, value]) => element.getAttribute(name) === value);
-      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked };
+      return { tab: this.shownTab, alike, occurrence: all.filter(alike).indexOf(active), hasAttributes: attributes.length > 0, step: left ? this.tabStep : 0, clicked, typing: document.activeElement === active && active.matches('[data-element-field="countUp"]') };   // (typing: the Counts up to field has the cursor, whoever put it there)
     },
     /** After the redraw (the same tab, the last thing done was a key): the same control gets the keyboard back. */
     restoreFocus(body, signature) {
       // (only for keyboard work: after a click the keyboard goes back to the slide's keys, as it always did)
-      if (!signature || (!this.byKeyboard && !signature.clicked) || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
+      if (!signature || (!this.byKeyboard && !signature.clicked && !signature.typing) || signature.tab !== this.panelTab || (document.activeElement && document.activeElement !== document.body && !body.contains(document.activeElement))) return;
       const matches = signature.hasAttributes ? Array.from(body.querySelectorAll(PANEL_FOCUSABLE)).filter(signature.alike) : [];
       let target = matches[signature.occurrence] || matches[0];
       if (target && signature.step) {   // (it was left with Tab: the next control, Shift+Tab the one before)
@@ -63283,6 +63333,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       editorComments.markTab(this.element);   // the open comments counted on their tab
       if (this.panelTab === 'comments') editorComments.afterRender(body);
       this.restoreFocus(body, focusBefore);
+      if (this.panelTab === 'element') editorCanvas.takeNumberFocus(body);   // (a click on a number: the Counts up to field gets the cursor)
       if (editorForm.on) runSafely('form view', () => editorForm.render());   // the form view follows every change (section 20g)
       if (editorOutline.on) runSafely('outline view', () => editorOutline.follow());   // so does the Outline view (17-editor-outline-view)
       runSafely('find bar', () => editorFind.refresh());   // the Find and replace bar looks again and lights the matches (section 20)
@@ -74330,6 +74381,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {
       this.finishTyping();
+      editorLayoutChip.hide();   // (the layout tip goes with the first change)
       if (!(options && options.join)) editor.record();   // (join: part of the last undo step)
       this.duplicateFrom = null;
       changeFunction();
@@ -74598,6 +74650,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       }
       this.touchFresh = event.pointerType === 'touch' && block !== this.selected;
       if (block !== this.selected) this.selectElement(block);
+      if (block && block.matches('.count-up') && event.button === 0 && event.pointerType !== 'touch' && !event.shiftKey && !typingHere) this.focusNumberField(block);
       if (block && !typingHere && !event.target.closest('[contenteditable="true"]') && block.querySelectorAll('[contenteditable="true"]').length !== 1) {   // a press beside the texts of a block with several (the gap between cards): no cursor in a text next to it (beside a point's one text: the cursor goes to it)
         event.preventDefault();
         this.blurTypingIn(this.scene);
@@ -74606,6 +74659,22 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (block && !typingHere && (this.isFree(block) || this.canMoveAsGroup()) && canDrag(block)) this.armBodyDrag(event, block);   // (several selected: all of them)
       // a block in the layout that is no text (an image, a chart; a finger also on a text that is already selected): a drag moves it to another place in the layout, or out of it
       else if (block && !typingHere && (!this.hasText(block) || (event.pointerType === 'touch' && !this.touchFresh)) && this.canReorder(block) && canDrag(block)) this.armBodyDrag(event, block, null, () => this.startReorder(event));
+    },
+    /** A counting number clicked: its "Counts up to" field in the Element tab gets the cursor, its words selected, so typing a new number applies with Enter (the panel draws it, then takeNumberFocus runs; a closed panel keeps the focus on the slide). */
+    focusNumberField(number) {
+      this.numberFocus = { number, until: Date.now() + 1500 };
+      editor.redrawSoon(['panel']);
+    },
+    /** Called when the panel was drawn: the field a click on a number asked the cursor for gets it (once). */
+    takeNumberFocus(body) {
+      const wanted = this.numberFocus;
+      if (!wanted) return;
+      if (Date.now() > wanted.until || this.selected !== wanted.number) { this.numberFocus = null; return; }
+      const field = editorTouch.panelHidden() ? null : body.querySelector('[data-element-field="countUp"]');
+      if (!field) return;
+      this.numberFocus = null;
+      field.focus({ preventScroll: true });
+      field.select();
     },
     /** True when the press lands in the text being typed in (its caret and word selection win over the edge drag). */
     typingInPress(event) {
@@ -74703,11 +74772,30 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     itemOf(text) {
       for (let node = text.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
         if (node.matches('table, thead, tbody, tfoot, tr, .content, [data-group], .is-free, .speaker-notes')) return null;
-        if (node.querySelectorAll('[contenteditable="true"]').length < 2) continue;
-        const alike = Array.from(node.parentElement.children).filter(other => other.tagName === node.tagName && other.classList[0] === node.classList[0]);
-        return alike.length > 1 ? node : null;
+        if (node.querySelectorAll(this.textParts).length < 2) continue;
+        return this.hasAlikeSibling(node) ? node : null;
       }
       return null;
+    },
+    /** What counts as a text of an item: a text you type in, or a counting number. */
+    textParts: '[contenteditable="true"], .count-up',
+    /** True when `node` has a sibling of the same tag and first class (a row, tile or card of a repeated set). */
+    hasAlikeSibling(node) {
+      return !!node.parentElement && Array.from(node.parentElement.children).some(other => other !== node && other.tagName === node.tagName && other.classList[0] === node.classList[0]);
+    },
+    /** What Duplicate, Delete, Move up and Move down act on: a text or counting number that is the only content of a repeated row, tile or card
+        (a point's words, a stat's number) stands for that row; a text in an item with several texts stands for the item; anything else is itself. */
+    repeatUnitOf(element) {
+      if (!element || !element.matches || !(element.isContentEditable || element.matches('.count-up'))) return element;
+      const item = this.itemOf(element);
+      if (item) return item;
+      if (this.hasAlikeSibling(element)) return element;
+      const own = element.querySelectorAll(this.textParts).length + (element.matches(this.textParts) ? 1 : 0);
+      for (let node = element.parentElement; node && node !== this.scene && node.parentElement && node.parentElement !== this.scene; node = node.parentElement) {
+        if (node.matches('table, thead, tbody, tfoot, tr, td, th, .content, [data-group], .is-free, .speaker-notes') || node.querySelectorAll(this.textParts).length > own) return element;
+        if (this.hasAlikeSibling(node)) return node;
+      }
+      return element;
     },
     /** The element whose numbers sit under `target`: a counting number, a chart, or an effect with a list that opens as a grid; null elsewhere. */
     dataOf(target, doubleClick) {
@@ -75860,7 +75948,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const { field, option } = this.panelBuilders();
       const number = element.matches('.count-up') ? element : element.querySelector('.count-up');
       const inText = !number.closest('.stat-value, .progress, .progress-ring');   // a number counted in a text (Count up): it can stop again
-      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '">', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
+      return '<h4 data-ui="editor.sectionNumber"></h4>' + (inText ? '<div class="editor-buttons"><button data-action="count-up-off" data-ui="editor.countUpOff"></button></div>' : '') + field('editor.numberValue', '<input data-element-field="countUp" value="' + escapeHtml(number.getAttribute('data-to') || '0') + '"><span class="editor-number-preview" data-number-preview aria-live="polite"></span>', ui(documentDecimalMark() === ',' ? 'editor.numberNoteComma' : 'editor.numberNote')) +
         '<div class="editor-row">' + field('editor.numberFrom', '<input type="number" step="any" data-element-field="countFrom" value="' + escapeHtml(number.getAttribute('data-from') || '0') + '">') +
         field('editor.numberDuration', '<input type="number" min="100" max="20000" step="100" data-element-field="countDuration" value="' + escapeHtml(number.getAttribute('data-duration') || String(CONFIG.countUp.durationMs)) + '">') + '</div>' +
         field('editor.numberSeparator', '<select data-element-field="countSeparator">' + [['auto', 'editor.separatorLanguage'], ['', 'editor.separatorNone'], [',', 'editor.separatorComma'], [' ', 'editor.separatorSpace'], [' ,', 'editor.separatorSpaceComma'], ['.', 'editor.separatorDot']].map(([value, label]) => option(value, ui(label), !number.hasAttribute('data-separator') ? 'auto' : number.getAttribute('data-separator') + (number.getAttribute('data-separator') === ' ' && number.getAttribute('data-decimal') === ',' ? ',' : ''))).join('') + '</select>') +
@@ -76595,10 +76683,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         'items-sequence': () => this.itemsAppear('sequence'), 'items-clicks': () => this.itemsAppear('clicks'), 'items-together': () => this.itemsAppear('together'), 'items-plain': () => this.itemsAppear('plain'),
         'table-rows-sequence': () => this.tableRowsAppear('sequence'), 'table-rows-clicks': () => this.tableRowsAppear('clicks'), 'table-rows-plain': () => this.tableRowsAppear('plain'),
         'auto-height': () => { if (element) this.change(() => { element.style.removeProperty('--h'); if (!element.getAttribute('style')) element.removeAttribute('style'); }); },
-        up: () => { const before = this.previousBlock(element); if (before) this.change(() => before.before(element)); },
-        down: () => { const after = this.nextBlock(element); if (after) this.change(() => after.after(element)); },
-        duplicate: () => this.duplicateSelected(element),
-        delete: () => this.deleteSelected(element),
+        up: () => { const unit = this.repeatUnitOf(element), before = this.previousBlock(unit); if (before) this.change(() => before.before(unit)); },
+        down: () => { const unit = this.repeatUnitOf(element), after = this.nextBlock(unit); if (after) this.change(() => after.after(unit)); },
+        duplicate: () => this.duplicateSelected(this.repeatUnitOf(element)),
+        delete: () => this.deleteSelected(this.repeatUnitOf(element)),
         'fill-placeholder': () => this.fillPlaceholder(element && element.closest('.image-placeholder')),
         'insert-date': () => this.insertDate(),
         'anim-after-previous': () => this.startAfterPrevious(element),
@@ -76638,6 +76726,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.change(() => {
         const copy = editorCanvas.freshCopy(element);
         this.placeBlock(copy, element);
+        const clickStep = this.isFree(element) ? 0 : revealStepOf(element);
+        if (clickStep && Array.from(element.parentElement.children).filter(item => revealStepOf(item) === clickStep).length <= 2) { this.makeRoomForClick(clickStep + 1); copy.setAttribute('data-reveal-step', clickStep + 1); }   // (a point of a click-by-click list: the copy comes on the next click)
         // Ctrl+D on the copy you just moved: the next one goes as far again (a row or a grid in a few presses)
         const last = this.lastDuplicate, here = { x: this.freeValue(element, '--x'), y: this.freeValue(element, '--y') };
         const step = last && this.isFree(element) && last.slide === (editor.selected && editor.selected.getAttribute('data-name')) && last.path === String(this.selectedPath) ? { x: here.x - last.x, y: here.y - last.y } : null;
@@ -77635,6 +77725,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[type="color"]').forEach(input => this.pipette(input));
+      body.querySelectorAll('input[data-element-field="countUp"]').forEach(input => this.numberPreview(input));
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
@@ -77644,6 +77735,23 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** The Number field's preview ("Shown as 98.5%"): the typed number written as the slide will write it, with its unit and the words typed beside it, as you type. */
+    numberPreview(input) {
+      const element = editorCanvas.selected, number = element && (element.matches('.count-up') ? element : element.querySelector('.count-up')), note = input.parentElement.querySelector('[data-number-preview]');
+      if (!number || !note) return;
+      const show = () => {
+        const parts = splitCountUpTyped(input.value);
+        if (!parts) { note.textContent = ''; return; }
+        const probe = number.cloneNode(false), unit = [parts.after.trim(), parts.before.trim()].find(word => /^[%$\u20ac\u00a3\u00a5]$/.test(word));
+        probe.setAttribute('data-to', parts.value);
+        probe.setAttribute('data-decimals', String((parts.value.split('.')[1] || '').length));
+        if (unit) probe.setAttribute('data-unit', unit);
+        const words = side => (side.trim() && side.trim() !== unit ? side.trim() : '');
+        note.textContent = ui('editor.numberShown', { text: [words(parts.before), countUpText(probe, Number(parts.value)), words(parts.after)].filter(Boolean).join(' ') });
+      };
+      input.addEventListener('input', show);
+      show();
     },
     /** The focus pad (Image › Focus): the dot is dragged to the part of the picture that stays in view; the picture on the slide
         follows, and the Focus field takes the value when the pointer is let go (one undo step). */
@@ -93965,6 +94073,51 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const count = '<span class="firstrun-count" title="' + escapeHtml(FIRST_RUN_STEPS.map((step, n) => (done[n] ? '\u2713 ' : '\u25cb ') + ui(step[1])).join('  ')) + '">' + escapeHtml(ui('editor.firstCount', { done: done.filter(Boolean).length, total: done.length })) + '</span>';   // (a window under 1500 px wide: the count, the steps in its tooltip)
       const full = (all ? '' : count) + html + '<button type="button" class="firstrun-hide is-icon" data-firstrun="hide" title="' + escapeHtml(ui('editor.firstHide')) + '" aria-label="' + escapeHtml(ui('editor.firstHide')) + '">' + uiIcon('close') + '</button>';
       if (pill.dataset.html !== full) { pill.innerHTML = full; pill.dataset.html = full; }
+    },
+  };
+  /* ---- Layout tip ----
+     After + New slide with a layout that has repeated items (points, cards, numbers, steps) a chip at the top of the canvas says what works there: Enter adds a point,
+     Ctrl+D adds a card or number, a drag reorders, a click on a number changes it. Only the actions the new slide really has are listed. It shows once for each layout
+     (kept in this browser), goes by itself after a while, on the first change of the slide or with its × button. It lives in the editor's canvas, so no copy of the talk holds it. */
+  const LAYOUT_CHIP_KEY = 'presentation-editor.layoutTips';
+  const editorLayoutChip = {
+    timer: 0,
+    /** The layouts whose tip was shown already (their names), from this browser. */
+    seen() { try { return JSON.parse(localStorage.getItem(LAYOUT_CHIP_KEY) || '[]'); } catch (e) { return []; } },
+    /** Remembers that the tip of the layout `name` was shown. */
+    remember(name) { try { localStorage.setItem(LAYOUT_CHIP_KEY, JSON.stringify(this.seen().concat(name).slice(-200))); } catch (e) { /* shown again next time */ } },
+    /** The words for what works on `scene` (a slide of the file): the actions it really has, joined by dots; '' when it has no repeated items. */
+    wordsFor(scene) {
+      const rows = Array.from(scene.querySelectorAll('.content *')).filter(node => !INLINE_TAGS.has(node.tagName) && !/^(P|H[1-6])$/.test(node.tagName) && !node.closest('table, svg, .speaker-notes') && node.textContent.trim() && editorCanvas.hasAlikeSibling(node));
+      if (!rows.length) return '';
+      const actions = [], touch = isTouchScreen();
+      if (rows.some(node => node.matches('li'))) actions.push(ui('editor.chipEnter'));
+      if (rows.some(node => !node.matches('li'))) actions.push(touch ? ui('editor.chipDuplicateTouch') : ui('editor.chipDuplicate', { key: ui('editor.key_ctrlD') }));
+      actions.push(ui('editor.chipReorder'));
+      if (scene.querySelector('.count-up')) actions.push(ui(touch ? 'editor.chipNumberTouch' : 'editor.chipNumber'));
+      return actions.join(' · ');
+    },
+    /** The tip for the slide just made from the layout `name`, once for each layout. */
+    show(scene, name) {
+      this.hide();
+      if (!editor.element || !scene || !name || this.seen().includes(name)) return;
+      const words = this.wordsFor(scene);
+      if (!words) return;
+      const canvas = editor.element.querySelector('.editor-canvas');
+      if (!canvas || !canvas.getClientRects().length) return;   // (the form view of a phone has no slide to point at)
+      this.remember(name);
+      const chip = document.createElement('div');
+      chip.className = 'editor-layout-chip';
+      chip.setAttribute('role', 'status');
+      chip.innerHTML = '<span>' + escapeHtml(words) + '</span><button type="button" class="is-icon" title="' + escapeHtml(ui('editor.chipHide')) + '" aria-label="' + escapeHtml(ui('editor.chipHide')) + '">' + uiIcon('close') + '</button>';
+      chip.querySelector('button').addEventListener('click', () => this.hide());
+      canvas.appendChild(chip);
+      this.timer = setTimeout(() => this.hide(), 14000);
+    },
+    /** Takes the tip away (its button, its time, the first change, another slide). */
+    hide() {
+      clearTimeout(this.timer);
+      if (editor.element) editor.element.querySelectorAll('.editor-layout-chip').forEach(chip => chip.remove());
     },
   };
   /* ---- File › Share and export… ----

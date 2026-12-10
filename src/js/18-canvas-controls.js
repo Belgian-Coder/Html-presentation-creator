@@ -1,5 +1,5 @@
 //@ Section 18: editorControls, the panel's modern controls: icon buttons for a few choices, colour swatches, number fields with a stepper or a slider, folded groups.
-//@ uses: uiIcon, escapeHtml, clamp, editorCanvas, canPickScreenColour, pickScreenColour (from 03-helpers, 18-editor-canvas, 13-colour-picker); also used by the form view (20g) for an effect's fields
+//@ uses: uiIcon, escapeHtml, clamp, editorCanvas, canPickScreenColour, pickScreenColour, ui, splitCountUpTyped, countUpText (from 03-helpers, 18-editor-canvas, 13-colour-picker, 03c-interface, 14-texts, 05c-count-ups); also used by the form view (20g) for an effect's fields
 //@ where: editor-only
   /* ===========================================================================
      PANEL CONTROLS: the panel's HTML keeps plain selects and number fields (so "find an action", the keys and the
@@ -37,6 +37,7 @@
         else if (select.dataset.fxSetting && select.options.length <= 4) this.segments(select, SEGMENT_ICONS[select.dataset.fxSetting]);   // (an Effect choice: a few buttons, with words when it has no icons)
       });
       body.querySelectorAll('input[type="color"]').forEach(input => this.pipette(input));
+      body.querySelectorAll('input[data-element-field="countUp"]').forEach(input => this.numberPreview(input));
       body.querySelectorAll('input[data-step-by]').forEach(input => this.stepper(input));
       body.querySelectorAll('input[type="number"][data-slider]').forEach(input => this.slider(input));
       body.querySelectorAll('input[type="range"][data-tool-field]').forEach(range => this.follow(range, range));
@@ -46,6 +47,23 @@
       body.querySelectorAll('button.is-icon').forEach(button => ['title', 'aria-label'].forEach(name => { if (button.hasAttribute(name)) button.setAttribute(name, this.plain(button.getAttribute(name))); }));
       editorEffects.upgrade(body);   // (the Effect section: the Preview, lists as rows; js 18 editorEffects)
       body.querySelectorAll('details[data-more] > summary').forEach(summary => summary.addEventListener('click', () => { this.moreOpen[summary.parentElement.dataset.more] = !summary.parentElement.open; }));
+    },
+    /** The Number field's preview ("Shown as 98.5%"): the typed number written as the slide will write it, with its unit and the words typed beside it, as you type. */
+    numberPreview(input) {
+      const element = editorCanvas.selected, number = element && (element.matches('.count-up') ? element : element.querySelector('.count-up')), note = input.parentElement.querySelector('[data-number-preview]');
+      if (!number || !note) return;
+      const show = () => {
+        const parts = splitCountUpTyped(input.value);
+        if (!parts) { note.textContent = ''; return; }
+        const probe = number.cloneNode(false), unit = [parts.after.trim(), parts.before.trim()].find(word => /^[%$\u20ac\u00a3\u00a5]$/.test(word));
+        probe.setAttribute('data-to', parts.value);
+        probe.setAttribute('data-decimals', String((parts.value.split('.')[1] || '').length));
+        if (unit) probe.setAttribute('data-unit', unit);
+        const words = side => (side.trim() && side.trim() !== unit ? side.trim() : '');
+        note.textContent = ui('editor.numberShown', { text: [words(parts.before), countUpText(probe, Number(parts.value)), words(parts.after)].filter(Boolean).join(' ') });
+      };
+      input.addEventListener('input', show);
+      show();
     },
     /** The focus pad (Image › Focus): the dot is dragged to the part of the picture that stays in view; the picture on the slide
         follows, and the Focus field takes the value when the pointer is let go (one undo step). */

@@ -520,6 +520,53 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     } else problems.push('editor 1600: a new talk did not open');
     });
 
+    await part('repeat223', 1, async () => {
+    // ---- 12. Round 223 repeated rows: Duplicate, Delete and Move on the text of a bullet, a stat or a card act on the row, tile or card; the Counts up to field has the cursor after a click on a number; the layout tip shows once
+    await evaluate(`try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('presentation-editor.toured', '1'); } catch (e) {} 1`);
+    await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await call('Page.navigate', { url: pathToFileURL(page).href });
+    if (await waitFor(`document.readyState === 'complete' && !!document.querySelector('#stage > section.scene.is-active')`, 60000)) {
+      await sleep(1500); await evaluate(`document.getElementById('btnEditor').click(); 1`); await sleep(1800);
+      await evaluate(`(b => b && b.click())(document.querySelector('.draft-ask .draft-ask-buttons button:last-child')); 1`); await sleep(900);
+      const addLayout = async name => {
+        await evaluate(`document.querySelector('[data-action="add-slide"]').click(); 1`); await sleep(1200);
+        await click(`[...document.querySelectorAll('.editor-template-grid span')].find(t => t.textContent.trim() === ${JSON.stringify(name)})`); await sleep(1200);
+      };
+      const act = action => evaluate(`(b => { if (b) b.click(); return !!b; })([...document.querySelectorAll('.editor-panel [data-action="${action}"]')].find(x => x.offsetParent))`);
+      const count = selector => evaluate(`document.querySelectorAll('.editor-canvas ${selector}').length`);
+      // bullets: the text of the second point
+      await addLayout('Bullet points, one per click');
+      check(await evaluate(`!!document.querySelector('.editor-layout-chip')`), 'layout tip: no tip after a layout with points');
+      await click(`document.querySelectorAll('.editor-canvas .big-list li > span')[1]`); await sleep(500);
+      await act('duplicate'); await sleep(500);
+      check(await count('.big-list li') === 4 && await count('.big-list li > span') === 4, 'Duplicate on a point\'s text: expected 4 points of one text each, got ' + await count('.big-list li') + ' points and ' + await count('.big-list li > span') + ' texts');
+      check(await evaluate(`[...document.querySelectorAll('.editor-canvas .big-list li')].map(li => li.getAttribute('data-reveal-step')).join()`) === '1,2,3,4', 'Duplicate on a point: the copy does not come on the next click');
+      await act('delete'); await sleep(500);
+      check(await count('.big-list li') === 3, 'Delete on a point\'s text left ' + await count('.big-list li') + ' points (3 wanted)');
+      // numbers: the caption of the second tile, then its number
+      await addLayout('Numbers');
+      check(await evaluate(`!!document.querySelector('.editor-layout-chip')`), 'layout tip: no tip after the Numbers layout');
+      await click(`document.querySelectorAll('.editor-canvas .stat-label')[1]`); await sleep(500);
+      await act('duplicate'); await sleep(500);
+      check(await count('.stats > .stat') === 4 && await count('.stat-label') === 4, 'Duplicate on a stat\'s caption: expected 4 tiles with one caption each, got ' + await count('.stats > .stat') + ' tiles and ' + await count('.stat-label') + ' captions');
+      await act('delete'); await sleep(500);
+      await click(`document.querySelectorAll('.editor-canvas .stats .count-up')[1]`); await sleep(700);
+      const field = await evaluate(`(f => ({ focused: document.activeElement === f, preview: (f && (f.parentElement.querySelector('[data-number-preview]') || {}).textContent) || '' }))(document.querySelector('.editor-panel-body [data-element-field="countUp"]'))`);
+      check(field.focused, 'a click on a number: the Counts up to field has no cursor');
+      check(/98\.5/.test(field.preview), 'a click on a number: the field has no "Shown as 98.5%" preview (' + field.preview + ')');
+      await act('duplicate'); await sleep(500);
+      check(await count('.stats > .stat') === 4 && await count('.stats .count-up') === 4, 'Duplicate on a number: expected 4 tiles with one number each, got ' + await count('.stats > .stat') + ' tiles and ' + await count('.stats .count-up') + ' numbers');
+      // cards: the title of the second card (a second click types in it)
+      await addLayout('Cards');
+      await click(`document.querySelectorAll('.editor-canvas .card b')[1]`); await sleep(400); await click(`document.querySelectorAll('.editor-canvas .card b')[1]`); await sleep(500);
+      await act('duplicate'); await sleep(500);
+      check(await count('.cards > .card') === 4 && await count('.card b') === 4, 'Duplicate on a card\'s title: expected 4 cards with one title each, got ' + await count('.cards > .card') + ' cards and ' + await count('.card b') + ' titles');
+      // the tip comes once for each layout
+      await addLayout('Cards');
+      check(!await evaluate(`!!document.querySelector('.editor-layout-chip')`), 'layout tip: shown a second time for the same layout');
+    } else problems.push('editor: the page did not start for the repeated rows flow');
+    });
+
     await part('settings222', 3, async () => {
     // ---- 11. Round 222 Settings: contrast of the panel in the warm themes, the search order, the nav dots, the toast that goes with Settings, five theme tiles a row, Match the system
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} 1`);

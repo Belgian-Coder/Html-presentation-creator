@@ -83,6 +83,7 @@
     /** A change made on the canvas: undo step, change, write back, redraw. */
     change(changeFunction, options) {
       this.finishTyping();
+      editorLayoutChip.hide();   // (the layout tip goes with the first change)
       if (!(options && options.join)) editor.record();   // (join: part of the last undo step)
       this.duplicateFrom = null;
       changeFunction();

@@ -445,6 +445,16 @@ try {
       for (const text of wanted) check(words.includes(text), `phone words ${name}: "${text.replace(/\n/g, ' / ')}" is missing (${JSON.stringify(words.slice(0, 160))})`);
       check(!words.split('\n').some(line => /^[+%MCTR]$/.test(line.trim())), `phone words ${name}: a lone glyph stands on a line`);
     }
+    // round 223: a stat's number never breaks over two lines ("72" over "%"), and a table of words fits the panel
+    for (const name of ['template-gauge', 'template-stats', 'template-big-number', 'template-stacked', 'template-performance-breakdown', 'template-score-breakdown', 'template-benchmark', 'template-trends']) {
+      await goTo(name);
+      const steps = await evaluate(`(window.__deckCue && window.__deckCue.live() || {}).steps || 0`);
+      for (let k = 0; k < steps; k++) { await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(300); }
+      await settle(900);
+      const fit = await evaluate(`(() => { const box = document.querySelector('.phone-text'); if (!box) return null; return { wrapped: [...box.querySelectorAll('.phone-stat > b:first-child')].filter(b => b.getBoundingClientRect().height > parseFloat(getComputedStyle(b).fontSize) * 1.6).map(b => b.textContent), wide: [...box.querySelectorAll('.rv-table')].filter(t => t.scrollWidth > t.clientWidth + 1).length }; })()`);
+      check(!!fit && fit.wrapped.length === 0, `phone words ${name}: a stat's number breaks over two lines (${JSON.stringify(fit && fit.wrapped)})`);
+      check(!!fit && fit.wide === 0, `phone words ${name}: a table is wider than the panel`);
+    }
     // an interval chart without group rows: the rows stand side by side, none nested under the first
     await evaluate(`location.hash = 'template-uncertainty'; 1`); await sleep(1200);
     await evaluate(`document.querySelectorAll('section[data-name="template-uncertainty"] .fx-interval li.group').forEach(li => li.remove()); 1`);

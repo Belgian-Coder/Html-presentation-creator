@@ -5,6 +5,7 @@
     /* ---- Slides ---- */
     select(scene, redrawLater) {
       editorCanvas.finishTyping();
+      editorLayoutChip.hide();
       if (editorMotion.drawing) editorMotion.setDrawing(false);   // Draw a path belongs to one element on one slide
       if (this.selected && scene !== this.selected && this.selected.isConnected) runSafely('example lines', () => this.dropLeftoverSamples(this.selected));
       const from = this.selectedIndex(), fromName = this.selected && this.selected.getAttribute('data-name'), fromScene = this.selected, hadPicks = !!this.slidePicks;
@@ -253,6 +254,7 @@
       this.closeDialog();
       announce(ui('editor.statusSlide', { number: this.selectedIndex() + 1, count: this.modelScenes().length }), true);
       setTimeout(() => this.welcomeNewSlide(added), 80);   // (once the window has given the keyboard back)
+      if (source) editorLayoutChip.show(added, source.getAttribute('data-name'));   // (a layout with repeated items: what Enter, Ctrl+D and a drag do there, once)
     },
     /** After + New slide: the new slide's list line pulses once and the keyboard goes into its title, the words selected, so typing replaces them. */
     welcomeNewSlide(scene) {
