@@ -9,8 +9,8 @@
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
     // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
-    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
-      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
+    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
+      ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true, scope: null }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
@@ -58,7 +58,7 @@
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
         SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
         (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
@@ -79,6 +79,8 @@
         if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
     },
+    /** How many equal columns a wide window gives `count` cards, so the last row is never a lone card (9: 3 by 3, 8: 4 by 2, 6: 3 by 2). */
+    columnsFor(count) { return count % 4 !== 0 && count % 3 === 0 ? 3 : 4; },
     /** The variants of a card that this copy of the editor can do. */
     variantsOf(card) { return card.variants.filter(variant => !variant[4] || variant[4]()); },
     /** What is chosen on a card now (the first choice at first; the language the editor shows). */
@@ -96,7 +98,7 @@
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
-      const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' hidden' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + escapeHtml(ui(card.more[1])) + '</button>' : '';
       const element = document.createElement('article');
       element.className = 'share-card';
       element.dataset.card = card.id;
@@ -124,6 +126,7 @@
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
+      element.querySelectorAll('[data-more-for]').forEach(button => { button.hidden = button.dataset.moreFor !== sel.variant; });   // (Choose slides… belongs to the slides-only choice)
       const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);

@@ -104,7 +104,8 @@
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
-        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
+        // (a card inside an empty, hidden More fold does not count)
+        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = Array.from(page.querySelectorAll('section:not([hidden])')).filter(card => !card.closest('.settings-more[hidden]')), current = !searching && button.dataset.page === this.page;
         button.hidden = !shown.length;
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);

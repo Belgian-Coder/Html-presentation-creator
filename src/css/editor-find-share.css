@@ -71,7 +71,9 @@
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
+.share-box { container-type: inline-size; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+@container (min-width: 1000px) { .share-cards { grid-template-columns: repeat(var(--share-cols, 4), minmax(0, 1fr)); } }   /* (a wide window: equal columns, the last row never a lone card) */
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
@@ -122,6 +124,7 @@
 .share-facts .is-out .ic { color: var(--color-rose); }
 .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid .share-box .share-actions button[hidden] { display: none; }
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 @media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */

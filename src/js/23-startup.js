@@ -153,15 +153,13 @@
     }
   }
 
-  /** A change of the slides' language reloads the page: Settings opens again on the same page and a toast names the language. */
+  /** A change of the slides' language reloads the page: Settings opens again on the same page (its chip names the language; no toast over the dialog). */
   function reopenSettingsAfterLanguage() {
     let page = null;
     try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
     settingsPanel.open();
-    const option = byId('slideLanguage').selectedOptions[0];
-    if (option) showToast(option.textContent.replace(/\s*\(.*\)\s*$/, ''));
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */

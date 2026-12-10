@@ -5887,7 +5887,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 .settings-card .settings-find-jump { display: none; }   /* (only the phone sheet folds its header: below) */
 /* "What's on now": a chip per main setting, its value in bold; a press goes to its card (js renderStates) */
 .settings-now { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
-.settings-now:empty { display: none; }
+.settings-now:empty { min-height: 30px; margin-top: -4px; }   /* (kept: the first chip, such as the slides' language, must not push the search and the pages down) */
 .settings-card .settings-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 4px 12px; border-radius: var(--r-pill); border-color: color-mix(in srgb, var(--color-text) 14%, transparent); background: color-mix(in srgb, var(--color-text) 5%, transparent); font-size: var(--fs-md); white-space: nowrap; }
 .settings-chip > span { color: var(--color-text-muted); }
 .settings-chip > b { font-weight: 600; }
@@ -5980,7 +5980,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
   .settings-card .settings-nav button { white-space: nowrap; min-height: 44px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
   .settings-card .settings-nav button.is-current { background: none; box-shadow: inset 0 -3px 0 var(--color-accent); }
   .settings-card .settings-chip { flex: none; }
-  .settings-now { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
+  .settings-now, .settings-now:empty { display: none; }   /* (a phone: the cards get the room; each card still says its state) */
   .settings-header > h2 { flex: 1; min-width: 0; }
   .settings-card.is-compact .settings-find-jump { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: none; color: var(--color-text-muted); }
   .settings-card.is-compact .settings-header > h2, .settings-card.is-compact .settings-search { display: none; }   /* (the list has scrolled: title and search fold away, the tabs stay; the magnifier brings the search back) */
@@ -5994,7 +5994,7 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 @media (max-height: 500px) {
   .settings-card { height: calc(100% - 16px); padding-block: 8px; gap: 6px; }
   .settings-header h2 { font-size: var(--fs-lg); }
-  .settings-now { display: none; }
+  .settings-now, .settings-now:empty { display: none; }
   .settings-card .text-field.settings-search { min-height: 44px; }
   .settings-card { overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the header, the search and the tabs scroll away with the page, so the cards get the whole height) */
   .settings-body { flex: none; min-height: auto; }
@@ -7710,7 +7710,9 @@ audio.capedit-player { background: none; max-height: none; }
 /* ==== File › Share and export… (js 20e editorShare): one card per outcome ==== */
 .share-box { grid-column: 1 / -1; display: grid; gap: 14px; min-width: 0; }
 .share-box .editor-note { margin: 0; }
+.share-box { container-type: inline-size; }
 .share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; padding: 2px 2px 8px; }
+@container (min-width: 1000px) { .share-cards { grid-template-columns: repeat(var(--share-cols, 4), minmax(0, 1fr)); } }   /* (a wide window: equal columns, the last row never a lone card) */
 .share-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   animation: ui-in var(--motion-slow) var(--ease-out) both; animation-delay: calc(var(--n, 0) * 40ms); transition: var(--state-transition), translate var(--motion-base) var(--ease-out); }
 .share-cards .share-card:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-line)); box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 20%, transparent); }
@@ -7761,6 +7763,7 @@ audio.capedit-player { background: none; max-height: none; }
 .share-facts .is-out .ic { color: var(--color-rose); }
 .share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .editor-template-grid .share-box .share-actions button { display: inline-flex; padding: 6px 14px; }
+.editor-template-grid .share-box .share-actions button[hidden] { display: none; }
 .share-why { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .editor.is-touch .editor-template-grid .share-box button { min-height: 44px; }
 @media (max-width: 699px) { .editor.is-touch .share-cards { grid-template-columns: minmax(0, 1fr); } }   /* (one column on a phone; two from about 700 px) */
@@ -13279,6 +13282,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "models.cancel": "Cancel",
   "models.allLanguages": "Show all languages",
   "models.fewLanguages": "Show fewer languages",
+  "models.moreRegions": "More regions",
+  "models.fewerRegions": "Fewer regions",
   "models.hideList": "Hide the list",
   "models.details": "Details",
   "models.showList": "Show the list",
@@ -15161,7 +15166,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   "share.reading.text": "Plain text in a simple page: easy to read, search and use with a screen reader.",
   "share.reading.plain": "Text only",
   "share.reading.notes": "With notes",
-  "share.colleague.name": "Hand over to a colleague",
+  "share.audience.choose": "Choose slides…",
+  "share.colleague.name": "Hand over",
   "share.colleague.text": "A copy that opens in the editor, so they can keep working on it.",
   "share.colleague.full": "Full copy",
   "share.colleague.noPresenter": "Without presenter view",
@@ -19319,6 +19325,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "models.cancel": "Annuleren",
 "models.allLanguages": "Alle talen tonen",
 "models.fewLanguages": "Minder talen tonen",
+"models.moreRegions": "Meer regio’s",
+"models.fewerRegions": "Minder regio’s",
 "models.hideList": "Verberg de lijst",
 "models.details": "Details",
 "models.showList": "Toon de lijst",
@@ -21038,7 +21046,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "settings.coloursHeading": "Couleurs une à une",
 "settings.navLabel": "Sections des réglages",
 "settings.navLook": "Apparence",
-"settings.navFiles": "Partage et impression",
+"settings.navFiles": "Partage",
 "settings.searchPlaceholder": "Chercher un réglage",
 "settings.navTalk": "Présentation",
 "settings.navVoice": "Voix et sous-titres",
@@ -21384,6 +21392,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "models.cancel": "Annuler",
 "models.allLanguages": "Afficher toutes les langues",
 "models.fewLanguages": "Afficher moins de langues",
+"models.moreRegions": "Plus de régions",
+"models.fewerRegions": "Moins de régions",
 "models.hideList": "Masquer la liste",
 "models.details": "Détails",
 "models.showList": "Afficher la liste",
@@ -41610,8 +41620,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     const body = rows.map(row => {
       const clicks = row.clicks.length ? '<ol>' + row.clicks.map((cue, at) => '<li><b>' + (at + 1) + '</b> ' + escapeHtml(cue) + '</li>').join('') + '</ol>' : none('cuesheet.noClicks');
       return '<tr><td class="cue-number">' + escapeHtml(row.number) + '</td>' + (thumbs ? '<td class="cue-thumb-cell"></td>' : '') + '<td class="cue-title">' + escapeHtml(row.title) + '</td>' +
-        (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
-        '<td class="cue-notes">' + (row.notes || none('print.noNotes')) + '</td>' +
+        (withSpeakers ? '<td class="cue-speaker">' + escapeHtml(row.speaker) + '</td>' : '') + '<td class="cue-clicks" data-label="' + escapeHtml(ui('cuesheet.clicks')) + '">' + clicks + productionCues.sheetHtml(row.cues) + '</td>' +
+        '<td class="cue-notes" data-label="' + escapeHtml(ui('cuesheet.notes')) + '">' + (row.notes || none('print.noNotes')) + '</td>' +
         '<td class="cue-time"><b>' + formatMinutesSeconds(row.seconds) + '</b><span>' + escapeHtml(ui('cuesheet.by', { time: row.by })) + '</span></td></tr>';
     }).join('');
     return '<table class="cue-table"><colgroup>' + columns.map(([name]) => '<col class="' + name + '-col">').join('') + '</colgroup><thead><tr>' +
@@ -50125,7 +50135,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       list.querySelectorAll('.settings-more').forEach(more => { more.hidden = !more.querySelector('section:not([hidden], .is-filtered-out)'); });
       byId('settingsNav').classList.toggle('is-searching', searching);   // (one dot per page: the search's, not also the attention one)
       Array.from(byId('settingsNav').children).forEach(button => {
-        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = page.querySelectorAll('section:not([hidden])'), current = !searching && button.dataset.page === this.page;
+        // (a card inside an empty, hidden More fold does not count)
+        const page = list.querySelector('.settings-page[data-page="' + button.dataset.page + '"]'), shown = Array.from(page.querySelectorAll('section:not([hidden])')).filter(card => !card.closest('.settings-more[hidden]')), current = !searching && button.dataset.page === this.page;
         button.hidden = !shown.length;
         button.lastElementChild.hidden = !searching || !Array.from(shown).some(card => !card.classList.contains('is-filtered-out'));
         button.classList.toggle('is-current', current);
@@ -55196,11 +55207,20 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     queue: [],         // ids waiting for it, in order
     details: false,    // the browser's own words (API names, raw answers) shown: off until Details is pressed
     allLanguages: false, // every caption language shown (off: nl, fr, en and the deck's own)
+    moreRegions: false,  // every region of a speech language shown (off: the one that fits this person's region)
 
     /** The languages asked about: nl, fr, en and the deck's own (base codes); Show all languages adds de, es and it. */
     languages() {
       const more = this.allLanguages ? ['de', 'es', 'it'] : [];   // (the rest of the common languages, when asked for)
       return ['nl', 'fr', 'en', deckLanguages.originalCode].concat(deckLanguages.list().map(entry => entry.code), more).map(captionBase).filter((code, i, all) => /^[a-z]{2,3}$/.test(code) && all.indexOf(code) === i);
+    },
+    /** The speech locales of a language: every region with More regions, else the one that fits the browser's own language (fr-BE for a French-speaking Belgian), else the first. */
+    regionsOf(code) {
+      const all = captionLocales(code);
+      if (this.moreRegions) return all;
+      const own = (navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : [navigator.language]).filter(Boolean).map(tag => String(tag).toLowerCase());
+      const fit = all.find(locale => own.includes(locale.toLowerCase()));
+      return [fit || all[0]];
     },
     /** The browser's name ("Chrome"), or "The browser". */
     browserName() { return aiBrowserOf(navigator.userAgent).name || ui('models.theBrowser'); },
@@ -55211,7 +55231,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (!speech) rows.push({ id: 'speech', api: 'speech', apiName: Recognition ? 'SpeechRecognition' : '', subject: '', state: 'missing', noApi: !!Recognition });
       else {
         const locales = [];
-        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) captionLocales(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
+        CONFIG.captions.languages.map(entry => entry.code).concat(this.allLanguages ? languages : []).forEach(code => { if (languages.includes(captionBase(code))) this.regionsOf(code).forEach(locale => { if (!locales.includes(locale)) locales.push(locale); }); });   // (the shown languages only)
         locales.forEach(locale => rows.push({ id: 'speech ' + locale, api: 'speech', apiName: speech.name, subject: locale, ask: () => speech.available(locale), start: () => speech.install(locale) }));
       }
       MODEL_APIS.slice(1).forEach(entry => {
@@ -55261,6 +55281,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         box.addEventListener('click', event => {
           if (event.target.closest('[data-models-ask]')) { this.refresh(); return; }
           if (event.target.closest('[data-models-details]')) { this.details = !this.details; this.draw(); return; }
+          if (event.target.closest('[data-models-regions]')) { this.moreRegions = !this.moreRegions; this.refresh(); return; }
           if (event.target.closest('[data-models-all]')) { this.allLanguages = !this.allLanguages; this.refresh(); return; }
           const group = event.target.closest('[data-models-group]');
           if (group) { this.downloadGroup(group.dataset.modelsGroup); return; }
@@ -55332,11 +55353,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
           (row.outcome ? '<small class="models-outcome">' + escapeHtml(row.outcome) + '</small>' : '') + '</td><td class="models-act">' + button + '</td></tr>';
       }).join('');
       const focused = box.contains(document.activeElement) ? document.activeElement : null;   // (a redraw keeps the keyboard on the same button)
-      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
+      const focusKey = focused && (focused.hasAttribute('data-models-ask') ? '[data-models-ask]' : focused.hasAttribute('data-models-details') ? '[data-models-details]' : focused.hasAttribute('data-models-all') ? '[data-models-all]' : focused.hasAttribute('data-models-regions') ? '[data-models-regions]' : focused.dataset.modelsGroup ? '[data-models-group="' + focused.dataset.modelsGroup + '"]' : focused.dataset.modelCancel ? '[data-model-cancel="' + CSS.escape(focused.dataset.modelCancel) + '"]' : focused.dataset.modelGet ? '[data-model-get="' + CSS.escape(focused.dataset.modelGet) + '"]' : '');
       box.innerHTML = '<p class="settings-note">' + escapeHtml(ui('models.intro')) + '</p>' +
         '<p class="models-browser">' + escapeHtml(asking || !time ? ui('models.asking') : ui('models.browserLine', { browser: name, version: browser.version, time })) + '</p>' +
         (this.rows.length ? '<table class="models-table' + (this.details ? ' show-details' : '') + '"><thead><tr><th>' + escapeHtml(ui('models.colApi')) + '</th><th>' + escapeHtml(ui('models.colFor')) + '</th><th>' + escapeHtml(ui('models.colState')) + '</th><th></th></tr></thead><tbody>' + body + '</tbody></table><p class="settings-note models-disk">' + escapeHtml(ui('models.diskNote')) + '</p>' : '') +
-        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button></div>';
+        '<div class="models-buttons"><button type="button" data-models-ask>' + escapeHtml(ui('models.askAgain')) + '</button> <button type="button" data-models-details aria-pressed="' + this.details + '">' + escapeHtml(ui('models.details')) + '</button> <button type="button" data-models-all aria-pressed="' + this.allLanguages + '">' + escapeHtml(ui(this.allLanguages ? 'models.fewLanguages' : 'models.allLanguages')) + '</button> <button type="button" data-models-regions aria-pressed="' + this.moreRegions + '">' + escapeHtml(ui(this.moreRegions ? 'models.fewerRegions' : 'models.moreRegions')) + '</button></div>';
       if (focusKey) { const again = box.querySelector(focusKey) || box.querySelector('[data-models-ask]'); if (again) again.focus({ preventScroll: true }); }
     },
     /** Downloads one row's model: create() or install() now, inside the click (no await before it); then asks again and says the outcome in the row. */
@@ -66609,7 +66630,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       return '<!doctype html>\n<html lang="' + escapeHtml(document.documentElement.lang || 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + escapeHtml(editorTitle()) + ' · ' + escapeHtml(ui('editor.pack.cueTitle')) + '</title>\n' +
         '<style>\n@page { size: A4 portrait; margin: 10mm; }\n@page { @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #666; } }\nbody { font: 13px/1.4 system-ui, sans-serif; color: #111; margin: 12px; }\nh1 { font-size: 24px; margin: 0 0 2px; }\nh2 { font-size: 15px; margin: 18px 0 4px; }\nheader { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #111; }\nheader p { margin: 0; color: #555; }\n' +
         'table { border-collapse: collapse; width: 100%; }\nth, td { border-bottom: 1px solid #bbb; padding: 5px 7px; vertical-align: top; text-align: left; }\nth { background: #eeeef2; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; }\ntr { break-inside: avoid; }\n' +
-        'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n</style>\n</head>\n<body>\n' +
+        'td.cue-number { width: 2.2em; text-align: right; font-weight: 700; }\ntd.cue-title { font-weight: 700; width: 11em; }\ntd.cue-time { white-space: nowrap; width: 5.5em; }\n.cue-time span { display: block; }\nol { margin: 0; padding: 0; list-style: none; }\n.cue-clicks li b { display: inline-block; min-width: 1.4em; }\n.cue-cues { margin: 4px 0 0; padding: 0; list-style: none; font-size: .92em; }\n.cue-cues span { color: #555; }\np { margin: 0 0 4px; }\n.at { color: #7a3d00; }\n.cue-none { color: #777; }\n@media (max-width: 600px) { table, tbody, tr, td { display: block; } thead, colgroup { display: none; } tr { margin: 0 0 10px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 8px; } th, td { border: 0; padding: 2px 0; } td.cue-number { width: auto; text-align: left; } td.cue-title { width: auto; font-size: 1.1em; } td.cue-time { width: auto; white-space: normal; } .cue-time b, .cue-time span { display: inline; } .cue-time span { margin-left: .5em; } td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #555; } }\n</style>\n</head>\n<body>\n' +
         '<header><h1>' + escapeHtml(editorTitle()) + '</h1><p>' + escapeHtml(summary.join(' · ')) + '</p></header>\n' + cueTableHtml(rows, false) + '\n' +
         (backups.length ? '<h2>' + escapeHtml(ui('editor.pack.backupSlides')) + '</h2>\n<ul>' + backups.map(scene => '<li>' + escapeHtml(slideTitle(scene)) + '</li>').join('') + '</ul>\n' : '') + '</body>\n</html>\n';
     },
@@ -66704,7 +66725,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         go.disabled = true;
         go.textContent = ui('reading.saving');
         this.build({ notes: notes.checked, scenes: picked.scenes }).then(html => {
-          const fileName = exportStem(picked.route) + '-reading.html';
+          const fileName = exportStem(picked.route) + (notes.checked ? '-reading-notes.html' : '-reading.html');
           downloadFile(fileName, html, 'text/html;charset=utf-8');
           editor.closeDialog();
           showToast(ui('reading.saved', { file: fileName }));
@@ -66802,6 +66823,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         'pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: .75rem 1rem; border-radius: 10px; }',
         '.notes { margin: 1rem 0 0; padding: .25rem 1rem .5rem; border-left: 4px solid var(--line); border-radius: 0 10px 10px 0; background: var(--soft); }',
         '.transcript { margin: .75rem 0 1.25rem; padding: .25rem 1rem .5rem; border-left: 4px solid var(--line); } .transcript p { margin: .3rem 0; } .time { display: inline-block; min-width: 3.2rem; color: var(--muted); font-variant-numeric: tabular-nums; }',
+        '@media (max-width: 600px) { table { display: block; overflow-x: auto; max-width: 100%; } }',
         '@media print { :root { --text: #000; --muted: #333; --back: #fff; --line: #999; --soft: #eee; --link: #000; }',
         '  body { display: block; max-width: none; padding: 0; font-size: 11pt; } body::before { display: none; } nav { position: static; break-after: page; } nav a { border: 0; padding: 0; color: #000; } h2 { border-top: 0; } section.slide { padding: 0; border: 0; background: none; } header { border: 0; } @page { margin: 18mm 16mm; @bottom-right { content: counter(page); font: 8pt system-ui, sans-serif; color: #555; } }',
         '  h2, h3, h4, caption { break-after: avoid; } figure, img, tr, .notes, blockquote { break-inside: avoid; } img { max-height: 10cm; width: auto; } a { text-decoration: none; } }',
@@ -92826,8 +92848,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
      The old commands stay in the File menu and in "find an action". */
   const SHARE_CARDS = [
     // { id, icon, badge (the file type on the picture; badges: another one for a variant), pic (its shape), variants: [[id, label key, command, serialize options (cueSheet: it also holds the cue sheet), when?]], needs? (why it cannot be made now), fix? ([command, label key]: the tool that makes it possible), language?, more?, go? }
-    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', variants: [
-      ['slides', 'share.audience.slides', 'export-slides-only', { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
+    { id: 'audience', icon: 'send', badge: 'HTML', pic: 'slide', more: ['export-slides-only', 'share.audience.choose', 'slides'], variants: [
+      ['slides', 'share.audience.slides', () => editor.exportWithout({ editor: true, presenter: true, scope: null }), { withoutEditor: true, withoutPresenter: true, withoutNotes: true }],   // (first: a copy for others carries no speaker notes unless you choose so)
       ['notes', 'share.audience.notes', 'export-clean', { withoutEditor: true }]] },
     { id: 'feedback', icon: 'comment', badge: 'HTML', pic: 'slide', more: ['review-import', 'share.feedback.import'], variants: [
       ['one', 'share.feedback.plain', 'review-copy', { review: true }],
@@ -92875,7 +92897,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const dialog = editor.openDialog(ui('share.title'), { icon: 'send', close: true, wide: true, quietFocus: true });
       const grid = dialog.querySelector('.editor-template-grid');
       const later = SHARE_CARDS.filter(card => card.needs && card.needs());
-      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards">' +
+      grid.innerHTML = '<div class="share-box"><p class="editor-note is-tip">' + escapeHtml(ui('share.intro')) + '</p><div class="share-cards" style="--share-cols:' + this.columnsFor(SHARE_CARDS.length - later.length) + '">' +
         SHARE_CARDS.filter(card => !later.includes(card)).map((card, n) => this.cardHtml(card, n)).join('') + '</div>' +
         (later.length ? '<h3 class="share-later-title">' + escapeHtml(ui('share.notReady')) + '</h3><div class="share-later">' + later.map(card => this.laterHtml(card)).join('') + '</div>' : '') + '</div>';
       const box = grid.querySelector('.share-box');
@@ -92896,6 +92918,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (element && event.target.matches('select')) Object.assign(this.selection(SHARE_CARDS.find(entry => entry.id === element.dataset.card)), { language: event.target.value, languagePicked: true });
       });
     },
+    /** How many equal columns a wide window gives `count` cards, so the last row is never a lone card (9: 3 by 3, 8: 4 by 2, 6: 3 by 2). */
+    columnsFor(count) { return count % 4 !== 0 && count % 3 === 0 ? 3 : 4; },
     /** The variants of a card that this copy of the editor can do. */
     variantsOf(card) { return card.variants.filter(variant => !variant[4] || variant[4]()); },
     /** What is chosen on a card now (the first choice at first; the language the editor shows). */
@@ -92913,7 +92937,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
         editorLanguages.list().map(entry => '<option value="' + escapeHtml(entry.code) + '"' + (entry.code === sel.language ? ' selected' : '') + '>' + escapeHtml(entry.name) + '</option>').join('') + '</select></label>' : '';
-      const more = card.more ? '<button type="button" data-more="1">' + escapeHtml(ui(card.more[1])) + '</button>' : '';
+      const more = card.more ? '<button type="button" class="share-choose" data-more="1"' + (card.more[2] && card.more[2] !== sel.variant ? ' hidden' : '') + (card.more[2] ? ' data-more-for="' + card.more[2] + '"' : '') + '>' + escapeHtml(ui(card.more[1])) + '</button>' : '';
       const element = document.createElement('article');
       element.className = 'share-card';
       element.dataset.card = card.id;
@@ -92941,6 +92965,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     refresh(element, card) {
       const sel = this.selection(card), variant = card.variants.find(entry => entry[0] === sel.variant);
       element.querySelectorAll('[data-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === sel.variant)));
+      element.querySelectorAll('[data-more-for]').forEach(button => { button.hidden = button.dataset.moreFor !== sel.variant; });   // (Choose slides… belongs to the slides-only choice)
       const badge = (card.badges && card.badges[sel.variant]) || card.badge, mark = element.querySelector('.share-pic b');
       if (mark) mark.textContent = badge;   // (the file type of the chosen variant)
       const kept = this.contents(variant[3]);
@@ -97209,15 +97234,13 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     }
   }
 
-  /** A change of the slides' language reloads the page: Settings opens again on the same page and a toast names the language. */
+  /** A change of the slides' language reloads the page: Settings opens again on the same page (its chip names the language; no toast over the dialog). */
   function reopenSettingsAfterLanguage() {
     let page = null;
     try { page = sessionStorage.getItem(SESSION_KEYS.settingsAfterLanguage); sessionStorage.removeItem(SESSION_KEYS.settingsAfterLanguage); } catch (e) { return; }
     if (!page || sync.isAudience) return;
     settingsPanel.page = SETTINGS_GROUPS.some(group => group[0] === page) ? page : 'talk';
     settingsPanel.open();
-    const option = byId('slideLanguage').selectedOptions[0];
-    if (option) showToast(option.textContent.replace(/\s*\(.*\)\s*$/, ''));
   }
 
   /** A reloaded presenting window puts back the rest of its kept place (talkResume.take): the hold screen, the presenter view and its clock, the black screen. */
