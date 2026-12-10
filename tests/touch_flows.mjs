@@ -856,7 +856,6 @@ try {
   }
   });
 
-<<<<<<< HEAD
   await part('round-222', 3, async () => {
   // ---- 17. Round 222: Settings on a phone (390x844 en / nl / fr): the tab you are on is fully in view after a tap, a tab cut at an edge fades out; every switch is a 44 px row; the review copy's dots are one scrub strip
   for (const lang of ['', 'nl', 'fr']) {
@@ -890,7 +889,8 @@ try {
       check(during === before && await index() > before, 'dense progress bar under a finger: the slide must change at the lift, not during the drag (' + before + ' ' + during + ' ' + await index() + ')');
     }
   }
-=======
+  });
+
   // round 222: in the phone view the words panel is the one reading: no text of the stage is left for a screen reader, no control of it is a Tab stop; nothing scrolls for the swipe pill; numbers keep their unit; a tap on the slide goes on
   await part('phone-aria', 1, async () => {
     if (!await device(390, 844)) { problems.push('phone-aria: the page did not open'); return; }
@@ -917,7 +917,6 @@ try {
     const before = await evaluate(`location.hash`);
     await tap(195, 120); await sleep(500);
     check(await evaluate(`location.hash`) !== before, 'phone: a tap on the slide in the middle did not go on');
->>>>>>> wt/r222-phone
   });
 
   if (errors.length) problems.push('script errors: ' + errors.slice(0, 3).join(' | '));
