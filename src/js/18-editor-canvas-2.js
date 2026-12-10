@@ -27,7 +27,7 @@
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
       this.fitSize = area.offsetWidth + 'x' + area.offsetHeight;   // (refitIfResized compares with it)
-      const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - 32) / CONFIG.stage.height);
+      const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - (area.closest('.is-focus') ? 88 : 32)) / CONFIG.stage.height);   // (Focus mode: the floating bar keeps 56 px more below the slide)
       this.scale = Math.max(.1, scale) * this.zoom;
       box.style.width = CONFIG.stage.width * this.scale + 'px';
       box.style.height = CONFIG.stage.height * this.scale + 'px';

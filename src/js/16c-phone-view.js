@@ -371,7 +371,7 @@
         list.appendChild(button);
       });
       const heading = scene.querySelector('h1, h2'), askText = heading ? readingText.text(heading).replace(/\s+/g, ' ').trim() : '';
-      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);

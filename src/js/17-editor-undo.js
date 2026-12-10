@@ -151,7 +151,7 @@
     /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
     settleSoon() {
       clearTimeout(this.settleTimer);
-      this.settleTimer = setTimeout(() => { if (this.dirty && this.model && this.element) this.flushDraft(true); }, 120);
+      this.settleTimer = setTimeout(() => { if (this.dirty && this.model && this.element && !this.history.length) this.flushDraft(true); }, 120);   // (only when every step is undone: the work can be back to the opened file; any other state needs no full serialize)
     },
     /** A change: undo step first, then the change, then the screen and the draft. */
     edit(change, options) {

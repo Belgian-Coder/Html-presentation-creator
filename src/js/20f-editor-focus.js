@@ -30,8 +30,8 @@
         bar.setAttribute('data-ui-aria-label', 'editor.focusBar');
         bar.innerHTML = '<button type="button" data-focus="back" data-ui-title="editor.focusBack" data-ui-aria-label="editor.focusBack">' + uiIcon('back') + '</button>' +
           '<span class="focus-slide" aria-live="polite"></span>' +
-          '<button type="button" data-focus="next" data-ui-title="editor.focusNext" data-ui-aria-label="editor.focusNext">' + uiIcon('next') + '</button>' +
-          '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fullscreen') + '</button>' +
+          '<button type="button" data-focus="next" data-ui-title="editor.focusNext" data-ui-aria-label="editor.focusNext">' + uiIcon('chevron') + '</button>' +
+          '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fitSlide') + '</button>' +
           '<button type="button" data-focus="leave" class="focus-leave"><span data-ui="editor.focusLeave"></span></button>';
         editor.element.appendChild(bar);
         applyEditorTexts(bar);

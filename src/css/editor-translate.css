@@ -41,9 +41,9 @@
 .trans-io-menu[hidden] { display: none; }
 .trans-io-menu button { text-align: left; border: 0; background: none; }
 .trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }   /* (the button and its note on one line while there is room: the toolbar stays one even row) */
-.trans-machine .trans-model { max-width: 15em; }
-.trans-bar { align-items: center; }
-.trans-only select { max-width: 12em; }
+.trans-machine .trans-model { max-width: 10.5em; }
+.trans-bar { align-items: center; column-gap: 8px; }
+.trans-bar .trans-only select { min-width: 8em; max-width: 12em; width: 9.5em; }
 /* touch and narrow windows: a row's actions sit in one line under its texts (not three tall buttons in a column), so a row is about half as high */
 .editor.is-touch .trans-head, .editor.is-compact .trans-head { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }
 .editor.is-touch .trans-row, .editor.is-compact .trans-row { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }

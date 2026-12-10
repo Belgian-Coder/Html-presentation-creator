@@ -4535,7 +4535,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
   --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .6));
   --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }
 .deck.is-presenter .glow { display: none; }
-@media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) { .deck.is-presenter { --pv-pad-x: 20px; } .deck.is-presenter .presenter-next-row { flex-basis: calc(100cqi * 9 / 16 * .62 + 3.2em); } }   /* (round 225: a tablet upright: the slide being shown is the larger picture, the next one the smaller) */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) and (orientation: portrait) { .deck.is-presenter { --pv-pad-x: 20px; --presenter-side-width: 380px; } }   /* (round 225 final: a tablet upright: the side column is narrower, so the slide being shown is the larger picture and the Next picture keeps its size; no empty band in the column) */
 /* the presenter's own look (the default): calm dark colours for everything around the slide, whatever the slides' theme, so a light
    theme never lights up a dark room; the slide and every picture of one keep the theme (--deck-*: css/base). Settings › Look turns it
    off (js 10b presenterLook: data-presenter-look="match") */
@@ -4578,7 +4578,7 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
   font-size: var(--fs-md); white-space: nowrap; color: var(--color-text-muted); transition: var(--state-transition); }
 .presenter-head > button:hover, .presenter-head > button[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface); }
-.presenter-head .presenter-open-drawer ~ .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner) */
+.presenter-head > :not(.presenter-nav-fullscreen) + .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner; with it, only Full screen has the auto margin so the two sit together) */
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
@@ -4600,6 +4600,8 @@ html.calm-motion .scene .quiz-answers > :is(.is-lesson-pop, .is-lesson-shake) { 
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-pace { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
 .presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container pv-side (max-width: 431px) { .presenter-pace.is-waiting .pace-more { display: none; } }   /* (round 225 final: a narrow column shows "Planned total 15:00" whole, not cut by an ellipsis; the title has the rest) */
+.presenter-pace.is-waiting em { font-style: normal; }
 .presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
@@ -8218,9 +8220,9 @@ html.is-reopening { background: var(--color-presenter-background); }
 .trans-io-menu[hidden] { display: none; }
 .trans-io-menu button { text-align: left; border: 0; background: none; }
 .trans-machine { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }   /* (the button and its note on one line while there is room: the toolbar stays one even row) */
-.trans-machine .trans-model { max-width: 15em; }
-.trans-bar { align-items: center; }
-.trans-only select { max-width: 12em; }
+.trans-machine .trans-model { max-width: 10.5em; }
+.trans-bar { align-items: center; column-gap: 8px; }
+.trans-bar .trans-only select { min-width: 8em; max-width: 12em; width: 9.5em; }
 /* touch and narrow windows: a row's actions sit in one line under its texts (not three tall buttons in a column), so a row is about half as high */
 .editor.is-touch .trans-head, .editor.is-compact .trans-head { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }
 .editor.is-touch .trans-row, .editor.is-compact .trans-row { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); }
@@ -9674,8 +9676,10 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
 .editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
-.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline) { display: none !important; }
-.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .6; transition: opacity var(--motion-quick) var(--ease-out); }
+.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline, .editor-form) { display: none !important; }   /* (round 225 final: the form view (a phone) goes too: only the slide stays) */
+.editor.is-focus .editor-canvas-scroll { padding-bottom: 72px; }   /* (the slide stands above the floating bar; js fit leaves the same room) */
+.deck.is-editing > .editor.is-focus:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 76px; box-sizing: border-box; }   /* (the start message stands above the bar, not on it) */
+.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .9; transition: opacity var(--motion-quick) var(--ease-out); }
 .editor .editor-focus-bar:is(:hover, :focus-within) { opacity: 1; }
 .editor .editor-focus-bar[hidden] { display: none; }
 .editor .editor-focus-bar button { min-height: 32px; min-width: 32px; border-radius: var(--r-pill); display: inline-grid; place-items: center; }
@@ -24656,6 +24660,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     guideH: '<path d="M3 12h18" stroke-dasharray="3 3"/><path d="M12 5v4M12 15v4"/>',
     timeline: '<path d="M3 5h8M7 12h10M13 19h8"/>',
     back: '<path d="m15 18-6-6 6-6"/>',
+    fitSlide: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="6" x="7" y="9" rx="1"/>',
     panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
     panelRight: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
     sliders: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
@@ -39946,8 +39951,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     else if (pointerTools.isPinned()) pointerTools.turnOff();   // Esc first ends spotlight and zoom (a follow spotlight does not hold it up)
     else if (closePresenterMore()) { /* Esc first closes the More list or an open drawer (?, G, C, T) of the presenter view */ }
     else if (presenter.panel && qaPreview.returnTo) qaPreview.goBack();   // after Show to audience: back to where the talk was (Esc again leaves the presenter view)
-    else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc)   // (like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
-    else if (!presenter.panel && isBlank()) setBlank(false);   // (a viewer's or the audience's window: the first Esc shows the slide again)
+    else if (presenter.panel && isBlank()) { if (!blankHinted) showToast(ui('blank.escHint')); blankHinted = true; }   // (once for each black screen, not at every Esc; like hold: the black screen stays on purpose, the view never closes onto two black screens; B shows the slide)
+    else if (!presenter.panel && !sync.isAudience && isBlank()) setBlank(false);   // (a viewer's window: the first Esc shows the slide again; the audience's window keeps the black screen the presenter chose, B ends it)
     else if (presenter.panel && escapeKeepsHold()) { /* (closing would release the hold: the audience would see the private slide) */ }
     else if (presenter.panel) closePresenterView();
     else if (deck.hasAttribute('data-preview-copy') && window.opener && !document.fullscreenElement) window.close();   // the tab "Present from here" opened: Esc goes back to the editor
@@ -42663,7 +42668,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     // the whole talk's plan, as Check my slides and Settings › Talk › Talk length count it (the countdown is what is left of it)
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
-    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
+    if (presenterTimer.waitingForFirstAdvance) { const [head, ...rest] = ui('pace.waitingForFirstNext', { time: total }).split(' · '); text = escapeHtml(head) + (rest.length ? '<em class="pace-more"> · ' + escapeHtml(rest.join(' · ')) + '</em>' : ''); }   // (a narrow column drops the part after the dot, css; the title keeps all of it)
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;
@@ -59079,7 +59084,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         list.appendChild(button);
       });
       const heading = scene.querySelector('h1, h2'), askText = heading ? readingText.text(heading).replace(/\s+/g, ' ').trim() : '';
-      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
+      if (askText) { const ask = document.createElement('p'); ask.className = 'phone-quiz-question'; ask.setAttribute('aria-hidden', 'true'); ask.textContent = askText; list.prepend(ask); }   // (the question is the first line of the words; the picture above shows it small)
       const hint = document.createElement('p');
       hint.className = 'phone-vote-hint';
       list.appendChild(hint);
@@ -61323,7 +61328,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** After Undo or Redo: a moment later the work is compared with the opened file, so the status says "All changes are in the file" at once when it is back to it. */
     settleSoon() {
       clearTimeout(this.settleTimer);
-      this.settleTimer = setTimeout(() => { if (this.dirty && this.model && this.element) this.flushDraft(true); }, 120);
+      this.settleTimer = setTimeout(() => { if (this.dirty && this.model && this.element && !this.history.length) this.flushDraft(true); }, 120);   // (only when every step is undone: the work can be back to the opened file; any other state needs no full serialize)
     },
     /** A change: undo step first, then the change, then the screen and the draft. */
     edit(change, options) {
@@ -74597,7 +74602,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const box = this.stageElement.parentElement;
       const area = this.stageElement.closest('.editor-canvas-scroll');   // its outer size: the scroll bars of a zoomed slide do not count
       this.fitSize = area.offsetWidth + 'x' + area.offsetHeight;   // (refitIfResized compares with it)
-      const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - 32) / CONFIG.stage.height);
+      const scale = Math.min((area.offsetWidth - 32) / CONFIG.stage.width, (area.offsetHeight - (area.closest('.is-focus') ? 88 : 32)) / CONFIG.stage.height);   // (Focus mode: the floating bar keeps 56 px more below the slide)
       this.scale = Math.max(.1, scale) * this.zoom;
       box.style.width = CONFIG.stage.width * this.scale + 'px';
       box.style.height = CONFIG.stage.height * this.scale + 'px';
@@ -96927,8 +96932,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         bar.setAttribute('data-ui-aria-label', 'editor.focusBar');
         bar.innerHTML = '<button type="button" data-focus="back" data-ui-title="editor.focusBack" data-ui-aria-label="editor.focusBack">' + uiIcon('back') + '</button>' +
           '<span class="focus-slide" aria-live="polite"></span>' +
-          '<button type="button" data-focus="next" data-ui-title="editor.focusNext" data-ui-aria-label="editor.focusNext">' + uiIcon('next') + '</button>' +
-          '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fullscreen') + '</button>' +
+          '<button type="button" data-focus="next" data-ui-title="editor.focusNext" data-ui-aria-label="editor.focusNext">' + uiIcon('chevron') + '</button>' +
+          '<button type="button" data-focus="fit" data-ui-title="editor.focusFit" data-ui-aria-label="editor.focusFit">' + uiIcon('fitSlide') + '</button>' +
           '<button type="button" data-focus="leave" class="focus-leave"><span data-ui="editor.focusLeave"></span></button>';
         editor.element.appendChild(bar);
         applyEditorTexts(bar);

@@ -709,6 +709,8 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     check(blacked && !await evaluate(`document.getElementById('deck').classList.contains('is-blank')`), 'viewer: the first Esc after B did not show the slide again (' + blacked + ')');
     if (!await presenterAt(1366, 768, '')) problems.push('presenter: the presenter view did not open');
     else {
+      // round 225 final: Full screen sits next to Exit in the corner (two auto margins had put it in the middle of the bar); the button is added by hand when this browser has no full screen
+      check(await evaluate(`(() => { const exit = document.querySelector('.presenter-exit'); let full = document.querySelector('.presenter-nav-fullscreen'); if (!full) { full = document.createElement('button'); full.className = 'presenter-nav-fullscreen'; full.textContent = 'F'; exit.before(full); } return exit.getBoundingClientRect().left - full.getBoundingClientRect().right < 12; })()`), 'presenter 1366x768: Full screen is not next to Exit in the top bar');
       const names = ['.presenter-preview-box', '.presenter-top', '.presenter-controls', '.presenter-nav'];
       const before = await Promise.all(names.map(geometry));
       await evaluate(`document.querySelector('.presenter-hold').click(); 1`); await sleep(1200);
@@ -848,6 +850,7 @@ print(json.dumps({ name: z.read(name).decode('utf-8') for name in z.namelist() }
     await chord(); await sleep(700);
     let at = await state();
     check(at.focus && at.bar && !at.slides && !at.status, 'focus 225: Ctrl+Shift+F did not leave only the slide and the bar: ' + JSON.stringify(at));
+    check(await evaluate(`(() => { const bar = document.querySelector('.editor-focus-bar').getBoundingClientRect(), box = document.querySelector('.editor-stage-box').getBoundingClientRect(), form = document.querySelector('.editor-form'); return box.bottom <= bar.top + 1 && getComputedStyle(document.querySelector('.editor-focus-bar')).opacity >= .85 && (!form || !form.getClientRects().length); })()`), 'focus 225 final: the slide runs under the bar, the bar is faint, or the form view stays on');
     await evaluate(`document.querySelector('.editor-focus-bar [data-focus="next"]').click(); 1`); await sleep(500);
     check(/2/.test((await state()).text), 'focus 225: the bar\'s Next did not go to slide 2');
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1`); await sleep(700);

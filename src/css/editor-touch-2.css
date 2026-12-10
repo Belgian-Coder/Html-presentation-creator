@@ -107,8 +107,10 @@
 .editor.is-compact:not(.hides-menubar) .editor-bar .editor-insert-button { display: none; }   /* (the tablet bar shows the menus, and Insert is one of them: no second Insert button beside it) */
 /* ==== Focus mode (js 20f editorFocus): only the slide and a small floating bar ==== */
 .editor.is-focus { grid-template-columns: 0 minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0 0; --left-width: 0px; --right-width: 0px; }
-.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline) { display: none !important; }
-.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .6; transition: opacity var(--motion-quick) var(--ease-out); }
+.editor.is-focus :is(.editor-bar, .editor-dock, .editor-edge-tab, .editor-statusbar, .editor-bottom, .editor-timeline, .editor-form) { display: none !important; }   /* (round 225 final: the form view (a phone) goes too: only the slide stays) */
+.editor.is-focus .editor-canvas-scroll { padding-bottom: 72px; }   /* (the slide stands above the floating bar; js fit leaves the same room) */
+.deck.is-editing > .editor.is-focus:not([hidden]) ~ .toast { left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: 76px; box-sizing: border-box; }   /* (the start message stands above the bar, not on it) */
+.editor .editor-focus-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--r-pill); background: var(--color-elevated); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); opacity: .9; transition: opacity var(--motion-quick) var(--ease-out); }
 .editor .editor-focus-bar:is(:hover, :focus-within) { opacity: 1; }
 .editor .editor-focus-bar[hidden] { display: none; }
 .editor .editor-focus-bar button { min-height: 32px; min-width: 32px; border-radius: var(--r-pill); display: inline-grid; place-items: center; }

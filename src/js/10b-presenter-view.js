@@ -25,7 +25,7 @@
     // the whole talk's plan, as Check my slides and Settings › Talk › Talk length count it (the countdown is what is left of it)
     const total = formatMinutesSeconds(timePlan.totalMs() / 1000), planTotal = escapeHtml(ui('pace.planTotal', { time: total }));
     let text;
-    if (presenterTimer.waitingForFirstAdvance) text = escapeHtml(ui('pace.waitingForFirstNext', { time: total }));
+    if (presenterTimer.waitingForFirstAdvance) { const [head, ...rest] = ui('pace.waitingForFirstNext', { time: total }).split(' · '); text = escapeHtml(head) + (rest.length ? '<em class="pace-more"> · ' + escapeHtml(rest.join(' · ')) + '</em>' : ''); }   // (a narrow column drops the part after the dot, css; the title keeps all of it)
     else if (talkEnd.element && paceTracker.plannedTotalMs()) text = '<b>' + escapeHtml(ui('presenter.endOfTalk')) + '</b><span aria-hidden="true">·</span>' + escapeHtml(talkTimeText(talkEnd.talkMs, talkSummary.shownPlanMs())[1] || '');   // (the talk is over: the same words as the end picture, never a running estimate)
     else if (status === 'on-time') text = '<b>' + escapeHtml(ui('pace.onSchedule')) + '</b><span aria-hidden="true">·</span>' + planTotal;
     else text = '<b>' + escapeHtml(ui(deviation > 0 ? 'pace.behind' : 'pace.ahead', { amount: approximateDuration(deviation) })) + '</b><span aria-hidden="true">·</span>' + planTotal;

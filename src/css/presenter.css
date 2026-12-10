@@ -14,7 +14,7 @@
   --pv-slide-h: min(calc((100vw - 2 * var(--pv-pad-x) - var(--pv-gap) - var(--presenter-side-width)) * 9 / 16), calc((100dvh - 2 * var(--pv-pad-y)) * .6));
   --pv-slide-w: calc(var(--pv-slide-h) * 16 / 9); }
 .deck.is-presenter .glow { display: none; }
-@media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) { .deck.is-presenter { --pv-pad-x: 20px; } .deck.is-presenter .presenter-next-row { flex-basis: calc(100cqi * 9 / 16 * .62 + 3.2em); } }   /* (round 225: a tablet upright: the slide being shown is the larger picture, the next one the smaller) */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 521px) and (orientation: portrait) { .deck.is-presenter { --pv-pad-x: 20px; --presenter-side-width: 380px; } }   /* (round 225 final: a tablet upright: the side column is narrower, so the slide being shown is the larger picture and the Next picture keeps its size; no empty band in the column) */
 /* the presenter's own look (the default): calm dark colours for everything around the slide, whatever the slides' theme, so a light
    theme never lights up a dark room; the slide and every picture of one keep the theme (--deck-*: css/base). Settings › Look turns it
    off (js 10b presenterLook: data-presenter-look="match") */
@@ -57,7 +57,7 @@
 .presenter-head > button { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
   font-size: var(--fs-md); white-space: nowrap; color: var(--color-text-muted); transition: var(--state-transition); }
 .presenter-head > button:hover, .presenter-head > button[aria-expanded="true"] { color: var(--color-text); background: var(--color-surface); }
-.presenter-head .presenter-open-drawer ~ .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner) */
+.presenter-head > :not(.presenter-nav-fullscreen) + .presenter-exit { margin-left: auto; }   /* (no Full screen: Exit takes the corner; with it, only Full screen has the auto margin so the two sit together) */
 .presenter-head > button:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 /* the time card: the planned time left in large type, coloured by the pace; under it the time since the start, the pace and the clock */
@@ -79,6 +79,8 @@
 .presenter-timer.is-paused { color: var(--color-text-muted); }
 .presenter-pace { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
 .presenter-pace.is-waiting { flex: 1 1 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container pv-side (max-width: 431px) { .presenter-pace.is-waiting .pace-more { display: none; } }   /* (round 225 final: a narrow column shows "Planned total 15:00" whole, not cut by an ellipsis; the title has the rest) */
+.presenter-pace.is-waiting em { font-style: normal; }
 .presenter-pace.is-waiting::before { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .presenter-pace::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pace-color, var(--color-text-muted)); }
 .presenter-pace b { color: var(--pace-color, var(--color-text)); font-weight: 600; white-space: nowrap; }
