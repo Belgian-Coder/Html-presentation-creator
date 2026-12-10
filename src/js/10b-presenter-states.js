@@ -45,7 +45,7 @@
       const strip = panel.querySelector('.presenter-states');
       strip.hidden = !key;
       const row = strip.parentElement;
-      if (row) row.classList.toggle('has-states', !!key);   // (css: the states get a row of their own)
+      if (row) row.classList.toggle('has-states', !!key);   // (css: on a wide window the pills float over the bottom of the Next picture; on a narrow one they take the row of the Next line)
       strip.querySelectorAll('.presenter-state').forEach(item => {
         const name = item.dataset.state;
         item.hidden = !on[name];

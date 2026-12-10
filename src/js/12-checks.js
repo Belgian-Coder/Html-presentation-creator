@@ -1,5 +1,5 @@
 //@ Section 12: the row of checks at the bottom of the presenter view, tech check.
-//@ uses: peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens)
+//@ uses: storage, peerWindow, CONFIG, sendToPeer, audienceHold, state, isBlank, sendSnapshot, currentScene, openPresenterView, sync, audioContextClass, liveCaptions, captionTranslation, microphone, isOffline, screenPlacement (from 05-sync, 01-config, 12b-hold-log, 02-state, 09-controls-bar, 03-helpers, 10-presenter-bridges, 16-live-captions, 16-caption-translation, 16-microphone, 12c-screens)
 //@ where: presenter-only
   /* ===========================================================================
      12. CHECKS (bottom of the presenter view)
@@ -104,6 +104,8 @@
       this.lastHtml = '';
       const row = panel.querySelector('.presenter-checks');
       row.addEventListener('click', event => {
+        const one = event.target.closest('button[data-action="one-screen-ok"]');
+        if (one) { one.blur(); storage.write(CONFIG.storageKeys.oneScreenOk, true); this.lastHtml = ''; this.render(panel); return; }   // (I use one screen: the warning stays away in this browser)
         const extra = event.target.closest('button[data-action="extra-resync"]');
         if (extra) { extra.blur(); extraWindows.resyncAll(); return; }
         const button = event.target.closest('button[data-action="reconnect"]');
@@ -147,7 +149,7 @@
       if (typeof window.screen.isExtended === 'boolean' && !soloNoWindow) {   // Chrome and Edge know whether a second screen is connected
         const screens = window.screen.isExtended
           ? { level: 'ok', text: ui('checks.twoScreens'), tip: ui('checks.twoScreensTip') }
-          : connection === 'connected' ? null : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip') };   // (an audience window already answers on this one screen: the person chose it, nothing to warn about)
+          : storage.read(CONFIG.storageKeys.oneScreenOk) === true ? null : { level: 'warn', text: ui('checks.oneScreen'), tip: ui('checks.oneScreenTip'), action: ui('checks.oneScreenOk'), act: 'one-screen-ok' };   // (also when an audience window answers: a mirrored projector shows the presenter view; "I use one screen" is remembered)
         if (screens) items.push(screens);
       }
       if (navigator.wakeLock) {

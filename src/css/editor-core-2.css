@@ -247,5 +247,5 @@
 @media (min-width: 1500px) { .firstrun-count { display: none; } }
 @media (max-width: 1499px) { .firstrun-step { display: none; } }   /* (under 1500 px wide: the count, with the steps as its tooltip) */
 .firstrun-count { color: var(--color-text-muted); cursor: default; }
-@media (max-width: 1199px) { .editor-firstrun { display: none; } }   /* (a narrow window: the bar has no room; the first steps are for a desktop screen) */
+@media (max-width: 1299px) { .editor-firstrun { display: none; } }   /* (under 1300 px wide: the bar has no room beside Edit as form and the zoom; the first steps are for a wide desktop screen) */
 .editor.is-compact .editor-firstrun, .editor.is-touch .editor-firstrun { display: none; }

@@ -43,6 +43,7 @@
     start(kind) {
       if (!this.allowed() || !currentScene()) return;
       this.run = { at: Date.now(), kind, slides: {} };
+      this.endKept = null;   // (a new run: the last closing grid's kept line goes)
       this.place = { name: currentScene().dataset.name, step: state.step, click: state.step, sinceMs: presenterTimer.elapsedMs(), visitMs: 0, atNow: performance.now() };
       this.startNote = null;
       if (kind === 'rehearsal') { rehearsalAudio.begin(this.place); rehearsalCoach.begin(); }   // (the voice and the coach too, when they were asked for: rounds 33B, 177)

@@ -321,7 +321,8 @@
       if (over && this.overflowSeen !== name + ':over' && this.overflowSeen === name + ':ok') {   // (this change made it too full; a block just inserted can go to a slide of its own)
         const path = inserted && scene.contains(inserted) && inserted.closest('.content > *') ? editorCanvas.pathOf(inserted) : null;   // (found again at the click: the canvas may be drawn anew by then)
         const move = () => { const block = editorCanvas.scene && editorCanvas.scene.dataset.name === name && editorCanvas.elementAtPath(path); if (block) editorTools.moveToNewSlide(block); };
-        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : null);
+        const pasted = editorTools.pastedTable && scene.contains(editorTools.pastedTable) ? editorTools.pastedTable : null;   // (a table just pasted: Show as chart stays on offer, a chart is smaller)
+        showToast(ui('cmd.overflowNow'), null, path ? { label: ui('cmd.overflowNewSlide'), run: move } : pasted ? { label: ui('editor.pastedTableChart'), run: () => editorTools.tableAsChart(pasted) } : null);
       }
       this.overflowSeen = name + (over ? ':over' : ':ok');
       flag.hidden = !over;
