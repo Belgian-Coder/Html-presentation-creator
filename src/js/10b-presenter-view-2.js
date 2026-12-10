@@ -164,7 +164,7 @@
           presenterToolHtml('spotlight', 'spotlight', 'presenter.spotlightButton', 'presenter.spotlightTooltip') +
           presenterToolHtml('zoom', 'zoomIn', 'presenter.zoomButton', 'presenter.zoomTooltip') +
           presenterToolHtml('hold', 'screenHold', 'hold.button', 'hold.tooltip') +   // the hold screen
-          presenterToolHtml('more', 'more', 'presenter.moreButton', 'presenter.moreTooltip', 'aria-expanded="false" aria-haspopup="true" aria-controls="presenterMorePanel"') +
+          presenterToolHtml('more', 'more', 'presenter.moreButton', 'presenter.moreTooltip', 'aria-expanded="false" aria-haspopup="true" aria-controls="presenterMorePanel" data-ui-aria-label="presenter.moreButton"') +
           presenterMoreHtml() +
         '</div>' +
       '</div>');
@@ -176,7 +176,7 @@
     const item = (name, icon, label, tip, key, extra) => '<button type="button" class="presenter-' + name + '"' + (tip ? ' data-ui-title="' + tip + '"' : '') + (extra ? ' ' + extra : '') + '>' + uiIcon(icon) +
       '<span data-ui="' + label + '"></span>' + (key ? '<kbd aria-hidden="true">' + escapeHtml(keyLabel(KEYS[key][0])) + '</kbd>' : '') + '</button>';
     return (
-      '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreTooltip">' +
+      '<div class="presenter-more-panel" id="presenterMorePanel" role="group" hidden data-ui-aria-label="presenter.moreButton">' +
         '<button type="button" class="presenter-more-close close-x" data-ui-title="dialog.close" data-ui-aria-label="presenter.sheetClose"></button>' +   // (a phone: the list is a sheet)
         group('more.nowHeading',
           item('search', 'search', 'qa.findButton', 'qa.findTooltip', 'search') +   // the private Q&A search (section 11b)

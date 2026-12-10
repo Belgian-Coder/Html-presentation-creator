@@ -128,24 +128,43 @@
     pinch(touches) {
       const g = this.gesture, [a, b] = touches;
       const zoom = clamp(g.zoom * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / g.size, 1, this.maxZoom);
-      const middle = [(a.clientX + b.clientX) / 2 - innerWidth / 2, (a.clientY + b.clientY) / 2 - innerHeight / 2];
-      const start = [(g.centre[0] - innerWidth / 2 - g.x) / g.zoom, (g.centre[1] - innerHeight / 2 - g.y) / g.zoom];   // (the slide point that was between the fingers)
+      const view = this.view(), middle = [(a.clientX + b.clientX) / 2 - view.cx, (a.clientY + b.clientY) / 2 - view.cy];
+      const start = [(g.centre[0] - view.cx - g.x) / g.zoom, (g.centre[1] - view.cy - g.y) / g.zoom];   // (the slide point that was between the fingers)
       this.place(zoom, middle[0] - zoom * start[0], middle[1] - zoom * start[1]);
     },
     /** Sets the zoom and the place; the slide never leaves the screen (a slide smaller than the screen stays in the middle). */
     place(zoom, x, y) {
       const fitted = Number(stage.style.getPropertyValue('--stage-scale')) || 1;
-      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2);
+      const room = (size, view) => Math.max(0, (size * fitted * zoom - view) / 2), view = this.view();
       this.zoom = zoom;
-      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, innerWidth), room(CONFIG.stage.width, innerWidth)) : 0;
-      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, innerHeight), room(CONFIG.stage.height, innerHeight)) : 0;
+      this.x = zoom > 1 ? clamp(x, -room(CONFIG.stage.width, view.w), room(CONFIG.stage.width, view.w)) : 0;
+      this.y = zoom > 1 ? clamp(y, -room(CONFIG.stage.height, view.h), room(CONFIG.stage.height, view.h)) : 0;
       this.paint(this.x, this.y, zoom);
+    },
+    /** The part of the screen the slide may fill and its middle: the whole window, or on a phone held upright only the strip over the words. */
+    view() {
+      const phone = deck.classList.contains('is-phone-view'), top = parseFloat(getComputedStyle(stage).top) || innerHeight / 2;
+      return { w: innerWidth, h: phone ? parseFloat(deck.style.getPropertyValue('--phone-slide-height')) || innerHeight : innerHeight, cx: innerWidth / 2, cy: top };
+    },
+    /** Shows a Reset zoom chip over the slide while it is pinched bigger (a finger lifts and the zoom stays: the chip and a double tap fit it again). */
+    zoomChip(on) {
+      if (!this.chip && on) {
+        this.chip = document.createElement('button');
+        this.chip.type = 'button';
+        this.chip.className = 'touch-zoom-reset';
+        this.chip.textContent = ui('touch.resetZoom');
+        this.chip.addEventListener('click', () => this.fit());
+        deck.appendChild(this.chip);
+      }
+      if (this.chip) this.chip.hidden = !on;
+      deck.classList.toggle('is-touch-zoomed', on);
     },
     /** Writes the place and size into the stage's own transform (css .stage), so the slide zooms around the middle of the screen. */
     paint(x, y, zoom) {
       stage.style.setProperty('--touch-x', x ? x + 'px' : '');
       stage.style.setProperty('--touch-y', y ? y + 'px' : '');
       stage.style.setProperty('--touch-zoom', zoom > 1 ? zoom : '');
+      this.zoomChip(zoom > 1);
     },
     /** The slide fits the screen again (a new slide does this too). */
     fit() { if (this.zoom > 1) this.glide(() => this.place(1, 0, 0)); },

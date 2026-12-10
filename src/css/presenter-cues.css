@@ -206,15 +206,16 @@ html.is-overlay-window, html.is-overlay-window body { background: var(--ov-page,
 /* a phone held sideways (wider than a phone upright, lower than 500 px): Back / Next and the tools share one row, every tool a 44 px button with its frame (icon only: the name stays for screen readers and the tooltip), a small timer so the time card fits */
 @media (max-height: 500px) and (min-width: 700px) {
   .deck.is-presenter .presenter-controls { flex-wrap: nowrap; }
-  .deck.is-presenter .presenter-tools { flex: 0 0 auto; gap: 2px; }
+  .deck.is-presenter .presenter-tools { flex: 0 0 auto; }
   .deck.is-presenter .presenter-tools > button { min-width: 44px; min-height: 44px; padding: 4px; border: 1px solid var(--color-line); background: var(--color-surface); }
   .deck.is-presenter .presenter-tools > button.is-on, .deck.is-presenter .presenter-tools > .presenter-more[aria-expanded="true"] { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); }
   .deck.is-presenter .presenter-tools > .presenter-hold.is-on { background: var(--color-accent); }
   .deck.is-presenter .presenter-tools > button .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .deck.is-presenter .presenter-timer { font-size: var(--fs-lg); }
   .deck.is-presenter .presenter-top { gap: 2px; }
-  .deck.is-presenter .presenter-nav-count { min-width: 4ch; padding: 0 4px; }
+  .deck.is-presenter .presenter-nav-count { min-width: 4ch; padding: 0 7px; }   /* (the counter keeps air on both sides: it never touches Next) */
   .deck.is-presenter .presenter-controls { gap: 4px; }
+  .deck.is-presenter .presenter-tools { gap: 2px; }
 }
 /* two screens (section 12c screenPlacement): the Screens dialog, Identify's number, the window for screen sharing */
 .screen-picker .second-card { --card-width: 600px; }
