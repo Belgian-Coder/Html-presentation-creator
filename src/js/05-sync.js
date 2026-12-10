@@ -386,6 +386,7 @@
     send('snapshot', { slideIndex: state.currentIndex, step: state.step, showEndState: isAtEnd || scene.classList.contains('is-finished'),
       blank: isBlank(), white: isWhite(), hold: holdForSnapshot(), agendaReturn: agenda.returnTo || null, motion: isMotionForced(), calm: isCalmMotion(), seed: runSeed.value, route: talkRoutes.activeId(), skips: Array.from(runSkips).map(scene => scene.dataset.name), lang: deckLanguages.code,
       media: slideComponents.mediaPlaces(scene),   // (videos and sounds of the slide: where they are, playing or paused)
+      talkEnd: !!talkEnd.element,                  // (the closing grid is open: a window that joins later shows it too)
       breaks: breakTimers.endTimes(),              // (the countdowns go on, they do not start again)
       values: adjustableValues.changedList(),   // (numbers changed on the slides, section 7: the slides there start with them)
       camera: onlyWindow ? null : liveCamera.snapshot() });   // (the camera bubble: a camera running here moves to the audience window)
@@ -417,6 +418,7 @@
     // at once; the black screen goes only after that (and only when the presenter's screen is not black)
     goToSlide(payload.slideIndex, payload.showEndState, { step: payload.step, media: Array.isArray(payload.media) ? payload.media : null });
     showBlank(payload.blank, payload.white);
+    if (payload.talkEnd === true && sync.kind.audience) talkEnd.open();
     if (payload.camera) liveCamera.fromPresenter(payload.camera);
     showAudienceWaiting(false);
     keepHeldAudienceQuiet();   // (a video that started under the hold screen stops again)
@@ -453,10 +455,10 @@
       const media = (Array.isArray(place.media) ? place.media : []).map(item => ({ time: (Number(item.time) || 0) + (item.playing ? gone : 0), playing: !!item.playing }));   // (a playing video went on meanwhile)
       const step = Math.max(0, Math.round(Number(place.step) || 0));
       const running = scene.querySelector('.break-timer') && (place.breaks || []).some(end => end.slideName === place.slide);
-      const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true;
+      const presenter = place.presenter === true && hasPresenterView(), blank = place.blank === true || place.white === true, white = place.white === true;
       const hold = presenter && place.hold && place.hold.on === true ? { on: true, message: typeof place.hold.message === 'string' ? place.hold.message : '' } : null;   // (the audience stays on hold across the reload)
       const kept = place.clock, clock = presenter && kept && Number.isFinite(kept.ms) ? { ms: Math.max(0, kept.ms), paused: kept.paused === true, waiting: kept.waiting === true, goneMs: gone * 1000, pace: kept.pace && typeof kept.pace === 'object' ? kept.pace : null } : null;
-      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, hold, clock } : null;
+      return step > 0 || media.some(item => item.time > 0 || item.playing) || running || presenter || blank ? { step, media, presenter, blank, white, hold, clock } : null;
     },
   };
 

@@ -32,7 +32,7 @@
    10. SETTINGS PANEL (gear button or S): theme, times, spotlight, export, print
    Colour pickers and the estimated time per slide. Saved in this browser.
    =========================================================================== */
-.settings-panel { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.62); user-select: text; -webkit-user-select: text; }
+.settings-panel { position: absolute; inset: 0; z-index: 85; display: grid; place-items: center; background: rgba(0,0,0,.62); user-select: text; -webkit-user-select: text; }
 /* the panel reads in any colours: its text and accent are the theme's, moved until they read on the card (js panelColors sets --panel-*);
    the previews of the theme (mini slide, font tiles) keep the theme's own (--theme-*, taken on the page root) */
 :root { --panel-text: var(--color-text); --panel-text-muted: var(--color-text-muted); --panel-accent: var(--color-accent); --panel-accent-text: var(--color-accent-text, var(--color-accent));

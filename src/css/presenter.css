@@ -47,6 +47,9 @@
 .presenter-main { grid-area: slide; position: relative; overflow: hidden; border-radius: var(--r-lg); background: var(--color-background); box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent), var(--shadow-dialog); }   /* (a ring, not a border: the slide fills the frame exactly) */
 .presenter-side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; container: pv-side / inline-size; }   /* (a very short window scrolls the column, never cuts it) */
 .presenter-side > * { flex: none; }
+/* a note for keys (on-keys: "Press →") and its twin for a finger (on-touch: "Swipe left"): the notes show the one this screen uses, as the slides do */
+.presenter-notes .on-touch { display: none; }
+@media (pointer: coarse) { .presenter-notes .on-keys { display: none; } .presenter-notes .on-touch { display: revert; } }
 .presenter-notes-pane { grid-area: notes; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
 
 /* the top bar of the side column: Slides and Keys at the left, Full screen and Exit in the corner */
@@ -159,7 +162,7 @@
 .presenter-tools button:active, .presenter-nav button:active, .presenter-head > button:active { scale: var(--press-scale); }
 @media (pointer: fine) { @container pv-side (max-width: 459px) { .presenter-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .presenter-tools > button { min-width: 34px; min-height: 40px; padding-inline: 2px; } .presenter-tools { gap: 2px; } } }   /* (icons only; each keeps its name for screen readers and its tooltip) */
 /* the More list: two groups (Now; Set up and rehearse), opening upwards from the row; each item a row: icon, words, its key at the right */
-.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
+.presenter-more-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 55; width: min(100%, 320px); box-sizing: border-box; display: grid; gap: 8px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--color-line); background: var(--color-presenter-background); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
 .presenter-more-panel { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }   /* (a low window: the panel stays under the top edge and scrolls, so no heading is cut off) */
 .presenter-more-panel[hidden] { display: none; }
 .presenter-more-group { display: grid; gap: 1px; }
@@ -187,7 +190,7 @@
 }   /* (round 221: the open Set up box floats over the column from its own row, so the Next picture, the time card and Coming up stay where they are) */
 .presenter-setup { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); border: 1px dashed var(--color-line); }
 .presenter-setup[hidden] { display: none; }
-.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; }   /* (round 216: every row has its own line, the camera row and Done too) */
+.presenter-setup.is-open { grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px; padding: 8px 12px; }   /* (round 216: every row has its own line, the camera row and Done too) */
 .presenter-setup.is-open > .presenter-setup-done { justify-self: stretch; justify-content: center; text-align: center; }
 .presenter-setup:not(.is-open) { padding: 0; border: 0; }   /* (closed: the box is one line, "Set up ›"; a press opens it where it is) */
 .presenter-setup:not(.is-open) > :not(.presenter-setup-open), .presenter-setup.is-open > .presenter-setup-open { display: none; }
