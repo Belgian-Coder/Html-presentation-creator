@@ -131,6 +131,7 @@
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  /** Fits the next-slide preview to its box (measure: read the box width first). */
   function scaleNextSlidePreview(measure) {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
@@ -154,14 +155,8 @@
     presenterDraw.endedAt = performance.now();
   }
 
-  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
-  function refreshPresenterPanel() {
-    const panel = presenter.panel;
-    const index = state.currentIndex;
-    const left = stepsLeft();
-    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
-    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
-    // what the next click does, and the number of clicks left before the slide changes
+  /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */
+  function drawNextCue(panel, index, left) {
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && !left;
     const zoomsOut = isLastClick && !talkEnd.element && endsTheTalk(index) && !deck.hasAttribute('data-loop');   // (Next here opens the closing grid: the chip says End)
@@ -183,6 +178,27 @@
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
+  }
+
+  /** Marks the pen, spotlight, zoom and blank buttons that are on, and shows the chip that names the tool and how it ends. */
+  function drawToolButtons(panel) {
+    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
+    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
+    const chip = panel.querySelector('.presenter-tool-chip');   // (a small chip over the slide names the tool that is on and how it ends: no message that lingers and stacks)
+    const chipName = ink.mode === 'pen' ? 'pen' : ink.mode === 'highlighter' ? 'highlighter' : pointerTools.spotlight ? 'spotlight' : pointerTools.zoom ? 'zoom' : '';
+    chip.hidden = !chipName;
+    if (chipName) { const text = ui('chip.' + chipName + (isTouchScreen() ? 'Touch' : '')); if (chip.textContent !== text) chip.textContent = text; }   // (written only when it changes: a screen reader hears the status once, not at every click)
+    const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
+  }
+
+  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
+  function refreshPresenterPanel() {
+    const panel = presenter.panel;
+    const index = state.currentIndex;
+    const left = stepsLeft();
+    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
+    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
+    drawNextCue(panel, index, left);
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       if (panel.dataset.previewFor === '') upNextStrip.clear();   // (a text or picture changed: the Coming up pictures are made again)
       panel.dataset.previewFor = index;
@@ -202,13 +218,7 @@
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
-    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
-    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
-    const chip = panel.querySelector('.presenter-tool-chip');   // (a small chip over the slide names the tool that is on and how it ends: no message that lingers and stacks)
-    const chipName = ink.mode === 'pen' ? 'pen' : ink.mode === 'highlighter' ? 'highlighter' : pointerTools.spotlight ? 'spotlight' : pointerTools.zoom ? 'zoom' : '';
-    chip.hidden = !chipName;
-    if (chipName) { const text = ui('chip.' + chipName + (isTouchScreen() ? 'Touch' : '')); if (chip.textContent !== text) chip.textContent = text; }   // (written only when it changes: a screen reader hears the status once, not at every click)
-    const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
+    drawToolButtons(panel);
     presenterStates.render(panel);   // the live states in the time card
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
     chapterListButtons().forEach((button, buttonIndex) => {

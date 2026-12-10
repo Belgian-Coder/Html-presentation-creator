@@ -19,6 +19,7 @@
     box: null,         // audience window: the hold screen
     quietTimer: 0,     // audience window: stops a video or sound that starts under the hold screen
 
+    /** The state sent to the other window. */
     payload() { return { on: this.on, message: this.message }; },
     /** A message as it is shown: one line, short. */
     clean(value) { return String(value || '').replace(/\s+/g, ' ').trim().slice(0, this.MAX_MESSAGE); },
@@ -156,6 +157,7 @@
     loaded: false,
     shown: -1,         // how many lines the list on screen has
 
+    /** The localStorage key of the presenter log. */
     key() { return DECK_ID + '-deck.presenterLog'; },
     /** Reads the lines kept in this tab (once). */
     load() {

@@ -32,6 +32,7 @@
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
     enabled() { return productionCues.any(); },
+    /** A key for the chosen talk version and the slides left out in this run. */
     routeKey() { return talkRoutes.activeId() + '|' + Array.from(runSkips, scene => scene.dataset.name).join(','); },
 
     /** The talk's stops: [{ index, step }] for every played slide (not a backup slide, not skipped) in the order being presented, each at its clicks; `order`: those slides, `firstOf`: slide -> its first stop. */

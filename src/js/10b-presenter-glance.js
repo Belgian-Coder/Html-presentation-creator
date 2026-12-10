@@ -116,6 +116,7 @@
       tip.style.left = Math.round(left) + 'px';
       tip.style.top = Math.round(Math.min(innerHeight - tip.offsetHeight - 8, bar.bottom + 6)) + 'px';
     },
+    /** Hides the time tip of the pace strip. */
     hideTip(panel) { this.pointed = -1; panel.querySelector('.presenter-time-tip').hidden = true; },
     /** Wires hover, focus and the arrow keys of the bar (once per presenter view). */
     setUp(panel) {
@@ -211,7 +212,7 @@
       const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
-      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (round 214: too little for pictures but room for a line: the titles only, in French too)
+      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
       if (!this.room) return;
       strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
       strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);

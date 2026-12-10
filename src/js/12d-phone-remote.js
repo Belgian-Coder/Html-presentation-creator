@@ -90,6 +90,7 @@
 
     /** True while a phone is connected. */
     isConnected() { return !!this.channel && this.channel.readyState === 'open'; },
+    /** True while the remote window is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the pairing window; a new offer is made unless a phone is connected or one is waiting. */
     open() {

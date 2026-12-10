@@ -25,7 +25,9 @@
     returnTo: null,       // { index, step }: where the talk was before Show to audience
     timer: null,
 
+    /** The first part of the private preview matching the selector. */
     element(selector) { return presenter.panel && presenter.panel.querySelector(selector); },
+    /** True while the private preview layer shows a search or a preview. */
     isOpen() { const layer = this.element('.qa-layer'); return !!layer && (!layer.querySelector('.qa-search').hidden || !layer.querySelector('.qa-preview').hidden); },
 
     /** The search, the preview and the way back over the slide area (once per presenter view). */

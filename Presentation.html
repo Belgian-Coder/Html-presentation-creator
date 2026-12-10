@@ -24237,7 +24237,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     };
     let nextAction = null;
     const done = () => { clearTimeout(timer); timer = 0; cancelAnimationFrame(frame); frame = 0; watch.disconnect(); window.removeEventListener('keydown', reach, true); if (nextAction) { document.removeEventListener('keydown', nextAction, true); document.removeEventListener('pointerdown', nextAction, true); nextAction = null; } };
-    if (deck.classList.contains('is-presenter')) {   // (round 214: in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
+    if (deck.classList.contains('is-presenter')) {   // (in the presenter view a message goes at the next key or press outside it, so it never lingers over Find results or the notes)
       nextAction = event => { if (toast.contains(event.target) || (event.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))) return; done(); fadeOut(toast); };
       setTimeout(() => { if (toast.isConnected && nextAction) { document.addEventListener('keydown', nextAction, true); document.addEventListener('pointerdown', nextAction, true); } }, 500);
     }
@@ -38008,12 +38008,15 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     updateChapterBarTitles();
   }
 
-  /** The phone's progress bar under a finger (round 213): a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
+  /** The phone's progress bar under a finger: a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
       A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
   const phoneScrub = {
     active: false, moved: false, vertical: false, startX: 0, startY: 0, endedAt: 0, target: null, bubble: null,
+    /** True for a moment after a scrub ended, so the tap that follows it is ignored. */
     justEnded() { return performance.now() - this.endedAt < 700; },
+    /** A finger lands on the progress bar: remembers where it started. */
     begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
+    /** The finger moves: a mostly sideways drag becomes a scrub and shows the bubble. */
     move(event) {
       if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
       if (this.vertical) return;
@@ -38024,6 +38027,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Takes the bubble away, and with it the mark that hides "Up next". */
     dropBubble() { if (this.bubble) { this.bubble.remove(); this.bubble = null; } deck.classList.remove('is-scrubbing'); },
+    /** Shows the bubble "14 · title" for the slide under the finger at x. */
     showBubble(x) {
       const index = chapterBarButtons().indexOf(this.target);
       if (index < 0) return;
@@ -38040,6 +38044,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
     },
+    /** The finger lifts (or is cancelled): goes to the slide the bubble named. */
     end(event, cancelled) {
       this.active = false;
       this.endedAt = performance.now();
@@ -39791,6 +39796,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         return Number.isFinite(value) ? value : this.defaultSeconds[index];
       });
     },
+    /** Sets the planned seconds of one slide. */
     set(index, seconds) { this.setMany({ [scenes[index].dataset.name]: seconds }); },
     /** Plans slides by name ({ name: seconds }) in this browser; with the editor open also in its slides (ONE undo step: Save writes them). */
     setMany(secondsByName, label) {
@@ -39834,6 +39840,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (talkRoutes.sequence) return talkRoutes.sequence.slice(0, Math.max(0, Math.ceil(talkPosition(index)))).reduce((sum, at) => sum + this.seconds[at], 0) * 1000;   // a route: its slides before this one
       return this.seconds.slice(0, index).reduce((sum, value, at) => sum + (isSkipped(scenes[at]) ? 0 : value), 0) * 1000;   // (a skipped slide is not part of the plan)
     },
+    /** The planned length of the whole talk in ms. */
     totalMs() { return this.startMs(mainSlideCount); },   // backup slides are not part of the plan
   };
 
@@ -40520,6 +40527,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       rehearsals.renderButton();
       showToast(authorUi(on ? 'rehearse.voiceOn' : 'rehearse.voiceOff'));
     },
+    /** Turns the rehearsal voice option on or off. */
     toggleWanted() { this.setWanted(!this.wanted()); },
     /** "1.4 MB" or "230 KB". */
     sizeText(bytes) { return bytes >= 1048576 ? (Math.round(bytes / 104857.6) / 10).toLocaleString() + ' MB' : Math.max(1, Math.round(bytes / 1024)).toLocaleString() + ' KB'; },
@@ -41052,6 +41060,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /** The coach's choices in this browser: { on, hint }. */
     options() { return { on: false, hint: false, ...(storage.read(CONFIG.storageKeys.rehearseCoach) || {}) }; },
+    /** Saves a change of the coach options and redraws the rehearsal button. */
     setOption(patch) { storage.write(CONFIG.storageKeys.rehearseCoach, { ...this.options(), ...patch }); rehearsals.renderButton(); },
     /** Coach in the presenter view's More list: on or off for the next rehearsal, and says so. */
     toggleWanted() {
@@ -41348,6 +41357,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.sequence = this.active ? sequence : null;
       this.positions = new Map((this.sequence || []).map((index, at) => [index, at]));
     },
+    /** The name of the chosen talk version, or "" for the whole talk. */
     activeName() { return this.active ? this.active.name : ''; },
     /** The id of the route presented ('' : the full talk): what the windows tell each other and the address keeps. */
     activeId() { return this.active ? this.active.id : ''; },
@@ -41496,6 +41506,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   }
   /** The first and the last slide of the talk that is not skipped (Home, End, a start again; 0 / the last when all are). */
   function firstSlideOfTalk() { return Math.max(0, nextSlideIndex(-1)); }
+  /** The index of the last slide of the talk (backup slides are not counted). */
   function lastSlideOfTalk() { const last = previousSlideIndex(mainSlideCount); return last < 0 ? mainSlideCount - 1 : last; }
   /** The slide Back goes to before slide `index` of the talk (skipped ones passed over), or -1 at its start. */
   function previousSlideIndex(index) {
@@ -41872,6 +41883,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
+  /** Closes the presenter view when the copy has one. */
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
@@ -41879,7 +41891,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function presenterMoreKey(event) { return hasPresenterView() ? presenterView.moreKey(event) : false; }
   /** The presenter view's interface texts, its chapter list titles and the next-slide preview's scale. */
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
+  /** Refreshes the chapter list titles of the presenter view. */
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
+  /** Fits the next-slide preview to its box. */
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
   /** The private Q&A search and preview (Ctrl+F or /) take their keys first: true when a key was theirs. */
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
@@ -41911,6 +41925,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
   /** The audience window answers the Tech check's cue; the presenting window takes the answer. */
   function answerTechCheck(payload) { if (hasPresenterView()) presenterView.techCheckCue(payload); }
+  /** Passes a tech check answer to the presenter view. */
   function receiveTechCheckAck(payload) { if (hasPresenterView()) presenterView.techCheckAck(payload); }
   /** Extra windows (section 12c): the presenter's copies go to every extra window, their messages are theirs, the translation in a side-by-side window follows its window. */
   function sendToExtraWindows(message) { if (hasPresenterView()) extraWindows.send(message); }
@@ -41924,7 +41939,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
   /** Opens the operator window or the broadcast overlay window, and sets up a window opened as an extra window. */
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
+  /** Opens the broadcast overlay window from the presenter view. */
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
+  /** Sets up the extra windows of the presenter view. */
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** The reading view: opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
   function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }
@@ -42279,6 +42296,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
   /** Scales the next-slide preview (and the private Q&A preview) to its box. */
   let previewBoxWidth = 0;   // (the box's width as its ResizeObserver last saw it: reading clientWidth after every slide change laid the page out again)
+  /** Fits the next-slide preview to its box (measure: read the box width first). */
   function scaleNextSlidePreview(measure) {
     if (!presenter.panel) return;
     const box = presenter.panel.querySelector('.presenter-preview');
@@ -42302,14 +42320,8 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     presenterDraw.endedAt = performance.now();
   }
 
-  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
-  function refreshPresenterPanel() {
-    const panel = presenter.panel;
-    const index = state.currentIndex;
-    const left = stepsLeft();
-    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
-    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
-    // what the next click does, and the number of clicks left before the slide changes
+  /** Draws the Next row: the cue line (what the next click does), the clicks-left chip and the phone's Next button. */
+  function drawNextCue(panel, index, left) {
     const isLastSlide = nextSlideIndex(index) < 0;
     const isLastClick = isLastSlide && !left;
     const zoomsOut = isLastClick && !talkEnd.element && endsTheTalk(index) && !deck.hasAttribute('data-loop');   // (Next here opens the closing grid: the chip says End)
@@ -42331,6 +42343,27 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     if (phoneNextWord && phoneNextWord.dataset.ui !== phoneNextKey) { phoneNextWord.dataset.ui = phoneNextKey; phoneNextWord.textContent = ui(phoneNextKey); }
     const cueLine = panel.querySelector('.presenter-cue');
     cueLine.title = cueLine.textContent.trim();   // (a long slide title shows two lines: the whole of it on hover, css presenter)
+  }
+
+  /** Marks the pen, spotlight, zoom and blank buttons that are on, and shows the chip that names the tool and how it ends. */
+  function drawToolButtons(panel) {
+    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
+    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
+    const chip = panel.querySelector('.presenter-tool-chip');   // (a small chip over the slide names the tool that is on and how it ends: no message that lingers and stacks)
+    const chipName = ink.mode === 'pen' ? 'pen' : ink.mode === 'highlighter' ? 'highlighter' : pointerTools.spotlight ? 'spotlight' : pointerTools.zoom ? 'zoom' : '';
+    chip.hidden = !chipName;
+    if (chipName) { const text = ui('chip.' + chipName + (isTouchScreen() ? 'Touch' : '')); if (chip.textContent !== text) chip.textContent = text; }   // (written only when it changes: a screen reader hears the status once, not at every click)
+    const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
+  }
+
+  /** Draws the side panel again: timer, countdown, next cue and preview, notes, checks, chapter list and the parts that follow them. */
+  function refreshPresenterPanel() {
+    const panel = presenter.panel;
+    const index = state.currentIndex;
+    const left = stepsLeft();
+    liveScreen.updateRow();   // the Live screen row: Share, Pause, Stop for a slide that shows a window live
+    liveCamera.updateRow();   // the Camera row: your camera on the slides (V), its corner, size, shape, mirror and blur
+    drawNextCue(panel, index, left);
     if (panel.dataset.previewFor !== String(index)) {   // the slide changed (or a text did: previewFor is cleared)
       if (panel.dataset.previewFor === '') upNextStrip.clear();   // (a text or picture changed: the Coming up pictures are made again)
       panel.dataset.previewFor = index;
@@ -42350,13 +42383,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     notesView.highlightStep(state.step);
     voiceFollow.check();   // ("Next?" goes on another slide or click)
     panel.querySelectorAll('.presenter-phone-count, .presenter-nav-count').forEach(count => { count.textContent = slideCounterText(index); });   // (the compact row and the phone layout's Back / Next bar)
-    const toolsOn = { black: isBlank() && !isWhite(), white: isWhite(), pen: ink.mode === 'pen', spotlight: pointerTools.spotlight, zoom: pointerTools.zoom };
-    Object.keys(toolsOn).forEach(name => { const button = panel.querySelector('.presenter-' + name); button.classList.toggle('is-on', toolsOn[name]); button.setAttribute('aria-pressed', String(toolsOn[name])); });
-    const chip = panel.querySelector('.presenter-tool-chip');   // (a small chip over the slide names the tool that is on and how it ends: no message that lingers and stacks)
-    const chipName = ink.mode === 'pen' ? 'pen' : ink.mode === 'highlighter' ? 'highlighter' : pointerTools.spotlight ? 'spotlight' : pointerTools.zoom ? 'zoom' : '';
-    chip.hidden = !chipName;
-    if (chipName) { const text = ui('chip.' + chipName + (isTouchScreen() ? 'Touch' : '')); if (chip.textContent !== text) chip.textContent = text; }   // (written only when it changes: a screen reader hears the status once, not at every click)
-    const zoomMore = panel.querySelector('.presenter-zoom-more'); zoomMore.classList.toggle('is-on', pointerTools.zoom); zoomMore.setAttribute('aria-pressed', String(pointerTools.zoom));
+    drawToolButtons(panel);
     presenterStates.render(panel);   // the live states in the time card
     presenterSetup.render(panel);   // the set-up box: until the first Next, or from More
     chapterListButtons().forEach((button, buttonIndex) => {
@@ -43551,6 +43578,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       tip.style.left = Math.round(left) + 'px';
       tip.style.top = Math.round(Math.min(innerHeight - tip.offsetHeight - 8, bar.bottom + 6)) + 'px';
     },
+    /** Hides the time tip of the pace strip. */
     hideTip(panel) { this.pointed = -1; panel.querySelector('.presenter-time-tip').hidden = true; },
     /** Wires hover, focus and the arrow keys of the bar (once per presenter view). */
     setUp(panel) {
@@ -43646,7 +43674,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       const tile = Math.min(Math.max(260, Math.round(innerHeight * .22)), (width - this.GAP * (this.COUNT - 1)) / this.COUNT, (height - chrome) * 16 / 9);
       this.room = tile >= 100;   // (a full HD screen with the set-up box open still shows it)
       strip.classList.toggle('has-room', this.room);
-      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (round 214: too little for pictures but room for a line: the titles only, in French too)
+      strip.classList.toggle('is-compact', !this.room && height >= 46);   // (too little for pictures but room for a line: the titles only, in French too)
       if (!this.room) return;
       strip.style.setProperty('--upnext-tile', Math.floor(tile) + 'px');
       strip.style.setProperty('--upnext-scale', Math.floor(tile) / CONFIG.stage.width);
@@ -44049,7 +44077,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     returnTo: null,       // { index, step }: where the talk was before Show to audience
     timer: null,
 
+    /** The first part of the private preview matching the selector. */
     element(selector) { return presenter.panel && presenter.panel.querySelector(selector); },
+    /** True while the private preview layer shows a search or a preview. */
     isOpen() { const layer = this.element('.qa-layer'); return !!layer && (!layer.querySelector('.qa-search').hidden || !layer.querySelector('.qa-preview').hidden); },
 
     /** The search, the preview and the way back over the slide area (once per presenter view). */
@@ -44928,6 +44958,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     box: null,         // audience window: the hold screen
     quietTimer: 0,     // audience window: stops a video or sound that starts under the hold screen
 
+    /** The state sent to the other window. */
     payload() { return { on: this.on, message: this.message }; },
     /** A message as it is shown: one line, short. */
     clean(value) { return String(value || '').replace(/\s+/g, ' ').trim().slice(0, this.MAX_MESSAGE); },
@@ -45065,6 +45096,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     loaded: false,
     shown: -1,         // how many lines the list on screen has
 
+    /** The localStorage key of the presenter log. */
     key() { return DECK_ID + '-deck.presenterLog'; },
     /** Reads the lines kept in this tab (once). */
     load() {
@@ -45872,6 +45904,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.data = payload;
       this.receivedAt = performance.now();
     },
+    /** True when the last data from the presenter is older than STALE_MS. */
     stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
     /** The presenter's live captions placed the voice at a line: the text follows it (instead of the clock) for a while. */
     follow(payload) { this.voice = { key: payload.index + '|' + payload.step, ratio: Number(payload.ratio) || 0, at: performance.now() }; },
@@ -46063,6 +46096,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /** True when a slide of the talk has cues (looked up each time: the slides can change while the talk is open). */
     enabled() { return productionCues.any(); },
+    /** A key for the chosen talk version and the slides left out in this run. */
     routeKey() { return talkRoutes.activeId() + '|' + Array.from(runSkips, scene => scene.dataset.name).join(','); },
 
     /** The talk's stops: [{ index, step }] for every played slide (not a backup slide, not skipped) in the order being presented, each at its clicks; `order`: those slides, `firstOf`: slide -> its first stop. */
@@ -46472,6 +46506,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     dialog: null,
     watching: false,
 
+    /** True when the browser can list the screens. */
     supported() { return typeof window.getScreenDetails === 'function'; },
     /** The browser's answer for window management: 'unsupported', 'prompt', 'granted' or 'denied'. */
     async permission() {
@@ -46501,8 +46536,11 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.watching = true;
       window.screen.addEventListener('change', () => { if (!this.details && window.screen.isExtended && peerWindow()) this.offer(); });   // (not allowed yet: offer it)
     },
+    /** The names of the screens. */
     readNames() { return screenNames(this.details.screens, number => ui('screens.fallbackName', { number })); },
+    /** The index of the screen of this window. */
     currentIndex() { return this.details ? this.details.screens.indexOf(this.details.currentScreen) : -1; },
+    /** The remembered screen choices. */
     remembered() { return storage.read(CONFIG.storageKeys.screens) || {}; },
     /** Keeps the screen of a kind of window ('' is the audience window) in this browser. */
     remember(view, name) {
@@ -46817,6 +46855,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Keeps the overlay options in this browser; windows() lists the open overlay windows. */
     saveOptions() { storage.write(this.OPTIONS_KEY, this.options); },
+    /** The open overlay windows. */
     windows() { return extraWindows.of('overlay'); },
     /** The lines of a lower third for slide `index`: the speaker with the role and the chapter's label, or the chapter alone; `custom` ("Name / Role") from a cue replaces the speaker's lines. */
     linesFor(index, custom) {
@@ -46827,7 +46866,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** Sends an overlay message to every overlay window; show and hide a lower third. */
     send(payload) { this.windows().forEach(item => postToWindow(item.win, 'overlay', payload)); },
+    /** Shows the lower third of these lines. */
     show(lines) { this.loadOptions(); this.send(Object.assign({ cmd: 'show' }, lines)); },
+    /** Hides the lower third. */
     hide() { this.send({ cmd: 'hide' }); },
     /** The presenter's button: shows the lower third of the slide now, or hides it. */
     toggle() {
@@ -47291,6 +47332,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /** True while a phone is connected. */
     isConnected() { return !!this.channel && this.channel.readyState === 'open'; },
+    /** True while the remote window is open. */
     isOpen() { return !!this.element && !this.element.hidden; },
     /** Opens the pairing window; a new offer is made unless a phone is connected or one is waiting. */
     open() {
@@ -47959,6 +48001,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       this.brightness(entry, hidDevices.settings().deckBrightness);
       this.refresh(entry, true);
     },
+    /** The number of keys of a Stream Deck model. */
     keyCount(entry) { return entry.model ? entry.model.cols * entry.model.rows : 0; },
     /** The fixed actions chosen in Settings, else the model's defaults. */
     actions(entry) {
@@ -48563,7 +48606,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     },
     /** The rows under the microphone: live captions (they use it) open their card in Settings. */
     micRows() { return [{ id: 'captions', label: 'connect.captionsLabel', note: 'connect.captionsNote', run: () => this.settingsAt('captionsOn'), on: () => liveCaptions.on, back: true }]; },
+    /** Every row of the Connect window. */
     rows() { return this.groups().flatMap(group => group[1]).concat(this.micRows()); },
+    /** True while the Connect window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
     open(from) {
@@ -48682,6 +48727,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
       if (this.lines.length > this.MAX) this.lines.splice(0, this.lines.length - this.MAX);
       if (hidDevices.diagnosticsOpen) hidDevices.renderLog();
     },
+    /** The log lines as one text. */
     text() { return this.lines.join('\n'); },
   };
 
@@ -48695,7 +48741,9 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 
     /** True where devices may be used: WebHID, the presenting window (not the audience or an extra window, not a preview). */
     supported() { return !!navigator.hid && !sync.isAudience && !sync.view && !deck.hasAttribute('data-preview-copy'); },
+    /** The saved device settings with their defaults. */
     settings() { return Object.assign({ deckBrightness: 70, gestures: true, nextHold: 'spotlight', backHold: 'zoom', nextDouble: 'none', backDouble: 'blank', haptics: {} }, storage.read(this.STORE) || {}); },
+    /** Saves a change of the device settings. */
     save(changes) { storage.write(this.STORE, Object.assign(this.settings(), changes)); },
 
     /** At start-up: the panel's buttons, the devices allowed before, plug in and out. */
@@ -48727,6 +48775,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         devices.forEach(device => this.open(device));
       } catch (error) { deviceLog.add(null, 'error', 'requestDevice: ' + error.message); }
     },
+    /** The kind of a device by its maker: Stream Deck, Spotlight or none. */
     kindOf(device) { return device.vendorId === 0x0fd9 ? 'streamdeck' : device.vendorId === 0x046d ? 'spotlight' : ''; },
     /** Opens a device and starts its driver (once per device). */
     async open(device) {
@@ -52485,7 +52534,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
         if (this.paused) this.audio.pause();
         else if (!this.waiting) { const again = this.audio.play(); if (again && again.catch) again.catch(() => {}); }   // (Voice waits: it plays when the wait ends)
       }
-      dropToasts();   // (round 214: "Playing with narration. Space pauses" never stays up after the state changed)
+      dropToasts();   // ("Playing with narration. Space pauses" never stays up after the state changed)
       this.showStatus(this.paused ? ui(this.keyForDevice('narrated.paused')) : '');
     },
 

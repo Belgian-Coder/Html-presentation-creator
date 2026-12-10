@@ -39,7 +39,9 @@
     },
     /** The rows under the microphone: live captions (they use it) open their card in Settings. */
     micRows() { return [{ id: 'captions', label: 'connect.captionsLabel', note: 'connect.captionsNote', run: () => this.settingsAt('captionsOn'), on: () => liveCaptions.on, back: true }]; },
+    /** Every row of the Connect window. */
     rows() { return this.groups().flatMap(group => group[1]).concat(this.micRows()); },
+    /** True while the Connect window is open. */
     isOpen() { return !!this.dialog && !this.dialog.hidden; },
     /** Opens the window (the keyboard goes to its first row); `from`: what closing it goes back to (an element, or 'settings'). */
     open(from) {

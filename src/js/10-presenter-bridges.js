@@ -7,6 +7,7 @@
   function updatePresenterView() { readingView.update(); phoneView.update(); if (hasPresenterView()) { presenterView.update(); hidDevices.update(); } }   // (the reading view follows the slide and click too)
   /** Opens or closes the presenter view. */
   function openPresenterView() { if (!scenes.length) emptyDeck.say(); else if (hasPresenterView()) presenterView.open(); }   // (a file without slides: nothing to present)
+  /** Closes the presenter view when the copy has one. */
   function closePresenterView() { if (hasPresenterView()) presenterView.close(); }
   /** Esc closes the presenter toolbar's More list first: true when it was open. */
   function closePresenterMore() { return hasPresenterView() ? presenterView.closeMore() : false; }
@@ -14,7 +15,9 @@
   function presenterMoreKey(event) { return hasPresenterView() ? presenterView.moreKey(event) : false; }
   /** The presenter view's interface texts, its chapter list titles and the next-slide preview's scale. */
   function applyPresenterTexts() { if (hasPresenterView()) presenterView.applyTexts(); }
+  /** Refreshes the chapter list titles of the presenter view. */
   function updateChapterListTitles() { if (hasPresenterView()) presenterView.updateChapterTitles(); }
+  /** Fits the next-slide preview to its box. */
   function scalePreview() { if (hasPresenterView()) presenterView.scalePreview(); }
   /** The private Q&A search and preview (Ctrl+F or /) take their keys first: true when a key was theirs. */
   function presenterSearchKey(event) { return hasPresenterView() ? presenterView.searchKey(event) : false; }
@@ -46,6 +49,7 @@
   function techCheckKey(event) { if (techCheckIsOpen()) { presenterView.techCheckKey(event); return true; } return false; }
   /** The audience window answers the Tech check's cue; the presenting window takes the answer. */
   function answerTechCheck(payload) { if (hasPresenterView()) presenterView.techCheckCue(payload); }
+  /** Passes a tech check answer to the presenter view. */
   function receiveTechCheckAck(payload) { if (hasPresenterView()) presenterView.techCheckAck(payload); }
   /** Extra windows (section 12c): the presenter's copies go to every extra window, their messages are theirs, the translation in a side-by-side window follows its window. */
   function sendToExtraWindows(message) { if (hasPresenterView()) extraWindows.send(message); }
@@ -59,7 +63,9 @@
   function frameAnswer() { return hasPresenterView() && sync.view === 'split' ? splitHost.answerOfFrame() : null; }
   /** Opens the operator window or the broadcast overlay window, and sets up a window opened as an extra window. */
   function openOperatorWindow() { if (hasPresenterView()) presenterView.openOperator(); }
+  /** Opens the broadcast overlay window from the presenter view. */
   function openOverlayWindow() { if (hasPresenterView()) presenterView.openOverlay(); }
+  /** Sets up the extra windows of the presenter view. */
   function setUpExtraWindow() { if (hasPresenterView()) extraWindows.setUp(); }
   /** The reading view: opened as an extra window of a copy that has the presenter view (true), else by readingView itself. */
   function openExtraReading() { return hasPresenterView() ? extraWindows.openSingle('reading') : null; }

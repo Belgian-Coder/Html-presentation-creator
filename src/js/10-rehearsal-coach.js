@@ -97,6 +97,7 @@
 
     /** The coach's choices in this browser: { on, hint }. */
     options() { return { on: false, hint: false, ...(storage.read(CONFIG.storageKeys.rehearseCoach) || {}) }; },
+    /** Saves a change of the coach options and redraws the rehearsal button. */
     setOption(patch) { storage.write(CONFIG.storageKeys.rehearseCoach, { ...this.options(), ...patch }); rehearsals.renderButton(); },
     /** Coach in the presenter view's More list: on or off for the next rehearsal, and says so. */
     toggleWanted() {

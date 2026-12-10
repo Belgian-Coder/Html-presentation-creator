@@ -49,12 +49,15 @@
     updateChapterBarTitles();
   }
 
-  /** The phone's progress bar under a finger (round 213): a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
+  /** The phone's progress bar under a finger: a drag shows a bubble "14 · title" and the slide changes when the finger lifts; a tap goes to the tapped slide at once.
       A jump of more than one slide offers "Back to 1" in a message. The keyboard and a mouse keep the segments' own behaviour. */
   const phoneScrub = {
     active: false, moved: false, vertical: false, startX: 0, startY: 0, endedAt: 0, target: null, bubble: null,
+    /** True for a moment after a scrub ended, so the tap that follows it is ignored. */
     justEnded() { return performance.now() - this.endedAt < 700; },
+    /** A finger lands on the progress bar: remembers where it started. */
     begin(event) { this.active = true; this.moved = false; this.vertical = false; this.startX = event.clientX; this.startY = event.clientY; this.target = segmentAt(event.clientX); },
+    /** The finger moves: a mostly sideways drag becomes a scrub and shows the bubble. */
     move(event) {
       if (Math.abs(event.clientY - this.startY) - Math.abs(event.clientX - this.startX) > 16) { this.vertical = true; this.dropBubble(); }   // (a swipe up or down: the page's gesture, not a tap and not a scrub)
       if (this.vertical) return;
@@ -65,6 +68,7 @@
     },
     /** Takes the bubble away, and with it the mark that hides "Up next". */
     dropBubble() { if (this.bubble) { this.bubble.remove(); this.bubble = null; } deck.classList.remove('is-scrubbing'); },
+    /** Shows the bubble "14 · title" for the slide under the finger at x. */
     showBubble(x) {
       const index = chapterBarButtons().indexOf(this.target);
       if (index < 0) return;
@@ -81,6 +85,7 @@
       const bar = chapterBar.getBoundingClientRect(), half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = clamp(x - bar.left, half - 14, bar.width - half + 14) + 'px';
     },
+    /** The finger lifts (or is cancelled): goes to the slide the bubble named. */
     end(event, cancelled) {
       this.active = false;
       this.endedAt = performance.now();

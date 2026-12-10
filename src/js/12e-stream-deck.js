@@ -140,6 +140,7 @@
       this.brightness(entry, hidDevices.settings().deckBrightness);
       this.refresh(entry, true);
     },
+    /** The number of keys of a Stream Deck model. */
     keyCount(entry) { return entry.model ? entry.model.cols * entry.model.rows : 0; },
     /** The fixed actions chosen in Settings, else the model's defaults. */
     actions(entry) {

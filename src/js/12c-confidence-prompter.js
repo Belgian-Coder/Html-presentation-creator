@@ -273,6 +273,7 @@
       this.data = payload;
       this.receivedAt = performance.now();
     },
+    /** True when the last data from the presenter is older than STALE_MS. */
     stale() { return !!this.data && performance.now() - this.receivedAt > this.STALE_MS; },
     /** The presenter's live captions placed the voice at a line: the text follows it (instead of the clock) for a while. */
     follow(payload) { this.voice = { key: payload.index + '|' + payload.step, ratio: Number(payload.ratio) || 0, at: performance.now() }; },
