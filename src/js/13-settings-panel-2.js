@@ -225,7 +225,7 @@
     /** What this browser keeps of its own for this presentation (the theme or colours, slide times, spotlight, changed texts), as words. */
     browserValues() {
       const fromBrowser = [];
-      if (storage.read(CONFIG.storageKeys.theme) || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
+      if (storage.read(CONFIG.storageKeys.theme) || colorSettings.auto() || colorSettings.hasOverrides()) fromBrowser.push(ui('source.colours'));
       const savedTimes = Object.keys(storage.read(CONFIG.storageKeys.estimates) || {}).length;
       if (savedTimes) fromBrowser.push(ui('source.slideTimes', { count: savedTimes }));
       if (spotlightSettings.hasBrowserValues()) fromBrowser.push(ui('source.spotlight'));

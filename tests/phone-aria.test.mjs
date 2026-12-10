@@ -11,6 +11,8 @@ const ask = {
   skip: el => el.hasAttribute('aria-hidden') || el.hasAttribute('inert') || el.localName === 'aside',
   quiz: el => el.getAttribute('class') === 'fx-quiz',
   holdsQuiz: el => el.querySelectorAll('.fx-quiz').length > 0,
+  keep: el => el.hasAttribute('data-goto') || (el.localName === 'a' && el.hasAttribute('href')) || (el.localName === 'video' && el.hasAttribute('controls')),
+  holdsKeep: el => ask.keep(el) || el.all().some(ask.keep),
   focusable: STOPS,
   focusables: el => [...(STOPS(el) ? [el] : []), ...el.all().filter(STOPS)],
 };
@@ -42,6 +44,12 @@ test('a quiz keeps its answers reachable: only the texts without a control in th
 test('a part that holds a quiz is walked into, never hidden whole', () => {
   const { hide } = plan('<div class="wrap"><h3>Intro</h3><div class="fx-quiz"><button>A</button></div></div>');
   assert.deepEqual(names(hide), ['h3']);
+});
+
+test('chapter buttons, links and a video\'s controls stay reachable: only the texts around them are hidden', () => {
+  const { hide, tab } = plan('<h2>Agenda</h2><div class="agenda"><button data-goto="a">One</button><button data-goto="b">Two</button><p>Note</p></div><video controls></video><p><a href="https://x.test">Link</a></p>');
+  assert.deepEqual(names(hide), ['h2', 'p']);
+  assert.equal(tab.length, 0);
 });
 
 test('bindNumber: a number and its unit stay together', () => {
