@@ -94,7 +94,7 @@
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length === 2 ? 'is-two' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length <= 3 ? 'is-few' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +

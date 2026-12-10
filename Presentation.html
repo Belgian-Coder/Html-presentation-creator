@@ -7181,7 +7181,7 @@ button.notes-smaller:focus-visible, button.notes-bigger:focus-visible { outline:
 .editor-dialog-card { box-sizing: border-box; width: min(1100px, calc(100% - 40px)); max-height: calc(100% - 60px); overflow: auto; background: var(--color-elevated); border: 1px solid var(--color-line); border-radius: var(--r-xl); box-shadow: var(--shadow-dialog); padding: 18px; display: grid; gap: 14px; }
 .editor-dialog-card.is-wide { width: min(1500px, calc(100% - 40px)); }
 @media (min-width: 1800px) and (min-height: 900px) { .editor-dialog-card.is-wide { width: min(1800px, calc(100% - 40px)); } .is-wide .share-cards { gap: 10px; } .is-wide .share-card { padding: 10px 12px; gap: 6px; } }   /* (Share and export on a big screen: wider and tighter, so the three rows of cards fit without a scroll) */
-@media (min-width: 1800px) and (min-height: 900px) { .is-wide .share-pic { width: auto; height: auto; margin: 0; } .is-wide .share-pic i { display: none; } .is-wide .share-pic b { position: static; display: block; } .is-wide .share-card .share-actions { margin-top: auto; } .editor:not(.is-compact) .editor-dialog > .editor-dialog-card.is-wide { margin-top: calc(12px - clamp(12px, 6vh, 56px)); max-height: calc(100% - 4px); padding: 12px 18px; gap: 8px; } .editor-dialog-card.is-wide > .editor-dialog-head { top: -12px; margin: -12px -18px 0; padding: 12px 18px 6px; } .is-wide .share-text, .is-wide .share-facts { font-size: var(--fs-sm); line-height: 1.35; } .is-wide .share-facts { gap: 2px; } .is-wide .share-cards { gap: 6px; padding: 2px 2px 0; } .is-wide .share-card { padding: 8px 12px; } .is-wide .share-later-title { margin: 0; } }   /* (from 900 px high: the file picture is only its badge, and the window sits higher: three rows of cards fit at 1920x1080 and 2560x1440) */
+@media (min-width: 1800px) and (min-height: 900px) { .is-wide .share-head { grid-template-columns: auto auto minmax(0, 1fr); } .is-wide .share-head .share-pic { grid-column: 1; grid-row: 1; justify-self: start; } .is-wide .share-card .share-actions { margin-top: auto; } .editor:not(.is-compact) .editor-dialog > .editor-dialog-card.is-wide { margin-top: calc(12px - clamp(12px, 6vh, 56px)); max-height: calc(100% - 4px); padding: 12px 18px; gap: 8px; } .editor-dialog-card.is-wide > .editor-dialog-head { top: -12px; margin: -12px -18px 0; padding: 12px 18px 6px; } .is-wide .share-text, .is-wide .share-facts { font-size: clamp(14px, .55vw + 3px, 16px); line-height: 1.35; } .is-wide .share-facts { gap: 2px; } .is-wide .share-cards { gap: 6px; padding: 2px 2px 0; } .is-wide .share-card { padding: 8px 12px; } .is-wide .share-later-title { margin: 0; } }   /* (from 900 px high: the file picture stands on the title's line, the text 14 to 16 px, and the window sits higher: three rows of cards fit at 1920x1080 and 2560x1440; round 222) */
 .editor-dialog-card:focus { outline: none; }   /* (a window that takes the keyboard itself, quietFocus: the ring is for a button the keyboard moves to) */
 .editor-dialog-head h2 { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; }   /* (not the deck's title spacing) */
 .editor-dialog-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-lg); position: relative; z-index: 3; }   /* (above the + New slide tabs' cover shadow: Cancel is never cut) */
@@ -7884,8 +7884,8 @@ audio.capedit-player { background: none; max-height: none; }
 .share-choices { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-background) 60%, transparent); align-self: flex-start; }
 .editor-template-grid .share-box .share-choices button { display: inline-flex; padding: 5px 12px; border-radius: var(--r-pill); border-color: transparent; background: none; font-size: var(--fs-md); }
 .editor-template-grid .share-box .share-choices button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-text, var(--color-accent)); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-accent); }   /* (the chosen one: the raised tile of .ctl-seg, css/editor-panels) */
-.share-choices.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: stretch; }   /* (two choices: one segmented control, the chosen one raised) */
-.editor-template-grid .share-box .share-choices.is-two button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
+.share-choices.is-few { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }   /* (two or three choices: one segmented control, the chosen one raised; four or more are separate pills, .is-many; round 222) */
+.editor-template-grid .share-box .share-choices.is-few button { justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .share-top { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--color-accent-text, var(--color-accent)); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }   /* (the first card: the one most people want) */
 .share-choices.is-many { gap: 6px; padding: 0; border: 0; background: none; }   /* (every card: separate pills, so a row that wraps, at a big font on a wide screen, never sits inside one outline) */
 .editor-template-grid .share-box .share-choices.is-many button { border-color: var(--color-line); }
@@ -19842,7 +19842,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "chart.negativeNotShown": "negatief: niet getoond",
 "route.heading": "Versie van de presentatie",
 "route.openEditor": "Versies openen in de editor",
-"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor, Engelstalig menu ‘All slides › Talk versions’). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
+"route.note": "Presenteer een kortere of andere versie (gemaakt in de editor, die in het Engels is). Volgende en Terug, de teller, de tijden, de presentatorweergave en het afdrukken volgen ze; de andere dia’s blijven in de dialijsten.",
 "route.label": "Versie",
 "controls.slideList": "Alle dia’s: kies er een om erheen te gaan",
 "touch.turnHint": "Tip: draai je telefoon voor een grotere dia",
@@ -21929,7 +21929,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
 "chart.negativeNotShown": "négatif : non affiché",
 "route.heading": "Version de la présentation",
 "route.openEditor": "Ouvrir les versions dans l’éditeur",
-"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur, menu anglais « All slides › Talk versions »). Suivante et Précédente, le compteur, les temps, la vue présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
+"route.note": "Présentez une version plus courte ou différente (créée dans l’éditeur, qui est en anglais). Suivante et Précédente, le compteur, les temps, la vue présentateur et l’impression la suivent ; les autres diapositives restent dans les listes.",
 "route.label": "Version",
 "controls.slideList": "Toutes les diapositives : choisissez-en une pour y aller",
 "touch.turnHint": "Astuce : tournez votre téléphone pour une diapositive plus grande",
@@ -93716,7 +93716,7 @@ button.insert-new-slide svg { width: 18px; height: 18px; }
     /** One card's markup. */
     cardHtml(card, n) {
       const sel = this.selection(card), variants = this.variantsOf(card);
-      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length === 2 ? 'is-two' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
+      const choices = variants.length > 1 ? '<div class="share-choices ' + (variants.length <= 3 ? 'is-few' : 'is-many') + '" role="group" aria-label="' + escapeHtml(ui('share.' + card.id + '.name')) + '">' +
         variants.map(variant => '<button type="button" data-choice="' + variant[0] + '">' + escapeHtml(ui(variant[1])) + '</button>').join('') + '</div>' : '';
       const language = card.language ? '<label class="editor-field"><span>' + escapeHtml(ui('share.language.label')) + '</span><select>' +
         '<option value="">' + escapeHtml(ui('editor.langOriginal', { name: editorLanguages.originalName() })) + '</option>' +
