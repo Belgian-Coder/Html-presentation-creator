@@ -63,14 +63,39 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 :where(.scene) :is(ul, ol):not(.big-list) > li[data-level="2"] { margin-left: 1.6em; font-size: .9em; list-style-type: circle; }
 
 /* cards with an icon, a title and a line of text (slides 9, 10, 14) */
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.cards.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.cards.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-/* Per row (editor, Element tab): cards, numbers or agenda items next to each other (--per-row: 1 to 6) */
-:where(.scene) :is(.cards, .stats, .agenda)[style*="--per-row"] { grid-template-columns: repeat(var(--per-row), minmax(0, 1fr)); }
-.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding: 40px; display: grid; gap: 16px; align-content: start; min-width: 0; }
-.card b { font-family: var(--font-display); font-size: 2.4rem; line-height: 1.15; text-wrap: balance; }
-.card span { color: var(--color-text-muted); font-size: 1.9rem; line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
+.cards, .stats, .agenda { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 16px; }
+.cards > .card, .stats > .stat, .agenda > .agenda-item { grid-column-end: span var(--item-span, var(--auto-span, 20)); }
+.cards.cols-4 { --item-span: 15; }
+.cards.cols-5 { --item-span: 12; }
+/* A row of cards, figures or agenda items is 60 thin columns and each item spans 60 / (items in a row). The span follows the number of
+   items by sibling counts (never :has()): up to 3 stay three across, 4 go four across, 5 five across, 6 two rows of 3, so a fourth item
+   never wraps alone. A quiz of 4 answers is 2 by 2. --item-span on the row (cols-4, cols-5, Per row in the editor) wins over the count. */
+:where(.scene) :is(.cards, .stats, .agenda)[style*="--per-row"] { --item-span: calc(60 / var(--per-row)); }
+:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --auto-span: 12; }
+:where(.cards > .card:first-child:nth-last-child(7), .cards > .card:first-child:nth-last-child(7) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:first-child:nth-last-child(8), .cards > .card:first-child:nth-last-child(8) ~ .card) { --auto-span: 15; }
+:where(.cards > .card:first-child:nth-last-child(10), .cards > .card:first-child:nth-last-child(10) ~ .card) { --auto-span: 12; }
+:where(.stats > .stat:first-child:nth-last-child(4), .stats > .stat:first-child:nth-last-child(4) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:first-child:nth-last-child(5), .stats > .stat:first-child:nth-last-child(5) ~ .stat) { --auto-span: 12; }
+:where(.stats > .stat:first-child:nth-last-child(7), .stats > .stat:first-child:nth-last-child(7) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:first-child:nth-last-child(8), .stats > .stat:first-child:nth-last-child(8) ~ .stat) { --auto-span: 15; }
+:where(.stats > .stat:first-child:nth-last-child(10), .stats > .stat:first-child:nth-last-child(10) ~ .stat) { --auto-span: 12; }
+:where(.agenda > .agenda-item:first-child:nth-last-child(4), .agenda > .agenda-item:first-child:nth-last-child(4) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:first-child:nth-last-child(5), .agenda > .agenda-item:first-child:nth-last-child(5) ~ .agenda-item) { --auto-span: 20; }
+:where(.agenda > .agenda-item:first-child:nth-last-child(7), .agenda > .agenda-item:first-child:nth-last-child(7) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:first-child:nth-last-child(8), .agenda > .agenda-item:first-child:nth-last-child(8) ~ .agenda-item) { --auto-span: 15; }
+:where(.agenda > .agenda-item:first-child:nth-last-child(10), .agenda > .agenda-item:first-child:nth-last-child(10) ~ .agenda-item) { --auto-span: 12; }
+:where(.cards.quiz-answers > .card:first-child:nth-last-child(4), .cards.quiz-answers > .card:first-child:nth-last-child(4) ~ .card) { --auto-span: 30; }
+/* card sizes by how many are in a row (round 223: a row of three is a quarter bigger, so it fills the slide; cols-4 and cols-5 keep the sizes of the slides made before): --card-pad, --card-b, --card-text, --card-icon, --card-min; the row's own cols-4 / cols-5 set the same */
+.cards.cols-4 > .card { --card-pad: 32px; --card-b: 2.2rem; --card-text: 1.75rem; --card-icon: 72px; --card-min: 0px; }
+.cards.cols-5 > .card { --card-pad: 24px; --card-b: 1.8rem; --card-text: 1.5rem; --card-icon: 72px; --card-min: 0px; }   /* (the sizes of the slides made before round 223) */
+:where(.cards > .card:first-child:nth-last-child(4), .cards > .card:first-child:nth-last-child(4) ~ .card) { --card-pad: 36px; --card-b: 2.4rem; --card-text: 1.95rem; --card-icon: 72px; --card-min: 290px; }
+:where(.cards > .card:first-child:nth-last-child(5), .cards > .card:first-child:nth-last-child(5) ~ .card) { --card-pad: 26px; --card-b: 1.95rem; --card-text: 1.6rem; --card-icon: 60px; --card-min: 240px; }
+:where(.cards > .card:first-child:nth-last-child(n+6), .cards > .card:first-child:nth-last-child(n+6) ~ .card) { --card-pad: 30px; --card-b: 2.2rem; --card-text: 1.8rem; --card-icon: 60px; --card-min: 0px; }   /* (two rows or more: no minimum height, so they fit the slide) */
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); padding-top: var(--card-pad, 52px); padding-right: var(--card-pad, 52px); padding-bottom: var(--card-pad, 52px); padding-left: var(--card-pad, 52px); display: grid; gap: 16px; align-content: start; min-width: 0; }
+.card b { font-family: var(--font-display); font-size: var(--card-b, 3rem); line-height: 1.15; text-wrap: balance; }
+.card span { color: var(--color-text-muted); font-size: var(--card-text, 2.4rem); line-height: 1.35; text-wrap: pretty; }   /* (pretty: no lone last word) */
 /* a row of cards lines up: the titles start on one line and the texts on one line, also when a title wraps. Each card takes
    two or three rows of the row (picture, title, text: subgrid); the last row takes the free room. Only for cards of a title
    and a text (one extra part before them at most); the cards' own parts read the rows from custom properties, so no :has()
@@ -80,11 +105,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .card { grid-row: var(--card-span, auto); grid-template-rows: var(--card-rows, none); }
 .card > b { grid-row: var(--card-title-row, auto); }
 .card > b + span { grid-row: var(--card-text-row, auto); }
-.cards.cols-4 .card { padding: 32px; } .cards.cols-4 .card b { font-size: 2.2rem; } .cards.cols-4 .card span { font-size: 1.75rem; }
-.cards.cols-5 .card { padding: 24px; } .cards.cols-5 .card b { font-size: 1.8rem; } .cards.cols-5 .card span { font-size: 1.5rem; }   /* (five in a row: less room each) */
+:where(.scene > .content > .cards:not(.quiz-answers)) > .card { min-height: var(--card-min, 340px); box-sizing: border-box; }   /* (a row under a heading fills its share of the slide: round 223; :where so a slide's own min-height wins) */
 .key-cap { display: inline-block; padding: .05em .5em; margin: 0 .1em; border-width: 2px 2px 4px; border-style: solid; border-color: var(--color-line); border-radius: .4em; background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: .9em; line-height: 1.2; }   /* (a key shown as a key: the hint on the title slide) */
-.card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: 72px; height: 72px; margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
-.card .card-icon svg { width: 40px; height: 40px; fill: none; stroke: var(--icon-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card .card-icon { --icon-ink: var(--color-accent-text, var(--color-accent)); width: var(--card-icon, 88px); height: var(--card-icon, 88px); margin-bottom: 8px; border-radius: calc(18px * var(--radius-scale)); display: grid; place-items: center; background: color-mix(in srgb, var(--icon-ink) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-ink) 24%, transparent); }   /* (tinted from the accent text colour: it holds on a pale page too) */
+.card .card-icon svg { width: calc(var(--card-icon, 88px) * .55); height: calc(var(--card-icon, 88px) * .55); fill: none; stroke: var(--icon-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* .draw-icons: the card icons draw themselves line by line (paths need pathLength="1") */
 .draw-icons .card-icon svg * { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .scene.is-visible .draw-icons .card-icon svg * { animation: draw-stroke .7s var(--ease-out) both; animation-delay: calc(var(--order) * var(--reveal-stagger) + var(--scene-enter-delay) + 150ms); }   /* (drawn while its card rises: done when the card stands) */
@@ -145,10 +169,10 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
     radial-gradient(ellipse 42% 58% at 70% 36%, color-mix(in srgb, var(--ph-a) 20%, transparent), transparent 70%),
     radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ph-c) 18%, transparent), transparent 70%); }
 /* a person's picture (a team card): an abstract portrait in a disc, one theme colour per card; its hint word stays for the editor, not the eye */
-.card > .image-placeholder { --ph-tone: var(--color-accent); font-size: 0; }
+.card > .image-placeholder, .quote-portrait > .image-placeholder { --ph-tone: var(--color-accent); font-size: 0; }
 .card > :is(.image-placeholder, .image-frame) + b { min-height: 2.3em; display: grid; align-content: end; hyphens: auto; overflow-wrap: break-word; }   /* (room for a name of two lines: the roles of a row start at the same height; a long name such as Dubois-Vandenberghe breaks inside the card, at a syllable first) */
-.card > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
-.card > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.card > .image-placeholder::after, .quote-portrait > .image-placeholder::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse 55% 75% at 50% 48%, color-mix(in srgb, var(--ph-tone) 22%, transparent), transparent 72%); }
+.card > .image-placeholder::before, .quote-portrait > .image-placeholder::before { inset: 11% auto auto 50%; height: 78%; aspect-ratio: 1; transform: translateX(-50%); background: linear-gradient(150deg, color-mix(in srgb, var(--ph-tone) 88%, #fff), color-mix(in srgb, var(--ph-tone) 60%, var(--color-violet))); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Ccircle cx='50' cy='50' r='50' opacity='.3'/%3E%3Ccircle cx='50' cy='41' r='17'/%3E%3Cellipse cx='50' cy='99' rx='33' ry='31'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 .card:nth-child(4n+2) > .image-placeholder { --ph-tone: var(--color-teal); }
 .card:nth-child(4n+3) > .image-placeholder { --ph-tone: var(--color-violet); }
 .card:nth-child(4n+4) > .image-placeholder { --ph-tone: var(--color-rose); }
@@ -158,15 +182,15 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .quote-source { font-family: var(--font-mono); font-size: 1.5rem; color: var(--color-text-muted); }
 .quote-source::before { content: ""; display: inline-block; width: 40px; height: 2px; margin-right: 16px; vertical-align: middle; background: var(--color-accent); }   /* (a short amber rule before the name) */
 .compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.compare-column { display: grid; gap: 22px; align-content: start; min-height: 300px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
+.compare-column { display: grid; gap: 22px; align-content: start; min-height: 360px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: calc(18px * var(--radius-scale)); }
 .compare-column h3 { margin: 0; display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 1.7rem; letter-spacing: .12em; text-transform: uppercase; }
-.compare-column ul { margin: 0; padding-left: 1.2em; display: grid; gap: 14px; font-size: 2.4rem; line-height: 1.25; }
+.compare-column ul { margin: 0; padding-left: 1.2em; display: grid; gap: 14px; font-size: 2.7rem; line-height: 1.25; }
 .compare-column h3::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 18%, transparent); }   /* (a status dot: rose before, teal after) */
 .compare-column.before h3 { color: var(--color-rose); }
 .compare-column.after { border-color: color-mix(in srgb, var(--color-teal) 60%, var(--color-line)); }
 .compare-column.after h3 { color: var(--color-teal); }
-.process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.8rem; }   /* (sizes in em: Text size on the list changes all of it) */
-.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 240px; box-sizing: border-box; padding: 32px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
+.process-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: process-step; font-size: 1.95rem; }   /* (sizes in em: Text size on the list changes all of it) */
+.process-steps li { counter-increment: process-step; display: grid; gap: 12px; align-content: start; min-height: 340px; box-sizing: border-box; padding: 40px; background: var(--color-surface); border-style: solid; border-width: 4px 1px 1px; border-right-color: var(--color-line); border-bottom-color: var(--color-line); border-left-color: var(--color-line); border-top-color: var(--color-accent); border-radius: calc(14px * var(--radius-scale)); }
 .process-steps li::before { content: counter(process-step, decimal-leading-zero); font-family: var(--font-mono); font-size: 1.25em; font-weight: 700; color: var(--color-accent); }
 .process-steps b { font-family: var(--font-display); font-size: 1.29em; }
 .process-steps span { color: var(--color-text-muted); font-size: 1em; }
@@ -174,7 +198,9 @@ h2 { font-size: calc(4.6rem * var(--title-scale, 1)); font-weight: 800; }
 .process-steps:not(:has(> li > b ~ * ~ *)) { grid-template-rows: auto auto 1fr; --step-rows: subgrid; --step-span: span 3; }
 .process-steps li { grid-row: var(--step-span, auto); grid-template-rows: var(--step-rows, none); }
 /* six steps or more: smaller text and less padding, so each column keeps room for its words */
-.process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; }
+/* five steps: the five columns are about 250 px wide, so the words are a little smaller (no step title breaks inside a word) */
+.process-steps > li:first-child:nth-last-child(5), .process-steps > li:first-child:nth-last-child(5) ~ li { padding: 26px 18px; font-size: .86em; min-height: 260px; }
+.process-steps > li:first-child:nth-last-child(n+6), .process-steps > li:first-child:nth-last-child(n+6) ~ li { padding: 24px 18px; font-size: .8em; min-height: 220px; }
 /* a step that waits for its click: a faint numbered outline in its place (the slide shows the way ahead), that fills in on the click */
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed) { opacity: 1; transform: none; background: transparent; background-image: none; box-shadow: none; border: 2px dashed color-mix(in srgb, var(--color-text) 16%, transparent); }
 .scene .process-steps:not(.editor *) > li[data-reveal-step]:not(.is-revealed)::before { color: color-mix(in srgb, var(--color-text) 28%, transparent); }

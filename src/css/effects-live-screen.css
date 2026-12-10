@@ -4,7 +4,7 @@
 /* ---- fx-livescreen: the title as a slim bar over a 16:9 view. As written (editor, thumbnails, print) the view holds the placeholder card;
    live (.fx-live.is-on) the video or the relayed canvas covers it. The run-time parts show only under .fx-live ---- */
 .fx-livescreen { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1240px; margin: 0 auto; border: 1px solid var(--color-line); border-radius: 18px; overflow: hidden; background: var(--color-surface); }
-.content > h2 ~ .fx-livescreen { max-width: 880px; }   /* (under a heading: the screen still fits the slide) */
+.content > h2 ~ .fx-livescreen { max-width: 1000px; }   /* (under a heading: the screen still fits the slide) */
 .fx-livescreen .fx-ls-bar { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 22px; box-sizing: border-box; background: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); border-bottom: 1px solid var(--color-line); }
 .fx-livescreen .fx-ls-bar > :is(h1, h2, h3, p) { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx-livescreen .fx-ls-view { position: relative; aspect-ratio: 16 / 9; max-height: 640px; overflow: hidden; background: color-mix(in srgb, var(--color-text) 4%, var(--color-background)); }

@@ -9,7 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const TEMPLATES = join(ROOT, 'src', 'templates');
 const layouts = readdirSync(TEMPLATES).filter(name => name.endsWith('.html'))
-  .reduce((sum, name) => sum + (readFileSync(join(TEMPLATES, name), 'utf8').match(/<section class="scene[ "][^>]*data-name="template-/g) || []).length, 0) + 1;   // (+1: the blank slide)
+  .reduce((sum, name) => sum + (readFileSync(join(TEMPLATES, name), 'utf8').match(/<section class="scene[ "][^>]*data-name="template-(?![^>]*data-pair-of)/g) || []).length, 0) + 1;   // (+1: the blank slide; the second slide of a pair, data-pair-of, has no tile)
 
 test('layout count: the demo slide counts up to the number + Slide offers', () => {
   const figure = /<span class="count-up" data-to="(\d+)">(\d+)<\/span><\/div><div class="stat-label"[^>]*>layouts that move/.exec(read('src/slides/numbers.html'));

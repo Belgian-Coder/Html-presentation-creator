@@ -446,7 +446,7 @@
 
 
     <!-- TEMPLATE · what-if: data-model holds the formulas, one slider and the measures worked out from it ("price = 10..50 step 5 base 20; revenue = price * (1000 - 15 * price)"; + − × ÷ and brackets, names of the lines above). The written numbers are the baseline; the slider, the preset buttons and the chart are made when it runs. One empty click marker per preset: each click sets the next one -->
-    <section class="scene" data-name="template-what-if" data-category="numbers" data-keywords="what if scenario slider simulate model price sensitivity forecast assumptions calculator et si scénario simulation prix prévision hypothèses wat als simulatie prijs prognose" data-title="Template: what-if slider" data-estimate="60">
+    <section class="scene" data-name="template-what-if" data-category="bignumbers" data-keywords="what if scenario slider simulate model price sensitivity forecast assumptions calculator et si scénario simulation prix prévision hypothèses wat als simulatie prijs prognose" data-title="Template: what-if slider" data-estimate="60">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">What if</div>
         <h2 class="reveal" style="--order:1">Move the price, <span class="highlight">watch the profit</span></h2>
@@ -475,8 +475,52 @@
       </aside>
     </section>
 
+    <!-- TEMPLATE · full-bleed photo with a caption: the picture fills the slide, a veil under the words keeps them readable in every theme.
+         Replace the placeholder with a picture (click it in the editor, or drop a file on it); the classes is-bleed is-full stay. -->
+    <section class="scene has-photo" data-name="template-photo-full" data-category="media" data-keywords="photo picture full screen full-bleed fullscreen background image caption cover scene place foto volledig scherm achtergrond bijschrift afbeelding photo pleine page plein écran légende arrière-plan image" data-title="Template: Full-bleed photo" data-estimate="20">
+      <div class="content">
+        <div class="image-placeholder is-bleed is-full">Your photo here</div>
+        <div class="eyebrow reveal" style="--order:0">Where it happened</div>
+        <h2 class="reveal" style="--order:1">One line that says what the photo shows</h2>
+        <p class="subtitle reveal" style="--order:2">Place, date and who took it.</p>
+      </div>
+      <aside class="speaker-notes"><p>Let the picture do the talking. Say the line under it, then add what the picture cannot show.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · quote with a portrait: the person who said it, a round picture beside the words.
+         Replace the placeholder with a photo of the person (click it in the editor). -->
+    <section class="scene" data-name="template-quote-portrait" data-category="text" data-keywords="quote testimonial portrait photo person customer review speaker saying citation portrait témoignage client avis personne citaat portret getuigenis klant uitspraak persoon" data-title="Template: Quote with portrait" data-estimate="25">
+      <div class="content quote-portrait">
+        <div class="image-placeholder reveal" style="--order:0">Portrait</div>
+        <div class="quote-body">
+          <blockquote class="quote reveal" style="--order:1">One sentence the audience should remember.</blockquote>
+          <div class="quote-source reveal" style="--order:2">Name, role</div>
+        </div>
+      </div>
+      <aside class="speaker-notes"><p>Say who they are and why their words count, then read the quote.</p></aside>
+    </section>
+
+    <!-- TEMPLATE · feature table with ticks: rows are features, columns are options; a cell holds a tick (class has-tick) or a dash (class has-dash).
+         Each cell keeps a hidden word (Included, Not included) for screen readers. class="is-highlight" on a row makes it stand out. -->
+    <section class="scene" data-name="template-feature-table" data-category="compare" data-keywords="feature table ticks checkmarks check compare options plans comparison matrix included yes no tableau fonctionnalités coches comparer options formules inclus oui non tabel kenmerken vinkjes vergelijken opties inbegrepen ja nee" data-title="Template: Feature table with ticks" data-estimate="45">
+      <div class="content wide">
+        <div class="eyebrow reveal" style="--order:0">What is included</div>
+        <h2 class="reveal" style="--order:1">Pick the option that <span class="highlight">fits</span></h2>
+        <table class="data-table feature-table reveal" style="--order:2" data-table-header>
+          <thead><tr><th>Feature</th><th>Option A</th><th>Option B</th><th>Option C</th></tr></thead>
+          <tbody>
+            <tr><td>First feature</td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td></tr>
+            <tr><td>Second feature</td><td class="has-dash"><span aria-hidden="true">–</span><span class="sr-only">Not included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td></tr>
+            <tr><td>Third feature</td><td class="has-dash"><span aria-hidden="true">–</span><span class="sr-only">Not included</span></td><td class="has-dash"><span aria-hidden="true">–</span><span class="sr-only">Not included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td></tr>
+            <tr><td>Fourth feature</td><td class="has-dash"><span aria-hidden="true">–</span><span class="sr-only">Not included</span></td><td class="has-dash"><span aria-hidden="true">–</span><span class="sr-only">Not included</span></td><td class="has-tick"><span aria-hidden="true">✓</span><span class="sr-only">Included</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="speaker-notes"><p>Walk down the column of the option you recommend. Say what the ticks add up to.</p></aside>
+    </section>
+
     <!-- TEMPLATE · uncertainty chart: one list item per row (name, estimate, low, high) with a dot and an interval bar on one scale; a "group" item starts a group, and each group appears with its click (data-reveal-step on the group item and on its rows). data-reference is the reference line -->
-    <section class="scene" data-name="template-uncertainty" data-category="numbers" data-keywords="uncertainty interval confidence error bars range estimate forest plot survey results statistics incertitude intervalle confiance marge estimation statistiques onzekerheid betrouwbaarheid schatting statistiek" data-title="Template: uncertainty chart" data-estimate="60">
+    <section class="scene" data-name="template-uncertainty" data-category="charts" data-keywords="uncertainty interval confidence error bars range estimate forest plot survey results statistics incertitude intervalle confiance marge estimation statistiques onzekerheid betrouwbaarheid schatting statistiek" data-title="Template: uncertainty chart" data-estimate="60">
       <div class="content">
         <div class="eyebrow reveal" style="--order:0">Change in conversion, percentage points</div>
         <h2 class="reveal" style="--order:1">Did it <span class="highlight">move the needle?</span></h2>
@@ -498,6 +542,7 @@
         <p>To change it: type over the names and numbers (estimate, low, high), or use the Rows field in the Element tab (name | estimate | low | high; a line starting with # begins a group). The reference line is the Reference field.</p>
       </aside>
     </section>
+
 
   </template>
 

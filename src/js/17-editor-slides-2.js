@@ -34,7 +34,7 @@
           const source = button.dataset.template === '' ? this.blankSlide(true) : this.templateScenes().find(scene => scene.getAttribute('data-name') === button.dataset.template);
           if (source) layoutFinder.used(button.dataset.template);   // (+ New slide › Recent)
           if (source && this.layoutChange) glide(() => this.changeLayout(source));   // Change layout…: this slide in that layout
-          else if (source) this.addSlide(source);
+          else if (source) this.addSlide(source, this.templateScenes().find(scene => scene.getAttribute('data-name') === source.getAttribute('data-then')));
         },
         'change-layout': () => this.openTemplateDialog(true),
         'outline-slides': () => outlineSlides.open(),   // Slide › Slides from an outline…
